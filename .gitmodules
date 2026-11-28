@@ -1,0 +1,6 @@
+[submodule "reference/copytrading"]
+	path = reference/copytrading
+	url = https://github.com/lyc0603/copytrading.git
+[submodule "reference/meme"]
+	path = reference/meme
+	url = https://github.com/lyc0603/meme.git
