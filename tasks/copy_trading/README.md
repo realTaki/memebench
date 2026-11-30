@@ -45,6 +45,12 @@ The injected `tools` handle is bound to one issued sample. Arguments are the too
 
 The three agents use the original [copytrading role instructions and templates](https://github.com/lyc0603/copytrading/blob/b1cb1bc39974f07fce0f44c343975715215508d3/scripts/prompt.py). The default user message is adapted for the public tools and the observed first BUY. If you already have the original frozen engineered inputs, pass the appropriate mapping as `features=` to render that agent's original user template. Original figures, few-shot messages and fusion are not reproduced by the default runner. The three independent responses are not a claim to reproduce Kaggle's historical `/20` results.
 
+### Live tool-delivery check
+
+With `OPENAI_API_KEY` in the environment, run `python -m tasks.copy_trading.smoke_luna` from the project root. This paid check draws one sample (seed 42), uses the three default role prompts, and offers three sample-bound functions. Each role chooses a function for its assigned evidence check. The runner verifies that Timing echoes the formatted values and tool status, Wallet echoes the closed-token count, and Coin locates the tallest SOL volume bar in an image sent as an image content part. The wallet response includes portfolio totals and omits the individual open positions for this check.
+
+Each invocation caps cumulative input at 30,000 tokens and output at 6,000 tokens. At the configured standard Luna rates this bounds model usage to $0.006. The runner counts input before each generation and prints the API usage, the cost estimate, and the outcome of the evidence checks.
+
 ## Evaluation population and isolation
 
 The all-launch format considers wallet positions in every launch-table mint; only positions with an observable, scorable outcome become evaluation samples. The default `scope="all"` samples across this entire release. `scope="paper"` restricts to the reconstructed paper cohort (the sample column `is_paper_sample` in the all-launch format). This cohort is a reporting stratum, not an outcome and not an agent input. A trusted runner can call `evaluation.paper_membership(sample_id)` for an issued sample when reporting paper and non-paper results separately. Older paper-only payloads still use the manifest's row-group paper flag; the all scope on those payloads cannot expand past their physical contents.
