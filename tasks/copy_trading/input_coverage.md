@@ -10,7 +10,7 @@ in the historical transport files.
 | Wallet | `t_stat` | `wallet_rolling_returns.return_t_stat` |
 | Wallet | `average_ret` | `wallet_rolling_returns.mean_return` |
 | Wallet | `std_ret` | `wallet_rolling_returns.std_return` |
-| Wallet | `num_trades` | `wallet_rolling_returns.closed_token_count` counts each eligible mint once, across all its closed rounds. `closed_round_count` counts the rounds separately. |
+| Wallet | `num_trades` | `wallet_rolling_returns.closed_token_count` counts each eligible mint once, starting at its first closed round. Until then, the position appears only in `open_rounds` when its balance can be resolved. `closed_round_count` counts each completed round. |
 | Wallet | `five_to_one_ret` | `wallet_rolling_returns.windows.positions_1_5.mean_return` |
 | Wallet | `ten_to_six_ret` | Same tool, `windows.positions_6_10.mean_return` |
 | Wallet | `fifteen_to_eleven_ret` | Same tool, `windows.positions_11_15.mean_return` |

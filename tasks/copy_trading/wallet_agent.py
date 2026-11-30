@@ -72,7 +72,7 @@ OUTPUT_SCHEMA = {'name': 'wallet_agent',
  'strict': True}
 
 _GUIDANCE = ('Use wallet_rolling_returns for numeric evidence and wallet_history for context. '
- 'For Number of Trades, use closed_token_count. Each eligible mint counts once across all its closed rounds. '
+ 'For Number of Trades, use closed_token_count. Count each eligible mint once, starting at its first closed round. '
  'Read mean and latest returns as proceeds-to-cost multiples, with 1.0 at break-even. '
  'Use seconds_since_latest_project_buy for recency: time since the latest eligible project started. '
  'A sale leaving at most 1% of the round\'s peak quantity settles it. '
