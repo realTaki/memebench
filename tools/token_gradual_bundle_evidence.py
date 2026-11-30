@@ -1,3 +1,8 @@
+# Paper: §4.3.5 describes staggered purchases and potentially layered funding.
+# Upstream agent consumes a chart rather than a separately verified gradual-bundle label.
+# MEMEBench: expose observed token-transfer/buy evidence only, never a
+# binary identification or a claim about SOL funding. See implementation_choices.md.
+
 """Summarize point-in-time transfer links and staggered buys for one token."""
 
 from __future__ import annotations

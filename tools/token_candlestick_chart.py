@@ -1,3 +1,8 @@
+# Paper: Table 1 and §5.1.2 treat the candlestick visible at the first trade
+# as an input. Upstream: scripts/mas_batch.py supplies a pre-rendered image.
+# MEMEBench: render visible local bars on demand; the output occupies the
+# same input slot, not the same historical PNG. See implementation_choices.md.
+
 """Render decision-time candles as an image for multimodal model adapters."""
 
 import base64

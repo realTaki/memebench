@@ -1,3 +1,8 @@
+# Paper: arXiv:2601.08641v3 Algorithms 1-2.
+# Upstream: environ/meme_analyzer.py:173-185 and 247-272 (pinned copytrading).
+# MEMEBench: use paper block boundaries and buyer exclusions, chosen in the
+# frozen validation record; require decision-time evidence. See implementation_choices.md.
+
 """Point-in-time non-creator SOL buys at launch and in the next five blocks.
 
 Use the paper's bundle and sniper predicates, not the old MemeAnalyzer

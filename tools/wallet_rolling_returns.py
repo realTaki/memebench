@@ -1,3 +1,11 @@
+# Paper: Table 1 uses trader experience/returns and elapsed time from first/last trades.
+# Upstream: scripts/ml_features.py:55-91 sorts project rows by start date; num_trades
+# counts projects, and recency uses the latest project start, not the last swap.
+# MEMEBench: select project-start recency and observed, closed SOL swap rounds
+# before the decision. Count an eligible mint once at its first closed round.
+# Keep the source +1 scale for displayed means; use net returns for s.d. and t.
+# Details and scope: tasks/copy_trading/implementation_choices.md.
+
 """Point-in-time realized swap returns and open positions in SOL and USD."""
 
 from collections import Counter, defaultdict

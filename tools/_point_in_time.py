@@ -1,3 +1,9 @@
+# Paper: Table 1 anchors context to the trader's first trade.
+# Upstream: scripts/ml_features.py joins several token flags from precomputed
+# snapshots and allows the first-positive comment at the trigger.
+# MEMEBench: keep the trigger in the sample. Historical rows must be strictly
+# before its timestamp AND block when the table has both. See implementation_choices.md.
+
 """Shared read-only cutoff and projection helpers."""
 
 from ._history_layout import dataset_directory

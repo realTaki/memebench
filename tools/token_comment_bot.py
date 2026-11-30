@@ -1,3 +1,9 @@
+# Paper: §4.3.4 flags a coin after more than one model-positive reply.
+# Upstream: environ/utils.py:117-132 and scripts/ml_features.py:288-293
+# use the earliest positive and treat equality to the trigger as visible.
+# MEMEBench: count reply rows strictly before t, flag >=3; a lower bound is
+# not an exact count when labels are missing. No model call here. See implementation_choices.md.
+
 """Count offline-classified bot comments visible before a coin's decision time."""
 
 from hashlib import sha256
