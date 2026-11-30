@@ -72,6 +72,11 @@ def token_candlestick_chart(candles):
         low, high = min(r["low"] for r in group), max(r["high"] for r in group)
         x = pad + int((j + 0.5) * stride)
         color = (0, 136, 97) if c >= o else (188, 47, 69)
+        if low == high == o == c:
+            # Center a three-pixel stroke on the traded price, even on a gridline.
+            price_y = y(o)
+            rect(x - max(2, half), price_y - 1, x + half, price_y + 1, color)
+            continue
         rect(x, y(high), x, y(low), color)
         rect(x-half, min(y(o), y(c)), x+half, max(y(o), y(c)), color)
     scanlines = b"".join(b"\x00" + pix[(j*w*3):((j+1)*w*3)] for j in range(h))
