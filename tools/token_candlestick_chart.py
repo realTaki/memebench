@@ -44,6 +44,11 @@ def token_candlestick_chart(candles):
     if not chosen:
         return pa.Table.from_pylist([{"status": "no_observed_usd_or_sol_bars",
                                      "n_source_bars": 0, "n_drawn_bars": 0}], schema=_SCHEMA)
+    # The upstream Plotly chart uses bucket timestamps and a volume subplot
+    # (reference/meme/environ/data_loader.py:141-185). The current PNG uses
+    # price only and draws up to 120 evenly spaced groups of observed bars.
+    # A long stretch without trades therefore takes no extra horizontal space.
+    # The time-axis treatment is still under review.
     step = (len(chosen) + 119) // 120
     groups = [chosen[i:i+step] for i in range(0, len(chosen), step)]
     lo = min(x["low"] for x in chosen)
@@ -73,7 +78,9 @@ def token_candlestick_chart(candles):
         x = pad + int((j + 0.5) * stride)
         color = (0, 136, 97) if c >= o else (188, 47, 69)
         if low == high == o == c:
-            # Center a three-pixel stroke on the traded price, even on a gridline.
+            # MEMEBench display choice: keep a flat candle legible on a gridline
+            # with a three-pixel dash centered at the observed price. Table 1
+            # leaves styling open and the upstream chart uses Plotly's defaults.
             price_y = y(o)
             rect(x - max(2, half), price_y - 1, x + half, price_y + 1, color)
             continue

@@ -22,6 +22,10 @@ from .token_history import token_history
 from .wallet_history import wallet_history
 
 SOL = "So11111111111111111111111111111111111111112"
+# Upstream Trader.build_meme_profits (environ/trader_analyzer.py:61-69)
+# totals USD cash flows per mint. Here the first sale leaving at most 1%
+# of a round's peak settles that round. A later purchase starts a new cost
+# basis. Aggregate the completed rounds for the project's historical return.
 _CLOSE_FRACTION = 0.01
 _SWAP_COLUMNS = (
     "block_id", "block_timestamp", "input_token_address", "output_token_address",
@@ -64,6 +68,9 @@ def _swap_amounts(row, buy):
 
 
 def _latest_mark(reader, mint, before, before_block):
+    # Open-position marks are additional MEMEBench evidence. Upstream tracks
+    # buy costs and sale receipts. We value the remaining quantity in SOL
+    # and USD using the latest visible market swap with a valid SOL price.
     rows = token_history(reader, mint, before, before_block=before_block)
     order = ("block_timestamp", "block_id", IDENTITY)
     rows = rows.select([*_SWAP_COLUMNS, IDENTITY]).sort_by([(k, "descending") for k in order])

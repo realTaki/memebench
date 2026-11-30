@@ -12,5 +12,7 @@ def token_replies(root, token_address, before):
     Keeping the recorded address and reply ID lets the agent distinguish authors
     with the same prefix and refer back to individual replies.
     """
+    # Upstream save_comment (reference/meme/environ/data_loader.py:29-43)
+    # includes equality at the cutoff. Live replies use the strict prefix.
     return prior_token_rows(root, "replies", token_address, before,
                             timestamp="reply_timestamp", key="reply_id", columns=_COLUMNS)

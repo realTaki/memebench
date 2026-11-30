@@ -102,6 +102,11 @@ def token_ohlcv(root, reader, token_address, before, *, before_block=None, inter
                     continue
                 key = (bucket, basis, quote_mint)
                 if key not in stats:
+                    # Table 1 calls for a candle chart at entry. The author's
+                    # reference/meme/environ/data_loader.py:129-139 replaces
+                    # each later open with the previous close and expands the
+                    # high/low accordingly. We keep actual trades for all four
+                    # prices so a gap between observed intervals stays visible.
                     stats[key] = {
                         "token_address": token_address, "bucket_start": bucket,
                         "bucket_end": bucket + interval_seconds, "price_basis": basis,
