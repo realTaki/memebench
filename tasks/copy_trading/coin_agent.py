@@ -66,6 +66,7 @@ OUTPUT_SCHEMA = {'name': 'coin_agent',
 
 _GUIDANCE = (
     'Use token_history, token_launches, token_transfers and token_replies to assess the token. '
+    'Read comment history from structured reply rows. Use the full user_address to compare authors. '
     'Use token_early_buy_signals for observed bundle and sniper rule hits and token_ohlcv for observed chart bars. '
     'Use token_candlestick_chart if the model adapter can accept PNG image inputs. '
     'Use token_gradual_bundle_evidence to inspect target-token transfers and staggered buys. '
