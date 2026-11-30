@@ -1,0 +1,22 @@
+{
+  "policy": "memebench-selected-definitions-v1",
+  "historical_decision_utc": "2026-10-28T18:02:04.658136+00:00",
+  "historical_decision_sha256": "16b0770aeac8a9fe315bf74012a79f3603da9c1dd0ce9b95ef3de3266ef63e24",
+  "historical_selection_split": "validation",
+  "historical_test_outcomes_used": false,
+  "selected": {
+    "bump": "bump_single_ge50",
+    "bundle": "bundle_paper",
+    "recency": "project_start_recency",
+    "sniper": "sniper_paper",
+    "timing": "amount_quantity_only"
+  },
+  "current_task": {
+    "timing": "Strict amount and quantity greater than their supplied frozen TRAIN Q25. Price is context. A fit for this dataset is supplied by the trusted runner.",
+    "recency": "Latest eligible historical project start, using the current observed closed-SOL-swap cohort.",
+    "bundle": "Paper predicate on decision-time observations; unknown if evidence is insufficient.",
+    "sniper": "Paper predicate on decision-time observations; unknown if evidence is insufficient.",
+    "bump": "Current tool uses the authors' code variant bump_merged_gt50_v1: transfer-linked groups, sender-first concatenation and a strict >50 threshold. The historical validation selection above records the earlier single-wallet variant."
+  },
+  "historical_fixed_inputs": "copytrading_original.py reads verified v9 only, separate from blind tools."
+}

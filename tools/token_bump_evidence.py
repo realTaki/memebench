@@ -1,6 +1,6 @@
-"""Observed single-wallet bump signal; never a general wash-trading label."""
+"""Transfer-linked group scores for observed bump activity on one token."""
 
-from collections import defaultdict
+from collections import defaultdict, deque
 from itertools import groupby
 import math
 
@@ -8,11 +8,14 @@ import pyarrow as pa
 
 from ._history_layout import BLOCK, INPUT, OUTPUT, TRADER
 from .token_history import token_history
+from .token_launches import token_launches
+from .token_transfers import token_transfers
 
 _SOL_MINT = "So11111111111111111111111111111111111111112"
 _THRESHOLD = 50.0
-_RULE = "bump_single_ge50_v1"
-_SCOPE = "observed_sol_swap_prefix"
+_MIGRATOR = "39azUYFWPz3VHgKCf3VChUwbpURdCHRxjWVowf5jUJjg"
+_RULE = "bump_merged_gt50_v1"
+_SCOPE = "observed_sol_swaps_and_token_links_before_cutoff"
 _COLUMNS = [BLOCK, TRADER, INPUT, OUTPUT, "tx_id", "log_index",
             "input_amount", "output_amount"]
 # Intentionally not inferred from ts, IDs, or Parquet row order. A future
@@ -31,6 +34,8 @@ _SCHEMA = pa.schema([
     ("incomplete_wallet_count", pa.int64()),
     ("unattributed_row_count", pa.int64()),
     ("highest_scored_wallet", pa.string()),
+    ("highest_scored_group", pa.list_(pa.string())),
+    ("scored_group_count", pa.int64()),
     ("highest_score", pa.float64()),
     ("highest_score_flip_count", pa.int64()),
     ("highest_score_signed_net_quantity", pa.float64()),
@@ -86,54 +91,100 @@ def _in_block(events):
     return amounts
 
 
-def _score(events):
-    # If no observed quantity occurs with both signs, no order can flip.
-    amounts = [event[3] for event in events]
+def _score(member_histories):
+    amounts = [event[3] for history in member_histories for event in history]
     if not _possible_flip(amounts):
         flips = 0
     else:
-        if any(event[0] is None or event[0] < 0 for event in events):
-            return None
         ordered = []
-        for _, members in groupby(sorted(events, key=lambda event: event[0]),
-                                  key=lambda event: event[0]):
-            block = _in_block(list(members))
-            if block is None:
+        for events in member_histories:
+            if any(event[0] is None or event[0] < 0 for event in events):
                 return None
-            ordered.extend(block)
+            for _, members in groupby(sorted(events, key=lambda event: event[0]),
+                                      key=lambda event: event[0]):
+                block = _in_block(list(members))
+                if block is None:
+                    return None
+                ordered.extend(block)
         flips = sum(first == -second for first, second in zip(ordered, ordered[1:]))
     signed_net = math.fsum(amounts)
     return flips / (abs(signed_net) + 1.0), flips, signed_net
 
 
+def _links(transfers, swap_ids, launch, launch_makers):
+    graduation = launch.get("graduated_time")
+    for batch in transfers.to_batches(max_chunksize=10_000):
+        for row in batch.to_pylist():
+            sender, receiver = row["from_address"], row["to_address"]
+            signature = row["tx_id"]
+            if (not sender or not receiver or _MIGRATOR in (sender, receiver)
+                    or not signature or signature in swap_ids
+                    or (graduation is not None and row["block_timestamp"] >= graduation)):
+                continue
+            yield sender, receiver
+    # MemeAnalyzer._merge_traders appends synthetic maker -> creator links
+    # after real transfers when the launch block has multiple eligible swaps.
+    creator = launch.get("creator_address")
+    if creator and len(launch_makers) > 1:
+        for maker in launch_makers:
+            if maker and maker != creator:
+                yield maker, creator
+
+
+def _wallet_groups(traders, links):
+    # Preserve upstream's sender-group + receiver-group concatenation even
+    # when a transfer-only intermediary connects two trading wallets.
+    owners = {wallet: deque([wallet]) for wallet in traders}
+    for sender, receiver in links:
+        for wallet in (sender, receiver):
+            if wallet not in owners:
+                owners[wallet] = deque([wallet])
+        left, right = owners[sender], owners[receiver]
+        if left is right:
+            continue
+        if len(left) >= len(right):
+            keep, move = left, right
+            keep.extend(move)
+        else:
+            keep, move = right, left
+            keep.extendleft(reversed(move))
+        for wallet in move:
+            owners[wallet] = keep
+    for wallet, members in owners.items():
+        if members[0] == wallet and any(w in traders for w in members):
+            yield list(members)
+
+
 def token_bump_evidence(root, reader, token_address, before, *, before_block=None):
     """Return one summary row per token for the strict decision-time prefix.
 
-    Following arXiv:2601.08641v3 §4.3.3 and the selected MEMEBench
-    validation variant, buy/sell quantities are signed target-token
-    amounts. A flip is an adjacent pair of equal magnitude and opposite
-    direction. Score = flips / (abs(total signed position change) + 1)
-    per wallet, with >= 50 a hit. Alg. 3's printed loop only sums through
-    the penultimate swap; the selected implementation uses all swaps,
-    as does the upstream balance. No transfer-based wallet merging.
-    Only SOL-pair swaps are eligible, matching source preprocessing.
+    Paper/code discrepancy: arXiv:2601.08641v3 Algorithm 3 scores each
+    address separately and uses >= 50. Here we follow the authors' code
+    (reference/copytrading @ b1cb1bc, environ/meme_analyzer.py,
+    _merge_traders, Trader.wash_trading, _wash_trade): merge linked
+    addresses, concatenate member swap histories sender group first,
+    and require a score strictly > 50. An adjacent opposite-direction
+    pair of equal token quantities counts once. Divide the count by
+    abs(net quantity across all group swaps) + 1. Transfers link members
+    but supply no buy/sell quantity. A group can include a paid KOL.
 
-    The table describes the observed swap prefix, not proven wash trades
-    or complete chain coverage. If order cannot be established, a
-    wallet is conservatively unscored whenever there is a pair that
-    could flip, even if some permutations might give the same score.
-    A known hit is sufficient even if other wallets cannot
-    be scored. False means no qualifying observed wallet after all
-    relevant observed wallets were scored; no eligible data is unknown.
+    The benchmark uses only visible swaps and links before both cutoffs.
+    It preserves the existing within-wallet order checks. An unresolved
+    order can leave a group unscored. Any known hit makes the token
+    positive. A negative result requires scoring all observed groups.
     """
     result = dict(rule=_RULE, scope=_SCOPE, threshold=_THRESHOLD, matched=None,
                   eligible_swap_count=0, observed_wallet_count=0, scored_wallet_count=0,
                   ambiguous_order_wallet_count=0, incomplete_wallet_count=0,
-                  unattributed_row_count=0)
+                  unattributed_row_count=0, scored_group_count=0)
     if token_address == _SOL_MINT:
         return pa.Table.from_pylist([{**result, "reason": "token_is_sol_quote"}], schema=_SCHEMA)
 
     table = token_history(reader, token_address, before, before_block=before_block)
+    launches = token_launches(root, token_address, before, before_block=before_block,
+                              include_graduation_time=True)
+    launch = launches.to_pylist()[0] if len(launches) == 1 else {}
+    launch_makers = []
     order_column = (_TX_INDEX in table.column_names
                     and pa.types.is_integer(table.schema.field(_TX_INDEX).type))
     columns = _COLUMNS + ([_TX_INDEX] if order_column else [])
@@ -161,42 +212,51 @@ def token_bump_evidence(root, reader, token_address, before, *, before_block=Non
             ):
                 incomplete.add(wallet)
                 continue
+            if row[BLOCK] is not None and row[BLOCK] == launch.get("launch_block_id"):
+                launch_makers.append(wallet)
             wallets[wallet].append((row[BLOCK], row["tx_id"], row["log_index"],
                                     sign * amount, row.get(_TX_INDEX)))
             result["eligible_swap_count"] += 1
 
-    result["observed_wallet_count"] = len(wallets.keys() | incomplete)
-    best_wallet, best_score = None, None
-    for wallet, events in wallets.items():
-        if wallet in incomplete:
+    traders = wallets.keys() | incomplete
+    result["observed_wallet_count"] = len(traders)
+    best_group, best_score = None, None
+    transfers = token_transfers(root, token_address, before, before_block=before_block)
+    links = _links(transfers, set(table["tx_id"].unique().to_pylist()), launch, launch_makers)
+    for group in _wallet_groups(traders, links):
+        trading_members = [wallet for wallet in group if wallet in traders]
+        if incomplete.intersection(group):
+            result["incomplete_wallet_count"] += len(trading_members)
             continue
         try:
-            scored = _score(events)
+            scored = _score([wallets[wallet] for wallet in trading_members])
         except OverflowError:
-            incomplete.add(wallet)
+            result["incomplete_wallet_count"] += len(trading_members)
             continue
         if scored is None:
-            result["ambiguous_order_wallet_count"] += 1
+            result["ambiguous_order_wallet_count"] += len(trading_members)
             continue
-        result["scored_wallet_count"] += 1
+        result["scored_wallet_count"] += len(trading_members)
+        result["scored_group_count"] += 1
         if best_score is None or scored[0] > best_score[0] or (
-            scored[0] == best_score[0] and wallet < best_wallet
+            scored[0] == best_score[0] and group < best_group
         ):
-            best_wallet, best_score = wallet, scored
+            best_group, best_score = group, scored
 
-    result["incomplete_wallet_count"] = len(incomplete)
     if best_score is not None:
-        result.update(highest_scored_wallet=best_wallet, highest_score=best_score[0],
+        result.update(highest_scored_group=best_group,
+                      highest_scored_wallet=best_group[0] if len(best_group) == 1 else None,
+                      highest_score=best_score[0],
                       highest_score_flip_count=best_score[1],
                       highest_score_signed_net_quantity=best_score[2])
-    if best_score is not None and best_score[0] >= _THRESHOLD:
-        result.update(matched=True, reason="observed_wallet_threshold_met")
-    elif incomplete or result["unattributed_row_count"]:
+    if best_score is not None and best_score[0] > _THRESHOLD:
+        result.update(matched=True, reason="observed_group_threshold_exceeded")
+    elif result["incomplete_wallet_count"] or result["unattributed_row_count"]:
         result["reason"] = "incomplete_trade_fields"
     elif result["ambiguous_order_wallet_count"]:
         result["reason"] = "unverified_within_block_order"
     elif best_score is None:
         result["reason"] = "no_observed_eligible_swaps"
     else:
-        result.update(matched=False, reason="no_wallet_threshold_met_in_observed_prefix")
+        result.update(matched=False, reason="no_group_threshold_exceeded_in_observed_prefix")
     return pa.Table.from_pylist([result], schema=_SCHEMA)

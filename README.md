@@ -73,7 +73,7 @@ wallet_before = history.get_history_of_trader_before_block("<wallet-address>", t
 | `tools/token_early_buy_signals.py` | Paper-defined early noncreator buy signals, with unknown for insufficient observation. |
 | `tools/token_ohlcv.py` | Time-bucketed, observed open/high/low/close and volume, with explicit quote units. |
 | `tools/token_gradual_bundle_evidence.py` | Observed target-token transfers and buy patterns for gradual-bundle investigation, without inferring shared ownership or a binary label. |
-| `tools/token_bump_evidence.py` | Selected single-wallet repeated-flip evidence; uncertain ordering can make the result unknown. |
+| `tools/token_bump_evidence.py` | Repeated equal-quantity flips across transfer-linked wallets, scored with the upstream code’s strict >50 threshold. |
 | `tools/timing_amount_quantity.py` | Selected first-buy USD amount and token quantity check against frozen TRAIN quartiles. |
 
 The public tool functions are available from `tools`. Underscore-prefixed modules implement the shared readers and storage formats. The four existing history functions are also available from `tools`. On an unmodified Kaggle V6 mount, add `root / "tools"` to the Python search path and import from `memebench.tools` instead. They find the dataset beside the tools by default; set `MEMEBENCH_ROOT` explicitly to use a different root. An existing v2 project that passes the old canonical trading and history-index paths to `HistoryReader` can still use those paths.

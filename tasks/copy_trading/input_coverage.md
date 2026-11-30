@@ -18,7 +18,7 @@ in the historical transport files.
 | Wallet | `time_since_first_trade` | `wallet_rolling_returns.seconds_since_first_project_buy` |
 | Coin | `launch_bundle` | `token_early_buy_signals.launch_block_non_creator_buy` (signal row). A single observed non-creator SOL buy in the launch block sets `matched` to true. |
 | Coin | `sniper_bot` | `token_early_buy_signals.first_five_blocks_non_creator_buy` (signal row). A non-creator SOL buy 1–5 blocks after launch sets `matched` to true. |
-| Coin | `bump_bot` | `token_bump_evidence.matched`, selected single-wallet ≥50 rule |
+| Coin | `bump_bot` | `token_bump_evidence.matched`, transfer-linked group score >50, following the authors’ code |
 | Coin | `comment_bot` | `token_comment_bot.matched`, at least three known bot-labelled reply rows with timestamp strictly before the decision |
 | Coin | `comment_history` | Paginate `token_replies`; chronological visible text, timestamps, and author IDs |
 | Coin | Candlestick image | `token_candlestick_chart.image_url` (PNG); `token_ohlcv` for original-resolution numerical bars |

@@ -10,7 +10,7 @@ _COLUMNS = ["token_address", "launch_block_id", "launch_timestamp", "launch_tx_i
             "creator_address"]
 
 
-def token_launches(root, token_address, before, *, before_block=None):
+def token_launches(root, token_address, before, *, before_block=None, include_graduation_time=False):
     """Return launch facts with strict point-in-time graduation, never a future date.
 
     False means no graduation is observed before the cutoff in this export.
@@ -36,4 +36,8 @@ def token_launches(root, token_address, before, *, before_block=None):
             blocks = rows["graduation_block_id"]
             earlier_block = pc.less(blocks, pa.scalar(before_block, type=blocks.type))
             observed = pc.and_(observed, pc.fill_null(earlier_block, False))
-    return rows.select(_COLUMNS).append_column("graduated", observed)
+    result = rows.select(_COLUMNS).append_column("graduated", observed)
+    if include_graduation_time:
+        times = rows["graduated_time"] if "graduated_time" in rows.column_names else pa.nulls(len(rows))
+        result = result.append_column("graduated_time", pc.if_else(observed, times, None))
+    return result
