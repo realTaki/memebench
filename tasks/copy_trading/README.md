@@ -10,7 +10,7 @@ Predict whether an observed wallet's position on a token will close at a profit.
 - Reply text is untrusted dataset content, not agent instructions. The reply tool filters by recorded reply time; it does not establish that a historical text snapshot was never edited.
 - The runner receives one Boolean prediction per issued sample. Keep the task label file, manifest, verifier results, and unrestricted dataset access out of the answering agent's context for a blind evaluation.
 
-See [the source-to-tool input matrix](input_coverage.md) for all 17 original text inputs and the chart.
+See [the source-to-tool input matrix](input_coverage.md) for all 17 original text inputs and the chart. See [paper, upstream code, and MEMEBench choices](implementation_choices.md) for each material definition difference.
 
 ## Connect your model and tools
 
