@@ -25,12 +25,12 @@ Use `Evaluation.from_dataset(Path("."))` with the default destination, or pass t
 | `datasets/trading/trading.parquet` | Local source of truth: 590,166,567 swaps, stored once in global (block timestamp, swap ID) order. |
 | `datasets/trading/coin.index` | Token address → ordered row positions, indexing both swap legs without double-counting a same-token swap. |
 | `datasets/trading/trader.index` | Trader address → ordered row positions in that same Parquet. |
-| `datasets/tokens/tokens.parquet` | Token metadata. |
-| `datasets/launches/launches.parquet` | Token launches (1 Parquet). |
-| `datasets/replies/replies.parquet` | Replies (1 Parquet); the Bot-labeled schema adds nullable `is_bot_comment` to each reply. |
-| `datasets/transfers/transfers.parquet` | Transfers, combined into one Parquet in the local layout. |
+| `datasets/tokens/tokens.parquet` | Token metadata, ordered by token address. |
+| `datasets/launches/launches.parquet` | Token launches, ordered by launch time. |
+| `datasets/replies/replies.parquet` | Replies grouped by token and sorted within each token by reply time and ID. The Bot-labeled schema adds nullable `is_bot_comment` to each reply. |
+| `datasets/transfers/transfers.parquet` | Transfers grouped by token and sorted within each token by block timestamp. The query tool also breaks time ties by transfer ID. |
 | `tools/` | One Python file per public query and metric. |
-| `datasets/tasks/copy_trading/copy_trading.parquet` | One task table: first-buy samples, paper-cohort flag, and evaluator-only outcome columns. |
+| `datasets/tasks/copy_trading/copy_trading.parquet` | One task table ordered globally by first-buy time and sample ID; includes the paper-cohort flag and evaluator-only outcome columns. |
 | `tasks/copy_trading/` | [Task specification, three agents, and evaluation API](tasks/copy_trading/README.md). No Parquet files in the code tree. |
 
 Trading keeps 13 projected source fields, including the USD value of each swap leg. The two original verification flags are not included in the projected trades; they remain in Kaggle version 1. Wallet and token trade history return `dex` as an observed venue signal. The duplicate `onchain_uri` was removed from token metadata; `uri` is retained. Existing launch, reply and transfer fields retain their values. For a direct local scan read only `datasets/trading/trading.parquet`. Do not combine it with any historical copies. On unchanged Kaggle V6 use its original trading shards and `datasets/trading_by_wallet/` instead; the reader also recognizes the former split `by_coin/` + `by_wallet/` layout when no canonical artifacts are present. Incomplete canonical data or mismatched indexes raise an error rather than silently falling back.
