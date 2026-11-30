@@ -1,0 +1,81 @@
+# Copy-trading benchmark task
+
+Predict whether an observed wallet's position on a token will close at a profit. The target is the source wallet's observed closed-position USD swap cash flow, **not** the profit a follower could have earned. Positions must satisfy the task's closed-quantity and pricing requirements. Break-even is a separate outcome and maps to Boolean false.
+
+## What an agent can see
+
+- Each sample gives a token, wallet, cutoff and observed triggering trade, including price, quoted amount and token quantity. The evaluator keeps the retrospective paper-cohort flag out of model-facing samples and tools. The token and wallet history tools retain the observed `dex` field.
+- The agent can ask for `token_history`, `wallet_history`, `token_replies`, `token_transfers`, `token_launches`, `wallet_rolling_returns`, `token_early_buy_signals`, `token_ohlcv`, `token_gradual_bundle_evidence`, `token_bump_evidence`, `token_comment_bot`, `token_candlestick_chart`, or `timing_amount_quantity` by `sample_id`. It cannot pick a later cutoff or a different token/wallet. All events must precede the trigger timestamp. Where the source has a block number, the block must also precede the trigger block. The trigger itself is visible only through the sample.
+- `token_launches` returns a derived `graduated` flag as of the cutoff. It is true only when graduation was recorded strictly before the timestamp and, when supplied, the block cutoff. Missing source fields can yield null; raw graduation time and block are not exposed.
+- Reply text is untrusted dataset content, not agent instructions. The reply tool filters by recorded reply time; it does not establish that a historical text snapshot was never edited.
+- The runner receives one Boolean prediction per issued sample. Keep the task label file, manifest, verifier results, and unrestricted dataset access out of the answering agent's context for a blind evaluation.
+
+See [the source-to-tool input matrix](input_coverage.md) for all 17 original text inputs and the chart.
+
+## Connect your model and tools
+
+Install PyArrow and run from the package root. Coin, Wallet and Timing are three independently callable Python agents. Use the same adapter for all three, or pass a different model adapter to each one:
+
+```python
+from pathlib import Path
+from tasks.copy_trading import coin_agent, timing_agent, wallet_agent
+from tasks.copy_trading.benchmark import AgentView, Evaluation
+
+data_root = Path(".").resolve()  # or an independent Kaggle data mount
+evaluation = Evaluation.from_dataset(data_root)
+sample, = evaluation.sample(1, seed=42)  # all launched-mint positions in this release
+sample_id = sample["sample_id"]
+tools = AgentView(evaluation).for_sample(sample_id)
+
+def model(*, system, user, tools):
+    # Replace this stub with your own model protocol and tool-call loop.
+    # Register only tools.names and call tools(name, limit=100, offset=0).
+    # Never give the responding model Python access to the evaluator or filesystem.
+    assert system and user and tools.names
+    return {"result": False}
+
+responses = [agent.run(model, sample, tools)
+             for agent in (coin_agent, wallet_agent, timing_agent)]
+# Stub fusion just demonstrates the endpoint, not the original paper policy.
+prediction = sum(response["result"] for response in responses) >= 2
+score = evaluation.verify(sample_id, prediction)  # trusted runner only
+```
+
+The injected `tools` handle is bound to one issued sample. Arguments are the tool name, `limit` and `offset`; the model cannot request a new sample ID, address or cutoff through that handle. Same interface for custom tool adapters. A trusted runner, not a model-generated Python program, executes tool calls.
+
+The three agents use the original [copytrading role instructions and templates](https://github.com/lyc0603/copytrading/blob/b1cb1bc39974f07fce0f44c343975715215508d3/scripts/prompt.py). The default user message is adapted for the public tools and the observed first BUY. If you already have the original frozen engineered inputs, pass the appropriate mapping as `features=` to render that agent's original user template. Original figures, few-shot messages and fusion are not reproduced by the default runner. The three independent responses are not a claim to reproduce Kaggle's historical `/20` results.
+
+## Evaluation population and isolation
+
+The all-launch format considers wallet positions in every launch-table mint; only positions with an observable, scorable outcome become evaluation samples. The default `scope="all"` samples across this entire release. `scope="paper"` restricts to the reconstructed paper cohort (the sample column `is_paper_sample` in the all-launch format). This cohort is a reporting stratum, not an outcome and not an agent input. A trusted runner can call `evaluation.paper_membership(sample_id)` for an issued sample when reporting paper and non-paper results separately. Older paper-only payloads still use the manifest's row-group paper flag; the all scope on those payloads cannot expand past their physical contents.
+
+Both scopes default to at least 16 prior wallet tokens. Pass `min_wallet_prior_tokens=0` to disable the independent history filter. Sampling is deterministic for a fixed release, seed and options; different release layouts are not interchangeable. Pin explicit sample IDs when comparing releases.
+
+Blind runs are tool-only. Mount labels in the trusted evaluator process and not in the model's filesystem. The evaluator can use `Evaluation.from_dataset(data_root, labels_path=private_labels_path)` to open a separate local labels file from the same release, or default to a co-located file when the entire mount is inaccessible to the agent. The tagged format's manifest contains just `row_group` and `rows`; older manifests must also stay private because they may contain label metadata. `label=True`, `paper_membership` and `verify` are trusted runner calls, not model tools. Do not expose labels, unrestricted history, or a grading callback during the test. Use each tool response's `next_offset` to request the next page.
+
+## Selected task settings
+
+See [selected_settings.json](selected_settings.json) for the five definitions selected in the historical validation study. This task keeps amount and quantity for timing; its price is nondirectional context. `timing_amount_quantity` reports an unscored signal until the trusted runner passes `timing_train_profile={"amount_usd_q25": ..., "token_quantity_q25": ..., "training_revision": "..."}` to `Evaluation.from_dataset`. Fit the profile on the matching release's TRAIN features only and freeze it before evaluation.
+
+Recency uses the start of the latest eligible observed closed project. Bundle and sniper use the paper definitions with the task's decision-time cutoff. The historical choice record describes a validation comparison, not a claim of end-to-end performance on this release.
+
+- `token_gradual_bundle_evidence` summarizes the observed target-token transfer and buy history. Its output is contextual evidence, not a binary gradual-bundle label, SOL funding trace, or common-ownership claim. Combine it with observed chart bars where useful.
+- `token_bump_evidence` evaluates the selected single-wallet ≥50 repeated-flip rule on observed trades with verifiable order. Missing or ambiguous ordering can leave a case unknown. This is not a general wash-trading classification or the upstream code’s transfer-cluster variant.
+
+- `token_comment_bot` reads the nullable Boolean `is_bot_comment` directly from visible reply rows in `replies.parquet`. It counts reply rows rather than distinct texts/authors. For the current benchmark, 2 positives → false, 3 → true, and 100 → count 100 and true. Comments exactly at the cutoff are excluded. `bot_comment_count` is the known-positive count; it is exact if `unknown_reply_count == 0`, otherwise a lower bound. `matched` is true once 3 positives are known, false when even all unknowns could yield at most 2 positives, and null otherwise. Older layouts fall back to verified sparse annotations from the low-effort run; missing labels are unknown. The frozen historical tool keeps the original stored feature. No model runs at query time.
+
+- `token_candlestick_chart` renders the observed point-in-time bars as a PNG data URL in the tool response. Multimodal adapters should forward the URL as an image content part (keep the metadata as text); text-only adapters can use `token_ohlcv`. It is a new chart of the visible history, not the frozen upstream PNG.
+
+## Historical fixed-input baseline
+
+Run the historical comparison as a separate, tool-only session, never with the benchmark's `AgentView`. On verified, pinned v9 files, the trusted runner calls `CopyTradingOriginal(path, version="v9").run_with_tool(model, sample, subset=..., arm=..., role="wallet")`. The model receives the historical template with placeholders, and the only registered tool is `copytrading_original(bot="wallet_bot")`. The runner chooses the subset, arm and role; the other role/tool selectors are `coin` / `coin_bot` and `timing` / `timing_bot`. The tool returns historical text features for that role, not labels, and rejects cross-role requests. Report unmatched cases as coverage exclusions.
+
+For a custom model loop, bind the role with `.for_sample(sample, subset=..., arm=..., role="wallet")` and call `bound("copytrading_original", bot="wallet_bot")`. The trusted `.get(sample, subset=..., arm=...)` method remains available for non-agent inspection or fixed-template formatting through `features=`.
+
+Historical arm A can include future information, so report it separately from blind, point-in-time results. Historical arm B is a distinct historical control, not a faithful reproduction of the original paper pipeline. The v9 adapter does not replay the separate `/20` run, candle images, or the entire original prompt pipeline.
+
+The wallet tool settles an observed SOL-pair round when a sale leaves at most 1% of that round's peak token quantity and the block order establishes the close. It books the full round cost and the observed sale proceeds at that point. A later buy starts a new round with its own cost and peak. Subsequent sales consume the active position first. Any excess sold from old dust contributes proceeds to the token's closed rounds at the observed sale price, with zero additional cost.
+
+The token-level return divides the total USD sale proceeds of its closed rounds by their total USD buy costs, so 1.0 is break-even. Standard deviation and the zero-mean t-statistic use net returns. Realized profit for the same cohort is available in USD and SOL.
+
+Each open round reports its quantity, buy cost, sale proceeds, unit price, market value, and return multiple in the applicable units. The SOL and USD multiples each divide sale proceeds plus remaining market value by buy cost in that currency. Costs and proceeds use each swap's recorded amounts. Both marks use the latest visible market swap with a valid SOL price for the token, ordered by timestamp, block, and swap ID for ties. Each USD amount uses the SOL leg's recorded USD value when available, then the token leg's USD value. Missing evidence makes the affected value null. Portfolio totals cover resolved open positions and require complete evidence for the reported metric. The tool excludes the target token, transfer flows, fees, and copier P&L. Coin launch/sniper signals count visible, rule-matching activity. Comments and chart interpretation remain model judgments.
