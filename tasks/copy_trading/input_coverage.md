@@ -30,6 +30,8 @@ Wallet mean and window returns are proceeds-to-cost multiples (1.0 at
 break-even) based on the completed rounds of each token. Standard deviation
 and the t-statistic use net returns. A sale leaving at most 1% of the round's
 peak quantity settles it. A later open round has its own cash flows and peak.
+The three recent windows rank eligible tokens by their first buy, newest first.
+Later closes and reopens preserve the token's original rank relative to the other projects.
 The additional open-position evidence includes separate SOL and USD marks and
 return multiples. Historical Wallet return statistics retain their USD basis.
 
