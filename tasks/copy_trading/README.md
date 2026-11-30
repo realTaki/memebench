@@ -41,7 +41,7 @@ prediction = sum(response["result"] for response in responses) >= 2
 score = evaluation.verify(sample_id, prediction)  # trusted runner only
 ```
 
-The injected `tools` handle is bound to one issued sample. Arguments are the tool name, `limit` and `offset`; the model cannot request a new sample ID, address or cutoff through that handle. Same interface for custom tool adapters. A trusted runner, not a model-generated Python program, executes tool calls.
+The injected `tools` handle is bound to one issued sample. Arguments are the tool name, `limit` and `offset`, plus optional `window_minutes` for the candlestick chart; the model cannot request a new sample ID, address or cutoff through that handle. Same interface for custom tool adapters. A trusted runner, not a model-generated Python program, executes tool calls.
 
 The three agents use the original [copytrading role instructions and templates](https://github.com/lyc0603/copytrading/blob/b1cb1bc39974f07fce0f44c343975715215508d3/scripts/prompt.py). The default user message is adapted for the public tools and the observed first BUY. If you already have the original frozen engineered inputs, pass the appropriate mapping as `features=` to render that agent's original user template. Original figures, few-shot messages and fusion are not reproduced by the default runner. The three independent responses are not a claim to reproduce Kaggle's historical `/20` results.
 
@@ -66,7 +66,7 @@ Recency uses the start of the latest eligible observed closed project. Bundle an
 
 - `token_comment_bot` reads the nullable Boolean `is_bot_comment` directly from visible reply rows in `replies.parquet`. It counts reply rows rather than distinct texts/authors. For the current benchmark, 2 positives → false, 3 → true, and 100 → count 100 and true. Comments exactly at the cutoff are excluded. `bot_comment_count` is the known-positive count; it is exact if `unknown_reply_count == 0`, otherwise a lower bound. `matched` is true once 3 positives are known, false when even all unknowns could yield at most 2 positives, and null otherwise. Older layouts fall back to verified sparse annotations from the low-effort run; missing labels are unknown. The frozen historical tool keeps the original stored feature. No model runs at query time.
 
-- `token_candlestick_chart` renders the observed point-in-time bars as a PNG data URL in the tool response. Multimodal adapters should forward the URL as an image content part (keep the metadata as text); text-only adapters can use `token_ohlcv`. It is a new chart of the visible history, not the frozen upstream PNG.
+- `token_candlestick_chart` renders the observed point-in-time bars as a PNG data URL in the tool response. Multimodal adapters should forward the URL as an image content part (keep the metadata as text); text-only adapters can use `token_ohlcv`. By default the chart compresses inactive intervals. Use `tools("token_candlestick_chart", window_minutes=60)` for the latest 60 UTC minute slots at the bound cutoff, including the partial final minute where applicable. One-pixel gray dashes carry the last known close through empty displayed slots. Before the first known price, slots stay blank. Observed flat candles use three-pixel strokes. Windows longer than 120 minutes combine consecutive time slots. `n_drawn_bars` counts displayed groups with trades and `n_empty_markers` counts gray dashes.
 
 ## Historical fixed-input baseline
 
