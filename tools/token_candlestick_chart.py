@@ -47,8 +47,9 @@ def token_candlestick_chart(candles):
     # The upstream Plotly chart uses bucket timestamps and a volume subplot
     # (reference/meme/environ/data_loader.py:141-185). The current PNG uses
     # price only and draws up to 120 evenly spaced groups of observed bars.
-    # A long stretch without trades therefore takes no extra horizontal space.
-    # The time-axis treatment is still under review.
+    # This launch-to-decision view compresses inactive intervals to keep the
+    # candles legible. A fixed-duration view would reserve each time slot.
+    # The OHLCV rows retain the UTC times for measuring actual gaps.
     step = (len(chosen) + 119) // 120
     groups = [chosen[i:i+step] for i in range(0, len(chosen), step)]
     lo = min(x["low"] for x in chosen)
