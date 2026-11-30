@@ -5,6 +5,7 @@
 
 """Render decision-time candles as an image for multimodal model adapters."""
 
+from datetime import timedelta
 import base64
 import math
 import struct
@@ -12,7 +13,9 @@ import zlib
 
 import pyarrow as pa
 
-from ._history import _cutoff_ticks
+from ._history import _EPOCH, _cutoff_ticks
+from .token_launches import token_launches
+from .token_ohlcv import token_ohlcv
 
 _SOL = "So11111111111111111111111111111111111111112"
 _SCHEMA = pa.schema([
@@ -20,7 +23,8 @@ _SCHEMA = pa.schema([
     ("n_drawn_bars", pa.int64()), ("first_bucket_start", pa.string()),
     ("last_bucket_start", pa.string()), ("min_price", pa.float64()), ("max_price", pa.float64()),
     ("status", pa.string()), ("window_minutes", pa.int64()),
-    ("minutes_per_display_slot", pa.int64()), ("n_empty_markers", pa.int64()),
+    ("minutes_per_display_slot", pa.float64()), ("interval_seconds", pa.int64()),
+    ("n_time_slots", pa.int64()), ("range_start", pa.string()), ("range_end", pa.string()), ("n_empty_markers", pa.int64()),
 ])
 
 
@@ -29,63 +33,130 @@ def _chunk(kind, data):
             + struct.pack("!I", zlib.crc32(kind + data)))
 
 
-def token_candlestick_chart(candles, *, window_minutes=None, before=None):
-    """Use one price series; coalesce neighboring bars when the image is dense.
+# Paper Table 1 specifies a chart at entry. Upstream plot_candle.py:35 requests
+# fixed 1-minute bars and data_loader.py:129-185 uses timestamp positions.
+# MEMEBench keeps elapsed time, choosing the finest conventional period that
+# fits ~60-120 slots for an overview. Thirty seconds is the short-history floor.
+_PERIODS = (30, 60, 120, 180, 300, 600, 900, 1800, 3600, 7200, 14400,
+            21600, 43200, 86400)
 
-    Input is the decision-time token_ohlcv table. Metadata reports the scale
-    and ranges. A fixed window takes minute OHLCV already cut off at before.
-    It includes the current partial UTC minute when the cutoff is unaligned.
-    """
+
+def _overview_period(duration_us, source_seconds=1):
+    needed = -(-duration_us // (120 * 1_000_000))
+    for seconds in _PERIODS:
+        if seconds >= needed and seconds % source_seconds == 0:
+            return seconds
+    unit = math.lcm(86400, source_seconds)
+    return max(1, (needed + unit - 1) // unit) * unit
+
+
+def _window_start(before, minutes):
+    if type(minutes) is not int or minutes < 1 or before is None:
+        raise ValueError("fixed charts require positive window_minutes and a decision cutoff")
+    try:
+        return _EPOCH + timedelta(microseconds=_cutoff_ticks(before, "us") - minutes * 60_000_000)
+    except OverflowError as exc:
+        raise ValueError("chart window exceeds the supported timestamp range") from exc
+
+
+def _slot_count(duration_us, seconds):
+    if type(seconds) is not int or not 1 <= seconds <= 2**63 // 1_000_000:
+        raise ValueError("interval_seconds must be a positive representable period")
+    count = (duration_us + seconds * 1_000_000 - 1) // (seconds * 1_000_000)
+    # Keep every requested slot individually visible at >=5 pixels; reject
+    # oversized fixed PNGs before allocation instead of changing the period.
+    if count > 8192:
+        raise ValueError("chart exceeds 8192 time slots; shorten the window or increase interval_seconds")
+    return count
+
+
+def chart_from_history(root, reader, mint, before, *, before_block, window_minutes=None,
+                       interval_seconds=None, window_end=None):
+    """Aggregate raw visible swaps at the chosen period, including sub-minute views."""
+    if window_end is not None:
+        if window_minutes is None or _cutoff_ticks(window_end, "ns") > _cutoff_ticks(before, "ns"):
+            raise ValueError("window_end requires a fixed window ending at or before the decision")
+        before = window_end
+    if window_minutes is None:
+        if interval_seconds is not None:
+            raise ValueError("specify window_minutes to set a fixed candle period")
+        launches = token_launches(root, mint, before, before_block=before_block)
+        if len(launches) != 1:
+            return token_candlestick_chart(pa.table({}))
+        start = launches["launch_timestamp"][0].as_py()
+        duration_us = _cutoff_ticks(before, "us") - _cutoff_ticks(start, "us")
+        period = _overview_period(duration_us)
+    else:
+        start = _window_start(before, window_minutes)
+        period = 60 if interval_seconds is None else interval_seconds
+        _slot_count(window_minutes * 60_000_000, period)
+    bars = token_ohlcv(root, reader, mint, before, before_block=before_block,
+                       interval_seconds=period, bucket_origin=start)
+    return token_candlestick_chart(bars, window_minutes=window_minutes, before=before,
+                                   start=start, interval_seconds=period)
+
+
+def token_candlestick_chart(candles, *, window_minutes=None, before=None, start=None,
+                            interval_seconds=None):
+    """Render visible OHLCV on an elapsed-time grid; input must already respect the cutoff."""
     rows = sorted((x for x in candles.to_pylist()
                    if all(math.isfinite(x[k]) and x[k] > 0
                           for k in ("open", "high", "low", "close"))),
                   key=lambda x: x["bucket_start"])
+    source_seconds = 1
+    if rows:
+        source_seconds = int((rows[0]["bucket_end"] - rows[0]["bucket_start"]).total_seconds())
+        if source_seconds <= 0:
+            raise ValueError("OHLCV must have positive whole-second periods")
+    end = before if before is not None else (rows[-1]["bucket_end"] if rows else None)
     if window_minutes is not None:
-        if type(window_minutes) is not int or not 1 <= window_minutes <= 2**63 - 1 or before is None:
-            raise ValueError("fixed charts require positive int64 window_minutes and a decision cutoff")
-        end_minute = (_cutoff_ticks(before, "s") + 59) // 60
-        start_minute = end_minute - window_minutes
-        rows = [r for r in rows if _cutoff_ticks(r["bucket_start"], "s") // 60 < end_minute]
-        if any((r["bucket_end"] - r["bucket_start"]).total_seconds() != 60 for r in rows):
-            raise ValueError("fixed windows require one-minute OHLCV")
+        start = _window_start(before, window_minutes)
+    elif start is None and rows:
+        start = rows[0]["bucket_start"]
+    slots = 0
+    period = interval_seconds
+    if start is not None and end is not None:
+        first = _cutoff_ticks(start, "us")
+        stop = _cutoff_ticks(end, "us")
+        if stop <= first:
+            raise ValueError("chart end must follow chart start")
+        if period is None:
+            period = source_seconds if window_minutes is not None else _overview_period(stop - first, source_seconds)
+        slots = _slot_count(stop - first, period)
+        rows = [r for r in rows if _cutoff_ticks(r["bucket_start"], "us") < stop]
+    metadata = dict(window_minutes=window_minutes, interval_seconds=period, n_time_slots=slots,
+                    minutes_per_display_slot=period / 60 if period else None,
+                    range_start=(_EPOCH + timedelta(microseconds=first)).isoformat() if slots else None,
+                    range_end=(_EPOCH + timedelta(microseconds=stop)).isoformat() if slots else None)
     series = [[r for r in rows if r["price_basis"] == basis
                and (quote is None or r["quote_token_address"] == quote)]
               for basis, quote in (("usd", None), ("native", _SOL))]
-    chosen = next((bars for bars in series if bars), [])
-    if window_minutes is not None:
-        # Prefer a price series with an actual trade in the requested window.
-        chosen = next((bars for bars in series if bars and
-                       _cutoff_ticks(bars[-1]["bucket_start"], "s") // 60 >= start_minute), chosen)
+    chosen = next((bars for bars in series if bars and _cutoff_ticks(bars[-1]["bucket_start"], "us") >= first),
+                  next((bars for bars in series if bars), []))
     if not chosen:
-        return pa.Table.from_pylist([{"status": "no_observed_usd_or_sol_bars",
+        return pa.Table.from_pylist([{**metadata, "status": "no_observed_usd_or_sol_bars",
                                      "n_source_bars": 0, "n_drawn_bars": 0,
-                                     "window_minutes": window_minutes, "n_empty_markers": 0}], schema=_SCHEMA)
+                                     "n_empty_markers": 0}], schema=_SCHEMA)
     basis = chosen[0]["price_basis"]
-    # The upstream Plotly chart uses bucket timestamps and a volume subplot
-    # (reference/meme/environ/data_loader.py:141-185). The current PNG uses
-    # price only and draws up to 120 evenly spaced groups of observed bars.
-    # This launch-to-decision view compresses inactive intervals to keep the
-    # candles legible. A fixed-duration view would reserve each time slot.
-    # The OHLCV rows retain the UTC times for measuring actual gaps.
+    # A fixed request keeps its specified period, even beyond 120 slots.
+    # Empty slots consume the same horizontal space as traded slots in both views.
+    groups = [[] for _ in range(slots)]
     previous_close = None
-    if window_minutes is None:
-        step = (len(chosen) + 119) // 120
-        groups = [chosen[i:i+step] for i in range(0, len(chosen), step)]
-    else:
-        step = (window_minutes + 119) // 120
-        groups = [[] for _ in range((window_minutes + step - 1) // step)]
-        for row in chosen:
-            offset = _cutoff_ticks(row["bucket_start"], "s") // 60 - start_minute
-            if offset < 0:
-                previous_close = row["close"]
-            else:
-                groups[offset // step].append(row)
-        chosen = [row for group in groups for row in group]
-    # Scale to visible trades and any carried close actually drawn at the left.
+    bucket_us = period * 1_000_000
+    for bar in chosen:
+        offset = _cutoff_ticks(bar["bucket_start"], "us") - first
+        index = offset // bucket_us
+        if _cutoff_ticks(bar["bucket_end"], "us") > first + (index + 1) * bucket_us:
+            raise ValueError("input bar crosses a chart boundary; aggregate the original swaps at the requested period")
+        if offset < 0:
+            previous_close = bar["close"]
+        else:
+            groups[index].append(bar)
+    chosen = [row for group in groups for row in group]
     endpoints = [previous_close] if previous_close is not None and not groups[0] else []
     lo = min(endpoints + [x["low"] for x in chosen])
     hi = max(endpoints + [x["high"] for x in chosen])
-    w, h = 724, 320
+    w, h = max(724, 40 + 5 * slots), 320
     pad = 20
     pix = bytearray(bytes((249, 250, 252)) * (w * h))
 
@@ -108,7 +179,7 @@ def token_candlestick_chart(candles, *, window_minutes=None, before=None):
     for j, group in enumerate(groups):
         x = pad + int((j + 0.5) * stride)
         if not group:
-            # Upstream drops empty minutes. In a fixed window a neutral,
+            # Upstream drops empty minutes. In either chart view a neutral,
             # one-pixel dash carries the last visible close as a reference.
             if previous_close is not None:
                 yy = y(previous_close)
@@ -138,7 +209,7 @@ def token_candlestick_chart(candles, *, window_minutes=None, before=None):
         "price_basis": basis, "n_source_bars": len(chosen), "n_drawn_bars": sum(bool(g) for g in groups),
         "first_bucket_start": chosen[0]["bucket_start"].isoformat() if chosen else None,
         "last_bucket_start": chosen[-1]["bucket_start"].isoformat() if chosen else None,
-        "window_minutes": window_minutes, "minutes_per_display_slot": step if window_minutes else None,
+        **metadata,
         "n_empty_markers": empty_markers,
         "min_price": lo, "max_price": hi, "status": "available",
     }], schema=_SCHEMA)

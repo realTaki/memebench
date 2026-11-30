@@ -11,7 +11,7 @@ import math
 import pyarrow as pa
 import pyarrow.compute as pc
 
-from ._history import _NS_PER_TICK
+from ._history import _NS_PER_TICK, _cutoff_ticks
 from ._history_layout import BLOCK, IDENTITY, INPUT, OUTPUT, TIME
 from .token_history import token_history
 from .token_launches import token_launches
@@ -42,10 +42,11 @@ def _positive(value):
     return value is not None and math.isfinite(value) and value > 0
 
 
-def token_ohlcv(root, reader, token_address, before, *, before_block=None, interval_seconds=60):
+def token_ohlcv(root, reader, token_address, before, *, before_block=None, interval_seconds=60,
+                bucket_origin=None):
     """Aggregate only observed swaps at/after launch and before both cutoffs.
 
-    UTC bins are [start, end), anchored to the Unix epoch. Native price
+    UTC bins are [start, end), anchored to bucket_origin (default: Unix epoch). Native price
     is opposite-mint amount per target-token unit; native quote volume is
     that opposite mint's amount. USD uses the recorded target-leg USD
     value divided by target-token amount, with that same USD value as
@@ -59,13 +60,20 @@ def token_ohlcv(root, reader, token_address, before, *, before_block=None, inter
     """
     if type(interval_seconds) is not int or interval_seconds <= 0:
         raise ValueError("interval_seconds must be a positive integer")
+    # Chart windows can start between UTC minute boundaries. Align the actual
+    # swaps to that origin so earlier trades never enter the first window bar.
+    origin_us = _cutoff_ticks(bucket_origin, "us") if bucket_origin is not None else 0
+    schema = _SCHEMA
+    if bucket_origin is not None:
+        for name in ("bucket_start", "bucket_end"):
+            schema = schema.set(schema.get_field_index(name), pa.field(name, pa.timestamp("us", tz="UTC")))
     launches = token_launches(root, token_address, before, before_block=before_block)
     if len(launches) != 1:
-        return pa.Table.from_pylist([], schema=_SCHEMA)
+        return pa.Table.from_pylist([], schema=schema)
     launched = launches["launch_timestamp"][0]
     launch_block = launches["launch_block_id"][0].as_py()
     if not launched.is_valid or launch_block is None:
-        return pa.Table.from_pylist([], schema=_SCHEMA)
+        return pa.Table.from_pylist([], schema=schema)
 
     rows = token_history(reader, token_address, before, before_block=before_block).select(_COLUMNS)
     time_type = rows.schema.field(TIME).type
@@ -76,7 +84,9 @@ def token_ohlcv(root, reader, token_address, before, *, before_block=None, inter
         raise ValueError("swap ID is missing; cannot honor deterministic candle order")
     rows = rows.sort_by([(column, "ascending") for column in _ORDER])
     # Integer conversion preserves assigned buckets for timestamps below second resolution.
-    ticks = 1_000_000_000 // _NS_PER_TICK[time_type.unit]
+    ns_per_tick = _NS_PER_TICK[time_type.unit]
+    interval_us = interval_seconds * 1_000_000
+    output_unit_us = 1 if bucket_origin is not None else 1_000_000
     rows = rows.set_column(0, TIME, pc.cast(rows[TIME], pa.int64()))
     stats = {}
     for batch in rows.to_batches(max_chunksize=10_000):
@@ -89,8 +99,8 @@ def token_ohlcv(root, reader, token_address, before, *, before_block=None, inter
             base = row[f"{target}_amount"]
             if not _positive(base):
                 continue
-            seconds = row[TIME] // ticks
-            bucket = seconds - seconds % interval_seconds
+            time_us = row[TIME] * ns_per_tick // 1000
+            bucket = (time_us - (time_us - origin_us) % interval_us) // output_unit_us
             for basis, quote_mint, quote in (
                 ("native", row[f"{quote_leg}_token_address"], row[f"{quote_leg}_amount"]),
                 ("usd", "USD", row[f"{target}_amount_usd"]),
@@ -109,7 +119,7 @@ def token_ohlcv(root, reader, token_address, before, *, before_block=None, inter
                     # prices so a gap between observed intervals stays visible.
                     stats[key] = {
                         "token_address": token_address, "bucket_start": bucket,
-                        "bucket_end": bucket + interval_seconds, "price_basis": basis,
+                        "bucket_end": bucket + interval_us // output_unit_us, "price_basis": basis,
                         "quote_token_address": quote_mint, "open": price, "high": price,
                         "low": price, "close": price, "volume_base": 0.,
                         "volume_quote": 0., "trade_count": 0, "buy_count": 0, "sell_count": 0,
@@ -125,4 +135,4 @@ def token_ohlcv(root, reader, token_address, before, *, before_block=None, inter
     for bar in stats.values():
         if not math.isfinite(bar["volume_base"]) or not math.isfinite(bar["volume_quote"]):
             raise ValueError("observed volume overflow")
-    return pa.Table.from_pylist([stats[key] for key in sorted(stats)], schema=_SCHEMA)
+    return pa.Table.from_pylist([stats[key] for key in sorted(stats)], schema=schema)

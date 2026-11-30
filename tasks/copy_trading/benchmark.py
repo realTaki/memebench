@@ -195,7 +195,7 @@ class Evaluation:
         a=r.get_history_of_trader(row['wallet_address'],t) if wallet else r.read_trading_history(row['token_address'],t)
         return a.filter(pc.fill_null(pc.less(a['block_id'],pa.scalar(block,type=pa.int64())),False))
     @lru_cache(maxsize=16)
-    def _context(self, id, tool, window_minutes=None):
+    def _context(self, id, tool, window_minutes=None, interval_seconds=None, window_end=None):
         row = self.issued[id][2]
         if tool == "timing_amount_quantity":
             from tools import timing_amount_quantity
@@ -223,9 +223,11 @@ class Evaluation:
             )
             return pa.Table.from_pylist([result])
         if tool == "token_candlestick_chart":
-            return tools.token_candlestick_chart(
-                self._context(id, "token_ohlcv"), window_minutes=window_minutes,
-                before=row["first_buy_timestamp"],
+            from tools.token_candlestick_chart import chart_from_history
+            return chart_from_history(
+                self.history_root, self._reader(), row["token_address"], row["first_buy_timestamp"],
+                before_block=row["first_buy_block_id"], window_minutes=window_minutes,
+                interval_seconds=interval_seconds, window_end=window_end,
             )
         if tool == "token_comment_bot":
             return tools.token_comment_bot(self.history_root, row["token_address"],
@@ -244,9 +246,9 @@ class _SampleTools:
         self.__view = view
         self.__sample_id = sample_id
 
-    def get(self, name, *, limit=100, offset=0, window_minutes=None):
+    def get(self, name, *, limit=100, offset=0, window_minutes=None, interval_seconds=None, window_end=None):
         return self.__view.get(name, id=self.__sample_id, limit=limit, offset=offset,
-                               window_minutes=window_minutes)
+                               window_minutes=window_minutes, interval_seconds=interval_seconds, window_end=window_end)
 
     __call__ = get
 
@@ -269,16 +271,20 @@ class AgentView:
             raise ValueError('unissued sample id')
         return _SampleTools(self, sample_id)
 
-    def get(self,tool,*,id,limit=100,offset=0,window_minutes=None):
+    def get(self,tool,*,id,limit=100,offset=0,window_minutes=None,interval_seconds=None,window_end=None):
         history = {"token_history": self.__eval.token_history, "wallet_history": self.__eval.wallet_history}
         if (tool not in self.names or type(limit) is not int or not 1<=limit<=1000
                 or type(offset) is not int or offset<0 or type(id) is not str or id not in self.__eval.issued):
             raise ValueError("invalid tool, unissued sample id or pagination")
-        if window_minutes is not None:
+        if window_minutes is not None or interval_seconds is not None or window_end is not None:
             if (tool != "token_candlestick_chart" or type(window_minutes) is not int
                     or not 1 <= window_minutes <= 2**63 - 1):
                 raise ValueError("window_minutes requires a candle chart and a positive int64")
-            t = self.__eval._context(id, tool, window_minutes)
+            if interval_seconds is not None and (type(interval_seconds) is not int or interval_seconds < 1):
+                raise ValueError("interval_seconds must be a positive integer")
+            if window_end is not None and type(window_end) is not str:
+                raise ValueError("window_end must be an ISO timestamp with timezone")
+            t = self.__eval._context(id, tool, window_minutes, interval_seconds, window_end)
         else:
             t = history[tool](id) if tool in history else self.__eval._context(id, tool)
         rows=t.slice(offset,limit).to_pylist()

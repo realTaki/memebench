@@ -1,20 +1,23 @@
-"""Pixel and time-slot checks for one-minute candlestick charts."""
+"""Pixel, elapsed-time and point-in-time checks for candlestick charts."""
 
 import base64
 from datetime import datetime, timedelta, timezone
 import struct
 import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
 import zlib
 
 import pyarrow as pa
+import pyarrow.compute as pc
 
-from tools.token_candlestick_chart import token_candlestick_chart
+from tools.token_candlestick_chart import _overview_period, chart_from_history, token_candlestick_chart
 
 
 START = datetime(2025, 1, 1, tzinfo=timezone.utc)
 
 
-def chart(trades, window=None, end=60):
+def chart(trades, window=None, end=60, period=None):
     rows = []
     for minute, price in trades:
         t = START + timedelta(minutes=minute)
@@ -22,7 +25,7 @@ def chart(trades, window=None, end=60):
                          price_basis="usd", quote_token_address="USD",
                          open=price, high=price, low=price, close=price))
     return token_candlestick_chart(pa.Table.from_pylist(rows), window_minutes=window,
-                                   before=START + timedelta(minutes=end)).to_pylist()[0]
+                                   before=START + timedelta(minutes=end), interval_seconds=period).to_pylist()[0]
 
 
 def pixel_reader(result):
@@ -58,13 +61,44 @@ class CandleWindowTest(unittest.TestCase):
         result = chart([(-2, 7), (3, 9)], window=3, end=3)
         self.assertEqual((result["n_drawn_bars"], result["n_empty_markers"], result["max_price"]),
                          (0, 3, 7))
-        result = chart([(2, 8)], window=4, end=3.5)
-        self.assertEqual((result["n_drawn_bars"], result["n_empty_markers"]), (1, 1))
+        result = chart([(2.5, 8)], window=4, end=3.5)
+        self.assertEqual((result["n_drawn_bars"], result["n_empty_markers"]), (1, 0))
         self.assertEqual(chart([(4, 9)], window=3, end=3)["n_empty_markers"], 0)
 
-    def test_compressed_overview_and_bounded_dense_window(self):
-        self.assertEqual(chart([(0, 7), (1, 8)])["image_url"], chart([(0, 7), (59, 8)])["image_url"])
+    def test_elapsed_time_overview_and_exact_window_period(self):
+        self.assertNotEqual(chart([(0, 7), (1, 8)])["image_url"], chart([(0, 7), (59, 8)])["image_url"])
         trades = [(i, 8) for i in range(1440)]
-        for window in (None, 1440):
-            result = chart(trades, window=window, end=1440)
-            self.assertEqual((result["n_source_bars"], result["n_drawn_bars"]), (1440, 120))
+        overview = chart(trades, end=1440)
+        self.assertEqual((overview["interval_seconds"], overview["n_drawn_bars"]), (900, 96))
+        for period, count in [(60, 1440), (300, 288)]:
+            fixed = chart(trades, window=1440, end=1440, period=period)
+            self.assertEqual((fixed["n_time_slots"], fixed["n_drawn_bars"]), (count, count))
+
+    def test_overview_period_uses_elapsed_time(self):
+        for minutes, period in [(5, 30), (120, 60), (1440, 900), (2880, 1800), (5760, 3600)]:
+            self.assertEqual(_overview_period(minutes * 60_000_000), period)
+
+    def test_raw_swaps_respect_window_edges_and_subminute_bins(self):
+        # The window begins at :00.500000. The trade one microsecond before
+        # it can seed an empty slot, but cannot enter the first traded candle.
+        start = START + timedelta(microseconds=500000)
+        end = start + timedelta(minutes=1)
+        events = [(-0.000001, 99), (0, 10), (29, 12), (30, 11), (59, 15), (60, 101)]
+        rows = [dict(block_timestamp=start + timedelta(seconds=t), block_id=i + 1,
+                     ez_swaps_id=str(i), tx_id=str(i), log_index=0, input_token_address="SOL",
+                     output_token_address="mint", input_amount=1., output_amount=1.,
+                     input_amount_usd=price, output_amount_usd=price)
+                for i, (t, price) in enumerate(events)]
+        table = pa.Table.from_pylist(rows)
+        reader = SimpleNamespace(schema=table.schema, read_trading_history=lambda mint, t:
+                                 table.filter(pc.less(table["block_timestamp"], t)))
+        launch = pa.Table.from_pylist([dict(launch_timestamp=START, launch_block_id=0)])
+        with patch("tools.token_ohlcv.token_launches", return_value=launch):
+            row, = chart_from_history(None, reader, "mint", end + timedelta(days=1), before_block=100,
+                                      window_minutes=1, interval_seconds=30, window_end=end).to_pylist()
+        self.assertEqual((row["range_start"], row["range_end"]), (start.isoformat(), end.isoformat()))
+        self.assertEqual((row["n_source_bars"], row["n_drawn_bars"], row["n_time_slots"]), (2, 2, 2))
+        self.assertEqual((row["min_price"], row["max_price"]), (10., 15.))
+        with self.assertRaisesRegex(ValueError, "before the decision"):
+            chart_from_history(None, reader, "mint", START, before_block=100,
+                               window_minutes=1, window_end=end)
