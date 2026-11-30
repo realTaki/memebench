@@ -25,6 +25,7 @@ _SCHEMA = pa.schema([
     ("status", pa.string()), ("window_minutes", pa.int64()),
     ("minutes_per_display_slot", pa.float64()), ("interval_seconds", pa.int64()),
     ("n_time_slots", pa.int64()), ("range_start", pa.string()), ("range_end", pa.string()), ("n_empty_markers", pa.int64()),
+    ("n_volume_bars", pa.int64()), ("max_slot_volume_sol", pa.float64()),
 ])
 
 
@@ -136,27 +137,44 @@ def token_candlestick_chart(candles, *, window_minutes=None, before=None, start=
     if not chosen:
         return pa.Table.from_pylist([{**metadata, "status": "no_observed_usd_or_sol_bars",
                                      "n_source_bars": 0, "n_drawn_bars": 0,
-                                     "n_empty_markers": 0}], schema=_SCHEMA)
+                                     "n_empty_markers": 0, "n_volume_bars": 0}], schema=_SCHEMA)
     basis = chosen[0]["price_basis"]
     # A fixed request keeps its specified period, even beyond 120 slots.
     # Empty slots consume the same horizontal space as traded slots in both views.
     groups = [[] for _ in range(slots)]
     previous_close = None
     bucket_us = period * 1_000_000
-    for bar in chosen:
-        offset = _cutoff_ticks(bar["bucket_start"], "us") - first
-        index = offset // bucket_us
+
+    def slot_index(bar):
+        index = (_cutoff_ticks(bar["bucket_start"], "us") - first) // bucket_us
         if _cutoff_ticks(bar["bucket_end"], "us") > first + (index + 1) * bucket_us:
             raise ValueError("input bar crosses a chart boundary; aggregate the original swaps at the requested period")
-        if offset < 0:
+        return index
+
+    for bar in chosen:
+        index = slot_index(bar)
+        if index < 0:
             previous_close = bar["close"]
         else:
             groups[index].append(bar)
+
+    # Upstream data_loader.py sums the SOL side of buys and sells for its
+    # gray volume panel. Even when price uses USD, count only native SOL
+    # quote bars: a swap can appear in both OHLCV series. In either view
+    # volume follows the displayed time grid and never carries forward.
+    volumes = {}
+    for bar in series[1]:
+        amount = bar.get("volume_quote")
+        if amount is None or _cutoff_ticks(bar["bucket_start"], "us") < first:
+            continue
+        index = slot_index(bar)
+        volumes[index] = volumes.get(index, 0.) + amount
+    peak_volume = max(volumes.values(), default=None)
     chosen = [row for group in groups for row in group]
     endpoints = [previous_close] if previous_close is not None and not groups[0] else []
     lo = min(endpoints + [x["low"] for x in chosen])
     hi = max(endpoints + [x["high"] for x in chosen])
-    w, h = max(724, 40 + 5 * slots), 320
+    w, price_height, h = max(724, 40 + 5 * slots), 320, 400
     pad = 20
     pix = bytearray(bytes((249, 250, 252)) * (w * h))
 
@@ -167,17 +185,23 @@ def token_candlestick_chart(candles, *, window_minutes=None, before=None, start=
             pix[i:i+len(band)] = band
 
     for i in range(5):
-        yy = pad + round((h - 2 * pad) * i / 4)
+        yy = pad + round((price_height - 2 * pad) * i / 4)
         rect(pad, yy, w - pad, yy, (220, 225, 234))
 
     def y(price):
-        return h // 2 if hi == lo else h - pad - round((price - lo) / (hi - lo) * (h - 2 * pad))
+        return price_height // 2 if hi == lo else price_height - pad - round((price - lo) / (hi - lo) * (price_height - 2 * pad))
 
     stride = (w - 2 * pad) / len(groups)
     half = max(1, min(6, int(stride * 0.3)))
+    baseline = h - pad
+    rect(pad, baseline, w - pad, baseline, (220, 225, 234))
     empty_markers = 0
     for j, group in enumerate(groups):
         x = pad + int((j + 0.5) * stride)
+        volume = volumes.get(j, 0.)
+        if volume > 0:
+            height = max(1, round(volume / peak_volume * (baseline - price_height)))
+            rect(x-half, baseline-height, x+half, baseline-1, (110, 118, 130))
         if not group:
             # Upstream drops empty minutes. In either chart view a neutral,
             # one-pixel dash carries the last visible close as a reference.
@@ -211,5 +235,7 @@ def token_candlestick_chart(candles, *, window_minutes=None, before=None, start=
         "last_bucket_start": chosen[-1]["bucket_start"].isoformat() if chosen else None,
         **metadata,
         "n_empty_markers": empty_markers,
+        "n_volume_bars": sum(amount > 0 for amount in volumes.values()),
+        "max_slot_volume_sol": peak_volume,
         "min_price": lo, "max_price": hi, "status": "available",
     }], schema=_SCHEMA)

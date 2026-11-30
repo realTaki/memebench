@@ -11,7 +11,7 @@ import zlib
 import pyarrow as pa
 import pyarrow.compute as pc
 
-from tools.token_candlestick_chart import _overview_period, chart_from_history, token_candlestick_chart
+from tools.token_candlestick_chart import _SOL, _overview_period, chart_from_history, token_candlestick_chart
 
 
 START = datetime(2025, 1, 1, tzinfo=timezone.utc)
@@ -56,6 +56,27 @@ class CandleWindowTest(unittest.TestCase):
         self.assertEqual(pixel(362, 160), (99, 107, 119))
         self.assertNotEqual(pixel(362, 159), (99, 107, 119))
         self.assertNotEqual(pixel(362, 161), (99, 107, 119))
+        self.assertEqual(result["n_volume_bars"], 0)
+        self.assertIsNone(result["max_slot_volume_sol"])
+
+    def test_sol_volume_bars_share_price_slots_and_scale(self):
+        rows = []
+        for minute, amount in ((0, 1.), (1, 2.), (4, 6.)):
+            t = START + timedelta(minutes=minute)
+            for basis, quote, volume in (("usd", "USD", 100 * amount),
+                                         ("native", _SOL, amount), ("native", "other", 25.)):
+                rows.append(dict(bucket_start=t, bucket_end=t + timedelta(minutes=1),
+                                 price_basis=basis, quote_token_address=quote, volume_quote=volume,
+                                 open=10., high=10., low=10., close=10.))
+        result, = token_candlestick_chart(pa.Table.from_pylist(rows), window_minutes=6,
+                                          before=START + timedelta(minutes=6),
+                                          interval_seconds=120).to_pylist()
+        self.assertEqual((result["price_basis"], result["max_slot_volume_sol"], result["n_volume_bars"]),
+                         ("usd", 6., 2))
+        pixel = pixel_reader(result)
+        heights = [sum(pixel(x, y) == (110, 118, 130) for y in range(320, 380))
+                   for x in (134, 362, 590)]
+        self.assertEqual(heights, [30, 0, 60])
 
     def test_edges_and_partial_last_minute(self):
         result = chart([(-2, 7), (3, 9)], window=3, end=3)
@@ -85,8 +106,10 @@ class CandleWindowTest(unittest.TestCase):
         end = start + timedelta(minutes=1)
         events = [(-0.000001, 99), (0, 10), (29, 12), (30, 11), (59, 15), (60, 101)]
         rows = [dict(block_timestamp=start + timedelta(seconds=t), block_id=i + 1,
-                     ez_swaps_id=str(i), tx_id=str(i), log_index=0, input_token_address="SOL",
-                     output_token_address="mint", input_amount=1., output_amount=1.,
+                     ez_swaps_id=str(i), tx_id=str(i), log_index=0,
+                     input_token_address=_SOL if i % 2 else "mint",
+                     output_token_address="mint" if i % 2 else _SOL,
+                     input_amount=1., output_amount=1. if i % 2 else 2.,
                      input_amount_usd=price, output_amount_usd=price)
                 for i, (t, price) in enumerate(events)]
         table = pa.Table.from_pylist(rows)
@@ -99,6 +122,7 @@ class CandleWindowTest(unittest.TestCase):
         self.assertEqual((row["range_start"], row["range_end"]), (start.isoformat(), end.isoformat()))
         self.assertEqual((row["n_source_bars"], row["n_drawn_bars"], row["n_time_slots"]), (2, 2, 2))
         self.assertEqual((row["min_price"], row["max_price"]), (10., 15.))
+        self.assertEqual((row["n_volume_bars"], row["max_slot_volume_sol"]), (2, 3.))
         with self.assertRaisesRegex(ValueError, "before the decision"):
             chart_from_history(None, reader, "mint", START, before_block=100,
                                window_minutes=1, window_end=end)

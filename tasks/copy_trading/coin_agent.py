@@ -68,7 +68,7 @@ _GUIDANCE = (
     'Use token_history, token_launches, token_transfers and token_replies to assess the token. '
     'Read comment history from structured reply rows. Use the full user_address to compare authors. '
     'Use token_early_buy_signals for observed bundle and sniper rule hits and token_ohlcv for observed chart bars. '
-    'Use token_candlestick_chart for an adaptive full-history PNG. For a fixed view specify window_minutes and interval_seconds. '
+    'Use token_candlestick_chart for an adaptive full-history PNG with price candles and SOL volume bars. For a fixed view specify window_minutes and interval_seconds. '
     'Use token_gradual_bundle_evidence to inspect target-token transfers and staggered buys. '
     'These are leads, not a gradual-bundle label, proof of shared wallet ownership, or evidence of SOL funding. '
     'Use token_bump_evidence for the transfer-linked group rule (score > 50). Transfers can link paid collaborators. '
