@@ -1,0 +1,31 @@
+# Replies and the CopyTrading comment label
+
+`replies.parquet` contains one row per archived comment. `is_bot_comment`, when present, is **the model's binary prediction** using the CopyTrading paper's comment-labeling prompt. It is a reproduction feature, not proof of automated authorship or endorsement. False means the labeler returned false; null means unclassified. The cached MEMEBench rendition retains the original system message and 20 examples and adds the included restatement. It uses GPT-6 Luna, reasoning effort `none`, temperature 0, and an explicit cache breakpoint. This reproduces the labeling procedure with a different serving model, not the paper's exact predictions. The sentiment field is part of the model request but is not published as a reply column.
+
+The upstream prompt snapshot (`copytrading_prompt.json`) comes from [lyc0603/meme, pinned commit](https://github.com/lyc0603/meme/blob/56788d3c871eedd156a0a3983254717cbee90222/environ/prompt.py#L8-L121), distributed with its MIT license in `COPYTRADING-LICENSE.txt`. `paper-cache-padding.txt` is the MEMEBench restatement, not a new labeling rule.
+
+## Reproduce or change the labels
+
+The script is self-contained with its bundled prompt assets and PyArrow. Keep the private SQLite checkpoint and Batch files in a writable directory outside the released data. From a directory containing these assets:
+
+```sh
+run=/path/to/private-writable-run-directory
+mkdir -p "$run"
+label() { python label_reply_bots.py --state "$run/state.sqlite" "$@"; }
+label prepare --model gpt-6-luna --reasoning none --paper-cache-padding paper-cache-padding.txt
+label export "$run/batch-01" --limit 100
+# Upload the exported part-*.jsonl files as Batch inputs using your own OpenAI project.
+# Set endpoint /v1/responses and completion_window 24h. Download each terminal output/error JSONL.
+label import "$run/provider-output.jsonl" # supply all downloaded outputs and errors
+label status
+label export "$run/batch-02" --limit 10000 # after the previous wave settles; size to your queue
+label materialize "$run/replies-labeled.parquet" # after all unique texts are labeled
+```
+
+The offline script never uploads or uses a credential. Use the [OpenAI Batch guide](https://developers.openai.com/api/docs/guides/batch) for submission and result retrieval. Each request contains just the comment text and frozen prompt; reply, account, and coin IDs are not sent. Exact matching texts share one inference and expand back to all original rows. The original Parquet is never overwritten; a shipped Parquet that already has `is_bot_comment` can be used as input, and the new output replaces only that label column. Each output retains prompt/model provenance in Parquet metadata. Results can vary even at temperature zero.
+
+To modify the method, copy the JSON prompt contract and pass `prepare --prompt-contract your-copy.json` with a **new** checkpoint. Keep the two output fields and types unless you also change the importer. Use a customized version or omit `--paper-cache-padding` according to the experiment, and describe that result as a separate variant. Pick a different `--source` explicitly when reproducing on a different reply table.
+
+For a large run, pass `--available-queue-tokens` and `--estimated-input-tokens-per-request` to `export`. The planned wave leaves 10% of that queue headroom unused by default; actual provider limits apply. Import terminal outputs then call `release-wave PATH --all-terminal-or-unsubmitted` before the next guarded export. Imported successes are skipped.
+
+MEMEBench's tool counts flagged reply rows for the requested coin strictly before the cutoff, and marks the coin true at three or more. This is a separate benchmark rule; the paper used at least two. A partly labeled result exposes the unknown count and can have an unresolved coin flag.

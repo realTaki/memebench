@@ -1,0 +1,8 @@
+/datasets/
+/dot-data-processing/
+/web3data_collecting/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+!.env.example
