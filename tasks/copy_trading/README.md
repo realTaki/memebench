@@ -14,7 +14,7 @@ See [the source-to-tool input matrix](input_coverage.md) for all 17 original tex
 
 ## Connect your model and tools
 
-Install PyArrow and run from the package root. Coin, Wallet and Timing are three independently callable Python agents. Use the same adapter for all three, or pass a different model adapter to each one:
+Download the canonical Kaggle data as described in [the repository quickstart](../../README.md), then run from the package root. Coin, Wallet and Timing are three independently callable Python agents. Use the same adapter for all three, or pass a different model adapter to each one:
 
 ```python
 from pathlib import Path
@@ -51,7 +51,9 @@ The all-launch format considers wallet positions in every launch-table mint; onl
 
 Both scopes default to at least 16 prior wallet tokens. Pass `min_wallet_prior_tokens=0` to disable the independent history filter. Sampling is deterministic for a fixed release, seed and options; different release layouts are not interchangeable. Pin explicit sample IDs when comparing releases.
 
-Blind runs are tool-only. Mount labels in the trusted evaluator process and not in the model's filesystem. The evaluator can use `Evaluation.from_dataset(data_root, labels_path=private_labels_path)` to open a separate local labels file from the same release, or default to a co-located file when the entire mount is inaccessible to the agent. The tagged format's manifest contains just `row_group` and `rows`; older manifests must also stay private because they may contain label metadata. `label=True`, `paper_membership` and `verify` are trusted runner calls, not model tools. Do not expose labels, unrestricted history, or a grading callback during the test. Use each tool response's `next_offset` to request the next page.
+The canonical release stores samples and answers in one `datasets/tasks/copy_trading/copy_trading.parquet`. Row-group boundaries come from the Parquet footer; there is no separate manifest or labels file. Older split releases are still readable, and only those accept `labels_path`.
+
+Blind runs are tool-only: mount the entire dataset in the trusted runner, outside the answering agent's filesystem. The runner projects only decision fields into samples; `profitable`, `outcome`, `net_swap_cashflow_usd`, and the retrospective paper flag stay private. `label=True`, `paper_membership`, and `verify` are trusted runner calls. Do not expose raw Parquet or unrestricted history while the model is answering. Use each tool response's `next_offset` to request the next page.
 
 ## Selected task settings
 

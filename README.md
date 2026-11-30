@@ -4,6 +4,20 @@
 
 Get a token's or wallet's trading history **strictly before** a timestamp or block. Both readers return PyArrow tables without loading all trades into memory.
 
+## Quickstart: download and run
+
+From the code checkout:
+
+```sh
+python3 -m pip install 'kaggle>=2.2.5' pyarrow
+python3 download_datasets.py --dry-run
+python3 download_datasets.py
+```
+
+The script downloads the canonical files from [`takiwang/meme-bench`](https://www.kaggle.com/datasets/takiwang/meme-bench) into this checkout's `datasets/`. If Kaggle asks for authentication, [configure the Kaggle CLI](https://github.com/Kaggle/kaggle-cli#authentication) first. Specify `--version N` to pin a release for a reproducible run, or `--dest /path/to/data` to keep data elsewhere. The dry run checks the version's file list without transferring the dataset. Older Kaggle versions do not contain the canonical tables and are rejected before the large download. Existing local data is not overwritten. Allow the disk space reported by the dry run.
+
+Use `Evaluation.from_dataset(Path("."))` with the default destination, or pass the custom directory when using `--dest`. Use the local `tools/` and `tasks/` code; no Python module is loaded from the downloaded dataset. For an already mounted compatible Kaggle dataset, pass its mount path directly and skip the download.
+
 ## Dataset layout
 
 | Path | Contents |
@@ -16,7 +30,7 @@ Get a token's or wallet's trading history **strictly before** a timestamp or blo
 | `datasets/replies/replies.parquet` | Replies (1 Parquet); the Bot-labeled schema adds nullable `is_bot_comment` to each reply. |
 | `datasets/transfers/transfers.parquet` | Transfers, combined into one Parquet in the local layout. |
 | `tools/` | One Python file per public query and metric. |
-| `datasets/tasks/copy_trading/` | Task samples, evaluator-only labels, and row-group manifest. |
+| `datasets/tasks/copy_trading/copy_trading.parquet` | One task table: first-buy samples, paper-cohort flag, and evaluator-only outcome columns. |
 | `tasks/copy_trading/` | [Task specification, three agents, and evaluation API](tasks/copy_trading/README.md). No Parquet files in the code tree. |
 
 Trading keeps 13 projected source fields, including the USD value of each swap leg. The two original verification flags are not included in the projected trades; they remain in Kaggle version 1. Wallet and token trade history return `dex` as an observed venue signal. The duplicate `onchain_uri` was removed from token metadata; `uri` is retained. Existing launch, reply and transfer fields retain their values. For a direct local scan read only `datasets/trading/trading.parquet`. Do not combine it with any historical copies. On unchanged Kaggle V6 use its original trading shards and `datasets/trading_by_wallet/` instead; the reader also recognizes the former split `by_coin/` + `by_wallet/` layout when no canonical artifacts are present. Incomplete canonical data or mismatched indexes raise an error rather than silently falling back.
@@ -27,7 +41,7 @@ Follow the [copy-trading task instructions](tasks/copy_trading/README.md) to dra
 
 ### Derived fields
 
-Comment Bot is the only model-generated semantic label in the current dataset layout. The older MiniMax annotation files are earlier variants of the same label. Other derived fields are separate: paper-cohort membership in `launches.parquet` identifies the paper sample, and evaluator-only `profitable`, `outcome`, and `net_swap_cashflow_usd` in `tasks/copy_trading/labels.parquet` come from trading outcomes. Token metadata quality flags come from collection; they are not model labels. Graduation uses observed event time, and bundle/sniper/bump tools calculate signals from the visible prefix rather than reading additional pre-labeled columns.
+Comment Bot is the only model-generated semantic label in the current dataset layout. The older MiniMax annotation files are earlier variants of the same label. Other derived fields are separate: paper-cohort membership in `launches.parquet` identifies the paper sample, and evaluator-only `profitable`, `outcome`, and `net_swap_cashflow_usd` in `tasks/copy_trading/copy_trading.parquet` come from trading outcomes. Token metadata quality flags come from collection; they are not model labels. Graduation uses observed event time, and bundle/sniper/bump tools calculate signals from the visible prefix rather than reading additional pre-labeled columns.
 
 ### Comment Bot label provenance
 
