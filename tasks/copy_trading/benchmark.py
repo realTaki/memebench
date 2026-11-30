@@ -4,6 +4,10 @@ from pathlib import Path
 from collections import defaultdict
 import bisect,json,random,sys
 import pyarrow as pa, pyarrow.compute as pc, pyarrow.parquet as pq
+if __package__:
+    from ._timing_display import timing_display
+else:
+    from _timing_display import timing_display
 PRIOR_COLUMN='wallet_prior_tokens'
 PAPER_COLUMN='is_paper_sample'
 TASK_FILENAME='copy_trading.parquet'
@@ -288,6 +292,8 @@ class AgentView:
         else:
             t = history[tool](id) if tool in history else self.__eval._context(id, tool)
         rows=t.slice(offset,limit).to_pylist()
+        if tool == "timing_amount_quantity":
+            rows = [timing_display(row) for row in rows]
         for row in rows:
             for k,v in row.items():
                 if isinstance(v,datetime.datetime):row[k]=v.isoformat()

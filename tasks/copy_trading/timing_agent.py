@@ -28,8 +28,10 @@ lyc0603/copytrading, scripts/prompt.py @ b1cb1bc39974f07fce0f44c343975715215508d
 
 if __package__:
     from ._agent_contract import run_agent
+    from ._timing_display import timing_display
 else:  # Also support adding this task directory to sys.path.
     from _agent_contract import run_agent
+    from _timing_display import timing_display
 
 SYSTEM = ('You are a professional on-chain analyst specializing in memecoin copy trading timing. '
  'You will be given timing features of a targeted wallet in a memecoin. Your task is to '
@@ -58,6 +60,7 @@ OUTPUT_SCHEMA = {'name': 'timing_agent',
 
 _GUIDANCE = ('The selected timing direction uses first-buy USD amount and token quantity; price is context only. '
  'If available, call timing_amount_quantity. The rule qualifies only if both values are above their frozen TRAIN Q25. '
+ 'Use the tool’s matched field for the unrounded comparison. '
  'A missing training profile means the rule is unscored. This sample is an observed first BUY.')
 
 
@@ -71,4 +74,5 @@ def run(model, sample, tools, *, features=None):
     can use OUTPUT_SCHEMA for structured responses and handle tool routing themselves.
     """
     return run_agent(model, sample, tools, system=SYSTEM, template=USER_TEMPLATE,
-                     schema=OUTPUT_SCHEMA, guidance=_GUIDANCE, features=features)
+                     schema=OUTPUT_SCHEMA, guidance=_GUIDANCE, features=features,
+                     trade_display=timing_display)

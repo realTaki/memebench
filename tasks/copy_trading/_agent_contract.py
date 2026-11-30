@@ -9,12 +9,14 @@ _TRADE = ("amount_usd", "log_index", "quote_amount", "quote_token", "swap_id",
           "token_quantity", "transaction_id", "unit_price_usd")
 
 
-def render_raw(sample, guidance, schema):
+def render_raw(sample, guidance, schema, trade_display=None):
     if not isinstance(sample, Mapping) or not isinstance(sample.get("first_trade"), Mapping):
         raise ValueError("expected a MEMEBench decision sample with a first_trade mapping")
     # Positive allowlists at both levels: never serialize labels, outcomes or caller extensions.
     entry = {k: sample[k] for k in _ENTRY}
     entry["first_trade"] = {k: sample["first_trade"][k] for k in _TRADE if k in sample["first_trade"]}
+    if trade_display is not None:
+        entry["first_trade"] = trade_display(entry["first_trade"])
     categories = schema["schema"]["properties"]["reasoning"]["required"]
     return (
         "Evaluate this historical benchmark case at its first-buy decision point. "
@@ -28,11 +30,11 @@ def render_raw(sample, guidance, schema):
     )
 
 
-def run_agent(model, sample, tools, *, system, template, schema, guidance, features):
+def run_agent(model, sample, tools, *, system, template, schema, guidance, features, trade_display=None):
     if not callable(model):
         raise TypeError("model must accept keyword arguments system, user and tools")
     if features is None:
-        user = render_raw(sample, guidance, schema)
+        user = render_raw(sample, guidance, schema, trade_display)
     else:
         if not isinstance(features, Mapping):
             raise TypeError("features must map original template fields to their display values")
