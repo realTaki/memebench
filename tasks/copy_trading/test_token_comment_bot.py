@@ -48,6 +48,21 @@ class CommentBotTest(unittest.TestCase):
         self.assertEqual(self.get("C")["matched"], False)
         self.assertNotIn("is_bot_comment", token_replies(self.root, "A", CUT).column_names)
 
+    def test_dual_label_source_is_explicit_and_strict(self):
+        self.put([("A", i, False) for i in range(4)])
+        old = pq.read_table(self.replies)
+        old = old.append_column("is_bot_comment_response", pa.array([False, True, True, False]))
+        old = old.append_column("is_bot_comment_decision", pa.array([True, True, True, None], type=pa.bool_()))
+        old = old.append_column("bot_probability_decision", pa.array([.8, .9, .5, None], type=pa.float64()))
+        pq.write_table(old, self.replies)
+        self.assertEqual(self.get()["bot_comment_count"], 2)
+        before = token_comment_bot(self.root, "A", "1970-01-01T00:00:00.002Z", label_source="decision").to_pylist()[0]
+        after = token_comment_bot(self.root, "A", CUT, label_source="decision").to_pylist()[0]
+        self.assertEqual(before["bot_comment_count"], 2)
+        self.assertEqual(after["bot_comment_count"], 3)
+        self.assertEqual(after["unknown_reply_count"], 1)
+        self.assertTrue(after["matched"])
+
     def test_null_bounds(self):
         for values, matched in [
             ([None, None], False), ([True, False, None], False),

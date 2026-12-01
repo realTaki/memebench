@@ -16,6 +16,7 @@ from ._history_layout import dataset_directory
 from ._point_in_time import prior_token_rows
 
 _LABEL = "is_bot_comment"
+_LABELS = {"response": "is_bot_comment_response", "decision": "is_bot_comment_decision"}
 _SCHEMA = pa.schema([
     ("matched", pa.bool_()),
     ("bot_comment_count", pa.int64()),
@@ -56,7 +57,7 @@ def _legacy_counts(root, token_address, before):
     return count, covered, positive
 
 
-def token_comment_bot(root, token_address, before):
+def token_comment_bot(root, token_address, before, *, label_source="response"):
     """Return strictly prior counts and the three-or-more threshold for one token.
 
     bot_comment_count counts known positive reply rows (not authors or distinct
@@ -64,16 +65,25 @@ def token_comment_bot(root, token_address, before):
     matched is True at three known hits, False if even all unknowns could not
     reach three, otherwise null. An embedded label column takes precedence
     over all legacy artifacts, including when individual labels are null.
+    Select label_source="decision" explicitly to read the Decisions variant;
+    the original Responses reproduction is the default.
     """
     path = dataset_directory(root) / "replies" / "replies.parquet"
     schema = ds.dataset(path, format="parquet").schema
-    if _LABEL in schema.names:
-        if not pa.types.is_boolean(schema.field(_LABEL).type):
-            raise ValueError(f"expected a nullable Boolean column: {_LABEL}")
+    if label_source not in _LABELS:
+        raise ValueError("label_source must be response or decision")
+    label = _LABELS[label_source]
+    if label_source == "response" and label not in schema.names:
+        label = _LABEL
+    if label_source == "decision" and label not in schema.names:
+        raise ValueError("Decisions labels are unavailable in this replies release")
+    if label in schema.names:
+        if not pa.types.is_boolean(schema.field(label).type):
+            raise ValueError(f"expected a nullable Boolean column: {label}")
         labels = prior_token_rows(
             root, "replies", token_address, before, timestamp="reply_timestamp",
-            key="reply_id", columns=[_LABEL], sort_rows=False,
-        )[_LABEL]
+            key="reply_id", columns=[label], sort_rows=False,
+        )[label]
         count = len(labels)
         covered = count - labels.null_count
         positive = pc.sum(labels).as_py() or 0

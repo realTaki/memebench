@@ -4,6 +4,17 @@
 
 The upstream prompt snapshot (`copytrading_prompt.json`) comes from [lyc0603/meme, pinned commit](https://github.com/lyc0603/meme/blob/56788d3c871eedd156a0a3983254717cbee90222/environ/prompt.py#L8-L121), distributed with its MIT license in `COPYTRADING-LICENSE.txt`. `paper-cache-padding.txt` is the MEMEBench restatement, not a new labeling rule.
 
+## Decisions variant
+
+A Decisions-enriched release adds `is_bot_comment_decision` (Boolean selected
+`Bot` versus `Human`) and `bot_probability_decision` (Float64 probability of the
+Bot option, distinct from confidence). A refusal is null in both fields.
+These are distinct from the Response reproduction and do not replace it.
+Once available, `is_bot_comment_response` explicitly identifies the original
+Response reproduction on the same rows. Legacy releases can still use
+`is_bot_comment` or the sparse fallback. `token_comment_bot` defaults to Response;
+pass `label_source="decision"` to count the Decisions labels.
+
 ## Reproduce or change the labels
 
 The script is self-contained with its bundled prompt assets and PyArrow. Keep the private SQLite checkpoint and Batch files in a writable directory outside the released data. From a directory containing these assets:
