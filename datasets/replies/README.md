@@ -15,6 +15,30 @@ Response reproduction on the same rows. Legacy releases can still use
 `is_bot_comment` or the sparse fallback. `token_comment_bot` defaults to Response;
 pass `label_source="decision"` to count the Decisions labels.
 
+To reproduce Decisions, start from the pinned **unlabeled** reply source and a
+private exact-text index prepared with `label_reply_bots.py prepare`. The online
+runner uses GPT-6 Luna on `/v1/decisions`, one Bot/Human choice per comment, up to
+400 comments per request and an explicit breakpoint after the shared prompt.
+Only text and per-request question indices are sent. The frozen prompt retains
+the paper's examples, original phrasing, restatement, and a choice-answer
+instruction. Its exact byte fingerprint is recorded in the private checkpoint.
+The index and Decisions state must live outside released data.
+
+```sh
+# SOURCE, INDEX and DEC_STATE are paths; INDEX is the SQLite text index.
+python label_reply_bots_decisions.py check --source "$SOURCE" --text-index "$INDEX" --state-directory "$DEC_STATE"
+# Actual API requests require your project key in OPENAI_API_KEY and a budget:
+python label_reply_bots_decisions.py run --source "$SOURCE" --text-index "$INDEX" --state-directory "$DEC_STATE" --budget-usd 15
+# Build a fresh local artifact, never overwrite the input.
+python materialize_reply_bot_variants.py --source "$SOURCE" --text-index "$INDEX" --decisions-state "$DEC_STATE/choice.sqlite" --output "$OUTPUT"
+# Add --responses-parquet "$RESPONSE_OUTPUT" to also include a fully verified Responses label.
+```
+
+The runner records costs and limits, checkpoints each pack, and halts rather
+than duplicating requests with an uncertain outcome. Explicit provider refusals
+remain null; a missing or malformed result must be reconciled before release.
+Use your own authorization and budget for the external calls.
+
 ## Reproduce or change the labels
 
 The script is self-contained with its bundled prompt assets and PyArrow. Keep the private SQLite checkpoint and Batch files in a writable directory outside the released data. From a directory containing these assets:

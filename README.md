@@ -27,7 +27,7 @@ Use `Evaluation.from_dataset(Path("."))` with the default destination, or pass t
 | `datasets/trading/trader.index` | Trader address → ordered row positions in that same Parquet. |
 | `datasets/tokens/tokens.parquet` | Token metadata, ordered by token address. |
 | `datasets/launches/launches.parquet` | Token launches, ordered by launch time. |
-| `datasets/replies/replies.parquet` | Replies grouped by token and sorted within each token by reply time and ID. The Bot-labeled schema adds nullable `is_bot_comment` to each reply. |
+| `datasets/replies/replies.parquet` | Replies grouped by token and sorted within each token by reply time and ID. Enriched releases distinguish the nullable Decisions tag and Bot probability from the Responses Bot tag; older snapshots use `is_bot_comment`. |
 | `datasets/transfers/transfers.parquet` | Transfers grouped by token and sorted within each token by block timestamp. The query tool also breaks time ties by transfer ID. |
 | `tools/` | One Python file per public query and metric. |
 | `datasets/tasks/copy_trading/copy_trading.parquet` | One task table ordered globally by first-buy time and sample ID; includes the paper-cohort flag and evaluator-only outcome columns. |
