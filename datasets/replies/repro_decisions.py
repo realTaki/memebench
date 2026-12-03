@@ -1,6 +1,7 @@
 """Reproduce MEMEBench's Decisions labels with the realtime Decisions endpoint.
 
-Install pyarrow, set OPENAI_API_KEY for your authorized project, then run:
+Install dependencies: python -m pip install openai==3.63.0 pyarrow
+Set OPENAI_API_KEY for your authorized project, then run:
     python repro_decisions.py replies.parquet decisions.parquet
 This makes paid API calls. Input rows and other columns are copied to a new file.
 The chosen class becomes is_bot_comment_decision. bot_probability_decision is
@@ -9,7 +10,6 @@ Refused or omitted answers are null. Identical text shares one result.
 """
 
 import argparse
-import http.client
 import json
 import math
 import os
@@ -270,16 +270,9 @@ def parse(value, count):
     return result
 
 
-def post(conn, key, body):
-    conn.request('POST', '/v1/decisions',
-                 json.dumps(body, ensure_ascii=False, separators=(',', ':')).encode(),
-                 {'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json',
-                  'X-Client-Request-Id': str(uuid4())})
-    response = conn.getresponse()
-    content = response.read()
-    if response.status != 200:
-        raise RuntimeError(f'Decisions returned HTTP {response.status}')
-    return json.loads(content)
+def request(client, body):
+    result = client.decisions.create(**body, extra_headers={'X-Client-Request-Id': str(uuid4())})
+    return result.model_dump(mode='json', exclude_unset=True)
 
 
 def reproduce(source, destination, send):
@@ -320,11 +313,10 @@ def main():
     key = os.getenv('OPENAI_API_KEY')
     if not key:
         parser.error('Set OPENAI_API_KEY for your own authorized project')
-    conn = http.client.HTTPSConnection('api.openai.com', timeout=180)
-    try:
-        reproduce(args.source, args.destination, lambda body: post(conn, key, body))
-    finally:
-        conn.close()
+    from openai import OpenAI
+
+    with OpenAI(api_key=key, base_url='https://api.openai.com/v1', timeout=180, max_retries=0) as client:
+        reproduce(args.source, args.destination, lambda body: request(client, body))
 
 
 if __name__ == '__main__':

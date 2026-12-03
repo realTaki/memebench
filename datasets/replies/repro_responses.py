@@ -1,6 +1,7 @@
 """Reproduce MEMEBench's Responses labels with the realtime Responses endpoint.
 
-Install pyarrow, set OPENAI_API_KEY for your authorized project, then run:
+Install dependencies: python -m pip install openai==3.63.0 pyarrow
+Set OPENAI_API_KEY for your authorized project, then run:
     python repro_responses.py replies.parquet responses.parquet
 This makes one paid API call per distinct comment. Input rows and other columns
 are copied to a new file. is_bot_comment_response is the returned Boolean.
@@ -9,7 +10,6 @@ If a comment yields no valid label, the script stops without creating an output.
 """
 
 import argparse
-import http.client
 import json
 import os
 import tempfile
@@ -274,16 +274,9 @@ def parse(value):
     return label['bot']
 
 
-def post(conn, key, body):
-    conn.request('POST', '/v1/responses',
-                 json.dumps(body, ensure_ascii=False, separators=(',', ':')).encode(),
-                 {'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json',
-                  'X-Client-Request-Id': str(uuid4())})
-    response = conn.getresponse()
-    content = response.read()
-    if response.status != 200:
-        raise RuntimeError(f'Responses returned HTTP {response.status}')
-    return json.loads(content)
+def request(client, body):
+    result = client.responses.create(**body, extra_headers={'X-Client-Request-Id': str(uuid4())})
+    return result.model_dump(mode='json', exclude_unset=True)
 
 
 def reproduce(source, destination, send):
@@ -319,11 +312,10 @@ def main():
     key = os.getenv('OPENAI_API_KEY')
     if not key:
         parser.error('Set OPENAI_API_KEY for your own authorized project')
-    conn = http.client.HTTPSConnection('api.openai.com', timeout=180)
-    try:
-        reproduce(args.source, args.destination, lambda body: post(conn, key, body))
-    finally:
-        conn.close()
+    from openai import OpenAI
+
+    with OpenAI(api_key=key, base_url='https://api.openai.com/v1', timeout=180, max_retries=0) as client:
+        reproduce(args.source, args.destination, lambda body: request(client, body))
 
 
 if __name__ == '__main__':
