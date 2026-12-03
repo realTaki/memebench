@@ -14,36 +14,37 @@ See [the source-to-tool input matrix](input_coverage.md) for all 17 original tex
 
 ## Connect your model and tools
 
-Download the canonical Kaggle data as described in [the repository quickstart](../../README.md), then run from the package root. Coin, Wallet and Timing are three independently callable Python agents. Use the same adapter for all three, or pass a different model adapter to each one:
+Download the canonical Kaggle data as described in the [repository quickstart](../../README.md), then run from the package root:
 
 ```python
-from pathlib import Path
-from tasks.copy_trading import coin_agent, timing_agent, wallet_agent
-from tasks.copy_trading.benchmark import AgentView, Evaluation
+from tasks.copy_trading import CopyTrading
 
-data_root = Path(".").resolve()  # or an independent Kaggle data mount
-evaluation = Evaluation.from_dataset(data_root)
-sample, = evaluation.sample(1, seed=42)  # all launched-mint positions in this release
-sample_id = sample["sample_id"]
-tools = AgentView(evaluation).for_sample(sample_id)
+task = CopyTrading.from_dataset(".")
+sample, = task.sample(1, seed=42)
 
 def model(*, system, user, tools):
-    # Replace this stub with your own model protocol and tool-call loop.
-    # Register only tools.names and call tools(name, limit=100, offset=0).
-    # Never give the responding model Python access to the evaluator or filesystem.
+    # Register tools.tool_schemas in your own protocol, and route only those calls.
     assert system and user and tools.names
     return {"result": False}
 
-responses = [agent.run(model, sample, tools)
-             for agent in (coin_agent, wallet_agent, timing_agent)]
-# Stub fusion just demonstrates the endpoint, not the original paper policy.
+responses = [task.run_with_tool(model, sample, role=role)
+             for role in ("coin", "wallet", "timing")]
+# Stub fusion only; pick and freeze a policy independently of evaluation labels.
 prediction = sum(response["result"] for response in responses) >= 2
-score = evaluation.verify(sample_id, prediction)  # trusted runner only
+score = task.evaluation.verify(sample["sample_id"], prediction)  # trusted runner only
 ```
 
-The injected `tools` handle is bound to one issued sample. Arguments are the tool name, `limit` and `offset`, plus the chart options below. The sample fixes the mint, wallet, and latest permissible cutoff. Same interface for custom tool adapters. A trusted runner, not a model-generated Python program, executes tool calls.
+The tool handle is bound to one issued sample. It exposes `names`, provider-neutral
+`tool_schemas`, and `tools(name, **arguments)`. Definitions have `name`,
+`description` and JSON `input_schema`; register only those definitions. Each
+tool accepts `limit` and `offset`; only the chart takes window options. The
+agent cannot choose a different token, wallet, or later decision.
 
-The three agents use the original [copytrading role instructions and templates](https://github.com/lyc0603/copytrading/blob/b1cb1bc39974f07fce0f44c343975715215508d3/scripts/prompt.py). The default user message is adapted for the public tools and the observed first BUY. If you already have the original frozen engineered inputs, pass the appropriate mapping as `features=` to render that agent's original user template. Original figures, few-shot messages and fusion are not reproduced by the default runner. The three independent responses are not a claim to reproduce Kaggle's historical `/20` results.
+This is the modern task, with prompts adapted for the MEMEBench tools and the
+observed first buy. For paper-formatted fields and its separate one-tool
+registry, use [CopyTradingOriginal](../copy_trading_original/README.md).
+The earlier `benchmark.AgentView` and `Evaluation` imports remain supported
+for custom trusted runners.
 
 ### Live tool-delivery check
 
@@ -70,41 +71,11 @@ Recency uses the start of the latest eligible observed closed project. Bundle an
 - `token_gradual_bundle_evidence` summarizes the observed target-token transfer and buy history. Its output is contextual evidence, not a binary gradual-bundle label, SOL funding trace, or common-ownership claim. Combine it with observed chart bars where useful.
 - `token_bump_evidence` uses the authors’ code variant for the visible prefix. Standalone transfers of the target token link wallets transitively. The code also links non-creator makers to the creator when the launch block contains multiple eligible swaps. The score uses adjacent equal-sized, opposite-direction swaps in concatenated member histories and must exceed 50. The paper’s Algorithm 3 scores wallets individually and includes 50. Missing or ambiguous within-wallet swap order can leave a group unscored. A transfer group can include a paid KOL; its score describes trading activity.
 
-- `token_comment_bot` reads the nullable Boolean `is_bot_comment` directly from visible reply rows in `replies.parquet`. It counts reply rows rather than distinct texts/authors. For the current benchmark, 2 positives → false, 3 → true, and 100 → count 100 and true. Comments exactly at the cutoff are excluded. `bot_comment_count` is the known-positive count; it is exact if `unknown_reply_count == 0`, otherwise a lower bound. `matched` is true once 3 positives are known, false when even all unknowns could yield at most 2 positives, and null otherwise. Older layouts fall back to verified sparse annotations from the low-effort run; missing labels are unknown. The frozen historical tool keeps the original stored feature. No model runs at query time.
+- `token_comment_bot` reads the nullable Boolean `is_bot_comment` directly from visible reply rows in `replies.parquet`. It counts reply rows rather than distinct texts/authors. For the current benchmark, 2 positives → false, 3 → true, and 100 → count 100 and true. Comments exactly at the cutoff are excluded. `bot_comment_count` is the known-positive count; it is exact if `unknown_reply_count == 0`, otherwise a lower bound. `matched` is true once 3 positives are known, false when even all unknowns could yield at most 2 positives, and null otherwise. Older layouts fall back to verified sparse annotations from the low-effort run; missing labels are unknown. No model runs at query time.
 
 - `token_candlestick_chart` renders the observed point-in-time bars as a PNG data URL in the tool response. Multimodal adapters should forward the URL as an image content part (keep the metadata as text); text-only adapters can use `token_ohlcv`. The overview uses elapsed time from launch to decision. It aggregates raw swaps at a conventional interval targeting 60–120 time slots (30-second minimum), retaining gaps on the time axis. Use `tools("token_candlestick_chart", window_minutes=60, interval_seconds=30)` for a 60-minute view with 30-second candles. The fixed window defaults to 60-second bars ending at the decision; optional ISO `window_end` can select an earlier end. Bins start at the window's left edge and the last bin can be partial. A gray one-pixel dash marks each empty slot after a known close; preceding slots stay blank. An observed flat candle uses a three-pixel stroke. Below the price panel, gray bars show SOL turnover in each slot, counting the SOL side of both buys and sells. Both panels share a time axis. The tallest volume bar represents `max_slot_volume_sol`; this field is null when the range has no observed SOL volume data. The response includes `range_start`, `range_end`, `interval_seconds`, and `n_time_slots`. Fixed charts preserve the requested resolution up to 8,192 displayed slots per PNG; larger requests return a size error.
 
-## Rebuild the original CopyTrading inputs
-
-Use the same canonical evaluation that issues the blind sample:
-
-```python
-from tasks.copy_trading.benchmark import Evaluation
-from tasks.copy_trading.copytrading_original import CopyTradingOriginal
-
-evaluation = Evaluation.from_dataset(data_root)
-sample, = evaluation.sample(1, seed=42, scope="paper")
-original = CopyTradingOriginal(evaluation)
-result = original.run_with_tool(model, sample, role="wallet")
-```
-
-The tool-only baseline fills the paper's 17 text fields and Coin candle image
-from the current MEMEBench data. The only registered name is
-`copytrading_original`; `bot="coin_bot"`, `"wallet_bot"`, or `"timing_bot"`
-must match the assigned role. Bind it directly using
-`original.for_sample(sample, role="wallet")` for a custom model loop. The
-result has one row of paper fields, with `"Unavailable"` for missing values.
-For Coin the separate `image_url` is a point-in-time PNG data URL or null;
-multimodal adapters forward the URL as an image content part. The trusted
-runner can call `original.get(sample)` to inspect all slots and coverage.
-
-These are reconstructed input slots, not exact historic values. They use the
-issued decision, restrict chain evidence to earlier timestamps and blocks,
-and use only replies posted strictly before that timestamp. The issued first
-BUY itself supplies Timing. No archived V9 file or outcome column is read for
-these inputs. See [input coverage](input_coverage.md) for differences that
-affect comparison with the paper, including comment threshold, uncertain
-labels, closed-wallet cohorts, and the chart.
+## Wallet evidence accounting
 
 The wallet tool settles an observed SOL-pair round when a sale leaves at most 1% of that round's peak token quantity and the block order establishes the close. It books the full round cost and the observed sale proceeds at that point. A later buy starts a new round with its own cost and peak. Subsequent sales consume the active position first. Any excess sold from old dust contributes proceeds to the token's closed rounds at the observed sale price, with zero additional cost.
 

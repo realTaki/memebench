@@ -31,13 +31,14 @@ Use `Evaluation.from_dataset(Path("."))` with the default destination, or pass t
 | `datasets/transfers/transfers.parquet` | Transfers grouped by token and sorted within each token by block timestamp. The query tool also breaks time ties by transfer ID. |
 | `tools/` | One Python file per public query and metric. |
 | `datasets/tasks/copy_trading/copy_trading.parquet` | One task table ordered globally by first-buy time and sample ID; includes the paper-cohort flag and evaluator-only outcome columns. |
-| `tasks/copy_trading/` | [Task specification, three agents, and evaluation API](tasks/copy_trading/README.md). No Parquet files in the code tree. |
+| `tasks/copy_trading/` | [Modern task](tasks/copy_trading/README.md): three roles with bounded MEMEBench query tools. |
+| `tasks/copy_trading_original/` | [Original-paper task](tasks/copy_trading_original/README.md): the paper's three roles, paper-format input fields, and a separate bound tool. |
 
 Trading keeps 13 projected source fields, including the USD value of each swap leg. The two original verification flags are not included in the projected trades; they remain in Kaggle version 1. Wallet and token trade history return `dex` as an observed venue signal. The duplicate `onchain_uri` was removed from token metadata; `uri` is retained. Existing launch, reply and transfer fields retain their values. For a direct local scan read only `datasets/trading/trading.parquet`. Do not combine it with any historical copies. On unchanged Kaggle V6 use its original trading shards and `datasets/trading_by_wallet/` instead; the reader also recognizes the former split `by_coin/` + `by_wallet/` layout when no canonical artifacts are present. Incomplete canonical data or mismatched indexes raise an error rather than silently falling back.
 
 ## Run the task
 
-Follow the [copy-trading task instructions](tasks/copy_trading/README.md) to draw reproducible samples, expose only time-bounded history to an agent, and score its Boolean predictions in a trusted runner. Internal data preparation is not part of this package.
+Choose the [modern task](tasks/copy_trading/README.md) to give the agent sample-bound query tools, or the [original-paper task](tasks/copy_trading_original/README.md) to give it the paper's pre-shaped inputs via one role-specific tool. Both use the same canonical data and trusted evaluator. Register only the chosen task's tools, and keep labels and unrestricted history out of the model session.
 
 ### Derived fields
 

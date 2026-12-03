@@ -1,6 +1,6 @@
 # CopyTrading: paper, upstream code, and MEMEBench choices
 
-The [coverage matrix](input_coverage.md) maps all 17 original agent text slots and the candle image to tools. Coverage means the slot has a counterpart, not that two versions yield identical values. This ledger is for the tool-based point-in-time benchmark; the `copytrading_original` tool fills the paper’s input slots from the same point-in-time evidence. Its `comment_bot` field uses the paper threshold of two confirmed positives.
+The [coverage matrix](../copy_trading_original/input_coverage.md) maps all 17 original agent text slots and the candle image to tools. Coverage means the slot has a counterpart, not that two versions yield identical values. This ledger is for the tool-based point-in-time benchmark; the [original task](../copy_trading_original/README.md) fills the paper’s input slots from the same point-in-time evidence. Its `comment_bot` field uses the paper threshold of two confirmed positives.
 
 Sources: [CopyTrading paper, arXiv v3](https://arxiv.org/html/2601.08641v3), [pinned author CopyTrading code](https://github.com/lyc0603/copytrading/tree/b1cb1bc39974f07fce0f44c343975715215508d3), and [pinned source notes](../../reference/README.md). In the table, upstream file paths refer to that CopyTrading commit except the separately pinned comment-labeling prompt.
 

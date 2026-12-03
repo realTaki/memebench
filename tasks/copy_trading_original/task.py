@@ -5,7 +5,6 @@ canonical inputs visible at the decision, not the frozen V9 comparison.
 """
 from collections.abc import Mapping
 from datetime import datetime, timezone
-from importlib import import_module
 import json
 from math import isfinite
 
@@ -13,7 +12,8 @@ import pyarrow.parquet as pq
 
 from tools._history_layout import dataset_directory
 from tools.timing_amount_quantity import timing_amount_quantity
-from .benchmark import AgentView, Evaluation, SAMPLE_COLUMNS
+from .._copy_trading_core import Evaluation, checked_sample, evidence_page, tool_schema
+from .._copy_trading_prompts import ROLE_PROMPTS
 
 _UNAVAILABLE = "Unavailable"
 _FLAGS = {"launch_bundle": "launch_block_non_creator_buy",
@@ -46,6 +46,11 @@ class _OriginalSampleTool:
         self.__bot = f"{role}_bot"
         self.__image_url = image_url
 
+    @property
+    def tool_schemas(self):
+        return (tool_schema(self.names[0], "Read the paper-format fields for this role and decision.",
+                            bot={"type": "string", "enum": [self.__bot], "default": self.__bot}),)
+
     def get(self, name, *, bot=None, limit=100, offset=0):
         if (name != self.names[0] or type(limit) is not int or not 1 <= limit <= 1000
                 or type(offset) is not int or offset < 0):
@@ -64,7 +69,7 @@ class _OriginalSampleTool:
 def _role_module(role):
     if role not in _ROLES:
         raise ValueError("role must be coin, wallet, or timing")
-    return import_module(f".{role}_agent", __package__)
+    return ROLE_PROMPTS[role]
 
 
 def _rounded(value, name):
@@ -155,31 +160,37 @@ class CopyTradingOriginal:
         reply_schema = pq.ParquetFile(data / "replies" / "replies.parquet").schema_arrow
         if "is_bot_comment_response" not in reply_schema.names:
             raise ValueError("canonical replies must include is_bot_comment_response")
-        self._evaluation = evaluation
-        self._view = AgentView(evaluation)
+        self.evaluation = evaluation
+
+    @classmethod
+    def from_dataset(cls, data_root):
+        """Open the canonical dataset in the trusted runner."""
+        return cls(Evaluation.from_dataset(data_root))
+
+    def sample(self, n, *, seed, scope="paper", min_wallet_prior_tokens=16):
+        return self.evaluation.sample(n, seed=seed, scope=scope,
+                                      min_wallet_prior_tokens=min_wallet_prior_tokens)
 
     def _case(self, sample):
-        if not isinstance(sample, Mapping) or type(sample.get("sample_id")) is not str:
-            raise IdentityError("an issued sample with its identity and first trade is required")
-        record = self._evaluation.issued.get(sample["sample_id"])
-        if record is None:
-            raise IdentityError("sample was not issued by this Evaluation")
-        row = record[2]
-        # Use the originally issued observation. Caller-added annotations,
-        # flags and labels are ignored, never copied into a model-facing row.
-        if any(k not in sample or type(sample[k]) is not type(row[k]) or sample[k] != row[k]
-               for k in SAMPLE_COLUMNS):
-            raise IdentityError("sample identity or first-trade observation was changed")
-        return row
+        try:
+            return checked_sample(self.evaluation, sample)
+        except ValueError as exc:
+            raise IdentityError(str(exc)) from exc
 
     def _features(self, row, role):
         if role == "timing":
             return _timing(row["first_trade"]), None
-        tools = self._view.for_sample(row["sample_id"])
+
+        # Only this evaluator uses private evidence readers. The model sees
+        # _OriginalSampleTool, never raw evidence or the modern registry.
+        def evidence(name, *, limit=100, offset=0):
+            table = self.evaluation._context(row["sample_id"], name)
+            return evidence_page(table, offset, limit)
+
         if role == "wallet":
-            return _wallet(tools), None
+            return _wallet(evidence), None
         cutoff = datetime.fromisoformat(row["first_buy_timestamp"])
-        return _coin(tools, cutoff)
+        return _coin(evidence, cutoff)
 
     def for_sample(self, sample, *, role):
         """Return the role-scoped paper-format tool bound to one issued sample."""
@@ -205,6 +216,12 @@ class CopyTradingOriginal:
                   "covering these keys: " + json.dumps(keys) + "\n\n"
                   + module.USER_TEMPLATE.format_map(values))
         return model(system=module.SYSTEM, user=prompt, tools=bound)
+
+    def run_roles(self, models, sample):
+        """Run all paper roles independently without selecting a fusion rule."""
+        if not isinstance(models, Mapping) or set(models) != set(_ROLES):
+            raise ValueError("provide one model adapter for each of coin, wallet, and timing")
+        return {role: self.run_with_tool(models[role], sample, role=role) for role in _ROLES}
 
     def get(self, sample):
         """Inspect all roles and missing fields in the trusted runner only."""
