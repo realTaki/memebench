@@ -17,10 +17,6 @@ REQUIRED = (
     "transfers/transfers.parquet", "trading/coin.index", "trading/trader.index",
     "trading/trading.parquet",
 )
-# Transitional releases may carry the old sparse annotations alongside replies.
-OPTIONAL = ("annotations/comment_bot/reply_labels_low.parquet",
-            "annotations/comment_bot/coin_earliest_bot_low.parquet",
-            "annotations/comment_bot/coin_earliest_bot_max.parquet")
 RECEIPT = ".memebench-kaggle.json"
 
 
@@ -56,7 +52,7 @@ def plan(files):
                          "and tasks/copy_trading/copy_trading.parquet. "
                          "This version is legacy, incomplete, or ambiguous; no data downloaded.")
     prefix, = prefixes
-    return {n: (prefix + n, files[prefix + n]) for n in REQUIRED + OPTIONAL if prefix + n in files}
+    return {n: (prefix + n, files[prefix + n]) for n in REQUIRED}
 
 
 def safe_path(root, name):

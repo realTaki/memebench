@@ -18,6 +18,13 @@ class DownloadTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "legacy, incomplete, or ambiguous"):
                 dl.plan(data)
 
+    def test_canonical_download_skips_retired_comment_bot_sidecars(self):
+        for prefix in ("", "datasets/"):
+            files = {prefix + name: 1 for name in dl.REQUIRED}
+            for name in ("reply_labels_low", "coin_earliest_bot_low", "coin_earliest_bot_max"):
+                files[prefix + "annotations/comment_bot/" + name + ".parquet"] = 1
+            self.assertEqual(set(dl.plan(files)), set(dl.REQUIRED))
+
     def test_paginated_manifest(self):
         pages = ['Next Page Token = cursor\n[{"name":"a","size":2}]',
                  '[{"name":"b","size":3}]']
