@@ -1,6 +1,6 @@
 # MEMEBench: historical trades and wallet activity
 
-**Distribution:** upload only `datasets/` to Kaggle. Publish the documented query API (`tools/`) and tasks (`tasks/`) in the code repository. Neither the original research checkout nor private dataset-processing code belongs in either release. The [reply-label reproduction recipe](datasets/replies/README.md) is included with the replies table so users can inspect, reproduce, or replace that label.
+**Distribution:** upload only `datasets/` to Kaggle. Publish the documented query API (`tools/`) and tasks (`tasks/`) in the code repository. Neither the original research checkout nor private dataset-processing code belongs in either release. The [Decisions](datasets/replies/repro_decisions.py) and [Responses](datasets/replies/repro_responses.py) label recipes are included with the replies table so users can inspect, reproduce, or replace that label.
 
 Get a token's or wallet's trading history **strictly before** a timestamp or block. Both readers return PyArrow tables without loading all trades into memory.
 

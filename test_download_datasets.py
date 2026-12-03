@@ -35,7 +35,7 @@ class DownloadTests(unittest.TestCase):
     def test_cli_install_and_rerun_preserves_recipe(self):
         for prefix in ("datasets/", ""):
             files = {prefix + n: len(n.encode()) for n in dl.REQUIRED}
-            files[prefix + "replies/label_reply_bots.py"] = 200
+            files[prefix + "replies/repro_responses.py"] = 200
             def metadata(*args):
                 if args[0] == "status":
                     return '{"current_version_number":17}'
@@ -52,7 +52,7 @@ class DownloadTests(unittest.TestCase):
                     patch.object(dl.subprocess, "run", side_effect=download) as get, \
                     contextlib.redirect_stdout(io.StringIO()):
                 dest = Path(folder) / "datasets"
-                recipe = dest / "replies" / "label_reply_bots.py"
+                recipe = dest / "replies" / "repro_responses.py"
                 recipe.parent.mkdir(parents=True)
                 recipe.write_text("local trusted recipe")
                 dl.main(["--dest", str(dest)])
