@@ -74,13 +74,37 @@ Recency uses the start of the latest eligible observed closed project. Bundle an
 
 - `token_candlestick_chart` renders the observed point-in-time bars as a PNG data URL in the tool response. Multimodal adapters should forward the URL as an image content part (keep the metadata as text); text-only adapters can use `token_ohlcv`. The overview uses elapsed time from launch to decision. It aggregates raw swaps at a conventional interval targeting 60–120 time slots (30-second minimum), retaining gaps on the time axis. Use `tools("token_candlestick_chart", window_minutes=60, interval_seconds=30)` for a 60-minute view with 30-second candles. The fixed window defaults to 60-second bars ending at the decision; optional ISO `window_end` can select an earlier end. Bins start at the window's left edge and the last bin can be partial. A gray one-pixel dash marks each empty slot after a known close; preceding slots stay blank. An observed flat candle uses a three-pixel stroke. Below the price panel, gray bars show SOL turnover in each slot, counting the SOL side of both buys and sells. Both panels share a time axis. The tallest volume bar represents `max_slot_volume_sol`; this field is null when the range has no observed SOL volume data. The response includes `range_start`, `range_end`, `interval_seconds`, and `n_time_slots`. Fixed charts preserve the requested resolution up to 8,192 displayed slots per PNG; larger requests return a size error.
 
-## Historical fixed-input baseline
+## Rebuild the original CopyTrading inputs
 
-Run the historical comparison as a separate, tool-only session, never with the benchmark's `AgentView`. On verified, pinned v9 files, the trusted runner calls `CopyTradingOriginal(path, version="v9").run_with_tool(model, sample, subset=..., arm=..., role="wallet")`. The model receives the historical template with placeholders, and the only registered tool is `copytrading_original(bot="wallet_bot")`. The runner chooses the subset, arm and role; the other role/tool selectors are `coin` / `coin_bot` and `timing` / `timing_bot`. The tool returns historical text features for that role, not labels, and rejects cross-role requests. Report unmatched cases as coverage exclusions.
+Use the same canonical evaluation that issues the blind sample:
 
-For a custom model loop, bind the role with `.for_sample(sample, subset=..., arm=..., role="wallet")` and call `bound("copytrading_original", bot="wallet_bot")`. The trusted `.get(sample, subset=..., arm=...)` method remains available for non-agent inspection or fixed-template formatting through `features=`.
+```python
+from tasks.copy_trading.benchmark import Evaluation
+from tasks.copy_trading.copytrading_original import CopyTradingOriginal
 
-Historical arm A can include future information, so report it separately from blind, point-in-time results. Historical arm B is a distinct historical control, not a faithful reproduction of the original paper pipeline. The v9 adapter does not replay the separate `/20` run, candle images, or the entire original prompt pipeline.
+evaluation = Evaluation.from_dataset(data_root)
+sample, = evaluation.sample(1, seed=42, scope="paper")
+original = CopyTradingOriginal(evaluation)
+result = original.run_with_tool(model, sample, role="wallet")
+```
+
+The tool-only baseline fills the paper's 17 text fields and Coin candle image
+from the current MEMEBench data. The only registered name is
+`copytrading_original`; `bot="coin_bot"`, `"wallet_bot"`, or `"timing_bot"`
+must match the assigned role. Bind it directly using
+`original.for_sample(sample, role="wallet")` for a custom model loop. The
+result has one row of paper fields, with `"Unavailable"` for missing values.
+For Coin the separate `image_url` is a point-in-time PNG data URL or null;
+multimodal adapters forward the URL as an image content part. The trusted
+runner can call `original.get(sample)` to inspect all slots and coverage.
+
+These are reconstructed input slots, not exact historic values. They use the
+issued decision, restrict chain evidence to earlier timestamps and blocks,
+and use only replies posted strictly before that timestamp. The issued first
+BUY itself supplies Timing. No archived V9 file or outcome column is read for
+these inputs. See [input coverage](input_coverage.md) for differences that
+affect comparison with the paper, including comment threshold, uncertain
+labels, closed-wallet cohorts, and the chart.
 
 The wallet tool settles an observed SOL-pair round when a sale leaves at most 1% of that round's peak token quantity and the block order establishes the close. It books the full round cost and the observed sale proceeds at that point. A later buy starts a new round with its own cost and peak. Subsequent sales consume the active position first. Any excess sold from old dust contributes proceeds to the token's closed rounds at the observed sale price, with zero additional cost.
 

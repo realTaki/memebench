@@ -18,5 +18,5 @@
     "sniper": "Paper predicate on decision-time observations; unknown if evidence is insufficient.",
     "bump": "Current tool uses the authors' code variant bump_merged_gt50_v1: transfer-linked groups, sender-first concatenation and a strict >50 threshold. The historical validation selection above records the earlier single-wallet variant."
   },
-  "historical_fixed_inputs": "copytrading_original.py reads verified v9 only, separate from blind tools."
+  "paper_style_inputs": "CopyTradingOriginal reconstructs original fields from canonical point-in-time tools at an issued first buy. It uses the paper comment threshold (>=2), current cutoff-safe USD wallet returns and a regenerated candle image."
 }

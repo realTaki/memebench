@@ -3,7 +3,8 @@
 Source: the three prompt templates and the image part of the pinned upstream
 `reference/copytrading/scripts/mas_batch.py`. This matrix covers the 17
 sample-specific text inputs and the one candlestick image, not all columns
-in the historical transport files.
+in the historical transport files. `CopyTradingOriginal` builds these slots
+for the exact decision issued by the same canonical `Evaluation`.
 
 | Role | Upstream model input | Point-in-time tool and output |
 | --- | --- | --- |
@@ -19,8 +20,8 @@ in the historical transport files.
 | Coin | `launch_bundle` | `token_early_buy_signals.launch_block_non_creator_buy` (signal row). A single observed non-creator SOL buy in the launch block sets `matched` to true. |
 | Coin | `sniper_bot` | `token_early_buy_signals.first_five_blocks_non_creator_buy` (signal row). A non-creator SOL buy 1–5 blocks after launch sets `matched` to true. |
 | Coin | `bump_bot` | `token_bump_evidence.matched`, transfer-linked group score >50, following the authors’ code |
-| Coin | `comment_bot` | `token_comment_bot.matched`, at least three known bot-labelled reply rows with timestamp strictly before the decision |
-| Coin | `comment_history` | Paginate `token_replies` for structured rows strictly before the decision. Each row includes the reply ID, token address, full author address, timestamp, and text. Upstream prompt text displays a six-character author prefix. |
+| Coin | `comment_bot` | `token_comment_bot.matched`, counts of bot-labelled reply rows strictly before the decision; Original applies the paper’s two-positive threshold, while the independent tool defaults to three |
+| Coin | `comment_history` | Paginate `token_replies` for structured rows strictly before the decision. Each row includes the reply ID, token address, full author address, timestamp, and text. Original formats UTC text as `YYYY-MM-DD HH:MM:SS - author[:6]: text`. The table has posting timestamps, but no chain block or edit history; a prior row therefore reflects the current export’s text, not a verifiable historical revision. |
 | Coin | Candlestick image | `token_candlestick_chart.image_url` (PNG); `token_ohlcv` for original-resolution numerical bars |
 | Timing | `first_txn_price` | `timing_amount_quantity.unit_price_usd_context` |
 | Timing | `first_txn_amount` | `timing_amount_quantity.amount_usd` |
@@ -39,9 +40,18 @@ These are equivalent **input slots**, not a promise of equal historical values
 or non-null results for every sample. The point-in-time wallet cohort, bump
 ordering and candle construction differ from the frozen snapshots. The trigger
 is itself observable; every other input is restricted to the visible prefix.
-The v9 fixed-input tool remains separate and returns historical text only;
-upstream per-sample PNGs were not archived with it. The PNG tool makes a
-new chart from point-in-time bars and does not claim byte-for-byte reproduction.
+Original formats wallet and first-buy fields like `mas_batch.py` (round
+to two decimals, whole seconds/counts, price in `.2e` notation). The
+paper's first matching swap can be a sale; MEMEBench consistently uses the
+issued first buy. Original uses only USD returns already realized by then,
+not outcomes of trades left open at the cutoff and not the paper's
+simulated copier returns. Coin evidence uses the live launch and bump
+predicates on the same visible prefix. A later rule hit cannot set a
+paper flag for the earlier decision. The PNG is rendered anew from
+point-in-time candles, not copied from the paper or the V9 archive.
+Missing measurements or unresolved flags are `Unavailable`, not zero
+or `No`; a missing chart has a null `image_url`. Only the trusted runner
+receives the coverage and provenance summary.
 
 `last_ret` (if inspecting the broader archive) already has a current analogue in
 `wallet_rolling_returns.latest_project_return`; elapsed launch time is derived
@@ -54,10 +64,14 @@ outside model inputs.
 
 ## Comment threshold and availability
 
-The benchmark flags **three or more** classified bot comments strictly before
-the decision. It counts reply rows, even when text or author is repeated. [Paper v3 §4.3.4](https://arxiv.org/html/2601.08641v3#S4.SS3.SSS4)
-uses more than one (at least two); the frozen v9 baseline is unchanged.
-The new runtime reads per-reply `is_bot_comment` from `replies.parquet`.
+The independent benchmark flags **three or more** classified bot comments
+strictly before the decision. CopyTradingOriginal uses **more than one**,
+following [paper v3 §4.3.4](https://arxiv.org/html/2601.08641v3#S4.SS3.SSS4);
+the upstream code's earliest single-positive shortcut is different from
+the paper. Both count rows even when text or author repeats. Original uses
+the current `is_bot_comment_response` tags in `replies.parquet` and returns
+`Yes` once two positives are known, `No` only when fewer than two remain
+possible, and `Unavailable` otherwise.
 With legacy releases the first-positive run supplies sparse labels, not a
 complete count. A count is exact only when `unknown_reply_count` is zero.
 
