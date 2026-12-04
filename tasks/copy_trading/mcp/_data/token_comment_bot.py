@@ -1,8 +1,11 @@
-# Paper: §4.3.4 flags a coin after more than one model-positive reply.
+
+
+# Paper §4.3.4 uses >=2, authors use first-positive at-or-before entry. Here
+# Modern uses >=3 known prior reply rows; Original has a separate >=2 decision.# Paper: §4.3.4 flags a coin after more than one model-positive reply.
 # Upstream: environ/utils.py:117-132 and scripts/ml_features.py:288-293
 # use the earliest positive and treat equality to the trigger as visible.
 # MEMEBench: count reply rows strictly before t, flag >=3; a lower bound is
-# not an exact count when labels are missing. No model call here. See implementation_choices.md.
+# not an exact count when labels are missing. No model call here.
 
 """Count offline-classified bot comments visible before a coin's decision time."""
 

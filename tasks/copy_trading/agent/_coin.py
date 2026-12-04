@@ -7,7 +7,7 @@ lyc0603/copytrading, scripts/prompt.py @ b1cb1bc39974f07fce0f44c343975715215508d
 from .prompts import COIN_SYSTEM as SYSTEM
 from .prompts import COIN_USER_TEMPLATE as USER_TEMPLATE
 from .prompts import COIN_OUTPUT_SCHEMA as OUTPUT_SCHEMA
-from .._agent_contract import run_agent
+from .prompts import run_agent
 
 _GUIDANCE = (
     'Use token_history, token_launches, token_transfers and token_replies to assess the token. '

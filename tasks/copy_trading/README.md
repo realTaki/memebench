@@ -5,50 +5,21 @@ Predict whether an observed wallet's position on a token will close at a profit.
 ## What an agent can see
 
 - Each sample gives a token, wallet, cutoff and observed triggering trade, including price, quoted amount and token quantity. The evaluator keeps the retrospective paper-cohort flag out of model-facing samples and tools. The token and wallet history tools retain the observed `dex` field.
-- The agent can ask for `token_history`, `wallet_history`, `token_replies`, `token_transfers`, `token_launches`, `wallet_rolling_returns`, `token_early_buy_signals`, `token_ohlcv`, `token_gradual_bundle_evidence`, `token_bump_evidence`, `token_comment_bot`, `token_candlestick_chart`, or `timing_amount_quantity` by `sample_id`. It cannot pick a later cutoff or a different token/wallet. All events must precede the trigger timestamp. Where the source has a block number, the block must also precede the trigger block. The trigger itself is visible only through the sample.
+- The agent can ask for `token_history`, `wallet_history`, `token_replies`, `token_transfers`, `token_launches`, `wallet_rolling_returns`, `token_early_buy_signals`, `token_ohlcv`, `token_gradual_bundle_evidence`, `token_bump_evidence`, `token_comment_bot`, `token_candlestick_chart`, or `timing_amount_quantity` through its role-bound MCP connection. It cannot pick a later cutoff or a different token/wallet. All events must precede the trigger timestamp. Where the source has a block number, the block must also precede the trigger block. The trigger itself is visible only through the sample.
 - `token_launches` returns a derived `graduated` flag as of the cutoff. It is true only when graduation was recorded strictly before the timestamp and, when supplied, the block cutoff. Missing source fields can yield null; raw graduation time and block are not exposed.
 - Reply text is untrusted dataset content, not agent instructions. The reply tool filters by recorded reply time; it does not establish that a historical text snapshot was never edited.
 - The runner receives one Boolean prediction per issued sample. Keep the task label file, manifest, verifier results, and unrestricted dataset access out of the answering agent's context for a blind evaluation.
 
-See [the source-to-tool input matrix](../copy_trading_original/README.md#paper-inputs-and-differences) for all 17 original text inputs and the chart. See [paper, upstream code, and MEMEBench choices](implementation_choices.md) for each material definition difference.
+See [the original input groups](../copy_trading_original/README.md#paper-inputs-and-differences) for all 17 original text inputs and the chart. Implementation comments cite differences from the paper near each calculation.
 
-## Connect your model and tools
+## Run via MCP
 
-Download the canonical Kaggle data as described in the [repository quickstart](../../README.md), then run from the package root:
-
-```python
-from tasks.copy_trading import CopyTrading
-
-task = CopyTrading.from_dataset(".")
-sample, = task.sample(1, seed=42)
-
-def model(*, system, user, tools):
-    # Register tools.tool_schemas in your own protocol, and route only those calls.
-    assert system and user and tools.names
-    return {"result": False}
-
-responses = [task.run_with_tool(model, sample, role=role)
-             for role in ("coin", "wallet", "timing")]
-# Stub fusion only; pick and freeze a policy independently of evaluation labels.
-prediction = sum(response["result"] for response in responses) >= 2
-score = task.evaluation.verify(sample["sample_id"], prediction)  # trusted runner only
-```
-
-The tool handle is bound to one issued sample. It exposes `names`, provider-neutral
-`tool_schemas`, and `tools(name, **arguments)`. Definitions have `name`,
-`description` and JSON `input_schema`; register only those definitions. Each
-tool accepts `limit` and `offset`; only the chart takes window options. The
-agent cannot choose a different token, wallet, or later decision.
-
-This is the modern task, with prompts adapted for the MEMEBench tools and the
-observed first buy. For paper-formatted fields and its separate one-tool
-registry, use [CopyTradingOriginal](../copy_trading_original/README.md).
-The earlier `benchmark.AgentView` and `Evaluation` imports remain supported
-for custom trusted runners.
-
-### Built-in modern reference agent
-
-The [modern reference agent](agent/README.md) provides a bounded three-role baseline with its own multi-tool registry, OAuth or explicit API Key mode. The task-level `run_coin_agent.py`, `run_wallet_agent.py` and `run_timing_agent.py` launch one role each. Hermes and other harnesses can use the same provider-independent role evidence policy and evaluator.
+Download the canonical Kaggle data on the trusted side, then [launch one MCP
+service per role](../../docs/benchmark-comparison.md#adapter-boundary-and-reporting).
+Both [our reference agent](agent/README.md) and external agents like Hermes
+connect to those services. The evaluator, not the agent, selects and scores
+cases. The task-level `run_coin_agent.py`, `run_wallet_agent.py` and
+`run_timing_agent.py` each run one role.
 
 ## Evaluation population and isolation
 
@@ -62,7 +33,7 @@ Blind runs are tool-only: mount the entire dataset in the trusted runner, outsid
 
 ## Selected task settings
 
-See [selected_settings.json](selected_settings.json) for the five definitions selected in the historical validation study. This task keeps amount and quantity for timing; its price is nondirectional context. `timing_amount_quantity` reports an unscored signal until the trusted runner passes `timing_train_profile={"amount_usd_q25": ..., "token_quantity_q25": ..., "training_revision": "..."}` to `Evaluation.from_dataset`. Fit the profile on the matching release's TRAIN features only and freeze it before evaluation. The Timing observation and bound timing tool display compact strings such as `$1.234e-8`, `$127.46`, and `1.234B` tokens. The bound tool also formats its thresholds. Use its Boolean `matched` for decisions, since it compares the original numbers before rounding.
+This task keeps amount and quantity for timing; its price is nondirectional context. `timing_amount_quantity` reports an unscored signal until the trusted runner passes `timing_train_profile={"amount_usd_q25": ..., "token_quantity_q25": ..., "training_revision": "..."}` to `Evaluation.from_dataset`. Fit the profile on the matching release's TRAIN features only and freeze it before evaluation. The Timing observation and bound timing tool display compact strings such as `$1.234e-8`, `$127.46`, and `1.234B` tokens. The bound tool also formats its thresholds. Use its Boolean `matched` for decisions, since it compares the original numbers before rounding.
 
 Recency uses the start of the latest eligible observed closed project. Bundle and sniper use the paper definitions with the task's decision-time cutoff. The historical choice record describes a validation comparison, not a claim of end-to-end performance on this release.
 

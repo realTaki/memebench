@@ -1,6 +1,6 @@
 # MEMEBench Paper Agent (one-decision pilot)
 
-An independent local application, not an Apps SDK connector, Codex credential importer, trading bot or batch service. No transactions. Each role sees one namespaced zero-argument function. During offline preparation those three functions are bound in turn to the existing original tool for one issued decision:
+An independent local application, not an Apps SDK connector, Codex credential importer, trading bot or batch service. No transactions. Each role sees one namespaced zero-argument function. Each is a model-facing alias for an actual MCP call to the same original tool on a different single-role connection for the issued decision:
 
 | Role | Function under the `memebench` namespace | Original call bound by the application |
 | --- | --- | --- |
@@ -38,13 +38,13 @@ and a role-scoped tool call. The modern agent is unaffected.
 
 ## Offline workflow
 
-From the repository root, Python 3.11+. OAuth requires `pip install -r tasks/copy_trading_original/agent/requirements-oauth.txt` in a private virtualenv. Offline dataset preparation additionally needs the same PyArrow/index/chart dependencies as the existing original task. The live runner reads the prepared case without PyArrow or the raw dataset.
+From the repository root, Python 3.11+. OAuth requires `pip install -r tasks/copy_trading_original/agent/requirements-oauth.txt` in a private virtualenv. Offline dataset preparation additionally needs the same PyArrow/index/chart dependencies as the existing original task. Only the data owner prepares and reviews fixtures. The trusted MCP servers read the fixture and manifest; mount neither in the live agent.
 
 ```sh
 python -m tasks.copy_trading_original.agent prepare --dataset /path/to/canonical/root --seed 42 --output /private/path/case.json
 ```
 
-Preparation picks exactly **one candidate** from the current canonical `scope="paper"` (token membership), `wallet_prior_tokens >= 16`. On the audited snapshot the full task has 34,012,961 rows; token membership covers 2,042,878; that additional filter leaves 1,324,370. These are **not** counts of verified original-paper test rows. The selector may read narrow eligibility columns across row groups, so run preparation once on the data owner machine, not for every model/role. It creates a new owner-only fixture, rejects raw comments by default, and prints the fixture digest. The fixture contains only allowlisted role fields, Coin chart if available, seed, format and a local match hash. No sample ID, wallet address, token address, label or target score is explicitly exported. Nonempty third-party comment text can itself contain identifiers; both prepare and run require an explicit `--allow-raw-comments` to use it. Model output is not used as a tool parameter. Never publish the fixture without release review.
+Preparation picks exactly **one candidate** from the current canonical `scope="paper"` (token membership), `wallet_prior_tokens >= 16`. On the audited snapshot the full task has 34,012,961 rows; token membership covers 2,042,878; that additional filter leaves 1,324,370. These are **not** counts of verified original-paper test rows. The selector may read narrow eligibility columns across row groups, so run preparation once on the data owner machine, not for every model/role. It creates a new owner-only fixture, rejects raw comments by default, and prints the fixture digest. The fixture contains only allowlisted role fields, Coin chart if available, seed, format and a local match hash. No sample ID, wallet address, token address, label or target score is explicitly exported. Nonempty third-party comment text can itself contain identifiers; preparation, the trusted server and the client must each opt in to use it (client flag: `--allow-raw-comments`). Model output is not used as a tool parameter. Never publish the fixture without release review.
 
 **Live evaluations require independent author-row reconciliation.** A trusted evaluator checks the original row, eligibility, split and applicable label definition against pinned upstream evidence, not just the canonical token membership flag. It generates a reviewed manifest **separately** and binds the approved row and feature snapshot. Do not manufacture a manifest from a candidate just to bypass the review. The precomputation pipeline can generate the small fixture/manifest once and reuse it across permitted local tests; only the trusted reviewer supplies the manifest. The program does not claim a cryptographic proof of the reviewer's research and does not score predictions.
 
@@ -52,7 +52,7 @@ Preparation picks exactly **one candidate** from the current canonical `scope="p
 {"format":"reviewed-original-paper-v2","source_reference":"<independent pinned source and verified split>","samples":{"<sha256 of ASCII sample_id>":{"fixture_sha256":"<fixture sha256>","paper_split":"test"}}}
 ```
 
-This is a **bounded pilot**, not a million-case manifest loader. The reviewed split must match the selected split (default: `test`). Supply a reviewed one-case manifest/shard (4 MB maximum). Fixture digest: SHA256 of UTF-8 Python `json.dumps(fixture,sort_keys=True,separators=(",",":"),allow_nan=False)`. The live program refuses unknown metadata, out-of-schema role fields, nonnumeric wallet/timing facts and foreign tool requests. Every role's data and the manifest are checked before any inference. No paper manifest or live authorization is included.
+This is a **bounded pilot**, not a million-case manifest loader. The reviewed split must match the selected split (default: `test`). Supply a reviewed one-case manifest/shard (4 MB maximum). Fixture digest: SHA256 of UTF-8 Python `json.dumps(fixture,sort_keys=True,separators=(",",":"),allow_nan=False)`. The trusted server verifies the reviewed fixture and manifest before exposing evidence. The client checks the issued role bindings, the MCP tool registry and the shape of tool results. No paper manifest or live authorization is included.
 
 ## Owner-controlled authentication
 
@@ -71,17 +71,29 @@ Only macOS Keychain or Linux Secret Service can hold credentials, no plaintext f
 
 ## Running a reviewed pilot
 
+The operator supplies a read-only roles config. Each entry targets a preprovisioned, role-specific stdio bridge to a separately isolated trusted MCP server; for example:
+
+```json
+{"roles":{
+ "coin":{"transport":"stdio","command":"/opt/bridges/original-coin","args":[]},
+ "wallet":{"transport":"stdio","command":"/opt/bridges/original-wallet","args":[]},
+ "timing":{"transport":"stdio","command":"/opt/bridges/original-timing","args":[]}
+}}
+```
+
+All three servers must present one matching, opaque supervisor-issued run binding (not a sample identifier) for a combined run. The client reads each server's observation and calls `copytrading_original` over MCP for evidence. Do not mount server code, data, manifest, labels, credentials or a privileged container socket into a model-controlled workspace. Only an operator may run `prepare`, select the paper split or score results. The bundled server offers stdio only. An already isolated Streamable HTTP relay can be used at a literal loopback IP:port/mcp via `{"transport":"streamable-http","url":"http://127.0.0.1:49001/mcp"}`.
+
 Select an explicit model returned by the account catalog; the policy allowlist is GPT-6.2 Sol/Astra and explicit high/xhigh/max/ultra effort. No retries, fallback, inferred model or automatic spending. Example only, not a claim of live testing:
 
 ```sh
-python -m tasks.copy_trading_original.agent run --fixture /private/path/case.json --reviewed-manifest /private/path/manifest.json --model gpt-6.2-sol --effort high
+pip install -r tasks/copy_trading_original/agent/requirements-mcp.txt
+python -m tasks.copy_trading_original.agent run --mcp-config /private/roles.json --model gpt-6.2-sol --effort high
 ```
 
-For one role only, use the matching task-level launcher with the same reviewed
-fixture, manifest and split arguments. For example:
+For one role only, use the matching task-level launcher with its role-bound MCP connection. For example:
 
 ```sh
-python -m tasks.copy_trading_original.run_coin_agent --fixture /private/path/case.json --reviewed-manifest /private/path/manifest.json --model gpt-6.2-sol --effort high
+python -m tasks.copy_trading_original.run_coin_agent --mcp-config /private/roles.json --model gpt-6.2-sol --effort high
 ```
 
 The other launchers are `tasks.copy_trading_original.run_wallet_agent` and

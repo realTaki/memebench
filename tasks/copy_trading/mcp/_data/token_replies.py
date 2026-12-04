@@ -1,5 +1,8 @@
 """Read observed replies for one token before a timestamp."""
 
+# Paper §5.1 reports past comments; author data_loader.py allows cutoff equality.
+# Return structured rows strictly before cutoff, not source-formatted prompt text.
+
 from ._point_in_time import prior_token_rows
 
 _COLUMNS = ["reply_id", "token_address", "user_address", "reply_timestamp", "text"]

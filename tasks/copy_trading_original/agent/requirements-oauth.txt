@@ -1,3 +1,3 @@
-# Only needed by the personal machine performing OAuth; core and API-key mode are stdlib.
+# OAuth authentication extras only; live inference also needs requirements-mcp.txt.
 PyJWT[crypto]>=2.10.1,<3
 keyring>=25.6,<26

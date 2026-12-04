@@ -1,4 +1,4 @@
-"""Point-in-time MEMEBench queries from a clean dataset root."""
+"""Trusted server-only readers. Agents must use MCP, not this package."""
 
 from ._history import (
     HistoryReader,

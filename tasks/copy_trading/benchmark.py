@@ -5,10 +5,10 @@ from pathlib import Path
 from collections import defaultdict
 from collections.abc import Mapping
 from copy import deepcopy
-import bisect,json,random,sys
+import bisect,json,random
 import pyarrow as pa, pyarrow.compute as pc, pyarrow.parquet as pq
 
-from ._timing_display import timing_display
+from .agent._timing import timing_display
 PRIOR_COLUMN='wallet_prior_tokens'
 PAPER_COLUMN='is_paper_sample'
 TASK_FILENAME='copy_trading.parquet'
@@ -44,9 +44,8 @@ class Evaluation:
         # Positive allowlist: co-located outcomes and future columns cannot enter agent samples.
         self._sample_columns=list(SAMPLE_COLUMNS)
         self.issued={};self.verified=set();self.history_root=Path(history_root).resolve() if history_root else None
-        self.code_root = Path(__file__).resolve().parents[2]
         if timing_train_profile is not None:
-            from tools.timing_amount_quantity import validate_train_profile
+            from .mcp._data.timing_amount_quantity import validate_train_profile
             timing_train_profile = validate_train_profile(timing_train_profile)
         self._timing_train_profile = timing_train_profile
         if not isinstance(self.groups,list) or self.x.num_row_groups!=self.y.num_row_groups or self.x.num_row_groups!=len(self.groups):
@@ -66,14 +65,14 @@ class Evaluation:
     @classmethod
     def from_dataset(cls, data_root, *, timing_train_profile=None, labels_path=None):
         """Open the task payload in the trusted runner, never in the answering agent."""
-        from tools._history_layout import dataset_directory
+        from .mcp._data._history_layout import dataset_directory
         return cls(dataset_directory(data_root) / 'tasks' / 'copy_trading', data_root,
                    timing_train_profile=timing_train_profile, labels_path=labels_path)
 
     def has_context_tools(self):
-        if self.history_root is None or not (self.code_root / 'tools' / '_history.py').is_file():
+        if self.history_root is None:
             return False
-        from tools._history_layout import dataset_directory
+        from .mcp._data._history_layout import dataset_directory
         data = dataset_directory(self.history_root)
         return all((data / t / f'{t}.parquet').is_file() for t in ('launches','replies','transfers'))
 
@@ -171,74 +170,58 @@ class Evaluation:
         return self.y.read_row_group(g,columns=list(SCORE_COLUMNS))
     @lru_cache(maxsize=1)
     def _reader(self):
-        if self.history_root is None:raise ValueError('a pinned V3-compatible history root is required')
-        tools_root=self.code_root/'tools'
-        if (tools_root/'_history.py').is_file():
-            sys.path.insert(0,str(self.code_root))
-            from tools import _history as history
-            expected=tools_root/'_history.py'
-        elif (tools_root/'history.py').is_file():
-            sys.path.insert(0,str(self.code_root))
-            from tools import history
-            expected=tools_root/'history.py'
-        else:
-            # An unmodified Kaggle V6 mount retains its packaged module path.
-            tools_root = self.history_root / 'tools'
-            sys.path.insert(0,str(tools_root))
-            from memebench.tools import history
-            expected=tools_root/'memebench/tools/history.py'
-        if Path(history.__file__).resolve()!=expected.resolve():raise ImportError('history reader outside pinned mount')
-        return history.HistoryReader.from_root(self.history_root)
-    def _history(self,id,wallet):
-        row=self.issued[id][2];t=datetime.datetime.fromisoformat(row['first_buy_timestamp'])
-        r=self._reader()
-        block = row['first_buy_block_id']
-        if (self.code_root / 'tools' / '_history.py').is_file():
-            from tools import token_history, wallet_history
-            return (wallet_history(r, row['wallet_address'], t, before_block=block) if wallet
-                    else token_history(r, row['token_address'], t, before_block=block))
-        a=r.get_history_of_trader(row['wallet_address'],t) if wallet else r.read_trading_history(row['token_address'],t)
-        return a.filter(pc.fill_null(pc.less(a['block_id'],pa.scalar(block,type=pa.int64())),False))
+        if self.history_root is None:
+            raise ValueError("a pinned MEMEBench dataset root is required")
+        # Dataset files are input only. Never resolve Python from the data mount.
+        from .mcp._data._history import HistoryReader
+        return HistoryReader.from_root(self.history_root)
+
+    def _history(self, id, wallet):
+        from .mcp._data import token_history, wallet_history
+        row = self.issued[id][2]
+        stamp = datetime.datetime.fromisoformat(row["first_buy_timestamp"])
+        block = row["first_buy_block_id"]
+        reader = self._reader()
+        if wallet:
+            return wallet_history(reader, row["wallet_address"], stamp, before_block=block)
+        return token_history(reader, row["token_address"], stamp, before_block=block)
+
     @lru_cache(maxsize=16)
     def _context(self, id, tool, window_minutes=None, interval_seconds=None, window_end=None):
         row = self.issued[id][2]
         if tool == "timing_amount_quantity":
-            from tools import timing_amount_quantity
+            from .mcp._data import timing_amount_quantity
             return pa.Table.from_pylist([timing_amount_quantity(
                 row["first_trade"], train_profile=self._timing_train_profile,
             )])
         if self.history_root is None:
             raise ValueError("a pinned MEMEBench dataset root is required")
-        self._reader()  # bind imports to the same verified dataset root as history
-        import tools
-        expected = self.code_root / "tools" / "__init__.py"
-        if Path(getattr(tools, "__file__", "") or "").resolve() != expected.resolve():
-            raise ImportError("context tools are unavailable on this dataset layout")
+        from .mcp import _data as queries
         if tool in ("token_early_buy_signals", "token_ohlcv",
                     "token_gradual_bundle_evidence", "token_bump_evidence"):
-            return getattr(tools, tool)(
+            return getattr(queries, tool)(
                 self.history_root, self._reader(), row["token_address"],
                 row["first_buy_timestamp"], before_block=row["first_buy_block_id"],
             )
         if tool == "wallet_rolling_returns":
-            result = tools.wallet_rolling_returns(
+            result = queries.wallet_rolling_returns(
                 self._reader(), self.history_root, row["wallet_address"],
                 row["first_buy_timestamp"], before_block=row["first_buy_block_id"],
                 exclude_token=row["token_address"],
             )
             return pa.Table.from_pylist([result])
         if tool == "token_candlestick_chart":
-            from tools.token_candlestick_chart import chart_from_history
+            from .mcp._data.token_candlestick_chart import chart_from_history
             return chart_from_history(
                 self.history_root, self._reader(), row["token_address"], row["first_buy_timestamp"],
                 before_block=row["first_buy_block_id"], window_minutes=window_minutes,
                 interval_seconds=interval_seconds, window_end=window_end,
             )
         if tool == "token_comment_bot":
-            return tools.token_comment_bot(self.history_root, row["token_address"],
+            return queries.token_comment_bot(self.history_root, row["token_address"],
                                            row["first_buy_timestamp"])
-        context = {"token_replies": tools.token_replies, "token_transfers": tools.token_transfers,
-                   "token_launches": tools.token_launches}
+        context = {"token_replies": queries.token_replies, "token_transfers": queries.token_transfers,
+                   "token_launches": queries.token_launches}
         kwargs = {} if tool == "token_replies" else {"before_block": row["first_buy_block_id"]}
         return context[tool](self.history_root, row["token_address"], row["first_buy_timestamp"], **kwargs)
 

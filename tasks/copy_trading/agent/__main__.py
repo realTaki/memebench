@@ -6,7 +6,8 @@ from pathlib import Path
 import sys
 
 from . import auth, transport
-from .contract import ROLE_TOOLS, role_registry
+from .contract import ROLE_TOOLS
+from .mcp_client import with_roles
 from .runner import MAX_CALLS, MAX_REQUESTS, NAME, run
 
 
@@ -14,19 +15,23 @@ SERVICE = "org.memebench.modern-agent"
 APP_NAME = "MEMEBench Modern Reference Agent"
 
 
-def _sample_options(p):
-    p.add_argument("--dataset", type=Path, required=True)
-    p.add_argument("--seed", type=int, default=42)
-    p.add_argument("--timing-train-profile", type=Path)
+def _mcp_options(p):
+    p.add_argument("--mcp-config", type=Path, required=True, help="Owner-provisioned, role-bound MCP endpoints")
+    p.add_argument("--allow-raw-replies", action="store_true", help="Permit endpoints configured to return raw reply text")
 
 
-def _run_options(p, *, ensemble):
+def _run_options(p):
+    _mcp_options(p)
     p.add_argument("--auth", choices=["oauth", "api-key"], default="oauth")
     p.add_argument("--model", choices=sorted(transport.MODEL), required=True)
     p.add_argument("--effort", choices=sorted(transport.EFFORT), required=True)
-    p.add_argument("--allow-raw-replies", action="store_true")
-    if ensemble:
-        p.add_argument("--score", action="store_true", help="Score majority vote locally after inference")
+
+
+def _access(mode):
+    token=auth.credential(mode,env=os.environ,vault=auth.Vault(service=SERVICE) if mode=="oauth" else None)
+    if mode != "oauth": return token,None
+    models=auth.fetch_json(auth.API+"/models",headers={"Authorization":"Bearer "+token})
+    return token,{x["slug"] for x in models["models"] if x.get("visibility")=="list"}
 
 
 def main(argv=None, *, role=None):
@@ -39,16 +44,14 @@ def main(argv=None, *, role=None):
         login.add_argument("--reconsent", action="store_true")
         commands.add_parser("logout", help="Clear modern app OAuth access locally")
         commands.add_parser("models", help="Discover ChatGPT models (no inference)")
-        _sample_options(commands.add_parser("inspect", help="Offline registry preflight"))
+        _mcp_options(commands.add_parser("inspect", help="Inspect assigned MCP tools without model inference"))
         run_parser = commands.add_parser("run", help="Run one sample with all three roles")
-        _sample_options(run_parser)
-        _run_options(run_parser, ensemble=True)
+        _run_options(run_parser)
     else:
         if role not in ROLE_TOOLS:
             raise auth.Stop("Unknown modern role")
-        p.set_defaults(command="run", score=False)
-        _sample_options(p)
-        _run_options(p, ensemble=False)
+        p.set_defaults(command="run")
+        _run_options(p)
     args = p.parse_args(argv)
     if args.command=="login":
         auth.login(auth.Vault(service=SERVICE), no_open=args.no_open, reconsent=args.reconsent, name=APP_NAME)
@@ -57,46 +60,24 @@ def main(argv=None, *, role=None):
         v=auth.Vault(service=SERVICE); saved=v.get("profile") or {}
         v.put("profile",{k:saved[k] for k in ("client_id","sub") if k in saved})
         print("Local access removed. Revoke the modern app in ChatGPT Settings to disconnect remotely."); return
-    if args.command in ("inspect","run"):
-        import pyarrow as pa
-        from .. import CopyTrading
-
-        pa.set_cpu_count(1)
-        pa.set_io_thread_count(1)
-        profile=None
-        if args.timing_train_profile:
-            with open(args.timing_train_profile,"rb") as f:
-                raw=f.read(16_385)
-            if len(raw)>16_384: raise auth.Stop("TRAIN profile exceeds size limit")
-            profile=json.loads(raw)
-        task=CopyTrading.from_dataset(args.dataset,timing_train_profile=profile)
-        sample,=task.sample(1,seed=args.seed,scope="all",min_wallet_prior_tokens=16)
-        bound=task.for_sample(sample)
-        registry={r:list(role_registry(r,bound)) for r in (ROLE_TOOLS if role is None else (role,))}
+    if args.command=="models":
+        _,visible=_access("oauth"); print(json.dumps(sorted(visible))); return
+    selected=tuple(ROLE_TOOLS) if role is None else (role,)
+    async def consume(handles):
         if args.command=="inspect":
-            print(json.dumps({"app":NAME,"sample_count":1,"seed":args.seed,"scope":"all",
-                              "tools":registry,"max_model_requests":MAX_REQUESTS,"max_local_tool_calls":MAX_CALLS}))
-            return
-    mode=getattr(args,"auth","oauth")
-    token=auth.credential(mode,env=os.environ,vault=auth.Vault(service=SERVICE) if mode=="oauth" else None)
-    if mode=="oauth":
-        models=auth.fetch_json(auth.API+"/models",headers={"Authorization":"Bearer "+token})
-        visible={x["slug"] for x in models["models"] if x.get("visibility")=="list"}
-        if args.command=="models":
-            print(json.dumps(sorted(visible))); return
-        if args.model not in visible: raise auth.Stop("Selected model not in the modern app account catalog")
-    votes=run(task,sample,model=args.model,effort=args.effort,auth_mode=mode,
-              send=lambda body:transport.send(token,body),allow_reply_text=args.allow_raw_replies,role=role)
-    report={"app":NAME,"auth":mode,"model":args.model,"effort":args.effort,"decision_count":1,
-            "scope":"all","seed":args.seed,"raw_replies_enabled":args.allow_raw_replies,
-            "role_votes":votes}
-    if role is None:
-        report["prediction"]=sum(votes.values())>=2
-        if args.score:
-            report["correct"]=task.evaluation.verify(sample["sample_id"],report["prediction"])["correct"]
-    else:
-        report["role"]=role
-    print(json.dumps(report))
+            return {"app":NAME,"tools":{r:list(h.names) for r,h in handles.items()},
+                    "max_model_requests":MAX_REQUESTS,"max_mcp_calls":MAX_CALLS}
+        token,visible=_access(args.auth)
+        if visible is not None and args.model not in visible:
+            raise auth.Stop("Selected model not in the modern app account catalog")
+        votes=await run(handles,model=args.model,effort=args.effort,auth_mode=args.auth,
+                  send=lambda body:transport.send(token,body))
+        report={"app":NAME,"auth":args.auth,"model":args.model,"effort":args.effort,"decision_count":1,
+                "evidence_transport":"mcp","role_votes":votes}
+        if role is None: report["prediction"]=sum(votes.values())>=2
+        else: report["role"]=role
+        return report
+    print(json.dumps(with_roles(args.mcp_config,selected,ROLE_TOOLS,consume,allow_reply_text=args.allow_raw_replies)))
 
 
 def entrypoint(*, role=None):

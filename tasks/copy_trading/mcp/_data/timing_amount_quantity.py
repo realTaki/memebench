@@ -1,8 +1,11 @@
-# Paper: Table 1 and §5.1.3 use training-percentile purchase conditions.
+
+
+# Paper Table 1 / §5.1.3 illustrates the TRAIN Q25. Modern requires both amount
+# and quantity strictly above frozen TRAIN Q25; price is context and no profile = unscored.# Paper: Table 1 and §5.1.3 use training-percentile purchase conditions.
 # Upstream: scripts/ml_features.py:197-211 takes first swap (buy or sell);
 # scripts/prompt.py:438-449 shows all three fields below fixed numbers.
 # MEMEBench: observed first BUY; retain only USD amount and quantity > frozen
-# TRAIN Q25. Unit price remains context; it is not a gate. See implementation_choices.md.
+# TRAIN Q25. Unit price remains context; it is not a gate.
 
 """Selected first-buy timing signal from a trusted TRAIN-only fit."""
 
