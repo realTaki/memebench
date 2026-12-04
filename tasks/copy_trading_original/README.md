@@ -43,6 +43,11 @@ Timing fields. The [field-by-field coverage ledger](input_coverage.md) explains
 which paper definitions carry over, which current inputs differ, and the paper's
 two-positive Comment Bot rule. Old A/B and V9 inputs never enter this path.
 
+## Run the optional three-role application
+
+See [paper_agent/](paper_agent/README.md) for the bounded original-tool runner with
+ChatGPT OAuth and explicit API Key modes.
+
 ## Prior agent code and reproducibility
 
 The role prompt constants used as starting material in the older

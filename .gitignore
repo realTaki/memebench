@@ -1,4 +1,6 @@
 /datasets/
+# Intermediate local artifacts (legacy path also blocked from Git).
+/processing/
 /dot-data-processing/
 /web3data_collecting/
 __pycache__/

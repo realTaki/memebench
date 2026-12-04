@@ -1,4 +1,4 @@
-"""Run from the repository root: python -m apps.paper_agent --help."""
+"""Run from the repository root: python -m tasks.copy_trading_original.paper_agent --help."""
 import argparse
 import json
 import os
