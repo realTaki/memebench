@@ -1,10 +1,12 @@
 # MEMEBench: historical trades and wallet activity
 
-**Distribution:** upload only `datasets/` to Kaggle. Publish the benchmark task code and task-local MCP services (`tasks/`) in the code repository. Neither the original research checkout nor private dataset-processing code belongs in either release. The two label recipes, `replies/repro_decisions.py` and `replies/repro_responses.py`, are Kaggle dataset assets, not Git-tracked source. In a suitable published version they ship next to the replies table; use `--with-recipes` to download them explicitly. The downloader never executes them.
+MEMEBench asks whether a source wallet's observed first buy will close profitably. Coin, Wallet, and Timing roles receive only evidence available at that decision through role-bound MCP tools. A separate evaluator holds the outcomes. This is a research benchmark, not a trading recommendation or a measure of simulated follower profit.
 
-The trusted evaluator issues a case, then its role-bound MCP service returns only evidence available at the decision.
+- **Modern MEMEBench:** [task and reference agent](tasks/copy_trading/README.md). Use the built-in agent or bring a model or MCP-compatible harness.
+- **Original format:** [paper-style roles and tools](tasks/copy_trading_original/README.md). Input reconstruction does not establish original-paper case membership, labels, or splits. See [the provenance requirements](docs/author-paper-samples.md).
+- **Contribute a run:** Start with a small common blind subset and a pinned protocol. A full sweep is optional. See [CONTRIBUTING.md](CONTRIBUTING.md) and the [comparison contract](docs/benchmark-comparison.md).
 
-**Citation and redistribution:** See [how to cite MEMEBench and the public-release checklist](docs/data-release.md). The current private Kaggle export is not cleared for public redistribution.
+**Data access:** [Kaggle V7](https://www.kaggle.com/datasets/takiwang/meme-bench?datasetVersionNumber=7) is private and requires authorized access. A code release does not make the data public. See [citation guidance and data-release gates](docs/data-release.md).
 
 ## Quickstart: download and run
 
@@ -12,13 +14,13 @@ From the code checkout:
 
 ```sh
 python3 -m pip install 'kaggle>=2.2.5' pyarrow
-python3 download_datasets.py --dry-run
-python3 download_datasets.py
+python3 download_datasets.py --version 7 --dry-run
+python3 download_datasets.py --version 7
 ```
 
 The script downloads the canonical files from [`takiwang/meme-bench`](https://www.kaggle.com/datasets/takiwang/meme-bench) into this checkout's `datasets/`. If Kaggle asks for authentication, [configure the Kaggle CLI](https://github.com/Kaggle/kaggle-cli#authentication) first. Specify `--version N` to pin a release for a reproducible run, or `--dest /path/to/data` to keep data elsewhere. The dry run checks the version's file list without transferring the dataset. Older Kaggle versions do not contain the canonical tables and are rejected before the large download. Existing local data is not overwritten. Allow the disk space reported by the dry run.
 
-Use `Evaluation.from_dataset(Path("."))` with the default destination, or pass the custom directory when using `--dest`. Mount the dataset only on the trusted server, not the agent. No Python module is loaded from the downloaded dataset. For an already mounted compatible Kaggle dataset, pass its mount path directly and skip the download.
+Use the dataset directory in the chosen task's trusted MCP launcher, or pass the custom directory selected with `--dest`. Mount the dataset only on the trusted server, not the agent. No Python module is loaded from the downloaded dataset. For an already mounted compatible Kaggle dataset, pass its mount path directly and skip the download.
 
 ## Dataset layout
 
@@ -33,13 +35,15 @@ Use `Evaluation.from_dataset(Path("."))` with the default destination, or pass t
 | `datasets/transfers/transfers.parquet` | Transfers ordered on disk by token, block timestamp, and transfer ID. The query tool also handles older exports. |
 | `datasets/tasks/copy_trading/copy_trading.parquet` | One task table ordered globally by first-buy time and sample ID; includes the paper-cohort flag and evaluator-only outcome columns. |
 | `tasks/copy_trading/` | [Modern task](tasks/copy_trading/README.md): three roles with bounded MEMEBench query tools. |
-| `tasks/copy_trading_original/` | [Original-paper task](tasks/copy_trading_original/README.md): the paper's three roles, paper-format input fields, and a separate bound tool. |
+| `tasks/copy_trading_original/` | [Original-format task](tasks/copy_trading_original/README.md): the paper's three roles, paper-format input fields, and a separate bound tool. |
 
 Trading keeps 13 projected source fields, including the USD value of each swap leg. The two original verification flags are not included in the projected trades; they remain in Kaggle version 1. Wallet and token trade history return `dex` as an observed venue signal. The duplicate `onchain_uri` was removed from token metadata; `uri` is retained. The private curated reply table retains usernames but omits profile images. Launch cohort tags are retained; the launch-level Boolean is derived from the tags. Retained launch, reply and transfer fields keep their original values. For a direct local scan read only `datasets/trading/trading.parquet`. Do not combine it with any historical copies. On unchanged Kaggle V6 use its original trading shards and `datasets/trading_by_wallet/` instead; the reader also recognizes the former split `by_coin/` + `by_wallet/` layout when no canonical artifacts are present. Incomplete canonical data or mismatched indexes raise an error rather than silently falling back.
 
 ## Run the task
 
 Choose the [modern task](tasks/copy_trading/README.md) to give the agent sample-bound query tools, or the [original-paper task](tasks/copy_trading_original/README.md) to give it the paper's pre-shaped inputs via one role-specific tool. Both use the same canonical dataset, with task-local trusted evaluators. Register only the chosen task's tools, and keep labels and unrestricted history out of the model session.
+
+Code and dataset artifacts are distributed separately. The optional label recipes live only beside the Kaggle replies table; download them with `--with-recipes` if present. The downloader does not execute them. Do not add private data, processing scripts, internal tests, or run artifacts to Git.
 
 ### Derived fields
 
