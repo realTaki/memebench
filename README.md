@@ -8,7 +8,16 @@ MEMEBench asks whether a source wallet's observed first buy will close profitabl
 
 **Data access:** [Kaggle V7](https://www.kaggle.com/datasets/takiwang/meme-bench?datasetVersionNumber=7) is private and requires authorized access. A code release does not make the data public. See [citation guidance and data-release gates](docs/data-release.md).
 
-## Quickstart: download and run
+## Quickstart: no dataset or account
+
+```sh
+python3 -m pip install -r tasks/copy_trading/agent/requirements-mcp.txt pyarrow
+python3 -m tasks.copy_trading.synthetic_example
+```
+
+This [synthetic example](tasks/copy_trading/agent/README.md#try-one-case-offline) exercises the three role-bound MCP connections, the coordinating agent, and the separate scorer using a scripted model. It downloads no benchmark data, makes no model requests, and is not a benchmark result.
+
+## Run with authorized benchmark data
 
 From the code checkout:
 
