@@ -1,8 +1,11 @@
 cff-version: 1.2.0
-message: "For registered results, cite the canonical dataset release, exact version, and DOI once verified, together with the code revision. Cite the upstream paper separately if you use its protocol or demonstrations."
+message: "If you use MEMEBench, cite this software and the exact code revision. For results using the benchmark data, also cite the canonical dataset and version, adding the DOI once one is verified. Cite the upstream paper separately when using its protocol or demonstrations."
 title: "MEMEBench: Historical Trades and Wallet Activity"
 type: software
+license: Apache-2.0
 authors:
+  - given-names: Taki
+    family-names: Wang
   - name: "MEMEBench Contributors"
 url: "https://github.com/realTaki/memebench"
 repository-code: "https://github.com/realTaki/memebench"
@@ -10,5 +13,7 @@ references:
   - type: dataset
     title: "MEMEBench: Historical Trades and Wallet Activity"
     authors:
+      - given-names: Taki
+        family-names: Wang
       - name: "MEMEBench Contributors"
     url: "https://www.kaggle.com/datasets/takiwang/meme-bench"
