@@ -1,7 +1,7 @@
 """Modern task's public sample-bound tool registry and legacy runner imports."""
 
 # Preserve the trusted runner imports used by earlier integrations.
-from .._copy_trading_core import Evaluation, SAMPLE_COLUMNS, evidence_page, tool_schema
+from ..shared.core import Evaluation, SAMPLE_COLUMNS, evidence_page, tool_schema
 from ._timing_display import timing_display
 
 _TOOL_DESCRIPTIONS = {

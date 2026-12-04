@@ -5,7 +5,7 @@ import json
 import math
 import re
 
-from tasks._copy_trading_prompts import ROLE_PROMPTS
+from tasks.shared.prompts import ROLE_PROMPTS
 from .auth import API, Stop, remote
 
 FIELDS = {

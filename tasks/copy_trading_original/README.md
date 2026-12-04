@@ -51,14 +51,11 @@ ChatGPT OAuth and explicit API Key modes.
 
 ## Prior agent code and reproducibility
 
-The role prompt constants used as starting material in the older
-[paper prompt loader](https://github.com/realTaki/web3data_collecting/blob/b82d81d4df296bac943ad902af64f272947bdc4b/memebench/mas/paper_prompts.py)
-match the current three role definitions. They share one copy with the modern
-task. The original loader's pinned upstream demonstrations are retained in
-`paper_examples.few_shot_examples(role)`, for an adapter that explicitly wants
-them. They include two public chart URLs; the task does not fetch them.
-These are reference examples, not the synthetic C1 examples. Do not use them
-in a blind evaluation without checking for overlap with its held-out cases.
+The role prompts are shared with the modern task. Historical demonstrations
+are recorded in the pinned [upstream examples](https://github.com/lyc0603/meme/blob/3c899a1fdc991d92986b6fb8cfd6039e4d2ca810/scripts_cs/prompt.py).
+Neither task loads them or fetches their chart URLs. Those examples are not the
+synthetic C1 examples, and must not be used in a blind run without checking
+for overlap with the held-out cases.
 
 The earlier experiment's [pipeline and execution entry points](https://github.com/realTaki/web3data_collecting/blob/b82d81d4df296bac943ad902af64f272947bdc4b/memebench/README.md)
 compiled `memebench.pipeline --through compile` and used
