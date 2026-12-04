@@ -13,7 +13,7 @@ import pyarrow as pa
 import pyarrow.compute as pc
 import pyarrow.parquet as pq
 from ._row_index_format import MAGIC,HEADER,U64,layout
-from ._history_layout import TIME,BLOCK,SORT_BLOCK_HISTORY,footer_fingerprint
+from ._history_layout import TIME,BLOCK,IDENTITY,SORT_BLOCK_HISTORY,footer_fingerprint
 from ._history import HistoryReader,_validate_address,_cutoff_ticks,_MIN_I64,_MAX_I64
 
 class Postings:
@@ -102,6 +102,50 @@ class CanonicalHistoryReader:
         if not tables:return pa.Table.from_batches([],schema=self.schema)
         ans=pa.concat_tables(tables)
         return ans if mode=='time' else ans.sort_by(SORT_BLOCK_HISTORY)
+    def latest_coin_match(self, key, before, before_block, columns, qualifies):
+        """Find the latest qualifying projected row without reading older history."""
+        _validate_address(key)
+        tick = _cutoff_ticks(before, self.timestamp_type.unit)
+        if tick <= _MIN_I64:
+            return None
+        last_row = self.starts[bisect_left(self.min_ts, tick)]
+        stamp = None if tick > _MAX_I64 else pa.scalar(tick, type=self.timestamp_type)
+        block = None if before_block is None else HistoryReader._block_cutoff(self, before_block)
+        groups = list(self.post['coin'].groups(key, self.starts, last_row))
+        newest = None
+        rank = None
+        for i in range(len(groups)-1, -1, -1):
+            rg, loc = groups[i]
+            if block is not None and self.min_blocks[rg] is not None and self.min_blocks[rg]>=before_block:
+                continue
+            tab = self.pf.read_row_group(rg, columns=columns, use_threads=False).take(loc)
+            if stamp is not None:
+                tab = tab.filter(pc.less(tab[TIME], stamp))
+            if block is not None:
+                tab = tab.filter(pc.less(tab[BLOCK], block))
+            # Preserve full-history tie-breaking, even across row-group boundaries.
+            tab = tab.sort_by([(k, 'descending') for k in (TIME, BLOCK, IDENTITY)])
+            for batch in tab.to_batches(max_chunksize=256):
+                for row in batch.to_pylist():
+                    if qualifies(row):
+                        fields = (row[TIME], row[BLOCK], row[IDENTITY])
+                        row_rank = tuple((v is not None, v) for v in fields)
+                        if rank is None or row_rank > rank:
+                            newest, rank = row, row_rank
+                        break
+                else:
+                    continue
+                break
+            if newest is not None:
+                # A prior group with max timestamp == winner can win on a tie.
+                prior = groups[i-1][0] if i else None
+                if prior is None:
+                    break
+                max_ts = self.pf.metadata.row_group(prior).column(self.schema.get_field_index(TIME)).statistics.max
+                if max_ts < newest[TIME]:
+                    break
+        return newest
+
     def read_trading_history(self,token_address,t):return self._read('coin',token_address,t,'time')
     def get_history_of_trader(self,trader_address,t):return self._read('trader',trader_address,t,'time')
     def read_trading_history_before_block(self,token_address,before_block):

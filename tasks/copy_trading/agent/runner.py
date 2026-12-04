@@ -8,7 +8,7 @@ from . import transport
 from .auth import Stop
 from .prompts import delegated_observation
 
-from .contract import EvidenceBoundaryError, ROLE_TOOLS, project_page, role_registry
+from .contract import EvidenceBoundaryError, EvidenceTimeout, ROLE_TOOLS, project_page, role_registry
 
 NAME = "simple_agent"
 NS = "memebench"
@@ -159,8 +159,9 @@ async def _run_role(*, role, system, user, tools, model, effort, auth_mode, send
     if auth_mode=="api-key": base["max_output_tokens"] = 4096
     calls = requests = 0
     seen = set()
+    tool_timeout = False
     while requests<MAX_REQUESTS[role]:
-        can_call = requests+1<MAX_REQUESTS[role] and calls<MAX_CALLS[role]
+        can_call = not tool_timeout and requests+1<MAX_REQUESTS[role] and calls<MAX_CALLS[role]
         call_choice = "required" if requests==0 else "auto" if can_call else "none"
         body = dict(base,input=list(context),tool_choice=call_choice)
         if len(json.dumps(body,allow_nan=False).encode())>MAX_REQUEST_BYTES:
@@ -180,10 +181,21 @@ async def _run_role(*, role, system, user, tools, model, effort, auth_mode, send
             obj = transport.final_json(output)
             transport.exact(obj, ("result", "evidence"))
             ids = obj["evidence"]
-            if (type(obj["result"]) is not bool or not isinstance(ids, list) or not 1 <= len(ids) <= 3
-                or any(type(i) is not str or i not in ledger for i in ids) or len(set(ids)) != len(ids)):
-                raise Stop("Role must cite unique observed evidence")
-            return {"role": role, "result": obj["result"], "evidence": [ledger[i] for i in ids]}
+            if type(obj["result"]) is not bool:
+                raise Stop("Role result must be Boolean")
+            valid = {}
+            invalid = not isinstance(ids, list) or not 1 <= len(ids) <= 3
+            for cite in ids if isinstance(ids, list) else ():
+                if type(cite) is not str or cite not in ledger:
+                    invalid = True
+                elif len(valid) < 3:
+                    valid.setdefault(cite, ledger[cite])
+            report = {"role": role, "result": obj["result"], "evidence": list(valid.values())}
+            if invalid:
+                report["citation_status"] = "partial" if valid else "unverified"
+            if tool_timeout:
+                report["tool_timeout"] = True
+            return report
         if (not can_call or calls+len(pending)>MAX_CALLS[role]
             or any(o["type"]=="message" for o in output)):
             raise Stop("Role exceeded its tool budget or mixed a decision with calls")
@@ -199,8 +211,26 @@ async def _run_role(*, role, system, user, tools, model, effort, auth_mode, send
             decode_args(call.get("arguments"),specs[call["name"]]["input_schema"])
         replies=[]
         for call in pending:
-            parts=await tool_output(call,specs,tools,delegated=delegated)
-            if delegated: parts = evidence_choices(call["name"], parts, ledger)
+            try:
+                if tool_timeout:
+                    raise EvidenceTimeout
+                parts = await tool_output(call, specs, tools, delegated=delegated)
+            except EvidenceTimeout:
+                if not delegated:
+                    raise
+                tool_timeout = True
+                parts = [{"type": "input_text", "text":
+                          "MCP did not return this page after a tool timeout. Do not infer a value from missing evidence."}]
+            if delegated:
+                before = len(ledger)
+                parts = evidence_choices(call["name"], parts, ledger)
+                if len(ledger) == before:
+                    # Oversize/unavailable pages have no numerical facts. A model
+                    # may cite that failure without pretending it observed a zero.
+                    key = "e" + str(len(ledger) + 1)
+                    ledger[key] = {"tool": call["name"], "field": "page_unavailable", "value": True}
+                    parts = [*parts, {"type": "input_text", "text":
+                                      "Evidence citations: " + json.dumps({key: ledger[key]})}]
             replies.append({"type":"function_call_output","call_id":call["call_id"],"output":parts})
         seen.update(ids); calls += len(replies)
         context.extend(output)
@@ -270,7 +300,15 @@ async def run_parent(handles, *, model, effort, auth_mode, send):
             final = transport.final_json(output)
             transport.exact(final, ("prediction",))
             if type(final["prediction"]) is not bool: raise Stop("Parent prediction must be boolean")
-            return {"prediction": final["prediction"], "role_votes": {r: v["result"] for r,v in reports.items()}}
+            decision = {"prediction": final["prediction"],
+                        "role_votes": {r: v["result"] for r,v in reports.items()}}
+            issues = {r: v["citation_status"] for r,v in reports.items() if "citation_status" in v}
+            if issues:
+                decision["citation_issues"] = issues
+            timeouts = [r for r,v in reports.items() if v.get("tool_timeout")]
+            if timeouts:
+                decision["role_tool_timeouts"] = timeouts
+            return decision
         if any(o["type"] == "message" for o in output): raise Stop("Mixed parent decision and delegation")
         # Validate whole batch before dispatch. Resolve outputs in request order by call ID.
         batch = []
