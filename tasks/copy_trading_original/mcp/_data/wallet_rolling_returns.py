@@ -1,0 +1,313 @@
+
+
+# Paper Table 1 / authors ml_features.py:55–91: windows use project starts.
+# Here completed SOL rounds define the closed cohort. Mean/window returns are gross USD
+# multiples, while volatility and t-stat use net USD returns; open rounds stay separate.# Paper: Table 1 uses trader experience/returns and elapsed time from first/last trades.
+# Upstream: scripts/ml_features.py:55-91 sorts project rows by start date; num_trades
+# counts projects, and recency uses the latest project start, not the last swap.
+# MEMEBench: select project-start recency and observed, closed SOL swap rounds
+# before the decision. Count an eligible mint once at its first closed round.
+# Keep the source +1 scale for displayed means; use net returns for s.d. and t.
+
+"""Point-in-time realized swap returns and open positions in SOL and USD."""
+
+from collections import Counter, defaultdict
+from math import fsum, isclose, isfinite, sqrt
+from statistics import mean, stdev
+from typing import NamedTuple
+
+import pyarrow as pa
+import pyarrow.dataset as ds
+
+from ._history import _cutoff_ticks
+from ._history_layout import IDENTITY, dataset_directory
+from .token_history import token_history
+from .wallet_history import wallet_history
+
+SOL = "So11111111111111111111111111111111111111112"
+# Upstream Trader.build_meme_profits (environ/trader_analyzer.py:61-69)
+# totals USD cash flows per mint. Here the first sale leaving at most 1%
+# of a round's peak settles that round. A later purchase starts a new cost
+# basis. Aggregate the completed rounds for the project's historical return.
+_CLOSE_FRACTION = 0.01
+_SWAP_COLUMNS = (
+    "block_id", "block_timestamp", "input_token_address", "output_token_address",
+    "input_amount", "output_amount", "input_amount_usd", "output_amount_usd",
+)
+
+
+def _valid(amount):
+    return amount is not None and isfinite(amount) and amount > 0
+
+
+class _Cash(NamedTuple):
+    usd: float | None
+    sol: float | None
+
+    def share(self, fraction):
+        if fraction == 0:
+            return _Cash(0., 0.)
+        return _Cash(*(v * fraction if v is not None else None for v in self))
+
+
+def _total(values):
+    values = list(values)
+    return None if None in values else fsum(values)
+
+
+def _sum_cash(flows):
+    flows = list(flows)
+    return _Cash(_total(c.usd for c in flows), _total(c.sol for c in flows))
+
+
+def _swap_amounts(row, buy):
+    quote, base = ("input", "output") if buy else ("output", "input")
+    sol = row[f"{quote}_amount"]
+    usd = row[f"{quote}_amount_usd"]
+    if not _valid(usd):
+        usd = row[f"{base}_amount_usd"]
+    return row[f"{base}_amount"], _Cash(usd if _valid(usd) else None,
+                                         sol if _valid(sol) else None)
+
+
+def _latest_mark(reader, mint, before, before_block):
+    # Open-position marks are additional MEMEBench evidence. Upstream tracks
+    # buy costs and sale receipts. We value the remaining quantity in SOL
+    # and USD using the latest visible market swap with a valid SOL price.
+    rows = token_history(reader, mint, before, before_block=before_block)
+    order = ("block_timestamp", "block_id", IDENTITY)
+    rows = rows.select([*_SWAP_COLUMNS, IDENTITY]).sort_by([(k, "descending") for k in order])
+    for batch in rows.to_batches(max_chunksize=256):
+        for row in batch.to_pylist():
+            pair = row["input_token_address"], row["output_token_address"]
+            if pair not in ((SOL, mint), (mint, SOL)):
+                continue
+            qty, cash = _swap_amounts(row, pair[0] == SOL)
+            if not _valid(qty) or cash.sol is None or not _valid(cash.sol / qty):
+                continue
+            usd = cash.usd / qty if cash.usd is not None else None
+            return (row["block_timestamp"].isoformat(), row["block_id"],
+                    _Cash(usd if _valid(usd) else None, cash.sol / qty))
+    return None, None, _Cash(None, None)
+
+
+def _visible_catalog(root, before, before_block):
+    table = ds.dataset(dataset_directory(root) / "launches" / "launches.parquet", format="parquet")
+    dtype = table.schema.field("launch_timestamp").type
+    ticks = _cutoff_ticks(before, dtype.unit)
+    f = ds.field("launch_timestamp").is_valid()
+    if ticks <= -(2**63):
+        return set()
+    if ticks <= 2**63 - 1:
+        f &= ds.field("launch_timestamp") < pa.scalar(ticks, type=dtype)
+    if before_block is not None:
+        f &= ds.field("launch_block_id") < pa.scalar(int(before_block), type=pa.int64())
+    return set(table.to_table(columns=["token_address"], filter=f)["token_address"].to_pylist())
+
+
+def _at_close(balance, peak):
+    threshold = _CLOSE_FRACTION * peak
+    return balance <= threshold or isclose(balance, threshold, rel_tol=1e-12)
+
+
+def _settle_rounds(swaps):
+    """Settle sold-down rounds and track any later cash recovered from dust."""
+    by_block = defaultdict(list)
+    for block, stamp, buy, qty, cash in swaps:
+        by_block[block].append((stamp, buy, qty, cash))
+
+    closed = []
+    dust = balance = peak_low = peak_high = 0.0
+    recovered = []
+    costs, proceeds = [], []
+    reason = None
+    for block in sorted(by_block):
+        events = by_block[block]
+        bought = fsum(qty for _, buy, qty, _ in events if buy)
+        sold = fsum(qty for _, buy, qty, _ in events if not buy)
+        sale = _sum_cash(cash for _, buy, _, cash in events if not buy)
+        tolerance = max(1e-9, 1e-9 * max(peak_high, sold))
+        if sold and ((not costs and not dust) or sold > balance + dust + tolerance):
+            reason = "unmatched_or_ambiguous_block_order"
+            break
+        if bought and sold and _at_close(balance - sold, peak_high):
+            # Selling first could close the round or consume old dust.
+            reason = "unmatched_or_ambiguous_block_order"
+            break
+        active_sold = min(sold, balance)
+        if sold > active_sold and dust:
+            # Active inventory is sold first. Excess units recover cash from
+            # previous closed rounds, whose purchase cost was already booked.
+            dust_sold = sold - active_sold
+            recovered.append(sale.share(dust_sold / sold))
+            sale = sale.share(active_sold / sold)
+            dust = max(0.0, dust - dust_sold)
+        if not costs and not bought:
+            continue
+        if not costs:
+            started = min(stamp for stamp, _, _, _ in events)
+        costs.extend(cash for _, buy, _, cash in events if buy)
+        proceeds.append(sale)
+        # Buys and sells in a mixed block may have occurred in either order.
+        peak_high = max(peak_high, balance + bought)
+        balance = fsum((balance, bought, -active_sold))
+        peak_low = max(peak_low, balance)
+        if sold and _at_close(balance, peak_low):
+            closed.append((started, _sum_cash(costs), _sum_cash(proceeds)))
+            dust += balance
+            balance = peak_low = peak_high = 0.0
+            costs, proceeds = [], []
+        elif sold and _at_close(balance, peak_high):
+            reason = "unmatched_or_ambiguous_block_order"
+            break
+
+    open_round = (balance, _sum_cash(costs), _sum_cash(proceeds)) if costs and reason is None else None
+    return closed, _sum_cash(recovered), open_round, reason
+
+
+def _open_positions(rounds, unresolved_count, mark_for):
+    result = {"token_count": len(rounds), "unresolved_token_count": unresolved_count}
+    positions = []
+    for mint, (qty, costs, proceeds) in sorted(rounds):
+        stamp, block, prices = mark_for(mint)
+        position = {
+            "token_address": mint, "quantity": qty,
+            "mark_timestamp": stamp, "mark_block": block,
+        }
+        for unit, cost, received, price in zip(_Cash._fields, costs, proceeds, prices):
+            value = qty * price if price is not None else None
+            gross = received + value if received is not None and value is not None else None
+            position.update({
+                f"buy_cost_{unit}": cost, f"sell_proceeds_{unit}": received,
+                f"unit_price_{unit}": price, f"market_value_{unit}": value,
+                f"return_multiple_{unit}": gross / cost if gross is not None and cost else None,
+            })
+        positions.append(position)
+    result["positions"] = positions
+    for unit in _Cash._fields:
+        for field in ("buy_cost", "sell_proceeds", "market_value"):
+            key = f"{field}_{unit}"
+            result[key] = _total(p[key] for p in positions) if positions else None
+        cost = result[f"buy_cost_{unit}"]
+        received = result[f"sell_proceeds_{unit}"]
+        value = result[f"market_value_{unit}"]
+        result[f"return_multiple_{unit}"] = (
+            (received + value) / cost if cost and received is not None and value is not None else None
+        )
+    return result
+
+
+def _summarize(rows, catalog, before, *, mark_for, exclude_token=None):
+    projects = defaultdict(list)
+    invalid = {}
+    missing_usd = set()
+    for row in rows:
+        src, dst = row["input_token_address"], row["output_token_address"]
+        mints = ({src, dst} & catalog) - {None, SOL, exclude_token}
+        if not mints:
+            continue
+        if len(mints) != 1 or (src != SOL and dst != SOL):
+            for mint in mints:
+                invalid[mint] = "unsupported_swap_pair"
+            continue
+        mint = next(iter(mints))
+        buy = src == SOL
+        qty, cash = _swap_amounts(row, buy)
+        block, stamp = row["block_id"], row["block_timestamp"]
+        if not _valid(qty) or block is None or stamp is None:
+            invalid.setdefault(mint, "missing_or_invalid_swap_data")
+            continue
+        if cash.usd is None:
+            missing_usd.add(mint)
+        projects[mint].append((block, stamp, buy, qty, cash))
+
+    excluded = Counter(invalid.values())
+    eligible = []
+    open_rounds = []
+    unresolved_round_count = 0
+    closed_round_count = 0
+    realized_profits = []
+    realized_sol = []
+    for mint, swaps in projects.items():
+        if mint in invalid:
+            continue
+        closed, recovered, open_round, reason = _settle_rounds(swaps)
+        if open_round is not None:
+            open_rounds.append((mint, open_round))
+        if reason is not None:
+            unresolved_round_count += 1
+        # Preserve the original complete-USD cohort for the paper's statistics.
+        if mint in missing_usd:
+            excluded["missing_or_invalid_swap_data"] += 1
+            continue
+        if not closed:
+            excluded[reason or "unclosed_or_unmatched"] += 1
+            continue
+        cost = fsum(round_cost.usd for _, round_cost, _ in closed)
+        profit = recovered.usd + fsum(proceeds.usd - cost.usd for _, cost, proceeds in closed)
+        ret = profit / cost
+        if not isfinite(ret):
+            excluded["invalid_return"] += 1
+            continue
+        eligible.append((closed[0][0], mint, ret))
+        realized_profits.append(profit)
+        sol_cost = _total(cost.sol for _, cost, _ in closed)
+        sol_sales = _total(sale.sol for _, _, sale in closed)
+        sol_profit = None
+        if None not in (sol_cost, sol_sales, recovered.sol):
+            sol_profit = fsum((sol_sales, recovered.sol, -sol_cost))
+        realized_sol.append(sol_profit)
+        closed_round_count += len(closed)
+
+    eligible.sort(key=lambda x: (x[0], x[1]), reverse=True)
+    net_returns = [x[2] for x in eligible]
+    n = len(net_returns)
+    mean_net_return = mean(net_returns) if n else None
+    std = stdev(net_returns) if n >= 2 else None
+    t = mean_net_return / (std / sqrt(n)) if std and std > 0 else None
+    # Unix milliseconds with a timezone-aware datetime, independent of local TZ.
+    before_ms = _cutoff_ticks(before, "ms")
+    age = lambda stamp: (before_ms - _cutoff_ticks(stamp, "ms")) / 1000
+    recent = {}
+    for lo, hi in ((0, 5), (5, 10), (10, 15)):
+        window = net_returns[lo:hi]
+        recent[f"positions_{lo + 1}_{hi}"] = {
+            "count": len(window), "mean_return": 1 + mean(window) if window else None,
+        }
+    return {
+        "definition": "closed_sol_swap_rounds_v2",
+        "close_fraction_of_peak": _CLOSE_FRACTION,
+        "return_unit": "multiple",
+        "closed_token_count": n,
+        "closed_round_count": closed_round_count,
+        "realized_profit_usd": fsum(realized_profits) if n else None,
+        "realized_profit_sol": _total(realized_sol) if realized_sol else None,
+        "open_rounds": _open_positions(open_rounds, unresolved_round_count, mark_for),
+        "mean_return": 1 + mean_net_return if n else None,
+        "std_return": std,
+        "return_t_stat": t if t is not None and isfinite(t) else None,
+        "latest_project_return": 1 + net_returns[0] if n else None,
+        "seconds_since_first_project_buy": age(eligible[-1][0]) if n else None,
+        "seconds_since_latest_project_buy": age(eligible[0][0]) if n else None,
+        "windows": recent,
+        "excluded_projects": dict(sorted(excluded.items())),
+    }
+
+
+def wallet_rolling_returns(reader, root, wallet_address, before, *, before_block=None,
+                           exclude_token=None):
+    """Summarize closed rounds and mark open positions in the visible ledger.
+
+    Only tokens with an observable launch are eligible. Mean and latest returns
+    are USD proceeds-to-cost multiples of all closed rounds per token. Standard
+    deviation and t-statistic use net returns. Open rounds use the latest
+    visible market SOL-pair trade for both marks.
+    """
+    rows = wallet_history(reader, wallet_address, before, before_block=before_block)
+    catalog = _visible_catalog(root, before, before_block)
+
+    def mark_for(mint):
+        return _latest_mark(reader, mint, before, before_block)
+
+    return _summarize(rows.select(_SWAP_COLUMNS).to_pylist(), catalog, before, mark_for=mark_for,
+                      exclude_token=exclude_token)

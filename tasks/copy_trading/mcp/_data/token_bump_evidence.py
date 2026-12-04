@@ -1,5 +1,9 @@
 """Transfer-linked group scores for observed bump activity on one token."""
 
+# Paper §4.3.3 Algorithm 3 tests per wallet at >=50. Follow authors
+# meme_analyzer.py:474–536 instead: pool transfer-linked traders, concatenate
+# their visible swaps and test strict >50. This is not the historic single-wallet flag.
+
 from collections import defaultdict, deque
 from itertools import groupby
 import math
@@ -14,6 +18,8 @@ from .token_transfers import token_transfers
 _SOL_MINT = "So11111111111111111111111111111111111111112"
 _THRESHOLD = 50.0
 _MIGRATOR = "39azUYFWPz3VHgKCf3VChUwbpURdCHRxjWVowf5jUJjg"
+# Oct 28 validation selected the whole per-wallet >=50 variant. The Nov 30
+# switch (e433a4d) followed the author implementation, not a matched threshold retest.
 _RULE = "bump_merged_gt50_v1"
 _SCOPE = "observed_sol_swaps_and_token_links_before_cutoff"
 _COLUMNS = [BLOCK, TRADER, INPUT, OUTPUT, "tx_id", "log_index",

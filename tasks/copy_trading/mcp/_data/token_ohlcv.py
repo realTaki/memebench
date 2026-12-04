@@ -6,6 +6,9 @@ USD prices. Native and USD output here are separate series and must
 never be added together.
 """
 
+# Unlike authors meme/data_loader.py:129–185, open from the first observed trade
+# rather than the last bin close; preserve gaps and do not invent an opening price.
+
 import math
 
 import pyarrow as pa

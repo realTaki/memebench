@@ -1,7 +1,11 @@
-# Paper: arXiv:2601.08641v3 Algorithms 1-2.
+
+
+# Paper §4.3.1/Algorithm 1 defines a noncreator buy in the launch block; §4.3.2
+# counts noncreator buys at deltas 1–5 inclusive. Authors meme_analyzer.py is
+# looser on maker/creator and uses <5; this implementation follows the paper.# Paper: arXiv:2601.08641v3 Algorithms 1-2.
 # Upstream: environ/meme_analyzer.py:173-185 and 247-272 (pinned copytrading).
 # MEMEBench: use paper block boundaries and buyer exclusions, chosen in the
-# frozen validation record; require decision-time evidence. See implementation_choices.md.
+# frozen validation record; require decision-time evidence.
 
 """Point-in-time non-creator SOL buys at launch and in the next five blocks.
 

@@ -8,33 +8,14 @@ selects the MEMEBench paper-token cohort, not exact original-paper row membershi
 or labels. See the [author-row precomputation gate](../../docs/author-paper-samples.md)
 before reporting paper-aligned evaluation.
 
-```python
-from tasks.copy_trading_original import CopyTradingOriginal
+## Run via MCP
 
-task = CopyTradingOriginal.from_dataset(".")
-sample, = task.sample(1, seed=42)  # the default scope is "paper"
-
-def model(*, system, user, tools):
-    # Expose tools.tool_schemas only. Forward a returned PNG data URL as an
-    # image part (Coin only); never send the dataset or evaluator to the model.
-    assert tools.names == ("copytrading_original",)
-    return {"result": False}
-
-responses = task.run_roles({role: model for role in ("coin", "wallet", "timing")}, sample)
-# Or run just one role:
-result = task.run_with_tool(model, sample, role="wallet")
-```
-
-Each role gets exactly one registered tool, `copytrading_original` with
-`bot` restricted to `coin_bot`, `wallet_bot`, or `timing_bot` for its assigned
-role. The callable returns one row in `rows`, plus `count` and `next_offset`.
-The Coin response has a separate `image_url` (PNG data URL or null).
-`"Unavailable"` means the field cannot be resolved at the cutoff.
-Use `task.for_sample(sample, role=...)` to bind the tool manually, or
-`task.get(sample)` for a trusted coverage inspection. Call
-`task.evaluation.verify(sample["sample_id"], prediction)` only after each
-role has answered and the runner has applied a preselected fusion rule.
-`run_roles` runs the three roles independently; it does not select weights.
+For a reviewed case, start one [trusted MCP service per role](../../docs/benchmark-comparison.md#adapter-boundary-and-reporting).
+Each connection exposes only `copytrading_original`, restricted to the assigned
+role. It returns one evidence row and optionally the Coin image. Both the
+[built-in few-shot agent](agent/README.md) and other agents use this interface;
+no model sees the evaluator or raw datasets. The trusted evaluator collects
+role results and applies the preselected scoring policy after the run.
 
 The 17 text fields and K-line image are **reconstructed**, not claims of
 identical historic values. Chain evidence precedes both the sample timestamp
@@ -63,10 +44,7 @@ This task owns its prompts and evaluator. Its application
 defaults to the authors’ two few-shot demonstrations per role, following the
 [pinned batch recipe](https://github.com/lyc0603/copytrading/blob/b1cb1bc39974f07fce0f44c343975715215508d3/scripts/mas_batch.py#L39-L118).
 The [agent documentation](agent/README.md#published-few-shot-demonstrations)
-specifies the exact assets and replay. The standalone
-`CopyTradingOriginal` library still supplies role instructions and bound
-evidence to the caller's own adapter; it does not mandate demo or transport
-policy.
+specifies the exact assets and replay. External apps should use the same role demonstrations to reproduce the few-shot setting.
 
 The earlier experiment's [pipeline and execution entry points](https://github.com/realTaki/web3data_collecting/blob/b82d81d4df296bac943ad902af64f272947bdc4b/memebench/README.md)
 compiled `memebench.pipeline --through compile` and used

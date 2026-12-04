@@ -1,7 +1,11 @@
-# Paper: Table 1 and §5.1.2 treat the candlestick visible at the first trade
+
+
+# Paper §5.1.3 includes a chart at entry. The authors use fixed one-minute bars;
+# overview adapts the grid to observed lifetime and retains gaps. Count SOL volume
+# once even when the same swap has both SOL and USD price representations.# Paper: Table 1 and §5.1.2 treat the candlestick visible at the first trade
 # as an input. Upstream: scripts/mas_batch.py supplies a pre-rendered image.
 # MEMEBench: render visible local bars on demand; the output occupies the
-# same input slot, not the same historical PNG. See implementation_choices.md.
+# same input slot, not the same historical PNG.
 
 """Render decision-time candles as an image for multimodal model adapters."""
 

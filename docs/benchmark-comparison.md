@@ -31,32 +31,33 @@ input and cohort requirements.
 
 ## Adapter boundary and reporting
 
-The reference implementation lives under
-[`tasks/copy_trading/agent/`](../tasks/copy_trading/agent/README.md).
-For a role-matched external adapter, bind the same public policy to the issued
-sample in the trusted driver:
+Both the [built-in modern client](../tasks/copy_trading/agent/README.md) and
+external agents consume the same role-scoped MCP tools and observation, not
+Python objects or filesystem mounts. For each issued case, a trusted supervisor
+starts one MCP service per role with the same opaque run binding:
 
-```python
-from tasks.copy_trading.agent.contract import bind_role_tools
-
-bound = bind_role_tools("coin", task.for_sample(issued_sample))
-schemas = bound.tool_schemas
-# Marshal only schemas and the approved observation to the external runtime.
-# Dispatch validated incoming calls to bound(name, **arguments) here.
+```sh
+python -B -m tasks.copy_trading.mcp --dataset /trusted/data --seed 42 --role coin --run-binding "$RUN_BINDING"
+python -B -m tasks.copy_trading_original.mcp --fixture /trusted/case.json --reviewed-manifest /trusted/review.json --paper-split test --role coin --run-binding "$RUN_BINDING"
 ```
 
-Do not send the Python object, access credentials, or the evaluation driver into
-the external runtime. If entrants are offered a more flexible open track,
-declare its differing tool/role constraints separately.
+The modern launch selects an observed case from the pinned dataset and seed.
+The original launch additionally requires independently reviewed paper membership
+and split. Replace `coin` with the other role names for that same case. Only the
+private supervisor maps the opaque binding to the case; it is neither a case ID
+nor authentication. Install the pinned [MCP SDK dependency](../tasks/copy_trading/agent/requirements-mcp.txt)
+for the services and clients.
 
-The trusted evaluation driver gives an adapter the initial observation and the
-bound role tool interface, then receives a decision. An adapter may use its own
-model, prompts, or tool selection within the declared comparison. Put remote
-and general-purpose agents in an execution context where they cannot access
-unrestricted workspace files, labels, or scoring endpoints. Never expose the
-raw dataset, trusted verifier, outcome fields, or full private tool logs as
-model inputs. A local reference run does not grant someone else's agent the
-owner's OAuth credentials.
+The service uses stdio, with no network listener by default. Give the answering
+runtime only the protocol streams through a trusted relay; do not give it a
+generic command to launch a trusted service with its own arguments. Mount the
+code and data read-only only under a dedicated service identity or container.
+Keep the evaluator, raw Parquet, outcome fields, model credentials and privilege
+sockets out of the answering runtime. A same-user direct stdio run is a smoke
+test, not a filesystem or credential boundary. The MCP client reads the one
+`memebench://case/observation` resource and calls only discovered role tools;
+it cannot select a case, change the cutoff or invoke grading. External harnesses
+can use any MCP client that supports this resource and structured tool output.
 
 Verify frozen predictions with the same evaluator and score definition. Report
 planned, attempted, valid, failed or timed-out cases and scores with a clear

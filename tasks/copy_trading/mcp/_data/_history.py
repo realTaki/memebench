@@ -184,7 +184,7 @@ class HistoryReader:
 
     @classmethod
     def from_root(cls, root: Path | str) -> HistoryReader | CanonicalHistoryReader:
-        """Open a clean MEMEBench dataset root (the parent of datasets/ and tools/)."""
+        """Open a clean MEMEBench dataset root (the directory containing the canonical dataset)."""
         root = Path(root).resolve()
         datasets = dataset_directory(root)
         trading = datasets / "trading"
@@ -348,7 +348,7 @@ def _reader_for_environment() -> HistoryReader | CanonicalHistoryReader:
     if source:
         index = os.environ.get("MEMEBENCH_HISTORY_INDEX")
         return _configured_reader(Path(source).resolve(), Path(index).resolve() if index else None)
-    return _configured_root_reader(Path(__file__).resolve().parents[1])
+    return _configured_root_reader(Path(__file__).resolve().parents[4])
 
 
 def read_trading_history(token_address: str, t: str | datetime) -> pa.Table:

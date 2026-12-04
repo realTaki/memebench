@@ -1,7 +1,10 @@
-# Paper: §4.3.5 describes staggered purchases and potentially layered funding.
+
+
+# Paper §4.3.5 describes staggered buys/funding. Expose observed links and timing,
+# not a bundle Boolean, traced SOL funding, or a common-ownership conclusion.# Paper: §4.3.5 describes staggered purchases and potentially layered funding.
 # Upstream agent consumes a chart rather than a separately verified gradual-bundle label.
 # MEMEBench: expose observed token-transfer/buy evidence only, never a
-# binary identification or a claim about SOL funding. See implementation_choices.md.
+# binary identification or a claim about SOL funding.
 
 """Summarize point-in-time transfer links and staggered buys for one token."""
 

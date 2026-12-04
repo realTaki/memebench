@@ -10,8 +10,8 @@ from math import isfinite
 
 import pyarrow.parquet as pq
 
-from tools._history_layout import dataset_directory
-from tools.timing_amount_quantity import timing_amount_quantity
+from .mcp._data._history_layout import dataset_directory
+from .mcp._data.timing_amount_quantity import timing_amount_quantity
 from .benchmark import Evaluation, checked_sample, evidence_page, tool_schema
 from .agent.prompts import ROLE_PROMPTS
 
