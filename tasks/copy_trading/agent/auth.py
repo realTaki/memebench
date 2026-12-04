@@ -3,6 +3,7 @@ import base64
 import hashlib
 import hmac
 import json
+import os
 import re
 import secrets
 import sys
@@ -15,8 +16,9 @@ ISS = "https://auth.openai.com"
 API = "https://api.openai.com/v1"
 SCOPE = "chatgpt.tokens.use.direct"
 SCOPES = "openid profile email offline_access resource.invoke " + SCOPE
-SERVICE = "org.memebench.paper-agent"
-NAME = "MEMEBench Paper Agent"
+# Keep the app identity identical in both independently runnable tasks.
+SERVICE = "org.memebench.app"
+NAME = "MEMEBench"
 
 
 class Stop(RuntimeError):
@@ -103,14 +105,22 @@ def listen(params, state, registered, no_open=False):
             result.append(answer)
             self.send_response(200); self.send_header("Cache-Control", "no-store"); self.end_headers()
             self.wfile.write(b"Return to MEMEBench. You may close this page.")
-    with HTTPServer(("127.0.0.1", 0), Handler) as srv:
+    wanted = os.environ.get("MEMEBENCH_OAUTH_CALLBACK_PORT")
+    if wanted is not None and (not re.fullmatch(r"[0-9]{4,5}", wanted) or not 1024 <= int(wanted) <= 65535):
+        raise Stop("Invalid MEMEBench OAuth callback port")
+    port = int(wanted) if wanted is not None else 0
+    try:
+        httpd = HTTPServer(("127.0.0.1", port), Handler)
+    except OSError:
+        raise Stop("Could not bind the local MEMEBench OAuth callback") from None
+    with httpd as srv:
         redirect = f"http://127.0.0.1:{srv.server_port}/auth/callback"
         url = ISS + "/api/accounts/authorize?" + parse.urlencode(dict(params, redirect_uri=redirect))
         # Display registration URL only to the human at the terminal, not a job log.
         if not sys.stdin.isatty() or not sys.stderr.isatty():
             raise Stop("Start OAuth in your own interactive terminal")
         if no_open:
-            print("Continue with ChatGPT (open on this device):\n" + url, file=sys.stderr)
+            print("Continue with ChatGPT (browser must reach the local callback):\n" + url, file=sys.stderr)
         elif not webbrowser.open(url):
             raise Stop("Browser unavailable; rerun login --no-open")
         end = time.monotonic() + 180

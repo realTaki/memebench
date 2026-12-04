@@ -17,8 +17,13 @@ FIELDS = {
 }
 NS = "memebench"
 FORMAT = "memebench-original-fields-v1"
-MODEL = {"gpt-6.2-sol","gpt-6.2-astra"}
-EFFORT = {"high","xhigh","max","ultra"}
+MODEL_EFFORTS = {
+    "gpt-6-luna": {"medium"},
+    "gpt-6.2-sol": {"high", "xhigh", "max", "ultra"},
+    "gpt-6.2-astra": {"high", "xhigh", "max", "ultra"},
+}
+MODEL = MODEL_EFFORTS.keys()
+EFFORT = set().union(*MODEL_EFFORTS.values())
 
 
 def exact(value, keys):
@@ -159,7 +164,8 @@ def final_vote(role, output):
 
 async def run(handles, model, effort, transport):
     """Inference consumes only preflighted role-specific MCP evidence, never fixtures/labels."""
-    if model not in MODEL or effort not in EFFORT: raise Stop("Explicit permitted model and reasoning effort required")
+    if effort not in MODEL_EFFORTS.get(model, ()):
+        raise Stop("Explicit permitted model and reasoning effort required")
     if not handles or not set(handles).issubset(FIELDS): raise Stop("Unknown original MCP role")
     results={}
     for role,connection in handles.items():
