@@ -282,7 +282,8 @@ def _summarize(rows, catalog, before, *, mark_for, exclude_token=None):
         "closed_round_count": closed_round_count,
         "realized_profit_usd": fsum(realized_profits) if n else None,
         "realized_profit_sol": _total(realized_sol) if realized_sol else None,
-        "open_rounds": _open_positions(open_rounds, unresolved_round_count, mark_for),
+        **({"open_rounds": _open_positions(open_rounds, unresolved_round_count, mark_for)}
+           if mark_for is not None else {}),
         "mean_return": 1 + mean_net_return if n else None,
         "std_return": std,
         "return_t_stat": t if t is not None and isfinite(t) else None,
@@ -295,8 +296,8 @@ def _summarize(rows, catalog, before, *, mark_for, exclude_token=None):
 
 
 def wallet_rolling_returns(reader, root, wallet_address, before, *, before_block=None,
-                           exclude_token=None):
-    """Summarize closed rounds and mark open positions in the visible ledger.
+                           exclude_token=None, include_open_marks=True):
+    """Summarize closed rounds and optionally mark open positions in the visible ledger.
 
     Only tokens with an observable launch are eligible. Mean and latest returns
     are USD proceeds-to-cost multiples of all closed rounds per token. Standard
@@ -309,5 +310,6 @@ def wallet_rolling_returns(reader, root, wallet_address, before, *, before_block
     def mark_for(mint):
         return _latest_mark(reader, mint, before, before_block)
 
-    return _summarize(rows.select(_SWAP_COLUMNS).to_pylist(), catalog, before, mark_for=mark_for,
+    return _summarize(rows.select(_SWAP_COLUMNS).to_pylist(), catalog, before,
+                      mark_for=mark_for if include_open_marks else None,
                       exclude_token=exclude_token)

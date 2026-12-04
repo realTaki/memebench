@@ -182,10 +182,12 @@ class Evaluation:
                 row["first_buy_timestamp"], before_block=row["first_buy_block_id"],
             )
         if tool == "wallet_rolling_returns":
+            # Original Wallet projects only closed-round statistics; live marks
+            # for open holdings do not enter any of its nine fields.
             result = queries.wallet_rolling_returns(
                 self._reader(), self.history_root, row["wallet_address"],
                 row["first_buy_timestamp"], before_block=row["first_buy_block_id"],
-                exclude_token=row["token_address"],
+                exclude_token=row["token_address"], include_open_marks=False,
             )
             return pa.Table.from_pylist([result])
         if tool == "token_candlestick_chart":
