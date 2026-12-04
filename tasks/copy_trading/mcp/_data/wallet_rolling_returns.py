@@ -74,20 +74,32 @@ def _latest_mark(reader, mint, before, before_block):
     # Open-position marks are additional MEMEBench evidence. Upstream tracks
     # buy costs and sale receipts. We value the remaining quantity in SOL
     # and USD using the latest visible market swap with a valid SOL price.
-    rows = token_history(reader, mint, before, before_block=before_block)
-    order = ("block_timestamp", "block_id", IDENTITY)
-    rows = rows.select([*_SWAP_COLUMNS, IDENTITY]).sort_by([(k, "descending") for k in order])
-    for batch in rows.to_batches(max_chunksize=256):
-        for row in batch.to_pylist():
-            pair = row["input_token_address"], row["output_token_address"]
-            if pair not in ((SOL, mint), (mint, SOL)):
-                continue
-            qty, cash = _swap_amounts(row, pair[0] == SOL)
-            if not _valid(qty) or cash.sol is None or not _valid(cash.sol / qty):
-                continue
-            usd = cash.usd / qty if cash.usd is not None else None
-            return (row["block_timestamp"].isoformat(), row["block_id"],
-                    _Cash(usd if _valid(usd) else None, cash.sol / qty))
+    columns = [*_SWAP_COLUMNS, IDENTITY]
+
+    def price(row):
+        pair = row["input_token_address"], row["output_token_address"]
+        if pair not in ((SOL, mint), (mint, SOL)):
+            return None
+        qty, cash = _swap_amounts(row, pair[0] == SOL)
+        if not _valid(qty) or cash.sol is None or not _valid(cash.sol / qty):
+            return None
+        usd = cash.usd / qty if cash.usd is not None else None
+        return _Cash(usd if _valid(usd) else None, cash.sol / qty)
+
+    lookup = getattr(reader, "latest_coin_match", None)
+    if lookup is not None:
+        row = lookup(mint, before, before_block, columns, lambda row: price(row) is not None)
+        if row is not None:
+            return row["block_timestamp"].isoformat(), row["block_id"], price(row)
+    else:
+        rows = token_history(reader, mint, before, before_block=before_block)
+        order = ("block_timestamp", "block_id", IDENTITY)
+        rows = rows.select(columns).sort_by([(k, "descending") for k in order])
+        for batch in rows.to_batches(max_chunksize=256):
+            for row in batch.to_pylist():
+                prices = price(row)
+                if prices is not None:
+                    return row["block_timestamp"].isoformat(), row["block_id"], prices
     return None, None, _Cash(None, None)
 
 

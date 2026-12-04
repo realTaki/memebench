@@ -20,6 +20,10 @@ def role_registry(role, tools):
     return {name: specs[name] for name in names}
 
 
+class EvidenceTimeout(Exception):
+    """An explicitly timed-out MCP request returned no tool evidence."""
+
+
 class EvidenceBoundaryError(ValueError):
     """A tool output violated the shared model-facing contract."""
 

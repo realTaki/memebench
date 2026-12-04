@@ -9,6 +9,7 @@ import stat
 from urllib.parse import urlsplit
 
 from .auth import Stop
+from .contract import EvidenceTimeout
 
 RESOURCE = "memebench://case/observation"
 ROLES = ("coin", "wallet", "timing")
@@ -76,7 +77,13 @@ class RoleConnection:
 
     async def call(self, name, **args):
         if name not in self.names: raise Stop("Unregistered MCP tool for this role")
-        result = await self._session.call_tool(name,args)
+        from mcp.shared.exceptions import McpError
+        try:
+            result = await self._session.call_tool(name,args)
+        except McpError as e:
+            if e.error.code == 408:
+                raise EvidenceTimeout from None
+            raise
         if result.isError or not isinstance(result.structuredContent,dict):
             raise Stop("MCP tool failed or returned no structured page")
         return result.structuredContent
