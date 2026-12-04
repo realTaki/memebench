@@ -148,11 +148,14 @@ def final_vote(role, output):
     return obj["result"]  # never log free-text reasoning or supplied evidence
 
 
-def run(fixture, manifest, model, effort, transport, raw=False, *, paper_split="test"):
+def run(fixture, manifest, model, effort, transport, raw=False, *, paper_split="test", role=None):
     preflight(fixture,manifest,raw=raw,paper_split=paper_split)
     if model not in MODEL or effort not in EFFORT: raise Stop("Explicit permitted model and reasoning effort required")
+    roles = tuple(FIELDS) if role is None else (role,)
+    if not all(r in FIELDS for r in roles):
+        raise Stop("Unknown original role")
     results={}
-    for role in FIELDS:
+    for role in roles:
         module=ROLE_PROMPTS[role]; tool=schema(role); name="original_"+role
         task=module.USER_TEMPLATE.format_map({k:"<read from "+name+">" for k in FIELDS[role]})
         keys=module.OUTPUT_SCHEMA["schema"]["properties"]["reasoning"]["required"]

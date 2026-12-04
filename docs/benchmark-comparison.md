@@ -32,12 +32,12 @@ input and cohort requirements.
 ## Adapter boundary and reporting
 
 The reference implementation lives under
-[`tasks/copy_trading/agent_app/`](../tasks/copy_trading/agent_app/README.md).
+[`tasks/copy_trading/agent/`](../tasks/copy_trading/agent/README.md).
 For a role-matched external adapter, bind the same public policy to the issued
 sample in the trusted driver:
 
 ```python
-from tasks.copy_trading.agent_app.contract import bind_role_tools
+from tasks.copy_trading.agent.contract import bind_role_tools
 
 bound = bind_role_tools("coin", task.for_sample(issued_sample))
 schemas = bound.tool_schemas

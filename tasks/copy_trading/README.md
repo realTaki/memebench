@@ -48,13 +48,7 @@ for custom trusted runners.
 
 ### Built-in modern reference agent
 
-The [modern reference agent](agent_app/README.md) provides a bounded three-role baseline with its own multi-tool registry, OAuth or explicit API Key mode. Hermes and other harnesses can use the same provider-independent role evidence policy and evaluator.
-
-### Live tool-delivery check
-
-With `OPENAI_API_KEY` in the environment, run `python -m tasks.copy_trading.smoke_luna` from the project root. This paid check draws one sample (seed 42), uses the three default role prompts, and offers three sample-bound functions. Each role chooses a function for its assigned evidence check. The runner verifies that Timing echoes the formatted values and tool status, Wallet echoes the closed-token count, and Coin locates the tallest SOL volume bar in an image sent as an image content part. The wallet response includes portfolio totals and omits the individual open positions for this check.
-
-Each invocation caps cumulative input at 30,000 tokens and output at 6,000 tokens. At the configured standard Luna rates this bounds model usage to $0.006. The runner counts input before each generation and prints the API usage, the cost estimate, and the outcome of the evidence checks.
+The [modern reference agent](agent/README.md) provides a bounded three-role baseline with its own multi-tool registry, OAuth or explicit API Key mode. The task-level `run_coin_agent.py`, `run_wallet_agent.py` and `run_timing_agent.py` launch one role each. Hermes and other harnesses can use the same provider-independent role evidence policy and evaluator.
 
 ## Evaluation population and isolation
 

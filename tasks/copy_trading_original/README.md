@@ -45,7 +45,8 @@ two-positive Comment Bot rule. Old A/B and V9 inputs never enter this path.
 
 ## Run the optional three-role application
 
-See [paper_agent/](paper_agent/README.md) for the bounded original-tool runner with
+The task-level `run_coin_agent.py`, `run_wallet_agent.py` and `run_timing_agent.py` each launch one role.
+See [agent/](agent/README.md) for the bounded original-tool runner with
 ChatGPT OAuth and explicit API Key modes.
 
 ## Prior agent code and reproducibility

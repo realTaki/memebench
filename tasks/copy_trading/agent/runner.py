@@ -3,8 +3,8 @@ import base64
 import json
 from datetime import datetime
 
-from ...copy_trading_original.paper_agent import agent as transport
-from ...copy_trading_original.paper_agent.auth import Stop
+from ...copy_trading_original.agent import agent as transport
+from ...copy_trading_original.agent.auth import Stop
 
 from .contract import EvidenceBoundaryError, ROLE_TOOLS, bind_role_tools, role_registry
 
@@ -137,14 +137,17 @@ def run_role(*, role, system, user, tools, model, effort, auth_mode, send, allow
     raise Stop("Role request budget exceeded")
 
 
-def run(task, sample, *, model, effort, auth_mode, send, allow_reply_text=False):
+def run(task, sample, *, model, effort, auth_mode, send, allow_reply_text=False, role=None):
     if model not in transport.MODEL or effort not in transport.EFFORT or auth_mode not in ("oauth","api-key"):
         raise Stop("Explicit supported model, reasoning effort and auth mode required")
-    # Fail before any request if any modern role schema is unavailable.
+    roles = tuple(ROLE_TOOLS) if role is None else (role,)
+    if not all(r in ROLE_TOOLS for r in roles):
+        raise Stop("Unknown modern role")
+    # Fail before any request if any selected modern role schema is unavailable.
     bound=task.for_sample(sample)
-    for role in ROLE_TOOLS: role_registry(role,bound)
+    for role in roles: role_registry(role,bound)
     votes={}
-    for role in ROLE_TOOLS:
+    for role in roles:
         def model_adapter(*,system,user,tools):
             return run_role(role=role,system=system,user=user,tools=tools,model=model,effort=effort,
                             auth_mode=auth_mode,send=send,allow_reply_text=allow_reply_text)

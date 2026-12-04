@@ -4,11 +4,11 @@ The system instruction, user template and output schema come unchanged from
 lyc0603/copytrading, scripts/prompt.py @ b1cb1bc39974f07fce0f44c343975715215508d3
 (MIT license reproduced below). No chart, upstream few-shot examples or labels are injected.
 """
-from .._copy_trading_prompts import TIMING_SYSTEM as SYSTEM
-from .._copy_trading_prompts import TIMING_USER_TEMPLATE as USER_TEMPLATE
-from .._copy_trading_prompts import TIMING_OUTPUT_SCHEMA as OUTPUT_SCHEMA
-from ._agent_contract import run_agent
-from ._timing_display import timing_display
+from ..._copy_trading_prompts import TIMING_SYSTEM as SYSTEM
+from ..._copy_trading_prompts import TIMING_USER_TEMPLATE as USER_TEMPLATE
+from ..._copy_trading_prompts import TIMING_OUTPUT_SCHEMA as OUTPUT_SCHEMA
+from .._agent_contract import run_agent
+from .._timing_display import timing_display
 
 _GUIDANCE = ('The selected timing direction uses first-buy USD amount and token quantity; price is context only. '
  'If available, call timing_amount_quantity. The rule qualifies only if both values are above their frozen TRAIN Q25. '

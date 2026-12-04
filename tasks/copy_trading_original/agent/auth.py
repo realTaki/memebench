@@ -49,7 +49,8 @@ def fetch_json(url, data=None, headers=None):
 
 class Vault:
     """An explicit native backend only. Never fall back to a plaintext keyring."""
-    def __init__(self):
+    def __init__(self, service=SERVICE):
+        self.service = service
         if sys.platform == "darwin":
             from keyring.backends.macOS import Keyring
         elif sys.platform.startswith("linux"):
@@ -59,11 +60,11 @@ class Vault:
         self.store = Keyring()
 
     def get(self, key):
-        raw = self.store.get_password(SERVICE, key)
+        raw = self.store.get_password(self.service, key)
         return json.loads(raw) if raw is not None else None
 
     def put(self, key, value):
-        self.store.set_password(SERVICE, key, json.dumps(value))
+        self.store.set_password(self.service, key, json.dumps(value))
 
 
 def callback(params, state, registered):
@@ -140,7 +141,7 @@ def identity(token, cid, nonce, get=fetch_json):
     return claims["sub"]
 
 
-def login(vault, *, no_open=False, reconsent=False, browser=listen, post=fetch_json, verify=identity):
+def login(vault, *, no_open=False, reconsent=False, name=NAME, browser=listen, post=fetch_json, verify=identity):
     # One registration per app installation/profile. Serialize operator sign-ins.
     saved = vault.get("profile") or {}
     host = vault.get("host")
@@ -153,7 +154,7 @@ def login(vault, *, no_open=False, reconsent=False, browser=listen, post=fetch_j
     params = dict(client_id=cid or "dynamic_agent_client", ext_agent_host_id=host, response_type="code",
                   scope=SCOPES, resource=API, state=state, nonce=nonce, code_challenge=challenge,
                   code_challenge_method="S256")
-    if not cid: params["agent_name_hint"] = NAME
+    if not cid: params["agent_name_hint"] = name
     if reconsent: params["prompt"] = "consent"
     issued, code, redirect = browser(params, state, cid, no_open)
     if not cid:
