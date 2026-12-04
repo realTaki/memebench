@@ -25,6 +25,17 @@ class DownloadTests(unittest.TestCase):
                 files[prefix + "annotations/comment_bot/" + name + ".parquet"] = 1
             self.assertEqual(set(dl.plan(files)), set(dl.REQUIRED))
 
+    def test_opt_in_recipes_requires_both_in_same_release_layout(self):
+        for prefix in ("", "datasets/"):
+            files = {prefix + name: 1 for name in dl.REQUIRED + dl.RECIPES}
+            self.assertEqual(set(dl.plan(files)), set(dl.REQUIRED))
+            plan = dl.plan(files, with_recipes=True)
+            self.assertEqual(set(plan), set(dl.REQUIRED + dl.RECIPES))
+            self.assertEqual(plan[dl.RECIPES[0]], (prefix + dl.RECIPES[0], 1))
+            del files[prefix + dl.RECIPES[-1]]
+            with self.assertRaisesRegex(ValueError, "missing the requested label recipes"):
+                dl.plan(files, with_recipes=True)
+
     def test_paginated_manifest(self):
         pages = ['Next Page Token = cursor\n[{"name":"a","size":2}]',
                  '[{"name":"b","size":3}]']

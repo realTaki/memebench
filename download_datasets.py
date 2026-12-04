@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install the benchmark data (not code) from a pinned takiwang/meme-bench release."""
+"""Install benchmark data or opt-in label recipe assets from a pinned Kaggle release."""
 import argparse
 import json
 import os
@@ -17,6 +17,7 @@ REQUIRED = (
     "transfers/transfers.parquet", "trading/coin.index", "trading/trader.index",
     "trading/trading.parquet",
 )
+RECIPES = ("replies/repro_decisions.py", "replies/repro_responses.py")
 RECEIPT = ".memebench-kaggle.json"
 
 
@@ -45,14 +46,18 @@ def inventory(handle):
         seen.add(token)
 
 
-def plan(files):
+def plan(files, *, with_recipes=False):
     prefixes = [p for p in ("", "datasets/") if all(p + n in files for n in REQUIRED)]
     if len(prefixes) != 1:
         raise ValueError("Expected one canonical all-launch release with trading/trading.parquet "
                          "and tasks/copy_trading/copy_trading.parquet. "
                          "This version is legacy, incomplete, or ambiguous; no data downloaded.")
     prefix, = prefixes
-    return {n: (prefix + n, files[prefix + n]) for n in REQUIRED}
+    names = REQUIRED + RECIPES if with_recipes else REQUIRED
+    missing = [n for n in names if prefix + n not in files]
+    if missing:
+        raise ValueError("This release is missing the requested label recipes: " + ", ".join(missing))
+    return {n: (prefix + n, files[prefix + n]) for n in names}
 
 
 def safe_path(root, name):
@@ -69,7 +74,7 @@ def required_space(items):
 
 
 def install(handle, items, dest):
-    # Keep current data and locally tracked labeling code intact. All remote paths
+    # Keep current data and local labeling recipes intact. All remote paths
     # originate from the fixed allowlist, never from user-controlled archive paths.
     dest = dest.absolute()
     receipt = safe_path(dest, RECEIPT)
@@ -96,6 +101,8 @@ def install(handle, items, dest):
             out = stage / remote
             if out.is_symlink() or not out.is_file() or out.stat().st_size != size:
                 raise ValueError(f"Size or path mismatch for {name}")
+            if name in RECIPES:
+                out.chmod(0o644)  # an inert asset unless deliberately run by its owner
         marker = stage / RECEIPT
         marker.write_text(json.dumps(record, indent=2) + "\n")
         installed = []
@@ -118,6 +125,8 @@ def main(argv=None):
     parser.add_argument("--version", type=int, help="Kaggle data version (default: resolve latest once)")
     parser.add_argument("--dest", type=Path, default=ROOT / "datasets", help="dataset root (default: repo datasets/)")
     parser.add_argument("--dry-run", action="store_true", help="list the data plan, without writing or downloading files")
+    parser.add_argument("--with-recipes", action="store_true",
+                        help="include both standalone labeling recipes (never execute them)")
     args = parser.parse_args(argv)
     if args.version is not None and args.version < 1:
         parser.error("--version must be positive")
@@ -125,7 +134,7 @@ def main(argv=None):
         version = args.version or int(json.loads(cli("status", DATASET, "--format", "json"))["current_version_number"])
         handle = f"{DATASET}/{version}"
         print("Checking", handle, flush=True)
-        items = plan(inventory(handle))
+        items = plan(inventory(handle), with_recipes=args.with_recipes)
         print(f"{len(items)} data files, {sum(s for _, s in items.values()) / 2**30:.2f} GiB -> {args.dest}")
         if args.dry_run:
             needed = required_space(items)
