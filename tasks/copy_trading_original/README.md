@@ -46,7 +46,7 @@ defaults to the authors’ two few-shot demonstrations per role, following the
 The [agent documentation](agent/README.md#published-few-shot-demonstrations)
 specifies the exact assets and replay. External apps should use the same role demonstrations to reproduce the few-shot setting.
 
-The earlier experiment's [pipeline and execution entry points](https://github.com/realTaki/web3data_collecting/blob/b82d81d4df296bac943ad902af64f272947bdc4b/memebench/README.md)
+The earlier internal experiment is not a public reproduction dependency. It
 compiled `memebench.pipeline --through compile` and used
 `mas/reviewed_run.py` for actual execution. Its `prompt_combinations.py`
 built MiniMax C1 continuous-score requests with synthetic examples and fitted
