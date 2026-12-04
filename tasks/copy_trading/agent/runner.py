@@ -1,10 +1,12 @@
 """Bounded Responses adapter over the existing sample-bound tool contract."""
 import base64
 import json
+from copy import deepcopy
 from datetime import datetime
 
 from . import transport
 from .auth import Stop
+from .prompts import delegated_observation
 
 from .contract import EvidenceBoundaryError, ROLE_TOOLS, project_page, role_registry
 
@@ -13,6 +15,9 @@ NS = "memebench"
 MAX_REQUESTS = {"coin": 6, "wallet": 5, "timing": 3}
 MAX_CALLS = {"coin": 12, "wallet": 6, "timing": 2}
 MAX_PAGE_BYTES = 96_000
+DELEGATED_PAGE_BYTES = 32_000
+DELEGATED_PAGE_DEFAULT = 16
+DELEGATED_PAGE_LIMIT = 32
 MAX_REQUEST_BYTES = 3_000_000
 MAX_FINAL_BYTES = 32_000
 PNG = "data:image/png;base64,"
@@ -53,11 +58,31 @@ def decode_args(raw, schema):
     return args
 
 
-async def tool_output(call, specs, tools):
+def delegated_specs(specs):
+    """Advertise smaller pages without changing the external or standalone MCP schemas."""
+    bounded = deepcopy(specs)
+    for spec in bounded.values():
+        prop = spec["input_schema"]["properties"].get("limit")
+        if prop is not None:
+            lo = prop.get("minimum", 1)
+            hi = min(prop.get("maximum", DELEGATED_PAGE_LIMIT), DELEGATED_PAGE_LIMIT)
+            if lo > hi:
+                raise Stop("MCP page schema is incompatible with delegated bounds")
+            prop["maximum"] = hi
+            prop["default"] = max(lo, min(hi, prop.get("default", DELEGATED_PAGE_DEFAULT),
+                                          DELEGATED_PAGE_DEFAULT))
+    return bounded
+
+
+async def tool_output(call, specs, tools, *, delegated=False):
     name = call.get("name")
     if call.get("namespace")!=NS or not isinstance(name,str) or name not in specs:
         raise Stop("Tool not assigned to this role")
-    args = decode_args(call.get("arguments"),specs[name]["input_schema"])
+    schema = specs[name]["input_schema"]
+    args = decode_args(call.get("arguments"),schema)
+    if delegated and "limit" in schema["properties"]:
+        # Bound the request itself; server-provided next_offset remains canonical.
+        args.setdefault("limit", schema["properties"]["limit"]["default"])
     # No filters/identity are rebased here: bound tools enforce timestamp, block,
     # pagination, and the fixed sample. Validation/read failures are sanitized.
     try:
@@ -77,7 +102,7 @@ async def tool_output(call, specs, tools):
                 raise Stop("Unexpected chart format or size")
             images.append({"type":"input_image","image_url":image})
     text = json.dumps(page,ensure_ascii=False,allow_nan=False,default=str)
-    if len(text.encode())>MAX_PAGE_BYTES:
+    if len(text.encode()) > (DELEGATED_PAGE_BYTES if delegated else MAX_PAGE_BYTES):
         # Never silently truncate or alter the native page.
         return [{"type":"input_text","text":"Page exceeds the pilot evidence budget. Retry with a smaller limit."}]
     return [{"type":"input_text","text":text},*images]
@@ -118,6 +143,10 @@ async def _run_role(*, role, system, user, tools, model, effort, auth_mode, send
               + ("" if allow_reply_text else "Reply text may be withheld; rely on metadata and token_comment_bot counts. ")
               + "Use fewer tool pages if a page is too large, and finish with the requested JSON.")
     if delegated:
+        specs = delegated_specs(specs)
+        user = delegated_observation(role, user)
+        policy += (" Use the tool's next_offset to continue a partial page if needed. "
+                   "If a page is too large, ask for fewer rows. ")
         policy += (' For this delegated role, replace the standalone output schema: return ONLY '
                    '{"result":true|false,"evidence":["e1",...]}. Cite 1 to 3 evidence IDs supplied '
                    'by your actual tool calls. Prefer measured values bearing on your judgment.')
@@ -170,7 +199,7 @@ async def _run_role(*, role, system, user, tools, model, effort, auth_mode, send
             decode_args(call.get("arguments"),specs[call["name"]]["input_schema"])
         replies=[]
         for call in pending:
-            parts=await tool_output(call,specs,tools)
+            parts=await tool_output(call,specs,tools,delegated=delegated)
             if delegated: parts = evidence_choices(call["name"], parts, ledger)
             replies.append({"type":"function_call_output","call_id":call["call_id"],"output":parts})
         seen.update(ids); calls += len(replies)
