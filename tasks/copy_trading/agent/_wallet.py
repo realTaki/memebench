@@ -4,9 +4,9 @@ The system instruction, user template and output schema come unchanged from
 lyc0603/copytrading, scripts/prompt.py @ b1cb1bc39974f07fce0f44c343975715215508d3
 (MIT license reproduced below). No chart, upstream few-shot examples or labels are injected.
 """
-from ...shared.prompts import WALLET_SYSTEM as SYSTEM
-from ...shared.prompts import WALLET_USER_TEMPLATE as USER_TEMPLATE
-from ...shared.prompts import WALLET_OUTPUT_SCHEMA as OUTPUT_SCHEMA
+from .prompts import WALLET_SYSTEM as SYSTEM
+from .prompts import WALLET_USER_TEMPLATE as USER_TEMPLATE
+from .prompts import WALLET_OUTPUT_SCHEMA as OUTPUT_SCHEMA
 from .._agent_contract import run_agent
 
 _GUIDANCE = ('Use wallet_rolling_returns for numeric evidence and wallet_history for context. '

@@ -12,12 +12,14 @@ import pyarrow.parquet as pq
 
 from tools._history_layout import dataset_directory
 from tools.timing_amount_quantity import timing_amount_quantity
-from ..shared.core import Evaluation, checked_sample, evidence_page, tool_schema
-from ..shared.prompts import ROLE_PROMPTS
+from .benchmark import Evaluation, checked_sample, evidence_page, tool_schema
+from .agent.prompts import ROLE_PROMPTS
 
 _UNAVAILABLE = "Unavailable"
 _FLAGS = {"launch_bundle": "launch_block_non_creator_buy",
           "sniper_bot": "first_five_blocks_non_creator_buy"}
+# Map published Wallet prompt slots to decision-time USD rolling inputs. In the
+# recent windows, only closed mints contribute and their first buys set rank.
 _WALLET_FIELDS = {"t_stat": "return_t_stat",
                   "average_ret": "mean_return",
                   "std_ret": "std_return",
@@ -99,6 +101,7 @@ def _wallet(tools):
 
 
 def _timing(first_trade):
+    # Unlike the author's first matching swap, this observation is a first buy.
     row = timing_amount_quantity(first_trade)
     return {name: _rounded(row[key], name) for name, key in (
         ("first_txn_price", "unit_price_usd_context"),
@@ -114,6 +117,7 @@ def _paper_comment_flag(counts):
 
 
 def _comment_history(tools, cutoff):
+    # Preserve the author's UTC line shape, but posted_at does not freeze edits.
     lines, offset = [], 0
     while offset is not None:
         page = tools("token_replies", limit=1000, offset=offset)
@@ -130,6 +134,7 @@ def _comment_history(tools, cutoff):
 
 
 def _coin(tools, cutoff):
+    # The chart is produced from this case's safe prefix, not a historical URL.
     early = {x["signal"]: x["matched"] for x in tools("token_early_buy_signals")["rows"]}
     fields = {name: _flag(early.get(signal)) for name, signal in _FLAGS.items()}
     fields["bump_bot"] = _flag(_single(tools, "token_bump_evidence")["matched"])

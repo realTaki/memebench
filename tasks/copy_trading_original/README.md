@@ -39,9 +39,17 @@ role has answered and the runner has applied a preselected fusion rule.
 The 17 text fields and K-line image are **reconstructed**, not claims of
 identical historic values. Chain evidence precedes both the sample timestamp
 and block; replies precede the timestamp. The first buy itself supplies the
-Timing fields. The [field-by-field coverage ledger](input_coverage.md) explains
+Timing fields. The [field-by-field coverage ledger](#paper-inputs-and-differences) explains
 which paper definitions carry over, which current inputs differ, and the paper's
 two-positive Comment Bot rule. Old A/B and V9 inputs never enter this path.
+
+## Paper inputs and differences
+
+- **Wallet (9 text fields):** return mean, volatility and t-statistic, closed-token count, three recent return windows, and seconds since the first and latest eligible project buy. Only returns closed before the decision enter these USD statistics.
+- **Coin (5 text fields and one image):** launch, sniper, bump and comment-bot flags, prior comment history, and a newly rendered candlestick chart. Original requires two known bot replies, versus three in the modern task. Missing labels can leave the flag unknown; current comment text is not a verified historical revision.
+- **Timing (3 text fields):** price, USD amount and token quantity from the first buy. The author's source can select a first swap that is a sale. Missing inputs stay unavailable, not zero or negative.
+
+These match the authors' input slots, not necessarily their historical feature values. Launch, wallet and candle evidence are restricted to what is visible at the decision. The complete field mappings are next to their implementations in [`task.py`](task.py).
 
 ## Run the optional three-role application
 
@@ -51,11 +59,14 @@ ChatGPT OAuth and explicit API Key modes.
 
 ## Prior agent code and reproducibility
 
-The role prompts are shared with the modern task. Historical demonstrations
-are recorded in the pinned [upstream examples](https://github.com/lyc0603/meme/blob/3c899a1fdc991d92986b6fb8cfd6039e4d2ca810/scripts_cs/prompt.py).
-Neither task loads them or fetches their chart URLs. Those examples are not the
-synthetic C1 examples, and must not be used in a blind run without checking
-for overlap with the held-out cases.
+This task owns its prompts and evaluator. Its application
+defaults to the authors’ two few-shot demonstrations per role, following the
+[pinned batch recipe](https://github.com/lyc0603/copytrading/blob/b1cb1bc39974f07fce0f44c343975715215508d3/scripts/mas_batch.py#L39-L118).
+The [agent documentation](agent/README.md#published-few-shot-demonstrations)
+specifies the exact assets and replay. The standalone
+`CopyTradingOriginal` library still supplies role instructions and bound
+evidence to the caller's own adapter; it does not mandate demo or transport
+policy.
 
 The earlier experiment's [pipeline and execution entry points](https://github.com/realTaki/web3data_collecting/blob/b82d81d4df296bac943ad902af64f272947bdc4b/memebench/README.md)
 compiled `memebench.pipeline --through compile` and used

@@ -1,6 +1,6 @@
 """Public modern task: run one role against a bound evidence registry."""
 
-from ..shared.core import Evaluation, checked_sample
+from .benchmark import Evaluation, checked_sample
 from .agent import _coin as coin_agent, _timing as timing_agent, _wallet as wallet_agent
 from .benchmark import AgentView
 

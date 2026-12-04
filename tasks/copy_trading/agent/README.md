@@ -20,7 +20,7 @@ python -m tasks.copy_trading.agent inspect --dataset .
 
 `inspect` checks the actual registry against one deterministic sample without sending data, logging evidence, or making model calls. It uses PyArrow with one read/computation thread. Timing defaults to `train_thresholds_required` if amounts are available but a frozen threshold is not. To evaluate thresholds, supply `--timing-train-profile /private/frozen-train.json` on `inspect` and `run` with `amount_usd_q25`, `token_quantity_q25` and `training_revision`. The existing tool validates structure and values, not the profile's provenance. Prepare it only on a designated training split; never fit it during this pilot.
 
-For OAuth, install the [shared requirements](../../copy_trading_original/agent/requirements-oauth.txt) into a private environment on your own machine with the canonical data:
+For OAuth, install the [OAuth requirements](requirements-oauth.txt) into a private environment on your own machine with the canonical data:
 
 ```sh
 python -m tasks.copy_trading.agent login --no-open
