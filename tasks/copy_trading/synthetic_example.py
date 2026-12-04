@@ -1,0 +1,122 @@
+"""One invented case through the real modern MCP server, client and reference runner.
+
+Run from the repository root: python -m tasks.copy_trading.synthetic_example
+This walkthrough uses scripted provider responses, not model inference.
+"""
+import argparse
+import json
+from pathlib import Path
+import sys
+from tempfile import TemporaryDirectory
+from uuid import uuid4
+
+from .agent.contract import ROLE_TOOLS
+from .agent.mcp_client import with_roles
+from .agent.runner import NS, PARENT_NS, PARENT_POLICY, run_parent
+
+# One deliberately conflicting case: suspicious comments, but positive historical
+# wallet returns and an above-threshold first purchase.
+SIGNALS = {
+    "coin": ("token_comment_bot", "bot_comment_count", 5),
+    "wallet": ("wallet_rolling_returns", "mean_return", 1.12),
+    "timing": ("timing_amount_quantity", "matched", True),
+}
+
+
+class SyntheticTask:
+    """Stand-in for the trusted, dataset-backed task, serving observations only."""
+    tool_schemas = tuple(
+        {"name": name, "description": f"Synthetic {name} evidence",
+         "input_schema": {"type": "object", "properties": {}, "additionalProperties": False}}
+        for names in ROLE_TOOLS.values() for name in names
+    )
+
+    def __call__(self, name):
+        rows = [{field: value} for tool, field, value in SIGNALS.values() if name == tool]
+        return {"rows": rows, "count": len(rows), "next_offset": None}
+
+    def run_with_tool(self, callback, sample, *, role):
+        return callback(system=role, user="An invented case.\nObservation: " + json.dumps(sample), tools=self)
+
+
+async def serve(role, binding):
+    """Internal entrypoint for each role's stdio subprocess."""
+    from mcp.server.stdio import stdio_server
+    from .mcp.server import create_server
+
+    sample = {"first_trade": {"amount_usd": 120, "token_quantity": 20_000}}
+    server = create_server(SyntheticTask(), sample, role, run_binding=binding)
+    async with stdio_server() as (reader, writer):
+        await server.run(reader, writer, server.create_initialization_options())
+
+
+def call(namespace, name):
+    return [{"type": "function_call", "namespace": namespace, "name": name,
+             "arguments": "{}", "call_id": name}]
+
+
+def reply(data):
+    return [{"type": "message", "role": "assistant",
+             "content": [{"type": "output_text", "text": json.dumps(data)}]}]
+
+
+def scripted_provider(body):
+    """An offline model substitute; its illustrative rules are not benchmark policy."""
+    results = [item["output"] for item in body["input"] if item.get("type") == "function_call_output"]
+    if body["instructions"] == PARENT_POLICY:
+        if not results:
+            return [item for role in SIGNALS for item in call(PARENT_NS, f"ask_{role}")]
+        reports = {r["role"]: r for r in map(json.loads, results)}
+        # In this example the parent trusts the coin evidence despite two Yes votes.
+        suspicious = reports["coin"]["evidence"][0]["value"] >= 3
+        return reply({"prediction": not suspicious and reports["timing"]["result"]})
+
+    role = body["instructions"].splitlines()[0]
+    tool, field, _ = SIGNALS[role]
+    if not results:
+        return call(NS, tool)
+    prefix = "Evidence citations: "
+    citations = json.loads(next(p["text"][len(prefix):] for p in results[-1]
+                                if p["text"].startswith(prefix)))
+    fid = next(key for key, fact in citations.items() if fact["field"] == field)
+    return reply({"result": role != "coin", "evidence": [fid]})
+
+
+def demo():
+    # A production operator issues the bindings and hosts the scoring data; the
+    # agent receives only the corresponding role-specific MCP endpoints.
+    with TemporaryDirectory(prefix="memebench-example-") as tmp:
+        binding = uuid4().hex
+        config = Path(tmp) / "roles.json"
+        config.write_text(json.dumps({"roles": {
+            role: {"transport": "stdio", "command": sys.executable,
+                   "args": ["-m", __spec__.name, "--bridge", role, binding]}
+            for role in ROLE_TOOLS
+        }}), encoding="utf-8")
+        config.chmod(0o600)
+
+        async def predict(handles):
+            return await run_parent(handles, model="gpt-6-luna", effort="medium",
+                                    auth_mode="oauth", send=scripted_provider)
+
+        report = with_roles(config, tuple(ROLE_TOOLS), ROLE_TOOLS, predict)
+
+    # This invented answer is scored only by the operator, after inference.
+    observed_closed_position_usd = -12
+    correct = report["prediction"] == (observed_closed_position_usd > 0)
+    print(json.dumps({"example": "synthetic", **report, "correct": correct}, sort_keys=True))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--bridge", nargs=2, metavar=("ROLE", "BINDING"), help=argparse.SUPPRESS)
+    args = parser.parse_args()
+    if args.bridge:
+        import anyio
+        anyio.run(serve, *args.bridge)
+    else:
+        demo()
+
+
+if __name__ == "__main__":
+    main()
