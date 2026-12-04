@@ -1,7 +1,7 @@
 """Public modern task: run one role against a bound evidence registry."""
 
 from .._copy_trading_core import Evaluation, checked_sample
-from . import coin_agent, timing_agent, wallet_agent
+from .agent import _coin as coin_agent, _timing as timing_agent, _wallet as wallet_agent
 from .benchmark import AgentView
 
 _ROLES = {"coin": coin_agent, "timing": timing_agent, "wallet": wallet_agent}

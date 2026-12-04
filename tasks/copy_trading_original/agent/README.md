@@ -12,11 +12,10 @@ All field values are local point-in-time reconstructions, not proof of original 
 
 ## Offline workflow
 
-From the repository root, Python 3.11+. OAuth and the cryptographic unit test require `pip install -r tasks/copy_trading_original/paper_agent/requirements-oauth.txt` in a private virtualenv. Offline dataset preparation additionally needs the same PyArrow/index/chart dependencies as the existing original task. The live runner reads the prepared case without PyArrow or the raw dataset.
+From the repository root, Python 3.11+. OAuth requires `pip install -r tasks/copy_trading_original/agent/requirements-oauth.txt` in a private virtualenv. Offline dataset preparation additionally needs the same PyArrow/index/chart dependencies as the existing original task. The live runner reads the prepared case without PyArrow or the raw dataset.
 
 ```sh
-python -m unittest tasks.copy_trading_original.paper_agent.test_agent -v
-python -m tasks.copy_trading_original.paper_agent prepare --dataset /path/to/canonical/root --seed 42 --output /private/path/case.json
+python -m tasks.copy_trading_original.agent prepare --dataset /path/to/canonical/root --seed 42 --output /private/path/case.json
 ```
 
 Preparation picks exactly **one candidate** from the current canonical `scope="paper"` (token membership), `wallet_prior_tokens >= 16`. On the audited snapshot the full task has 34,012,961 rows; token membership covers 2,042,878; that additional filter leaves 1,324,370. These are **not** counts of verified original-paper test rows. The selector may read narrow eligibility columns across row groups, so run preparation once on the data owner machine, not for every model/role. It creates a new owner-only fixture, rejects raw comments by default, and prints the fixture digest. The fixture contains only allowlisted role fields, Coin chart if available, seed, format and a local match hash. No sample ID, wallet address, token address, label or target score is explicitly exported. Nonempty third-party comment text can itself contain identifiers; both prepare and run require an explicit `--allow-raw-comments` to use it. Model output is not used as a tool parameter. Never publish the fixture without release review.
@@ -36,8 +35,8 @@ Only use the OAuth path for your own work in a local, user-controlled applicatio
 On the machine where the user controls the local browser and native keychain:
 
 ```sh
-python -m tasks.copy_trading_original.paper_agent login --no-open  # manual loopback sign-in; use your own browser on this machine
-python -m tasks.copy_trading_original.paper_agent models          # discovery only, does not run inference
+python -m tasks.copy_trading_original.agent login --no-open  # manual loopback sign-in; use your own browser on this machine
+python -m tasks.copy_trading_original.agent models          # discovery only, does not run inference
 ```
 
 Open the displayed authorization URL on this device, choose the intended account/workspace, and review ChatGPT plan usage for **MEMEBench Paper Agent**. Never share the URL or paste codes/passwords into chat. Without `--no-open`, the interactive CLI requests the OS default browser. The OAuth listener binds only to 127.0.0.1. It checks state, PKCE exchange, issued client ID, JWKS signature, issuer, audience, expiry, nonce and returning identity before accepting the **token-response** `chatgpt.tokens.use.direct` grant. A successful sign-in without the scope cannot run inference. Use `login --no-open --reconsent` to explicitly review the grant.
@@ -49,9 +48,19 @@ Only macOS Keychain or Linux Secret Service can hold credentials, no plaintext f
 Select an explicit model returned by the account catalog; the policy allowlist is GPT-6.2 Sol/Astra and explicit high/xhigh/max/ultra effort. No retries, fallback, inferred model or automatic spending. Example only, not a claim of live testing:
 
 ```sh
-python -m tasks.copy_trading_original.paper_agent run --fixture /private/path/case.json --reviewed-manifest /private/path/manifest.json --model gpt-6.2-sol --effort high
+python -m tasks.copy_trading_original.agent run --fixture /private/path/case.json --reviewed-manifest /private/path/manifest.json --model gpt-6.2-sol --effort high
 ```
 
-**Separate paid API path:** only if explicitly intended, set `OPENAI_API_KEY` using your own shell's secret injection and append `--auth api-key` to that run. It ignores OAuth and never saves the key. Default OAuth ignores environment API keys even on refusal, expiry or throttling. Both send only to the official Responses endpoint (redirects disabled); exactly one case, independently up to two requests per role, up to six calls, no retry and no background activity. Calls consume quota; there is no promise about per-call token count or dollar cost. HTTPS streams must complete, with `store:false`, no hosted tools and no previous-response ID. Only the selected role's 0-argument tool, allowlisted fields and optional chart are available. The second turn replays the role's own context, never evaluator-only labels. No raw requests, SSE, model reasoning or evidence are logged. [Official inference](https://developers.openai.com/siwc/token-sharing-open-source/models-and-inference), [preview limits](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations).
+For one role only, use the matching task-level launcher with the same reviewed
+fixture, manifest and split arguments. For example:
 
-Offline tests use generated RSA keys, in-memory fake grants and mocked transports. They do **not** establish an account grant, live provider compatibility, benchmark accuracy or original-paper row membership.
+```sh
+python -m tasks.copy_trading_original.run_coin_agent --fixture /private/path/case.json --reviewed-manifest /private/path/manifest.json --model gpt-6.2-sol --effort high
+```
+
+The other launchers are `tasks.copy_trading_original.run_wallet_agent` and
+`tasks.copy_trading_original.run_timing_agent`. Each uses the original app's
+OAuth profile and evidence gate, makes at most two requests, and emits only
+that role's vote without fusion or scoring.
+
+**Separate paid API path:** only if explicitly intended, set `OPENAI_API_KEY` using your own shell's secret injection and append `--auth api-key` to that run. It ignores OAuth and never saves the key. Default OAuth ignores environment API keys even on refusal, expiry or throttling. Both send only to the official Responses endpoint (redirects disabled); exactly one case, independently up to two requests per role, up to six calls, no retry and no background activity. Calls consume quota; there is no promise about per-call token count or dollar cost. HTTPS streams must complete, with `store:false`, no hosted tools and no previous-response ID. Only the selected role's 0-argument tool, allowlisted fields and optional chart are available. The second turn replays the role's own context, never evaluator-only labels. No raw requests, SSE, model reasoning or evidence are logged. [Official inference](https://developers.openai.com/siwc/token-sharing-open-source/models-and-inference), [preview limits](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations).
