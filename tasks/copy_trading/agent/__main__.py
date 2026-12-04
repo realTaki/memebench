@@ -8,7 +8,7 @@ import sys
 from . import auth, transport
 from .contract import ROLE_TOOLS
 from .mcp_client import with_roles
-from .runner import MAX_CALLS, MAX_REQUESTS, NAME, run
+from .runner import MAX_CALLS, MAX_REQUESTS, NAME, PARENT_REQUESTS, run, run_parent
 
 
 def _mcp_options(p):
@@ -31,7 +31,7 @@ def _access(mode):
 
 
 def main(argv=None, *, role=None):
-    description = "Modern MEMEBench; one sample, replaceable reference agent"
+    description = "MEMEBench simple_agent; one case, parent and three specialist sessions"
     p = argparse.ArgumentParser(description=description if role is None else description + f" ({role} only)")
     if role is None:
         commands = p.add_subparsers(dest="command", required=True)
@@ -64,16 +64,16 @@ def main(argv=None, *, role=None):
     async def consume(handles):
         if args.command=="inspect":
             return {"app":NAME,"tools":{r:list(h.names) for r,h in handles.items()},
-                    "max_model_requests":MAX_REQUESTS,"max_mcp_calls":MAX_CALLS}
+                    "max_parent_requests":PARENT_REQUESTS,"max_model_requests":MAX_REQUESTS,"max_mcp_calls":MAX_CALLS}
         token,visible=_access(args.auth)
         if visible is not None and args.model not in visible:
             raise auth.Stop("Selected model not in the account catalog")
-        votes=await run(handles,model=args.model,effort=args.effort,auth_mode=args.auth,
-                  send=lambda body:transport.send(token,body))
+        run_args=dict(model=args.model,effort=args.effort,auth_mode=args.auth,
+                      send=lambda body:transport.send(token,body))
         report={"app":NAME,"auth":args.auth,"model":args.model,"effort":args.effort,"decision_count":1,
-                "evidence_transport":"mcp","role_votes":votes}
-        if role is None: report["prediction"]=sum(votes.values())>=2
-        else: report["role"]=role
+                "evidence_transport":"mcp"}
+        if role is None: report.update(await run_parent(handles,**run_args))
+        else: report.update(role=role,role_votes=await run(handles,**run_args))
         return report
     print(json.dumps(with_roles(args.mcp_config,selected,ROLE_TOOLS,consume,allow_reply_text=args.allow_raw_replies)))
 

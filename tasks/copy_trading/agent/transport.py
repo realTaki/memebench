@@ -46,12 +46,23 @@ def send(token, body):
         return sse(rep)
 
 
-def final_vote(role, output):
+def final_json(output):
     messages=[o for o in output if o.get("type")=="message" and o.get("role")=="assistant"]
     if any(x.get("type") not in ("message","reasoning") for x in output) or len(messages)!=1:
         raise Stop("Expected one final decision, no more tools")
     if any(p.get("type")!="output_text" for p in messages[0]["content"]): raise Stop("Not a modern role decision")
-    obj=json.loads("".join(p["text"] for p in messages[0]["content"]))
+    def unique(pairs):
+        result = dict(pairs)
+        if len(result) != len(pairs): raise Stop("Duplicate decision field")
+        return result
+    try:
+        return json.loads("".join(p["text"] for p in messages[0]["content"]), object_pairs_hook=unique)
+    except (KeyError, ValueError, TypeError):
+        raise Stop("Expected a JSON decision") from None
+
+
+def final_vote(role, output):
+    obj=final_json(output)
     exact(obj,("reasoning","result"))
     keys=ROLE_PROMPTS[role].OUTPUT_SCHEMA["schema"]["properties"]["reasoning"]["required"]
     exact(obj["reasoning"],keys)
