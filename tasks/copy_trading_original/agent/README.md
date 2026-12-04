@@ -1,6 +1,6 @@
-# MEMEBench Paper Agent (one-decision pilot)
+# MEMEBench Original mode (one-decision pilot)
 
-An independent local application, not an Apps SDK connector, Codex credential importer, trading bot or batch service. No transactions. Each role sees one namespaced zero-argument function. Each is a model-facing alias for an actual MCP call to the same original tool on a different single-role connection for the issued decision:
+A local MEMEBench reproduction mode, not an Apps SDK connector, Codex credential importer, trading bot or batch service. No transactions. Each role sees one namespaced zero-argument function. Each is a model-facing alias for an actual MCP call to the same original tool on a different single-role connection for the issued decision:
 
 | Role | Function under the `memebench` namespace | Original call bound by the application |
 | --- | --- | --- |
@@ -65,9 +65,9 @@ python -m tasks.copy_trading_original.agent login --no-open  # manual loopback s
 python -m tasks.copy_trading_original.agent models          # discovery only, does not run inference
 ```
 
-Open the displayed authorization URL on this device, choose the intended account/workspace, and review ChatGPT plan usage for **MEMEBench Paper Agent**. Never share the URL or paste codes/passwords into chat. Without `--no-open`, the interactive CLI requests the OS default browser. The OAuth listener binds only to 127.0.0.1. It checks state, PKCE exchange, issued client ID, JWKS signature, issuer, audience, expiry, nonce and returning identity before accepting the **token-response** `chatgpt.tokens.use.direct` grant. A successful sign-in without the scope cannot run inference. Use `login --no-open --reconsent` to explicitly review the grant.
+Open the displayed authorization URL on this device, choose the intended account/workspace, and review ChatGPT plan usage for **MEMEBench**. Modern and Original use one registration in the native keychain on the same owner-controlled machine, so sign in once from either task mode. Older app-specific grants are not imported. Never share the URL or paste codes/passwords into chat. Without `--no-open`, the interactive CLI requests the OS default browser. The OAuth listener binds only to 127.0.0.1; open the browser on that same machine. There is no device-code or cross-machine flow. It checks state, PKCE exchange, issued client ID, JWKS signature, issuer, audience, expiry, nonce and returning identity before accepting the **token-response** `chatgpt.tokens.use.direct` grant. A successful sign-in without the scope cannot run inference. Use `login --no-open --reconsent` to explicitly review the grant.
 
-Only macOS Keychain or Linux Secret Service can hold credentials, no plaintext fallback. One owner, one registration/workspace per local keychain app profile, no concurrent sign-ins. The app persists only registration/subject, host ID and a short-lived access token/expiry/scopes. It discards refresh/ID tokens; reauthorize on expiry. `logout` removes local access (and preserves the registration); revoke the app in ChatGPT Settings to remove its remote permission. This application independently implements the [official direct public-client flow](https://developers.openai.com/siwc/token-sharing-open-source/sign-in); it does not modify or copy the DevKit.
+Only macOS Keychain or Linux Secret Service can hold credentials, no plaintext fallback. One owner, one registration/workspace per local keychain app profile, no concurrent sign-ins. The app persists only registration/subject, host ID and a short-lived access token/expiry/scopes. It discards refresh/ID tokens; reauthorize on expiry. `logout` removes local access for both modes (and preserves the registration); revoke the app in ChatGPT Settings to remove its remote permission. This application independently implements the [official direct public-client flow](https://developers.openai.com/siwc/token-sharing-open-source/sign-in); it does not modify or copy the DevKit.
 
 ## Running a reviewed pilot
 
@@ -83,22 +83,22 @@ The operator supplies a read-only roles config. Each entry targets a preprovisio
 
 All three servers must present one matching, opaque supervisor-issued run binding (not a sample identifier) for a combined run. The client reads each server's observation and calls `copytrading_original` over MCP for evidence. Do not mount server code, data, manifest, labels, credentials or a privileged container socket into a model-controlled workspace. Only an operator may run `prepare`, select the paper split or score results. The bundled server offers stdio only. An already isolated Streamable HTTP relay can be used at a literal loopback IP:port/mcp via `{"transport":"streamable-http","url":"http://127.0.0.1:49001/mcp"}`.
 
-Select an explicit model returned by the account catalog; the policy allowlist is GPT-6.2 Sol/Astra and explicit high/xhigh/max/ultra effort. No retries, fallback, inferred model or automatic spending. Example only, not a claim of live testing:
+Select an explicit model returned by the signed-in account's `models` command. [The Platform API documents GPT-6 Luna with medium effort](https://developers.openai.com/api/docs/models/gpt-6-luna); its presence on the Platform does not guarantee OAuth availability. The app also allows GPT-6.2 Sol/Astra with high/xhigh/max/ultra. Always supply the model and effort explicitly. No retries, fallback, inferred model or automatic spending. Example only, not a claim of live testing:
 
 ```sh
 pip install -r tasks/copy_trading_original/agent/requirements-mcp.txt
-python -m tasks.copy_trading_original.agent run --mcp-config /private/roles.json --model gpt-6.2-sol --effort high
+python -m tasks.copy_trading_original.agent run --mcp-config /private/roles.json --model gpt-6-luna --effort medium
 ```
 
 For one role only, use the matching task-level launcher with its role-bound MCP connection. For example:
 
 ```sh
-python -m tasks.copy_trading_original.run_coin_agent --mcp-config /private/roles.json --model gpt-6.2-sol --effort high
+python -m tasks.copy_trading_original.run_coin_agent --mcp-config /private/roles.json --model gpt-6-luna --effort medium
 ```
 
 The other launchers are `tasks.copy_trading_original.run_wallet_agent` and
-`tasks.copy_trading_original.run_timing_agent`. Each uses the original app's
-OAuth profile and evidence gate, makes at most two requests, and emits only
+`tasks.copy_trading_original.run_timing_agent`. Each uses the shared MEMEBench
+OAuth profile and the original evidence gate, makes at most two requests, and emits only
 that role's vote without fusion or scoring.
 
 **Separate paid API path:** only if explicitly intended, set `OPENAI_API_KEY` using your own shell's secret injection and append `--auth api-key` to that run. It ignores OAuth and never saves the key. Default OAuth ignores environment API keys even on refusal, expiry or throttling. Both send only to the official Responses endpoint (redirects disabled); exactly one case, independently up to two requests per role, up to six calls, no retry and no background activity. Calls consume quota; there is no promise about per-call token count or dollar cost. HTTPS streams must complete, with `store:false`, no hosted tools and no previous-response ID. Only the selected role's 0-argument tool, allowlisted fields and optional chart are available. The second turn replays the role's own context, never evaluator-only labels. No raw requests, SSE, model reasoning or evidence are logged. [Official inference](https://developers.openai.com/siwc/token-sharing-open-source/models-and-inference), [preview limits](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations).

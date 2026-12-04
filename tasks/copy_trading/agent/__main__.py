@@ -11,10 +11,6 @@ from .mcp_client import with_roles
 from .runner import MAX_CALLS, MAX_REQUESTS, NAME, run
 
 
-SERVICE = "org.memebench.modern-agent"
-APP_NAME = "MEMEBench Modern Reference Agent"
-
-
 def _mcp_options(p):
     p.add_argument("--mcp-config", type=Path, required=True, help="Owner-provisioned, role-bound MCP endpoints")
     p.add_argument("--allow-raw-replies", action="store_true", help="Permit endpoints configured to return raw reply text")
@@ -28,7 +24,7 @@ def _run_options(p):
 
 
 def _access(mode):
-    token=auth.credential(mode,env=os.environ,vault=auth.Vault(service=SERVICE) if mode=="oauth" else None)
+    token=auth.credential(mode,env=os.environ)
     if mode != "oauth": return token,None
     models=auth.fetch_json(auth.API+"/models",headers={"Authorization":"Bearer "+token})
     return token,{x["slug"] for x in models["models"] if x.get("visibility")=="list"}
@@ -42,7 +38,7 @@ def main(argv=None, *, role=None):
         login = commands.add_parser("login", help="Owner-operated ChatGPT login")
         login.add_argument("--no-open", action="store_true")
         login.add_argument("--reconsent", action="store_true")
-        commands.add_parser("logout", help="Clear modern app OAuth access locally")
+        commands.add_parser("logout", help="Clear local MEMEBench access for both task modes")
         commands.add_parser("models", help="Discover ChatGPT models (no inference)")
         _mcp_options(commands.add_parser("inspect", help="Inspect assigned MCP tools without model inference"))
         run_parser = commands.add_parser("run", help="Run one sample with all three roles")
@@ -53,13 +49,15 @@ def main(argv=None, *, role=None):
         p.set_defaults(command="run")
         _run_options(p)
     args = p.parse_args(argv)
+    if args.command=="run" and args.effort not in transport.MODEL_EFFORTS[args.model]:
+        p.error("Effort not enabled for the selected model")
     if args.command=="login":
-        auth.login(auth.Vault(service=SERVICE), no_open=args.no_open, reconsent=args.reconsent, name=APP_NAME)
-        print("ChatGPT plan scope granted for the modern app; no inference performed."); return
+        auth.login(auth.Vault(), no_open=args.no_open, reconsent=args.reconsent)
+        print("ChatGPT plan scope granted for both MEMEBench task modes; no inference performed."); return
     if args.command=="logout":
-        v=auth.Vault(service=SERVICE); saved=v.get("profile") or {}
+        v=auth.Vault(); saved=v.get("profile") or {}
         v.put("profile",{k:saved[k] for k in ("client_id","sub") if k in saved})
-        print("Local access removed. Revoke the modern app in ChatGPT Settings to disconnect remotely."); return
+        print("Local access removed for both task modes. Revoke MEMEBench in ChatGPT Settings to disconnect remotely."); return
     if args.command=="models":
         _,visible=_access("oauth"); print(json.dumps(sorted(visible))); return
     selected=tuple(ROLE_TOOLS) if role is None else (role,)
@@ -69,7 +67,7 @@ def main(argv=None, *, role=None):
                     "max_model_requests":MAX_REQUESTS,"max_mcp_calls":MAX_CALLS}
         token,visible=_access(args.auth)
         if visible is not None and args.model not in visible:
-            raise auth.Stop("Selected model not in the modern app account catalog")
+            raise auth.Stop("Selected model not in the account catalog")
         votes=await run(handles,model=args.model,effort=args.effort,auth_mode=args.auth,
                   send=lambda body:transport.send(token,body))
         report={"app":NAME,"auth":args.auth,"model":args.model,"effort":args.effort,"decision_count":1,

@@ -4,8 +4,13 @@ import json
 from .auth import API, Stop, remote
 from .prompts import ROLE_PROMPTS
 
-MODEL = {"gpt-6.2-sol","gpt-6.2-astra"}
-EFFORT = {"high","xhigh","max","ultra"}
+MODEL_EFFORTS = {
+    "gpt-6-luna": {"medium"},
+    "gpt-6.2-sol": {"high", "xhigh", "max", "ultra"},
+    "gpt-6.2-astra": {"high", "xhigh", "max", "ultra"},
+}
+MODEL = MODEL_EFFORTS.keys()
+EFFORT = set().union(*MODEL_EFFORTS.values())
 
 
 def exact(value, keys):

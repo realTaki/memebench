@@ -138,7 +138,7 @@ async def _run_role(*, role, system, user, tools, model, effort, auth_mode, send
 
 async def run(handles, *, model, effort, auth_mode, send):
     """Run only preflighted, role-scoped MCP connections. No dataset or evaluator here."""
-    if model not in transport.MODEL or effort not in transport.EFFORT or auth_mode not in ("oauth","api-key"):
+    if effort not in transport.MODEL_EFFORTS.get(model, ()) or auth_mode not in ("oauth","api-key"):
         raise Stop("Explicit supported model, reasoning effort and auth mode required")
     if not handles or not set(handles).issubset(ROLE_TOOLS): raise Stop("Invalid MCP role set")
     return {role:await _run_role(role=role,system=h.observation["system"],user=h.observation["user"],
