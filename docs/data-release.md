@@ -1,6 +1,6 @@
 # MEMEBench public data release checklist
 
-**Status (2026-12-03): not cleared for public redistribution.** The existing Kaggle dataset is private and lists its license as “Other” (author-side Kaggle metadata checked on this date). That setting is not a redistribution grant. This document records a draft and publication gates, not a license or permission to publish. The private raw-data workspace and the proposed public release are separate.
+**Status: V7 stays private.** The existing Kaggle dataset lists “Other” (author-side metadata checked 2026-12-03). That setting does not establish public redistribution rights. Keep V7 and its historical versions private until the upstream terms, permissions, and exact publishable files are verified. Do not assume changing visibility is appropriate or that a broad data grant exists. A separate public code repository or a reviewed public data release requires separate owner approval. This document records draft publication gates, not permission to publish.
 
 ## Provenance and release decisions
 
@@ -33,7 +33,7 @@ The current canonical tables descend from the merged v2/08c and Dot exports, as 
 
 ## Kaggle data-card draft: How to cite
 
-> If you use MEMEBench in published work, please cite the exact dataset version and, once available, the accompanying MEMEBench paper. Include the code revision when reporting benchmark results. Cite any upstream sources applicable to the materials used. This citation request is separate from the dataset license.
+> For a registered result, cite the canonical MEMEBench dataset release, exact version and code revision, plus the release DOI once it is verified. If you use MEMEBench in published work, please cite the exact version and, once available, the verified companion paper. Cite applicable upstream sources separately. This citation request is separate from the dataset terms.
 
 Use the first template once the dataset version and credit list are confirmed. Until there is a public paper, omit the second citation from the public card. The external work by Luo et al. in [the references](../reference/copytrading-paper.md) is a separate upstream paper, not a substitute for a MEMEBench paper citation.
 
