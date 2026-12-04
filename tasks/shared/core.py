@@ -42,7 +42,7 @@ class Evaluation:
         # Positive allowlist: co-located outcomes and future columns cannot enter agent samples.
         self._sample_columns=list(SAMPLE_COLUMNS)
         self.issued={};self.verified=set();self.history_root=Path(history_root).resolve() if history_root else None
-        self.code_root = Path(__file__).resolve().parents[1]
+        self.code_root = Path(__file__).resolve().parents[2]  # tasks/shared/core.py → repository
         if timing_train_profile is not None:
             from tools.timing_amount_quantity import validate_train_profile
             timing_train_profile = validate_train_profile(timing_train_profile)

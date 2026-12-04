@@ -12,8 +12,8 @@ import pyarrow.parquet as pq
 
 from tools._history_layout import dataset_directory
 from tools.timing_amount_quantity import timing_amount_quantity
-from .._copy_trading_core import Evaluation, checked_sample, evidence_page, tool_schema
-from .._copy_trading_prompts import ROLE_PROMPTS
+from ..shared.core import Evaluation, checked_sample, evidence_page, tool_schema
+from ..shared.prompts import ROLE_PROMPTS
 
 _UNAVAILABLE = "Unavailable"
 _FLAGS = {"launch_bundle": "launch_block_non_creator_buy",
