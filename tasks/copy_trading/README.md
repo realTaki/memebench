@@ -46,6 +46,10 @@ registry, use [CopyTradingOriginal](../copy_trading_original/README.md).
 The earlier `benchmark.AgentView` and `Evaluation` imports remain supported
 for custom trusted runners.
 
+### Built-in modern reference agent
+
+The [modern reference agent](agent_app/README.md) provides a bounded three-role baseline with its own multi-tool registry, OAuth or explicit API Key mode. Hermes and other harnesses can use the same provider-independent role evidence policy and evaluator.
+
 ### Live tool-delivery check
 
 With `OPENAI_API_KEY` in the environment, run `python -m tasks.copy_trading.smoke_luna` from the project root. This paid check draws one sample (seed 42), uses the three default role prompts, and offers three sample-bound functions. Each role chooses a function for its assigned evidence check. The runner verifies that Timing echoes the formatted values and tool status, Wallet echoes the closed-token count, and Coin locates the tallest SOL volume bar in an image sent as an image content part. The wallet response includes portfolio totals and omits the individual open positions for this check.
