@@ -8,6 +8,21 @@ Use this three-role baseline when you do not bring your own agent. Both the buil
 | Wallet (2) | `wallet_history`, `wallet_rolling_returns` |
 | Timing (1) | `timing_amount_quantity` |
 
+## Try one case offline
+
+From the repository root:
+
+```sh
+python -m pip install -r tasks/copy_trading/agent/requirements-mcp.txt
+python -m tasks.copy_trading.synthetic_example
+```
+
+The [synthetic example](../synthetic_example.py) starts three real MCP connections,
+runs `simple_agent` with scripted model responses, then scores the decision on the
+operator side. The Coin judgment is `false`, Wallet and Timing are `true`, and the
+parent's `false` prediction scores `correct: true`. The demo uses no dataset,
+credentials or model calls. This is a wiring demonstration, not a benchmark score.
+
 ## Connect one case
 
 The operator runs one trusted MCP server per role and supplies a small **read-only config** in the agent environment. For example, these absolute executable paths denote *preprovisioned relays*, each wired to the right server, not dataset readers or generic shell services:
