@@ -3,7 +3,10 @@
 This entry point presents the three paper roles' original field names and
 formatting, using current canonical MEMEBench evidence. The
 [modern task](../copy_trading/README.md) is a separate entry point with its own
-tool registry. Both score against the same trusted task table.
+tool registry. Both score against the same trusted task table. Its default `scope="paper"`
+selects the MEMEBench paper-token cohort, not exact original-paper row membership
+or labels. See the [author-row precomputation gate](../../docs/author-paper-samples.md)
+before reporting paper-aligned evaluation.
 
 ```python
 from tasks.copy_trading_original import CopyTradingOriginal
