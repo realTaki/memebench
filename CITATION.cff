@@ -1,0 +1,8 @@
+cff-version: 1.2.0
+message: "If you use MEMEBench in research, please cite the exact dataset release and record the code revision used."
+title: "MEMEBench: Historical Trades and Wallet Activity"
+type: dataset
+authors:
+  - name: "MEMEBench Contributors"
+url: "https://www.kaggle.com/datasets/takiwang/meme-bench"
+repository-code: "https://github.com/realTaki/memebench"

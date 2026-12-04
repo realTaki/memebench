@@ -4,6 +4,8 @@
 
 Get a token's or wallet's trading history **strictly before** a timestamp or block. Both readers return PyArrow tables without loading all trades into memory.
 
+**Citation and redistribution:** See [how to cite MEMEBench and the public-release checklist](docs/data-release.md). The current private Kaggle export is not cleared for public redistribution.
+
 ## Quickstart: download and run
 
 From the code checkout:
@@ -26,15 +28,15 @@ Use `Evaluation.from_dataset(Path("."))` with the default destination, or pass t
 | `datasets/trading/coin.index` | Token address → ordered row positions, indexing both swap legs without double-counting a same-token swap. |
 | `datasets/trading/trader.index` | Trader address → ordered row positions in that same Parquet. |
 | `datasets/tokens/tokens.parquet` | Token metadata, ordered by token address. |
-| `datasets/launches/launches.parquet` | Token launches, ordered by launch time. |
+| `datasets/launches/launches.parquet` | Token launches, ordered by launch time and token address. |
 | `datasets/replies/replies.parquet` | Replies grouped by token and sorted within each token by reply time and ID. Enriched releases distinguish the nullable Decisions tag and Bot probability from the Responses Bot tag; older snapshots use `is_bot_comment`. |
-| `datasets/transfers/transfers.parquet` | Transfers grouped by token and sorted within each token by block timestamp. The query tool also breaks time ties by transfer ID. |
+| `datasets/transfers/transfers.parquet` | Transfers ordered on disk by token, block timestamp, and transfer ID. The query tool also handles older exports. |
 | `tools/` | One Python file per public query and metric. |
 | `datasets/tasks/copy_trading/copy_trading.parquet` | One task table ordered globally by first-buy time and sample ID; includes the paper-cohort flag and evaluator-only outcome columns. |
 | `tasks/copy_trading/` | [Modern task](tasks/copy_trading/README.md): three roles with bounded MEMEBench query tools. |
 | `tasks/copy_trading_original/` | [Original-paper task](tasks/copy_trading_original/README.md): the paper's three roles, paper-format input fields, and a separate bound tool. |
 
-Trading keeps 13 projected source fields, including the USD value of each swap leg. The two original verification flags are not included in the projected trades; they remain in Kaggle version 1. Wallet and token trade history return `dex` as an observed venue signal. The duplicate `onchain_uri` was removed from token metadata; `uri` is retained. Existing launch, reply and transfer fields retain their values. For a direct local scan read only `datasets/trading/trading.parquet`. Do not combine it with any historical copies. On unchanged Kaggle V6 use its original trading shards and `datasets/trading_by_wallet/` instead; the reader also recognizes the former split `by_coin/` + `by_wallet/` layout when no canonical artifacts are present. Incomplete canonical data or mismatched indexes raise an error rather than silently falling back.
+Trading keeps 13 projected source fields, including the USD value of each swap leg. The two original verification flags are not included in the projected trades; they remain in Kaggle version 1. Wallet and token trade history return `dex` as an observed venue signal. The duplicate `onchain_uri` was removed from token metadata; `uri` is retained. The private curated reply table retains usernames but omits profile images. Launch cohort tags are retained; the launch-level Boolean is derived from the tags. Retained launch, reply and transfer fields keep their original values. For a direct local scan read only `datasets/trading/trading.parquet`. Do not combine it with any historical copies. On unchanged Kaggle V6 use its original trading shards and `datasets/trading_by_wallet/` instead; the reader also recognizes the former split `by_coin/` + `by_wallet/` layout when no canonical artifacts are present. Incomplete canonical data or mismatched indexes raise an error rather than silently falling back.
 
 ## Run the task
 
