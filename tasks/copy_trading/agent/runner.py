@@ -3,8 +3,8 @@ import base64
 import json
 from datetime import datetime
 
-from ...copy_trading_original.agent import agent as transport
-from ...copy_trading_original.agent.auth import Stop
+from . import transport
+from .auth import Stop
 
 from .contract import EvidenceBoundaryError, ROLE_TOOLS, bind_role_tools, role_registry
 

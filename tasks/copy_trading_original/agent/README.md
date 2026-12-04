@@ -8,7 +8,33 @@ An independent local application, not an Apps SDK connector, Codex credential im
 | Wallet | `original_wallet()` | `copytrading_original(bot="wallet_bot")`: 9 fields |
 | Timing | `original_timing()` | `copytrading_original(bot="timing_bot")`: 3 fields |
 
-All field values are local point-in-time reconstructions, not proof of original historic input equality. The application uses the shared paper role prompts/templates and validates the original Boolean decision and reasoning keys. It prints only role votes, not model prose. No role sees another role's input, decision, or tool. No ensemble rule, labels, metrics, credential files or datasets are bundled.
+All field values are local point-in-time reconstructions, not proof of original historic input equality. The application uses the original task’s role prompts/templates, includes the published demonstrations by default, and validates the original Boolean decision and reasoning keys. It prints only role votes, not model prose. No role sees another role's input, decision, or tool. No ensemble rule, labels, metrics, credential files or datasets are bundled.
+
+## Published few-shot demonstrations
+
+The application defaults to **two demos per role**, a positive and a negative,
+each with the upstream user turn and assistant JSON reply in their original
+order. These are the published `COT_COIN_AGENT`, `COT_WALLET_AGENT`, and
+`COT_TIMING_AGENT` messages materialized from
+[pinned `scripts/prompt.py`](https://github.com/lyc0603/copytrading/blob/b1cb1bc39974f07fce0f44c343975715215508d3/scripts/prompt.py),
+not the later C1 synthetic examples. The Coin demo comments and both charts
+come from [the author's pinned asset tree](https://github.com/lyc0603/meme/tree/3c899a1fdc991d92986b6fb8cfd6039e4d2ca810/figures).
+The app does not download charts. It submits their commit-pinned public
+URLs with the original high-detail setting, so live Coin inference needs a
+model and provider that can render those two public images. The current
+case's separate Coin chart, if any, still comes from the local tool.
+
+These fixed demonstration replies are not the reviewed case's target labels.
+Each role sees only its own demonstrations and tool. For blind evaluation,
+exclude any case that overlaps these demonstrations during review. If overlap
+cannot be ruled out, do not count that case as a blind result. The default
+raw-comment restriction still applies to the evaluated fixture; the public
+demo excerpts are fixed.
+
+This preserves the published demo content, not the full historical system:
+the paper batched GPT-4o Chat Completions and put the case features directly
+in the user message; this app uses Responses with explicitly selected models
+and a role-scoped tool call. The modern agent is unaffected.
 
 ## Offline workflow
 

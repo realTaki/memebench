@@ -1,4 +1,4 @@
-"""Trusted decision sampling, evidence access, and scoring shared by both tasks."""
+"""Original-paper benchmark trusted sampling, evidence cutoff, and scoring."""
 from functools import lru_cache
 import datetime
 from pathlib import Path
@@ -42,7 +42,7 @@ class Evaluation:
         # Positive allowlist: co-located outcomes and future columns cannot enter agent samples.
         self._sample_columns=list(SAMPLE_COLUMNS)
         self.issued={};self.verified=set();self.history_root=Path(history_root).resolve() if history_root else None
-        self.code_root = Path(__file__).resolve().parents[2]  # tasks/shared/core.py → repository
+        self.code_root = Path(__file__).resolve().parents[2]
         if timing_train_profile is not None:
             from tools.timing_amount_quantity import validate_train_profile
             timing_train_profile = validate_train_profile(timing_train_profile)
@@ -75,7 +75,7 @@ class Evaluation:
         data = dataset_directory(self.history_root)
         return all((data / t / f'{t}.parquet').is_file() for t in ('launches','replies','transfers'))
 
-    def sample(self,n,*,seed,label=False,scope='all',min_wallet_prior_tokens=16):
+    def sample(self,n,*,seed,label=False,scope='paper',min_wallet_prior_tokens=16):
         """Sample without replacement; defaults to 16 distinct eligible wallet mints before entry. Pass 0 to disable."""
         if type(n) is not int or not 1<=n<=10000 or type(seed) is not int:raise ValueError('invalid n/seed')
         if type(label) is not bool:raise ValueError('label must be a Boolean')

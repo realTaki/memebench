@@ -40,11 +40,11 @@ Trading keeps 13 projected source fields, including the USD value of each swap l
 
 ## Run the task
 
-Choose the [modern task](tasks/copy_trading/README.md) to give the agent sample-bound query tools, or the [original-paper task](tasks/copy_trading_original/README.md) to give it the paper's pre-shaped inputs via one role-specific tool. Both use the same canonical data and trusted evaluator. Register only the chosen task's tools, and keep labels and unrestricted history out of the model session.
+Choose the [modern task](tasks/copy_trading/README.md) to give the agent sample-bound query tools, or the [original-paper task](tasks/copy_trading_original/README.md) to give it the paper's pre-shaped inputs via one role-specific tool. Both use the same canonical dataset, with task-local trusted evaluators. Register only the chosen task's tools, and keep labels and unrestricted history out of the model session.
 
 ### Derived fields
 
-Comment Bot is the only model-generated semantic label in the current dataset layout. The older MiniMax annotation files are earlier variants of the same label. Other derived fields are separate: paper-cohort membership in `launches.parquet` identifies the paper sample, and evaluator-only `profitable`, `outcome`, and `net_swap_cashflow_usd` in `tasks/copy_trading/copy_trading.parquet` come from trading outcomes. Token metadata quality flags come from collection; they are not model labels. Graduation uses observed event time, and bundle/sniper/bump tools calculate signals from the visible prefix rather than reading additional pre-labeled columns.
+Comment Bot is the only model-generated semantic label in the current dataset layout. The older MiniMax annotation files are earlier variants of the same label. Other derived fields are separate: the approximate paper mint-cohort flag on the decision table does not establish original-paper row membership, and evaluator-only `profitable`, `outcome`, and `net_swap_cashflow_usd` in `tasks/copy_trading/copy_trading.parquet` come from trading outcomes. Token metadata quality flags come from collection; they are not model labels. Graduation uses observed event time, and bundle/sniper/bump tools calculate signals from the visible prefix rather than reading additional pre-labeled columns.
 
 ### Comment Bot label provenance
 

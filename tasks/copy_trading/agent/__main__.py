@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 import sys
 
-from ...copy_trading_original.agent import agent as transport, auth
+from . import auth, transport
 from .contract import ROLE_TOOLS, role_registry
 from .runner import MAX_CALLS, MAX_REQUESTS, NAME, run
 

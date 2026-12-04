@@ -74,7 +74,7 @@ def main(argv=None, *, role=None):
         if args.model not in visible: raise auth.Stop("Selected model not in the connected account catalog")
     votes=agent.run(fixture,manifest,args.model,args.effort,lambda body:agent.send(token,body),args.allow_raw_comments, paper_split=args.paper_split, role=role)
     report={"paper_split":args.paper_split,"auth":mode,"model":args.model,
-            "effort":args.effort,"decision_count":1,"role_votes":votes}
+            "effort":args.effort,"decision_count":1,"role_votes":votes,"examples_per_role":2}
     if role is not None:
         report["role"]=role
     print(json.dumps(report))
