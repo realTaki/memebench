@@ -10,7 +10,7 @@ import sys
 import tempfile
 
 DATASET = "takiwang/meme-bench"
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 REQUIRED = (
     "tasks/copy_trading/copy_trading.parquet",
     "launches/launches.parquet", "replies/replies.parquet", "tokens/tokens.parquet",
