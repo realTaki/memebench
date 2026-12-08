@@ -15,3 +15,11 @@ footer{background:#eeefe5;border-top:1px solid var(--line);color:var(--dim);font
 @media(max-width:360px){.monogram{display:none}}
 
 .timeline h2{font-size:clamp(1.18rem,2.2vw,1.52rem);line-height:1.22;letter-spacing:-.02em}
+
+.progress-results{max-width:100%;overflow-x:auto;margin:1.05rem 0 .7rem}
+.progress-results table{width:100%;border-collapse:collapse;font-size:.93rem;font-variant-numeric:tabular-nums}
+.progress-results caption{text-align:left;padding:0 0 .64rem;color:var(--dim);font-size:.82rem}
+.progress-results th,.progress-results td{padding:.58rem .55rem;border-bottom:1px solid var(--line);text-align:right}
+.progress-results th:first-child{text-align:left}
+.progress-results thead th{color:var(--dim);font-size:.79rem}
+@media(max-width:500px){.progress-results table{font-size:.79rem}.progress-results th,.progress-results td{padding:.47rem .25rem}.progress-results thead th{font-size:.67rem}}
