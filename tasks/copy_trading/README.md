@@ -2,6 +2,12 @@
 
 Predict whether an observed wallet's position on a token will close at a profit. The target is the source wallet's observed closed-position USD swap cash flow, **not** the profit a follower could have earned. Positions must satisfy the task's closed-quantity and pricing requirements. Break-even is a separate outcome and maps to Boolean false.
 
+## Economic evaluation standard
+
+The benchmark reports an evaluator-side trade-by-trade replay on the original Wallet × Coin samples. A follow decision allocates $1 to the first buy, scales later buys by the same ratio to the source wallet’s first buy, and sells the same fraction of the replay position that the source wallet sold. A skip allocates nothing. The primary metrics are cumulative purchase dollars, realized P&L (using weighted-average sold cost basis), and realized P&L divided by cumulative purchases. Peak funding and replay coverage are separate; a zero-investment return is undefined.
+
+This same-price, zero-delay, no-additional-fee simulation is distinct from the source-wallet outcome label and from a live execution model. The Boolean reference runner still produces classification predictions; the economic replay is scored separately. Frozen accuracy results remain historical comparisons. See [the public scoring description](https://realtaki.github.io/memebench/progress/index.html#scoring).
+
 ## What an agent can see
 
 - Each sample gives a token, wallet, cutoff and observed triggering trade, including price, quoted amount and token quantity. The evaluator keeps the retrospective paper-cohort flag out of model-facing samples and tools. The token and wallet history tools retain the observed `dex` field.
