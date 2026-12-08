@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>MEMEBench — private paper draft</title>
+<style>
+:root{color-scheme:light;--ink:#172625;--paper:#fffdf9;--line:#d8dfd8;--muted:#455b56;--accent:#0b6553;--wash:#eaf4ed;}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;color:var(--ink);background:var(--paper);font:17px/1.66 Georgia,'Times New Roman',serif}
+header{border-bottom:1px solid var(--line);background:#f3f6ed;padding:.9rem clamp(1rem,5vw,5rem);display:flex;align-items:center;gap:1rem;justify-content:space-between;font:700 .81rem/1.35 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase}
+header span+span{font-weight:600;color:var(--muted)}
+.layout{display:grid;grid-template-columns:minmax(9rem,13rem) minmax(0,75ch);gap:clamp(1.5rem,5vw,4.5rem);max-width:80rem;margin:auto;padding:clamp(1.2rem,4vw,3.5rem) clamp(1rem,4vw,3rem) 4rem}
+.toc{position:sticky;top:1.5rem;align-self:start;border-top:3px solid var(--accent);padding-top:.8rem;font:600 .87rem/1.36 system-ui,sans-serif}
+.toc p{letter-spacing:.1em;text-transform:uppercase;margin:0 0 .65rem;color:var(--muted)}
+.toc ol{list-style:none;padding:0;margin:0}
+.toc li+li{margin-top:.53rem}
+.toc a{text-decoration:none}
+a{color:var(--accent);text-underline-offset:.17em}
+a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+main{min-width:0}
+h1,h2{line-height:1.14;color:var(--ink);letter-spacing:-.025em;font-weight:700;scroll-margin-top:1.5rem}
+h1{font-size:clamp(2rem,5vw,3.65rem);margin:0 0 1.05rem}
+h2{font-size:clamp(1.45rem,2.9vw,2.06rem);border-top:1px solid var(--line);margin:2.65rem 0 .9rem;padding-top:1.1rem}
+p{margin:.8rem 0 1.12rem}
+blockquote{margin:1.55rem 0 1.8rem;padding:1rem 1.15rem;background:var(--wash);border-left:5px solid var(--accent);font:520 1.02rem/1.65 system-ui,sans-serif}
+blockquote p{margin:0}
+code{overflow-wrap:anywhere;font-size:.86em;background:#eff3eb;padding:.08em .28em;border-radius:3px}
+caption{text-align:left;color:var(--muted);font:.82rem/1.4 system-ui,sans-serif;padding:.28rem 0 .62rem}
+h3{font-size:1.16rem;line-height:1.27;margin:1.18rem 0 .42rem}li + li{margin-top:.47rem}
+table{border-collapse:collapse;width:100%;font:500 .91rem/1.42 system-ui,sans-serif;margin:1.1rem 0 1.35rem;font-variant-numeric:tabular-nums;display:block;overflow-x:auto}
+td,th{padding:.55rem .6rem;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--ink);background:var(--wash);vertical-align:bottom}
+td:not(:first-child){white-space:nowrap}
+footer{border-top:1px solid var(--line);margin-top:2.6rem;padding-top:1rem;font:.81rem/1.4 system-ui,sans-serif;color:var(--muted)}
+@media(max-width:780px){.layout{display:block}.toc{position:static;margin-bottom:1.4rem}.toc ol{display:flex;flex-wrap:wrap;gap:.4rem .85rem}.toc li+li{margin:0}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media print{nav,header{display:none}.layout{display:block;margin:0;padding:0}body{font:11pt/1.45 Georgia,serif}h2{break-after:avoid}table{break-inside:avoid}}
+
+.preview-brand{font-size:.86rem;text-transform:uppercase;font-weight:750;letter-spacing:.055em}
+.preview-brand small{margin-left:.35rem;font-size:.61rem;color:var(--muted);white-space:nowrap}
+.preview-nav{display:flex;align-items:center;gap:.68rem;text-transform:none;white-space:nowrap;font-size:.89rem;letter-spacing:0}
+.preview-nav a{color:var(--muted);text-decoration:none;padding:.24rem .05rem}
+.preview-nav a:hover,.preview-nav a[aria-current=page]{color:var(--accent);text-decoration:underline;text-underline-offset:.32rem;text-decoration-thickness:2px}
+.preview-nav span{color:var(--muted);font-weight:400}
+.draft-mark{margin:0 0 .72rem;color:var(--accent);font:700 .72rem/1.25 system-ui,sans-serif;letter-spacing:.11em;text-transform:uppercase}
+@media(max-width:380px){header{gap:.45rem;padding-inline:.75rem}.preview-nav{gap:.48rem;font-size:.77rem}.preview-brand{font-size:.76rem}}
+</style>
+</head>
+<body>
+<header><span class="preview-brand">MEMEBench</span><nav class="preview-nav" aria-label="Project navigation"><a href="../index.html">Home</a><a href="../progress/index.html">Progress</a><a href="draft.html" aria-current="page">Papers</a></nav></header>
+<div class="layout"><nav class="toc" aria-label="Contents"><p>On this page</p><ol><li><a href="#abstract">The decision</a></li><li><a href="#2-what-evidence-can-each-role-see">Three evidence windows</a></li><li><a href="#4-what-does-the-usage-check-show">A replay in practice</a></li><li><a href="#modern-paired-pilot">The Modern pilot</a></li><li><a href="#5-how-will-we-evaluate-models-and-harnesses">How to reproduce it</a></li><li><a href="#3-what-can-still-leak">Scope and limits</a></li><li><a href="#references-and-protocol-sources">References</a></li></ol></nav><main>
+<p class="draft-mark">Draft · 5 December 2026</p>
+<h1 id="memebench-point-in-time-wallet-outcome-prediction-with-tool-using-agents">MEMEBench: What Can an Agent Tell at the First Buy?</h1>
+<p id="abstract">A wallet makes its first observed buy of a meme coin. At that instant, you can look up how the coin has traded, how the wallet has done on earlier positions, and how much it just bought. Now ask: <strong>Will this wallet's observed position close with positive USD swap cash flow?</strong> The later swaps will settle the question. The agent has to answer before it sees them.</p>
+<p>We built MEMEBench to replay that decision at the moment it happened. The benchmark fixes the first buy, opens three evidence windows, and leaves the outcome with a separate evaluator. Researchers can swap a model or its agent framework while giving both runs the same cases, tools, and scoring rule.</p>
+
+<h2 id="2-what-evidence-can-each-role-see">What do the three roles see at the same buy?</h2>
+<p>Take the first buy as the dividing line. The triggering trade is visible in the observation. The history behind it stops before the decision timestamp and, where available, before the decision block. The evaluator later labels positive closing USD swap cash flow as true; break-even maps to false.</p>
+<h3>Coin: What happened around this token?</h3>
+<p>Coin can examine the token's trading history, launch and transfer activity, comments, and charts. The modern task gives this role ten tools, so it can choose which evidence to request.</p>
+<h3>Wallet: How has this trader done before?</h3>
+<p>Wallet can inspect earlier wallet activity and rolling returns through two modern tools. The prior trades supply the track record for judging the new position.</p>
+<h3>Timing: What does this entry look like?</h3>
+<p>Timing has one modern tool for the buy's amount and quantity, with optional thresholds frozen on training data.</p>
+<p><strong>Main benchmark.</strong> Every agent gets the same time-bounded evidence and tool contract. The agent decides which tools to use, how to reason, and whether or how to combine the roles. It returns one answer: <strong>Yes</strong> or <strong>No</strong>. The evaluator compares that answer with the held-back label and records invalid or missing answers. The shared protocol needs only the final answer, without a prescribed vote or provider token log probabilities.</p>
+<p><strong>Proposed supervised and blind split.</strong> Within each coin (mint), order eligible first-buy cases by time and break timestamp ties with the same canonical transaction order. Use each coin's earliest 70% for supervised development and freeze its latest 30% for blind evaluation. At each prediction, use only training labels already observable at that buy, including when pooling across coins. MCP, Python utilities, and a command-line interface will use the same contract: the agent sees the triggering buy and earlier evidence, while the evaluator holds each blind label and any records that could reconstruct the outcome. Build a blind cohort across coins and wallets; report eligible coin and wallet coverage, their concentration, and results separately for wallets seen in development and new wallets. Eligibility for small coin cohorts will be set after inspecting their case counts.</p>
+<p>Both tracks expose evidence through the Model Context Protocol (MCP). The launcher assigns each service one case and one role. The agent receives a tool connection; a separate trusted process holds the raw tables, case roster, and labels. A read-only mount and a dedicated service identity or container enforce that boundary [3].</p>
+<p>The <strong>Original-format track</strong> gives each role one tool. Together the tools reconstruct 17 text slots and an optional Coin candlestick image. The client uses the two published demonstrations per role [2]. This retains the published feature layout while letting the agent request it through a tool. Luo et al.'s implementation supplies those features directly in its batch prompt. An optional paper reproduction uses the authors' log-probability-weighted aggregation separately [1, 2]. An agent's stated confidence is a different quantity from a provider-reported token log probability.</p>
+
+<h2 id="4-what-does-the-usage-check-show">What happened when we ran it?</h2>
+<p>To check the Original client's tool delivery and usage, we ran its few-shot protocol on a V7 proxy case with at least 16 eligible prior wallet mints. Luna at medium reasoning, via OAuth, made two Responses requests per role. We withheld reply text from the case. All three roles completed in <strong>42.63 seconds</strong>, using <strong>16,180 tokens</strong> in total.</p>
+<table>
+<caption>Frozen usage checkpoint: completed cases and provider-reported tokens</caption>
+<thead><tr><th scope="col">Checkpoint</th><th scope="col">Cases</th><th scope="col">Requests</th><th scope="col">Input</th><th scope="col">Output</th><th scope="col">Total</th></tr></thead>
+<tbody>
+<tr><td>First complete case</td><td>1</td><td>6</td><td>15,398</td><td>782</td><td>16,180</td></tr>
+<tr><td>First eight complete cases</td><td>8</td><td>48</td><td>123,189</td><td>6,488</td><td>129,677</td></tr>
+</tbody>
+</table>
+<p>The eight-case row includes the first case. Cached input accounted for 5,248 of the first case's input tokens and 20,992 across the eight. The weekly indicator held at the same displayed value during this checkpoint. The token receipt measures the requests; the account indicator is a separate, rounded view.</p>
+
+<h2 id="modern-paired-pilot">When did the coordinator change the Wallet vote?</h2>
+<p>In a Modern-track pilot, we scored the first 250 completed cases from a fixed expansion roster: 108 profitable and 142 non-profitable. Luna ran at medium reasoning through OAuth. We compared the coordinator, the individual role votes it received, and two simple rules on those same cases.</p>
+<table>
+<caption>Same 250 Modern-track cases. Balanced accuracy averages recall on profitable and non-profitable cases.</caption>
+<thead><tr><th scope="col">Decision rule</th><th scope="col">Yes votes</th><th scope="col">Correct Yes</th><th scope="col">Incorrect Yes</th><th scope="col">Correct</th><th scope="col">Balanced accuracy</th></tr></thead>
+<tbody>
+<tr><th scope="row">Always predict No</th><td>0</td><td>0 / 108</td><td>0 / 142</td><td>142 / 250</td><td>50.00%</td></tr>
+<tr><th scope="row">Three-role majority</th><td>0</td><td>0 / 108</td><td>0 / 142</td><td>142 / 250</td><td>50.00%</td></tr>
+<tr><th scope="row">Coin vote</th><td>0</td><td>0 / 108</td><td>0 / 142</td><td>142 / 250</td><td>50.00%</td></tr>
+<tr><th scope="row">Timing vote</th><td>0</td><td>0 / 108</td><td>0 / 142</td><td>142 / 250</td><td>50.00%</td></tr>
+<tr><th scope="row">Wallet vote</th><td>103</td><td>53 / 108</td><td>50 / 142</td><td>145 / 250</td><td>56.93%</td></tr>
+<tr><th scope="row">Coordinating agent</th><td>38</td><td>22 / 108</td><td>16 / 142</td><td>148 / 250</td><td>54.55%</td></tr>
+</tbody>
+</table>
+<p>The coordinator answered Yes only where Wallet had already voted Yes. It dropped 65 of Wallet’s 103 Yes votes: 34 false positives and 31 true positives. That trade added three correct answers overall, but reduced balanced accuracy from 56.93% to 54.55%. Against always answering No, the coordinator added six correct answers (148 versus 142; paired exact test, <em>p</em> = 0.418). The pilot shows a more selective decision rule on these cases; it does not isolate the cause or establish a general benefit from delegation.</p>
+<p>Coin and Timing each returned No on all 250 cases. The next comparison is to separate actual negative judgments from missing evidence and to test whether a directly stated probability can rank cases even when all hard decisions say No. The main benchmark still accepts a Yes or No decision without requiring token log probabilities.</p>
+
+<h2 id="5-how-will-we-evaluate-models-and-harnesses">How would you reproduce the comparison?</h2>
+<p>Start with the case list, not the model. Private V7 stores <strong>590,166,567 swaps</strong> in one sorted Parquet table with token and trader indexes. Companion tables cover token metadata, launches, replies, and transfers. The curated task table contains <strong>34,012,961 decisions</strong>. Its local paper-mint proxy contains 2,042,878 decisions, of which 1,324,370 pass the at-least-16 prior-mint threshold.</p>
+<ol>
+<li><strong>Freeze the run.</strong> Record the code and dataset revisions, ordered blind subset and commitment, cutoff, evidence projection, tool schemas and budgets, and scorer version. Record the model, reasoning level, and harness settings; freeze the evaluation and reporting rules before inference. Fit any thresholds on training data and freeze them before evaluation. For Original, pin the demonstration assets and keep their cases out of evaluation.</li>
+<li><strong>Check the wiring on a small case.</strong> Verify role and cutoff enforcement, label isolation, chart delivery, and tool behavior with missing or oversized evidence. Use synthetic or usage-only cases for this step.</li>
+<li><strong>Run and score both arms.</strong> Change one model or harness variable at a time for a controlled comparison. When several components change, report the comparison at the system level. Compare the locked answers with the held-back labels in the separate evaluator. Report attempted, valid, invalid, missing, and timed-out counts alongside the comparison. Re-run the same subset independently before a larger sweep.</li>
+</ol>
+<p id="1-what-does-memebench-predict">The evaluation unit is one observed wallet–token entry. A like-for-like comparison uses the same cases, evidence boundary, and reporting rules on both sides. Keep modern and original-format results separate; each has its own tool contract [3].</p>
+
+<h2 id="3-what-can-still-leak">Scope and limits</h2>
+<ul>
+<li><strong>Outcome.</strong> The label is the source wallet's observed cash-flow sign. A follower's return would need its own execution and cost model. A causal estimate or trading recommendation would ask a different question. Venue coverage, missing USD legs, censoring, and closure requirements affect which cases enter the sample.</li>
+<li><strong>Historical matchup.</strong> Luo et al. describe a wallet–coin unit, a chronological 70/15/15 split, and realized-profit sign [1]. Their code filters for more than 15 preceding project records and drops incomplete rows [2]. V7 counts distinct prior mints, and its first-buy anchor can differ from an author's first recorded swap. The proxy counts above describe local selection. Establishing historical equivalence requires verified author rows, labels, decision mapping, and split cutoffs; unresolved matches stay unknown.</li>
+<li><strong>Evidence history.</strong> On-chain events may appear in pretraining, and older replies can carry later edits. Comment Bot flags are model annotations. Report case coverage and unknown rates by stratum, withhold third-party case reply text by default, and use a matched arm without derived annotations when testing their effect.</li>
+<li><strong>What the pilots measure.</strong> The Original checkpoint measures tool delivery, first-case latency, and token use. The Modern pilot measures decisions on a fixed subset. An independent evaluation is needed to check how far that result generalizes, and historical replication needs its own evidence. V7 and this draft remain private; a release needs a reviewed field list and source rights [3].</li>
+</ul>
+<h2 id="references-and-protocol-sources">References and protocol sources</h2>
+<ol>
+<li>Yichen Luo, Yebo Feng, Jiahua Xu, and Yang Liu. <em>Resisting Manipulative Bots in Meme Coin Copy Trading: A Multi-Agent Approach with Chain-of-Thought Reasoning</em>. <a href="https://arxiv.org/abs/2601.08641v3">arXiv:2601.08641v3</a>, especially §5.1; <a href="https://doi.org/10.1145/3774904.3792635">WWW ’26 record</a>.</li>
+<li>Luo et al. <a href="https://github.com/lyc0603/copytrading/tree/b1cb1bc39974f07fce0f44c343975715215508d3">CopyTrading implementation, pinned b1cb1bc</a>. See <code>scripts/ml_features.py</code>, <code>scripts/ml_preprocess.py</code>, <code>scripts/prompt.py</code>, and <code>scripts/mas_batch.py</code>.</li>
+<li>MEMEBench <a href="https://github.com/realTaki/memebench/blob/9c873181c710f5691a93b260b4fad380fcab3950/docs/benchmark-comparison.md">comparison contract</a>, <a href="https://github.com/realTaki/memebench/blob/9c873181c710f5691a93b260b4fad380fcab3950/docs/author-paper-samples.md">author-row provenance gate</a>, and <a href="https://github.com/realTaki/memebench/blob/9c873181c710f5691a93b260b4fad380fcab3950/docs/data-release.md">data-release checklist</a>, code base <code>9c873181c710f5691a93b260b4fad380fcab3950</code>.</li>
+</ol>
+</main></div>
+</body></html>
