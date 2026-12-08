@@ -23,3 +23,6 @@ footer{background:#eeefe5;border-top:1px solid var(--line);color:var(--dim);font
 .progress-results th:first-child{text-align:left}
 .progress-results thead th{color:var(--dim);font-size:.79rem}
 @media(max-width:500px){.progress-results table{font-size:.79rem}.progress-results th,.progress-results td{padding:.47rem .25rem}.progress-results thead th{font-size:.67rem}}
+
+.progress-page .article-layout>*{min-width:0}
+@media(max-width:660px){.progress-page .article-layout{grid-template-columns:minmax(0,1fr)}}
