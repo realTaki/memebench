@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="What is defined and what remains to be verified before release.">
+<meta name="description" content="MEMEBench research progress: the copy-trading task, its first four-agent comparison, and the next tests.">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'">
@@ -17,15 +17,25 @@
 <nav aria-label="Primary"><a href="../index.html">Home</a><a href="../progress/index.html" aria-current="page">Progress</a><a href="../papers/draft.html">Papers</a></nav>
 </div></header>
 <main id="main" tabindex="-1" class="wrap">
-
-<section class="interior-header"><h1>Progress</h1></section>
-<section class="interior-grid" aria-label="Completed milestones">
-<ol class="timeline">
-<li><h2>Role tools implemented</h2><p>Coin, Wallet, and Timing run through separate evidence connections. The evaluator holds the outcome.</p></li>
-<li><h2>Original-format replay connected</h2><p>Each role can request its original-format evidence using the published demonstrations.</p></li>
-<li><h2>Usage checkpoint recorded</h2><p>The first completed replays recorded model requests and token usage.</p></li>
-</ol>
-</section>
-</main>
-</body>
-</html>
+<header class="interior-header">
+<h1>Research progress</h1>
+<p class="lead">MEMEBench is building a benchmark for AI agents in memecoin markets. Its first task is copy trading. Four agent setups have now faced the same 489 decisions; the best got nine more right than always predicting no profit.</p>
+</header>
+<div class="article-layout">
+<aside><nav aria-label="Progress sections"><b>On this page</b><ol><li><a href="#setup">The task</a></li><li><a href="#pilot">First results</a></li><li><a href="#next">What’s next</a></li></ol></nav></aside>
+<article class="article">
+<section id="setup"><h2>Copy trading: one wallet, one decision</h2>
+<p>Take the moment a wallet first buys a particular memecoin. An agent can inspect the coin’s trading history, the wallet’s earlier positions and the timing of the buy. It must decide whether that wallet will eventually receive more in USD from its swaps in the coin than it spent. Later swaps are hidden from the agent and used only for scoring.</p>
+<p>This is a test of judgment from historical evidence, not a simulation of the return another trader would earn by copying the buy. Each setup gets the same cases and the same cutoff. This lets us compare both the model and the software it uses to gather evidence.</p></section>
+<section id="pilot"><h2>How much does an agent add over always saying “No”?</h2>
+<p>Of the 489 cases eligible for comparison across all four setups, 204 ended in a positive cash flow and 285 did not. A baseline that predicted “No” every time would therefore be right on 285 cases (58.3%). Simple with Sol got 294 right: nine more. The other three setups finished one or two cases below the baseline.</p>
+<div class="progress-results"><table aria-describedby="pilot-note"><caption>First matched batch · 489 cases per setup</caption>
+<thead><tr><th scope="col">Setup</th><th scope="col">Right</th><th scope="col">Wrong</th><th scope="col">Unfinished</th><th scope="col">Accuracy</th></tr></thead>
+<tbody><tr><th scope="row">Simple · Luna</th><td>283</td><td>206</td><td>0</td><td>57.9%</td></tr><tr><th scope="row">Simple · Sol</th><td>294</td><td>194</td><td>1</td><td>60.1%</td></tr><tr><th scope="row">Pi · Luna</th><td>284</td><td>192</td><td>13</td><td>58.1%</td></tr><tr><th scope="row">Codex SDK · Luna</th><td>283</td><td>193</td><td>13</td><td>57.9%</td></tr></tbody></table></div>
+<p id="pilot-note"><small>Accuracy is correct answers divided by all 489 cases, including unfinished attempts. An unfinished attempt is not a “No” prediction. Source: frozen Batch 01 scoring records and matched wallet outcomes, 8 December 2026.</small></p>
+<p>This batch gives us a comparison point, not a model ranking. With the same Luna model, all three setups got 283 or 284 right, but Simple completed every case while Pi and Codex SDK each left 13 unfinished.</p></section>
+<section id="next"><h2>What would make this a stronger test?</h2>
+<p>The next question is whether the agents can recognize profitable entries on cases they have not seen, rather than mostly benefiting from the larger non-profitable class. The proposed evaluation orders entries within each coin by time: the earliest 70% for development, the latest 30% held back. It would report results separately for familiar and previously unseen wallets. That split is a proposal, not the split used to produce the table above.</p>
+<p>We have paused new model runs while we investigate differences in input size and cache use. The first-batch scores stay fixed. The <a href="../papers/draft.html#modern-paired-pilot">working draft</a> explains the earlier 250-case pilot and how the Coin, Wallet and Timing judgments were combined; the <a href="https://github.com/realTaki/memebench/tree/6aff83324b3297522639b343699f95e7e41be963/tasks/copy_trading">task implementation</a> specifies what an agent can inspect.</p>
+<p><small>Design references: <a href="https://arxiv.org/html/2601.13770#S3">Look-Ahead-Bench</a> for time boundaries and <a href="https://arxiv.org/html/2610.30113#S2">Quant-Arena</a> for organizing market-agent evaluations. Their scores are not comparators for this task.</small></p></section>
+</article></div></main></body></html>
