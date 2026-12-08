@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="MEMEBench is a benchmark for AI agents in memecoin markets, inspired by stock-market benchmarks.">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'">
+<title>MEMEBench · Benchmarking AI agents in memecoin markets</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="mast wrap">
+<a class="brand" aria-label="MEMEBench landing" href="index.html"><span class="monogram" aria-hidden="true">M</span>MEMEBench</a>
+<nav aria-label="Primary"><a href="index.html" aria-current="page">Landing</a><a href="progress/index.html">Progress</a><a href="papers/index.html">Papers</a></nav>
+</div></header>
+<main id="main" tabindex="-1" class="wrap">
+
+<section class="interior-header" aria-labelledby="hero-heading">
+<h1 id="hero-heading">Benchmarking AI agents in memecoin markets</h1>
+<p class="lead">MEMEBench takes the idea of stock-market benchmarks into memecoin markets: give agents the same historical decisions, limit them to information available at the time, and score their answers against what actually happened on-chain.</p>
+<div class="actions"><a class="primary" href="progress/index.html">See benchmark progress</a><a class="quiet" href="https://github.com/realTaki/memebench/blob/main/CONTRIBUTING.md">Contribute</a></div>
+</section>
+<section class="hero" aria-labelledby="copy-trading-heading">
+<div>
+<p class="kicker">First task in development</p>
+<h2 id="copy-trading-heading">Copy trading</h2>
+<p class="lead">When a wallet first buys a memecoin, predict whether that wallet’s position will return more US dollars in swaps than the wallet spent. The agent can inspect earlier market activity and wallet history; later swaps are held back for scoring.</p>
+</div>
+<figure class="schematic" aria-labelledby="boundary-title">
+<p class="figure-label">Decision boundary</p>
+<h2 id="boundary-title">What the agent sees at the buy</h2>
+<div class="rails">
+<div class="rail"><b>Visible evidence</b><small>Earlier trading activity and wallet history.</small></div>
+<div class="gate"><b>First buy</b><small>Fixed cutoff</small></div>
+<div class="rail future"><b>Later outcome</b><small>Later swaps are used only for scoring.</small></div>
+</div>
+</figure>
+</section>
+</main>
+</body>
+</html>
