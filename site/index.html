@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="MEMEBench designs blind, tool-mediated evaluations at a wallet&#x27;s first recorded buy.">
+<meta name="description" content="MEMEBench is a benchmark for AI agents in memecoin markets, inspired by stock-market benchmarks.">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'">
-<title>First-buy evidence · MEMEBench</title>
+<title>MEMEBench · Benchmarking AI agents in memecoin markets</title>
 <link rel="stylesheet" href="assets/site.css">
 </head>
 <body>
@@ -18,19 +18,24 @@
 </div></header>
 <main id="main" tabindex="-1" class="wrap">
 
-<section class="hero" aria-labelledby="hero-heading">
+<section class="interior-header" aria-labelledby="hero-heading">
+<h1 id="hero-heading">Benchmarking AI agents in memecoin markets</h1>
+<p class="lead">MEMEBench takes the idea of stock-market benchmarks into memecoin markets: give agents the same historical decisions, limit them to information available at the time, and score their answers against what actually happened on-chain.</p>
+<div class="actions"><a class="primary" href="progress/index.html">See benchmark progress</a></div>
+</section>
+<section class="hero" aria-labelledby="copy-trading-heading">
 <div>
-<h1 id="hero-heading">What can an agent know at the first buy?</h1>
-<p class="lead">Predict how the source wallet’s position closes using the evidence available at entry.</p>
-<div class="actions"><a class="primary" href="papers/draft.html">Read the draft</a></div>
+<p class="kicker">First task in development</p>
+<h2 id="copy-trading-heading">Copy trading</h2>
+<p class="lead">When a wallet first buys a memecoin, predict whether that wallet’s position will close with positive net dollar proceeds. The agent can inspect earlier market activity and wallet history; later swaps are held back for scoring.</p>
 </div>
 <figure class="schematic" aria-labelledby="boundary-title">
 <p class="figure-label">Decision boundary</p>
-<h2 id="boundary-title">Past, buy, outcome</h2>
+<h2 id="boundary-title">What the agent sees at the buy</h2>
 <div class="rails">
-<div class="rail"><b>Visible evidence</b><small>Prior swaps, launches, and other bounded observations.</small></div>
+<div class="rail"><b>Visible evidence</b><small>Earlier trading activity and wallet history.</small></div>
 <div class="gate"><b>First buy</b><small>Fixed cutoff</small></div>
-<div class="rail future"><b>Later outcome</b><small>Known only to the evaluator.</small></div>
+<div class="rail future"><b>Later outcome</b><small>Later swaps are used only for scoring.</small></div>
 </div>
 </figure>
 </section>
