@@ -12,4 +12,4 @@ arm=benchmarks/copy_trading/simple-agent+GPT-6-Luna-Medium
 
 **适配器。** `--adapter` 指向本地已配置的单题程序。脚本对每题通过标准输入传入 `{"harness":"…","model":"…","effort":"medium","mcp_config":"…"}`；程序从仓库根目录启动，标准输出返回 `{"follow":true}` 或 `{"follow":false}`。MCP 配置提供 coin、wallet、timing 三个仅针对本题的角色入口；控制程序只把对应观察和工具交给模型。[Pi](copy_trading/pi-agent-session%2BGPT-6-Luna-Medium/) 和 [Codex SDK](copy_trading/codex-sdk%2BGPT-6-Luna-Medium/agent/) 自带适配器和安装说明，可以直接使用各组的 `run.sh`；Simple 使用相应的单题控制程序。在线推理需配置自己的模型访问。这是新运行的接入协议；历史批次使用另行部署的控制程序。
 
-**历史结果。** `copy_replay` 覆盖 Batch01 的 500 个钱包×代币位置，其中 498 个可回放，2 个因同区块买卖顺序不清而排除。首买记 $1，后续按源钱包等比例加减仓。`gross_buy_usd` 是累计买入，`realized_pnl_usd` 是已实现盈亏，`return_pct` = 已实现盈亏 ÷ 累计买入 × 100。回放假设同价、零延迟、零费用。`matched_classification` 和 `matched_tokens` 对应各组共同纳入的 489 项。新队列与历史批次分开报告。
+**历史结果。** `copy_replay` 覆盖 Batch01 的 500 个钱包×代币位置，其中 498 个可回放，2 个因同区块买卖顺序不清而排除。首买记 $1，后续按源钱包等比例加减仓。`gross_buy_usd` 是累计买入，`realized_pnl_usd` 是已实现盈亏，`return_pct` = 已实现盈亏 ÷ 累计买入 × 100。回放假设同价、零延迟、零费用。`matched_classification` 对应各组共同纳入的 489 项。运行诊断和 token 用量保留在本地。新队列与历史批次分开报告。

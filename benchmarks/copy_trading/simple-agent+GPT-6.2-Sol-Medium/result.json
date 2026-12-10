@@ -6,26 +6,12 @@
   "copy_replay": {
     "positions": 500,
     "replayable_positions": 498,
-    "follow": 110,
-    "skip": 387,
-    "no_decision": 3,
-    "replayed_follow": 109,
     "gross_buy_usd": 371.0851597682075,
     "realized_pnl_usd": 36.34150232378838,
     "return_pct": 9.793305220421244
   },
   "matched_classification": {
     "n": 489,
-    "correct": 294,
-    "wrong": 194,
-    "incomplete": 1,
     "accuracy": 0.6012269938650306
-  },
-  "matched_tokens": {
-    "input": 13520839,
-    "cached": 3032448,
-    "uncached": 10488391,
-    "output": 228806,
-    "cached_share": 0.22427957318329136
   }
 }
