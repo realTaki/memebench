@@ -10,6 +10,7 @@ import {randomBytes} from 'node:crypto';
 import {createRequire} from 'node:module';
 import {orchestrate} from './orchestrate.mjs';
 import {makeLauncher} from './launcher.mjs';
+import {step5Base} from '../../step5-provider.mjs';
 
 const here=dirname(fileURLToPath(import.meta.url)), repo=resolve(here,'../../../..');
 function inventory(canonical,binding,signal) {
@@ -23,7 +24,7 @@ function inventory(canonical,binding,signal) {
 }
 async function main() {
   const job=JSON.parse(readFileSync(0,'utf8'));
-  assert.equal(job.harness,'codex-sdk');assert.equal(job.model,'gpt-6-luna');assert.equal(job.effort,'medium');
+  assert.equal(job.harness,'codex-sdk');assert.ok(['gpt-6-luna','step-5'].includes(job.model));assert.equal(job.effort,'medium');
   const rolesConfig=realpathSync(job.mcp_config);
   const specs=JSON.parse(readFileSync(rolesConfig,'utf8')).roles;
   assert.deepEqual(Object.keys(specs).sort(),['coin','timing','wallet']);
@@ -49,6 +50,9 @@ async function main() {
     mkdirSync(work,{mode:0o700});mkdirSync(home,{mode:0o700});
     const env={PATH:'/usr/bin:/bin',HOME:homedir(),CODEX_HOME:resolve(process.env.CODEX_HOME||join(homedir(),'.codex')),
       ...(process.env.XDG_RUNTIME_DIR?{XDG_RUNTIME_DIR:process.env.XDG_RUNTIME_DIR}:{}),BENCH_CODEX_BIN:bin};
+    const step5=job.model==='step-5';
+    const provider=step5?{base_url:step5Base(),name:'MEMEBench Step 5',env_key:'STEP5_API_KEY',wire_api:'responses',request_max_retries:0,stream_max_retries:0}:null;
+    if(step5){ env.CODEX_HOME=join(root,'codex-home');mkdirSync(env.CODEX_HOME,{mode:0o700});env.STEP5_API_KEY=process.env.STEP5_API_KEY; }
     const canonical={python,pyPath:repo,rolesConfig,home};
     const nestedDataset=join(dataset,'datasets');
     const dataRoot=existsSync(nestedDataset)?realpathSync(nestedDataset):dataset;
@@ -56,7 +60,7 @@ async function main() {
     // Probe the actual task, data, and credential paths, not those ancestors.
     const privateProbe=join(root,'private-probe');
     writeFileSync(privateProbe,'evaluator-only', {mode: 0o600, flag: 'wx'});
-    const hidden=[join(repo,'README.md'),join(repo,'tasks'),dataRoot,rolesConfig,privateProbe,
+    const hidden=[join(repo,'README.md'),join(repo,'tasks'),join(repo,'.env.step5'),dataRoot,join(dataset,'.env.step5'),rolesConfig,privateProbe,
       join(env.CODEX_HOME,'auth.json'),join(env.CODEX_HOME,'config.toml'),join(env.HOME,'.ssh')];
     const journal=join(root,'meter.jsonl');
     const budget=Number.isSafeInteger(job.case_timeout_seconds) && job.case_timeout_seconds>0 ? job.case_timeout_seconds : 600;
@@ -74,12 +78,16 @@ async function main() {
     const p=await orchestrate({binding,work,socket:join(root,'delegate.sock'),receiptJournal:journal,
       row:{sample_id:randomBytes(16).toString('hex')},treatment:{model:job.model,effort:job.effort},deadlineMs:Math.max(1,budget*1000-2500),
       preflight:signal=>inventory(canonical,binding,signal),canonical,
-      launchRole:(role,spec,opts,signal)=>makeLauncher(Codex,{env,hidden,signal,root})(role,spec,opts)});
+      launchRole:(role,spec,opts,signal)=>makeLauncher(Codex,{env,hidden,signal,root,provider})(role,spec,opts)});
     // Legacy binary comparator: predict positive source cash flow => paper follow.
     process.stdout.write(JSON.stringify({follow:p.prediction,usage:summarize().usage})+'\n');
     }catch(e){
       const terminal=summarize();
-      if(!terminal.timeout)throw e;
+      if(!terminal.timeout){
+        if(!step5)throw e;
+        console.error('Codex SDK Step 5 case stopped: '+e.message);
+        process.stdout.write(JSON.stringify({status:'error',follow:null,usage:terminal.usage})+'\n');return;
+      }
       process.stdout.write(JSON.stringify({status:'timeout',follow:false,usage:terminal.usage})+'\n');
     }
   }finally{rmSync(root,{recursive:true,force:true});}
