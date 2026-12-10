@@ -1,8 +1,10 @@
 *
 !/.gitignore
 !/README.md
-!/launch.py
 !/copy_trading/
+!/copy_trading/launch.py
+!/copy_trading/package.json
+!/copy_trading/package-lock.json
 !/copy_trading/codex-sdk+GPT-6-Luna-Medium/
 !/copy_trading/codex-sdk+GPT-6-Luna-Medium/run.sh
 !/copy_trading/codex-sdk+GPT-6-Luna-Medium/result.json
@@ -15,3 +17,13 @@
 !/copy_trading/simple-agent+GPT-6.2-Sol-Medium/
 !/copy_trading/simple-agent+GPT-6.2-Sol-Medium/run.sh
 !/copy_trading/simple-agent+GPT-6.2-Sol-Medium/result.json
+!/copy_trading/codex-sdk+GPT-6-Luna-Medium/agent/
+!/copy_trading/codex-sdk+GPT-6-Luna-Medium/agent/orchestrate.mjs
+!/copy_trading/codex-sdk+GPT-6-Luna-Medium/agent/mcp_gate.py
+!/copy_trading/codex-sdk+GPT-6-Luna-Medium/agent/adapter.mjs
+!/copy_trading/codex-sdk+GPT-6-Luna-Medium/agent/README.md
+!/copy_trading/codex-sdk+GPT-6-Luna-Medium/agent/run.mjs
+!/copy_trading/codex-sdk+GPT-6-Luna-Medium/agent/launcher.mjs
+!/copy_trading/pi-agent-session+GPT-6-Luna-Medium/README.md
+!/copy_trading/pi-agent-session+GPT-6-Luna-Medium/adapter.mjs
+!/copy_trading/pi-agent-session+GPT-6-Luna-Medium/relay.py

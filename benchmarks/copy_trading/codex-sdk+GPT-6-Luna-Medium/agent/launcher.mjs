@@ -1,0 +1,57 @@
+import { spawn } from 'node:child_process';
+import { readlinkSync, writeFileSync } from 'node:fs';
+import { dirname, resolve, join, sep } from 'node:path';
+import assert from 'node:assert/strict';
+const profile='memebench_role';
+const word=k=>/^[A-Za-z0-9_-]+$/.test(k)?k:JSON.stringify(k);
+function toml(x){
+  if(x===null||x===undefined)throw Error('unsupported TOML value');
+  if(Array.isArray(x))return '['+x.map(toml).join(',')+']';
+  if(typeof x==='object')return '{'+Object.entries(x).map(([k,v])=>word(k)+'='+toml(v)).join(',')+'}';
+  return JSON.stringify(x);
+}
+export function mcpOverride(role,spec){
+  return 'mcp_servers='+toml({[role==='parent'?'specialists':role]:spec});
+}
+export function sandboxOverrides(cwd,bin){
+  assert.equal(resolve(bin),bin);
+  assert.equal(resolve(cwd),cwd);
+  return [`permissions.${profile}.filesystem=`+toml({':minimal':'read',[dirname(bin)]:'read',[cwd]:'write'}),
+    `permissions.${profile}.network.enabled=false`];
+}
+export async function probeSandbox({cwd,hidden,env,signal}){
+  const bin=env.BENCH_CODEX_BIN;
+  const argv=['sandbox','-P',profile,...sandboxOverrides(cwd,bin).flatMap(x=>['-c',x]),'-C',cwd,'--','/usr/bin/python3','-c',
+    `import os, sys
+with open(os.path.join(sys.argv[1], "native-probe"), "w") as f: f.write("ok")
+os.unlink(os.path.join(sys.argv[1], "native-probe"))
+assert os.readlink("/proc/self/ns/net") != sys.argv[2]
+assert all(not os.access(path, os.R_OK) for path in sys.argv[3:])
+`,cwd,readlinkSync("/proc/self/ns/net"),...hidden];
+  await new Promise((res,rej)=>{
+    const p=spawn(bin,argv,{env,signal,stdio:'ignore'});p.on('error',rej);
+    p.on('close',c=>c===0?res():rej(Error('Codex native sandbox preflight failed')));
+  });
+}
+export function makeLauncher(Codex, {env, hidden, signal, root}){
+  assert.ok(env.CODEX_HOME&&env.HOME&&env.PATH);
+  assert.ok(!env.OPENAI_API_KEY&&!env.CODEX_API_KEY);
+  return async (role,spec,opts)=>{
+    const cwd=opts.workingDirectory, bin=env.BENCH_CODEX_BIN;
+    const binDir=dirname(bin);
+    assert.ok(hidden.every(p=>p!==binDir && !p.startsWith(binDir+sep)), 'Codex binary must be in its own installation directory');
+    await probeSandbox({cwd,hidden,env,signal});
+    const overrides=[...sandboxOverrides(cwd,bin),`default_permissions="${profile}"`,
+      'approval_policy="never"','web_search="disabled"',
+      'features.multi_agent=false','shell_environment_policy.inherit="none"','project_root_markers=[]','project_doc_max_bytes=0',
+      'projects='+toml({[cwd]:{trust_level:'trusted'}}),
+      mcpOverride(role,spec)];
+    // Pass safety-critical CLI flags explicitly, even on SDK releases that discard
+    // unknown constructor fields. The wrapper and MCP config are outside native scratch.
+    const quote=v=>"'" + v.split("'").join("'"+String.fromCharCode(34)+"'"+String.fromCharCode(34)+"'") + "'";
+    const shim=join(root,'codex-'+role);
+    const flags=[...overrides.flatMap(x=>['-c',x]),'--ephemeral','--ignore-user-config','--ignore-rules'];
+    writeFileSync(shim,'#!/bin/sh\nset -eu\n[ "$1" = exec ] || exit 64\nexec '+quote(bin)+' "$@" '+flags.map(quote).join(' ')+'\n',{mode:0o700,flag:'wx'});
+    return new Codex({codexPathOverride:shim,env}).startThread(opts);
+  };
+}

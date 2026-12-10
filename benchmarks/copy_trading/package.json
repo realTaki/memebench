@@ -1,0 +1,12 @@
+{
+  "name": "memebench-copy-trading-benchmarks",
+  "private": true,
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "dependencies": {
+    "@earendil-works/pi-ai": "1.8.0",
+    "@earendil-works/pi-coding-agent": "1.8.0",
+    "@openai/codex-sdk": "0.174.0"
+  }
+}
