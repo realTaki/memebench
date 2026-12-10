@@ -77,7 +77,8 @@ async function main() {
   const scratch = await mkdtemp(path.join(tmpdir(),'memebench-pi-'));
   const sessions=[], turns=new Map(), reports=new Map();
   // Python sees the owner config; the model receives no command lines, paths, environment or labels.
-  const childEnv={...process.env};delete childEnv.STEP5_API_KEY;
+  const childEnv=step5?{...process.env}:undefined;
+  if(childEnv)delete childEnv.STEP5_API_KEY;
   const child=spawn(process.env.PYTHON || 'python3',[path.join(here,'relay.py'),test?'--self-test':job.mcp_config],
     {cwd:path.resolve(here,'../../..'),env:childEnv,stdio:['pipe','pipe','inherit']});
   const completion = new Promise(resolve=>{child.on('error',()=>resolve(-1));child.on('close',resolve);});
@@ -114,7 +115,7 @@ async function main() {
         ++started;let counted=false;
         return actual(m,ctx,{...opts,transport:'sse',maxRetries:0,
           ...(step5?{apiKey:process.env.STEP5_API_KEY,fetch:async (...args)=>{phase='wire'; const reply=await fetch(args[0],{...args[1],redirect:'error'});httpStatus=reply.status;return reply;}}:{}),
-          onResponse:async(resp,...rest)=>{ httpStatus=resp?.status; await opts.onResponse?.(resp,...rest); },
+          ...(step5?{onResponse:async(resp,...rest)=>{ httpStatus=resp?.status; await opts.onResponse?.(resp,...rest); }}:{}),
           onProviderStreamEvent:async(event,...rest)=>{
             await opts.onProviderStreamEvent?.(event,...rest);
             if(counted||!['response.completed','response.done'].includes(event?.type))return;
