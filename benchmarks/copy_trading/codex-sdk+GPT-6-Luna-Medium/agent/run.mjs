@@ -60,8 +60,9 @@ async function main() {
     // Probe the actual task, data, and credential paths, not those ancestors.
     const privateProbe=join(root,'private-probe');
     writeFileSync(privateProbe,'evaluator-only', {mode: 0o600, flag: 'wx'});
-    const hidden=[join(repo,'README.md'),join(repo,'tasks'),join(repo,'.env.step5'),dataRoot,join(dataset,'.env.step5'),rolesConfig,privateProbe,
-      join(env.CODEX_HOME,'auth.json'),join(env.CODEX_HOME,'config.toml'),join(env.HOME,'.ssh')];
+    const hidden=[join(repo,'README.md'),join(repo,'tasks'),dataRoot,rolesConfig,privateProbe,
+      join(env.CODEX_HOME,'auth.json'),join(env.CODEX_HOME,'config.toml'),join(env.HOME,'.ssh'),
+      ...(step5?[join(repo,'.env.step5'),join(dataset,'.env.step5')]:[])];
     const journal=join(root,'meter.jsonl');
     const budget=Number.isSafeInteger(job.case_timeout_seconds) && job.case_timeout_seconds>0 ? job.case_timeout_seconds : 600;
     const summarize=()=>{
