@@ -8,17 +8,21 @@ import sys
 
 from mcp.server.stdio import stdio_server
 from .server import create_server
+from ..queue import add_queue_options, task_queue
 
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--dataset",type=Path,required=True)
     p.add_argument("--role",choices=("coin","wallet","timing"),required=True)
-    p.add_argument("--seed",type=int,default=42)
+    add_queue_options(p)
+    p.add_argument("--item",type=int,default=1,help="One-based item in this seeded queue")
     p.add_argument("--timing-train-profile",type=Path)
     p.add_argument("--allow-raw-replies",action="store_true")
     p.add_argument("--run-binding",help="Opaque supervisor nonce to correlate the three role connections")
     args=p.parse_args()
+    if not 1 <= args.item <= args.count:
+        p.error("--item must be between 1 and --count")
 
     from .. import CopyTrading
     import pyarrow as pa
@@ -32,7 +36,7 @@ def main():
             raise ValueError("Invalid TRAIN profile")
         profile=json.loads(data)
     task=CopyTrading.from_dataset(args.dataset,timing_train_profile=profile)
-    sample,=task.sample(1,seed=args.seed,scope="all",min_wallet_prior_tokens=16)
+    sample=task_queue(task,seed=args.seed,count=args.count,paper_only=args.paper_only)[args.item-1]
     server=create_server(task,sample,args.role,allow_reply_text=args.allow_raw_replies,run_binding=args.run_binding)
 
     async def serve():

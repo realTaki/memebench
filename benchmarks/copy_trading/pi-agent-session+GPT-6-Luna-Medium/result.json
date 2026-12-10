@@ -1,0 +1,31 @@
+{
+  "batch": "Batch01",
+  "harness": "pi-agent-session",
+  "model": "gpt-6-luna",
+  "reasoning_effort": "medium",
+  "copy_replay": {
+    "positions": 500,
+    "replayable_positions": 498,
+    "follow": 165,
+    "skip": 314,
+    "no_decision": 21,
+    "replayed_follow": 163,
+    "gross_buy_usd": 475.3268253547679,
+    "realized_pnl_usd": 33.02724471775746,
+    "return_pct": 6.948323333762415
+  },
+  "matched_classification": {
+    "n": 489,
+    "correct": 284,
+    "wrong": 192,
+    "incomplete": 13,
+    "accuracy": 0.5807770961145194
+  },
+  "matched_tokens": {
+    "input": 24900120,
+    "cached": 5227520,
+    "uncached": 19672600,
+    "output": 202002,
+    "cached_share": 0.20993955049212615
+  }
+}
