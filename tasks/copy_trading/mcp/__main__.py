@@ -8,7 +8,7 @@ import sys
 
 from mcp.server.stdio import stdio_server
 from .server import create_server
-from ..queue import add_queue_options, task_queue
+from ..queue import add_queue_options, task_queue, sealed_batch01_queue
 
 
 def main():
@@ -18,6 +18,7 @@ def main():
     add_queue_options(p)
     p.add_argument("--item",type=int,default=1,help="One-based item in this seeded queue")
     p.add_argument("--timing-train-profile",type=Path)
+    p.add_argument("--sealed-batch01",type=Path,help=argparse.SUPPRESS)
     p.add_argument("--allow-raw-replies",action="store_true")
     p.add_argument("--run-binding",help="Opaque supervisor nonce to correlate the three role connections")
     args=p.parse_args()
@@ -36,7 +37,10 @@ def main():
             raise ValueError("Invalid TRAIN profile")
         profile=json.loads(data)
     task=CopyTrading.from_dataset(args.dataset,timing_train_profile=profile)
-    sample=task_queue(task,seed=args.seed,count=args.count,paper_only=args.paper_only)[args.item-1]
+    if args.sealed_batch01:
+        sample=sealed_batch01_queue(task,args.sealed_batch01,offset=args.item-1,count=args.item)[0]
+    else:
+        sample=task_queue(task,seed=args.seed,count=args.count,paper_only=args.paper_only)[args.item-1]
     server=create_server(task,sample,args.role,allow_reply_text=args.allow_raw_replies,run_binding=args.run_binding)
 
     async def serve():

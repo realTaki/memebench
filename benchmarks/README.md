@@ -13,3 +13,31 @@ arm=benchmarks/copy_trading/simple-agent+GPT-6-Luna-Medium
 **适配器。** `--adapter` 指向本地已配置的单题程序。脚本对每题通过标准输入传入 `{"harness":"…","model":"…","effort":"medium","mcp_config":"…"}`；程序从仓库根目录启动，标准输出返回 `{"follow":true}` 或 `{"follow":false}`。MCP 配置提供 coin、wallet、timing 三个仅针对本题的角色入口；控制程序只把对应观察和工具交给模型。[Pi](copy_trading/pi-agent-session%2BGPT-6-Luna-Medium/) 和 [Codex SDK](copy_trading/codex-sdk%2BGPT-6-Luna-Medium/agent/) 自带适配器和安装说明，可以直接使用各组的 `run.sh`；Simple 使用相应的单题控制程序。在线推理需配置自己的模型访问。这是新运行的接入协议；历史批次使用另行部署的控制程序。
 
 **历史结果。** `copy_replay` 覆盖 Batch01 的 500 个钱包×代币位置，其中 498 个可回放，2 个因同区块买卖顺序不清而排除。首买记 $1，后续按源钱包等比例加减仓。`gross_buy_usd` 是累计买入，`realized_pnl_usd` 是已实现盈亏，`return_pct` = 已实现盈亏 ÷ 累计买入 × 100。回放假设同价、零延迟、零费用。`matched_classification` 对应各组共同纳入的 489 项。运行诊断和 token 用量保留在本地。新队列与历史批次分开报告。
+
+
+### Step-5 comparison arms
+
+The Simple, Pi and Codex SDK Step-5 arms use `step-5`, reasoning effort `medium`,
+and an explicit HTTPS Responses base URL. Export `STEP5_API_KEY`,
+`STEP5_BASE_URL` and `STEP5_MODEL=step-5` from the operator's private configuration.
+Simple uses an API-key transport, Pi uses its native Responses provider, and
+Codex SDK uses an isolated custom Responses model provider. No fallback to
+OpenAI credentials occurs in these arms.
+
+For a paired comparison with the published Batch01, use its operator-owned
+roster with the matching canonical dataset. The seeded queue on newer dataset
+releases is a different cohort. The roster loader checks the sample ID at each
+recorded Parquet position before supplying model-safe fields to the adapter.
+
+```sh
+arm=benchmarks/copy_trading/simple-agent+Step-5-Medium
+"$arm/run.sh" --dataset /path/to/dataset --seed 42 --paper-only \
+  --sealed-batch01 /path/to/batch01-manifest.json --count 1 --case-timeout 780 --preview
+```
+
+The same command without `--preview` is a one-case live smoke. The output keeps
+usage local, distinct from benchmark accuracy. Codex SDK counts metered SDK
+turns; those are not individual HTTP requests. The Simple and Pi counters
+report adapter calls and separately identify calls with provider token counts.
+Explicitly report any horizon, tool, harness-version or prompt differences
+before treating historical numbers as a model-only comparison.

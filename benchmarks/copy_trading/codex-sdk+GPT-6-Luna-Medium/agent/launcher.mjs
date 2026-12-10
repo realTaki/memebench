@@ -33,7 +33,7 @@ assert all(not os.access(path, os.R_OK) for path in sys.argv[3:])
     p.on('close',c=>c===0?res():rej(Error('Codex native sandbox preflight failed')));
   });
 }
-export function makeLauncher(Codex, {env, hidden, signal, root}){
+export function makeLauncher(Codex, {env, hidden, signal, root, provider=null}){
   assert.ok(env.CODEX_HOME&&env.HOME&&env.PATH);
   assert.ok(!env.OPENAI_API_KEY&&!env.CODEX_API_KEY);
   return async (role,spec,opts)=>{
@@ -45,6 +45,7 @@ export function makeLauncher(Codex, {env, hidden, signal, root}){
       'approval_policy="never"','web_search="disabled"',
       'features.multi_agent=false','shell_environment_policy.inherit="none"','project_root_markers=[]','project_doc_max_bytes=0',
       'projects='+toml({[cwd]:{trust_level:'trusted'}}),
+      ...(provider?['model_provider="memebench_step5"','model_providers.memebench_step5='+toml(provider)]:[]),
       mcpOverride(role,spec)];
     // Pass safety-critical CLI flags explicitly, even on SDK releases that discard
     // unknown constructor fields. The wrapper and MCP config are outside native scratch.

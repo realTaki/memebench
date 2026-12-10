@@ -27,3 +27,15 @@
 !/copy_trading/pi-agent-session+GPT-6-Luna-Medium/README.md
 !/copy_trading/pi-agent-session+GPT-6-Luna-Medium/adapter.mjs
 !/copy_trading/pi-agent-session+GPT-6-Luna-Medium/relay.py
+!/copy_trading/step5-provider.mjs
+!/copy_trading/step5-simple.py
+!/copy_trading/step5-simple.sh
+!/copy_trading/simple-agent+Step-5-Medium/
+!/copy_trading/simple-agent+Step-5-Medium/run.sh
+!/copy_trading/simple-agent+Step-5-Medium/result.json
+!/copy_trading/pi-agent-session+Step-5-Medium/
+!/copy_trading/pi-agent-session+Step-5-Medium/run.sh
+!/copy_trading/pi-agent-session+Step-5-Medium/result.json
+!/copy_trading/codex-sdk+Step-5-Medium/
+!/copy_trading/codex-sdk+Step-5-Medium/run.sh
+!/copy_trading/codex-sdk+Step-5-Medium/result.json

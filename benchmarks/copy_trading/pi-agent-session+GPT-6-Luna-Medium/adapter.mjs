@@ -4,6 +4,7 @@ import {spawn} from 'node:child_process';
 import {mkdtemp, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
+import {step5Base} from '../step5-provider.mjs';
 import {createInterface} from 'node:readline';
 import {fileURLToPath} from 'node:url';
 import {createAgentSession, createReadToolDefinition, createWriteToolDefinition, createEditToolDefinition, DefaultResourceLoader, ModelRuntime, SessionManager, SettingsManager} from '@earendil-works/pi-coding-agent';
@@ -66,24 +67,30 @@ async function main() {
   else {
     let input = ''; for await (const chunk of process.stdin) {input += chunk; assert.ok(input.length <= 32768);}
     job=JSON.parse(input);
+    if (job.model==='step-5') arm.model='step-5';
     for (const [k,v] of Object.entries(arm)) assert.equal(job[k],v,'unexpected arm '+k);
     assert.ok(typeof job.mcp_config==='string' && path.isAbsolute(job.mcp_config));
   }
-  const credentials=test?new InMemoryCredentialStore():undefined;
+  const step5=arm.model==='step-5', provider=step5?'memebench-step5':'openai-codex';
+  const credentials=test||step5?new InMemoryCredentialStore():undefined;
+  const base=step5?step5Base():undefined;
   const scratch = await mkdtemp(path.join(tmpdir(),'memebench-pi-'));
   const sessions=[], turns=new Map(), reports=new Map();
   // Python sees the owner config; the model receives no command lines, paths, environment or labels.
+  const childEnv={...process.env};delete childEnv.STEP5_API_KEY;
   const child=spawn(process.env.PYTHON || 'python3',[path.join(here,'relay.py'),test?'--self-test':job.mcp_config],
-    {cwd:path.resolve(here,'../../..'),stdio:['pipe','pipe','inherit']});
+    {cwd:path.resolve(here,'../../..'),env:childEnv,stdio:['pipe','pipe','inherit']});
   const completion = new Promise(resolve=>{child.on('error',()=>resolve(-1));child.on('close',resolve);});
   child.stdin.on('error',()=>{});
   const lines=createInterface({input:child.stdout})[Symbol.asyncIterator]();
   async function receive(){const v=await lines.next(); if(v.done) throw Error('role MCP relay stopped');return JSON.parse(v.value);}
   let chain=Promise.resolve(), sawToolError=false;
+  const failedTools=new Map();
   function call(role,name,args) {
     const result=chain.then(async()=>{child.stdin.write(JSON.stringify({role,name,args})+'\n');return await receive();});
     chain=result; return result;
   }
+  let httpStatus, providerFault, phase="inventory";
   let timedOut=false, started=0, metered=0, input=0, cached=0, output=0;
   const usage=()=>({requests:started,metered_requests:metered,input_tokens:metered?input:null,
     cached_input_tokens:metered?cached:null,output_tokens:metered?output:null,total_tokens:metered?input+output:null});
@@ -93,18 +100,21 @@ async function main() {
     if(test) await checkScratch(scratch);
     async function session(role,tools) {
       const modelRuntime=await ModelRuntime.create({modelsPath:null,modelsStorePath:path.join(scratch,'catalog'),
-        refreshOnCreate:!test,allowModelNetwork:false,...(credentials?{credentials}:{})});
-      const model=modelRuntime.getModel('openai-codex',arm.model);
+        refreshOnCreate:!test&&!step5,allowModelNetwork:false,...(credentials?{credentials}:{})});
+      if(step5)modelRuntime.registerProvider(provider,{baseUrl:base,api:'openai-responses',apiKey:'STEP5_API_KEY',models:[{id:arm.model,name:'Step 5',reasoning:true,input:['text','image'],contextWindow:256000,maxTokens:4096,cost:{input:0,output:0,cacheRead:0,cacheWrite:0}}]});
+      const model=modelRuntime.getModel(provider,arm.model);
       assert.ok(model,'Pi catalog lacks openai-codex/gpt-6-luna; use an entitled catalog/account');
       if(test) modelRuntime.hasConfiguredAuth=()=>true;
       const actual=modelRuntime.streamSimple.bind(modelRuntime);
       modelRuntime.streamSimple=(m,ctx,opts={})=>{
         const t=turns.get(role)??0; turns.set(role,t+1);
-        assert.equal(m.id,arm.model); assert.equal(m.provider,'openai-codex');
+        assert.equal(m.id,arm.model); assert.equal(m.provider,provider);
         if(t>=64) throw Error('Pi case turn limit reached');
         if(test) return mock(m,role,t);
         ++started;let counted=false;
         return actual(m,ctx,{...opts,transport:'sse',maxRetries:0,
+          ...(step5?{apiKey:process.env.STEP5_API_KEY,fetch:async (...args)=>{phase='wire'; const reply=await fetch(args[0],{...args[1],redirect:'error'});httpStatus=reply.status;return reply;}}:{}),
+          onResponse:async(resp,...rest)=>{ httpStatus=resp?.status; await opts.onResponse?.(resp,...rest); },
           onProviderStreamEvent:async(event,...rest)=>{
             await opts.onProviderStreamEvent?.(event,...rest);
             if(counted||!['response.completed','response.done'].includes(event?.type))return;
@@ -113,9 +123,9 @@ async function main() {
             if(c>u.input_tokens)return;
             counted=true;++metered;input+=u.input_tokens;cached+=c;output+=u.output_tokens;},
 
-          onPayload:async(p,model)=>{const body=await opts.onPayload?.(p,model)??p;
+          onPayload:async(p,model)=>{phase='payload';const body=await opts.onPayload?.(p,model)??p;
             assert.equal(body.model,arm.model);assert.equal(body.reasoning?.effort,arm.effort);
-            assert.equal(body.store,false);return body;}});
+            assert.equal(body.store,false);phase='payload-validated';return body;}});
       };
       const settingsManager=SettingsManager.inMemory();
       settingsManager.setCompactionEnabled(false);settingsManager.setRetryEnabled(false);settingsManager.setCacheWarmingMode('off');
@@ -131,12 +141,14 @@ async function main() {
       assert.deepEqual(s.getActiveToolNames().sort(),[...names].sort());
       assert.deepEqual(s.getCallableToolNames().sort(),[...names].sort());
       for(const t of native)assert.equal(s.getToolDefinition(t.name).execute,t.execute);
-      s.subscribe(e=>{if(e.type==='tool_execution_end'&&e.isError)sawToolError=true;});
+      s.subscribe(e=>{if(e.type==='tool_execution_end'&&e.isError){sawToolError=true;failedTools.set(role,(failedTools.get(role)??0)+1);}});
       return s;
     }
     async function answer(s,prompt,keys) {
-      await s.prompt(prompt,{expandPromptTemplates:false});
+      phase='prompt';await s.prompt(prompt,{expandPromptTemplates:false});
+      phase='completed-prompt';
       const m=s.messages.at(-1);
+      if(step5&&m?.role!=='assistant') providerFault='missing-assistant-'+(m?.role??'none');
       assert.equal(m?.role,'assistant');assert.equal(m.stopReason,'stop','Pi returned no completed decision');
       const text=m.content.filter(x=>x.type==='text').map(x=>x.text).join('');
       assert.ok(text.length<=8192);const out=JSON.parse(text);assert.deepEqual(Object.keys(out).sort(),[...keys].sort());return out;
@@ -175,7 +187,11 @@ async function main() {
       for(const r of roles)assert.equal(reports.get(r).evidence.length,1);}
     console.log(JSON.stringify(test?{follow:out.prediction,sessions:4,verified_specialists:3,scratch_tools:3,model_requests:0}:{status:'decided',follow:out.prediction,usage:usage()}));
   } catch(error) {
-    if(!timedOut)throw error;
+    if(!timedOut){
+      if(!step5)throw error;
+      console.error('Pi Step 5 case failed: '+error.name+', provider='+(providerFault??'none')+', HTTP='+(Number.isInteger(httpStatus)?httpStatus:'none')+', phase='+phase+', reports='+reports.size+', tool_errors='+JSON.stringify(Object.fromEntries(failedTools))+', line='+(error.stack?.match(/adapter\.mjs:(\d+)/)?.[1]??'unknown'));
+      console.log(JSON.stringify({status:'error',follow:null,usage:usage()}));return;
+    }
     console.log(JSON.stringify({status:'timeout',follow:false,usage:usage()}));
   } finally {
     clearTimeout(timer);child.stdin.end();child.kill();await completion;

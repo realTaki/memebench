@@ -5,6 +5,7 @@ from .auth import API, Stop, remote
 from .prompts import ROLE_PROMPTS
 
 MODEL_EFFORTS = {
+    "step-5": {"medium"},
     "gpt-6-luna": {"medium"},
     "gpt-6.2-sol": {"high", "xhigh", "max", "ultra"},
     "gpt-6.2-astra": {"high", "xhigh", "max", "ultra"},

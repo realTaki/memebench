@@ -34,13 +34,15 @@ def run_case(adapter, job, timeout):
         decision = json.loads(stdout)
     except (json.JSONDecodeError, ValueError):
         return {"status": "error", "follow": None}
-    if not isinstance(decision, dict) or (decision.get("status") != "timeout" and type(decision.get("follow")) is not bool):
+    if not isinstance(decision, dict) or (decision.get("status") not in ("timeout", "error") and type(decision.get("follow")) is not bool):
         return {"status": "error", "follow": None}
     timed_out = decision.get("status") == "timeout"
     result = {"status": "timeout", "follow": False} if timed_out else {"status": "answered", "follow": decision["follow"]}
+    if decision.get("status") == "error":
+        result = {"status": "error", "follow": None}
     usage = decision.get("usage")
     if isinstance(usage, dict):
-        allowed = ("input_tokens", "cached_input_tokens", "output_tokens", "reasoning_tokens", "total_tokens", "requests")
+        allowed = ("input_tokens", "cached_input_tokens", "output_tokens", "reasoning_tokens", "total_tokens", "requests", "metered_requests")
         result["usage"] = {k: usage[k] for k in allowed if type(usage.get(k)) is int and usage[k] >= 0}
     return result
 
@@ -53,6 +55,7 @@ def main():
     p.add_argument("--count", type=int, default=1)
     p.add_argument("--offset", type=int, default=0, help="Items already processed in this queue")
     p.add_argument("--paper-only", action="store_true")
+    p.add_argument("--sealed-batch01",type=Path,help="Use a trusted local copy of the exact historical Batch01 roster")
     p.add_argument("--case-timeout", type=int, default=600, help="Seconds allowed for one item (default: 600)")
     group = p.add_mutually_exclusive_group(required=True)
     group.add_argument("--preview", action="store_true", help="Print sample IDs without calling an agent")
@@ -67,10 +70,15 @@ def main():
         if not (adapter.is_file() and os.access(adapter, os.X_OK)):
             p.error("--adapter must name an executable")
     from tasks.copy_trading import CopyTrading
-    from tasks.copy_trading.queue import task_queue
+    from tasks.copy_trading.queue import task_queue, sealed_batch01_queue
     dataset = args.dataset.resolve()
     task = CopyTrading.from_dataset(dataset)
-    rows = task_queue(task, seed=args.seed, count=args.count, offset=args.offset, paper_only=args.paper_only)
+    if args.sealed_batch01:
+        if args.seed!=42 or not args.paper_only:
+            p.error("the sealed Batch01 roster requires --seed 42 --paper-only")
+        rows=sealed_batch01_queue(task,args.sealed_batch01,offset=args.offset,count=args.count)
+    else:
+        rows=task_queue(task,seed=args.seed,count=args.count,offset=args.offset,paper_only=args.paper_only)
     arm = json.loads((args.arm_dir / "result.json").read_text())
     errors = 0
     for item, row in enumerate(rows, start=args.offset + 1):
@@ -82,6 +90,8 @@ def main():
                           "--count", str(args.count), "--item", str(item), "--run-binding", secrets.token_hex(16)]
                 if args.paper_only:
                     common.append("--paper-only")
+                if args.sealed_batch01:
+                    common.extend(["--sealed-batch01",str(args.sealed_batch01.resolve())])
                 roles = {r: {"transport": "stdio", "command": sys.executable, "args": common + ["--role", r]}
                          for r in ("coin", "wallet", "timing")}
                 config.write_text(json.dumps({"roles": roles})); config.chmod(0o600)
