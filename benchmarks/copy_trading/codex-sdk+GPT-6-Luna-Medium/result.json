@@ -1,0 +1,31 @@
+{
+  "batch": "Batch01",
+  "harness": "codex-sdk",
+  "model": "gpt-6-luna",
+  "reasoning_effort": "medium",
+  "copy_replay": {
+    "positions": 500,
+    "replayable_positions": 498,
+    "follow": 96,
+    "skip": 388,
+    "no_decision": 16,
+    "replayed_follow": 95,
+    "gross_buy_usd": 190.924749809374,
+    "realized_pnl_usd": 26.001648268771383,
+    "return_pct": 13.618793946165882
+  },
+  "matched_classification": {
+    "n": 489,
+    "correct": 283,
+    "wrong": 193,
+    "incomplete": 13,
+    "accuracy": 0.5787321063394683
+  },
+  "matched_tokens": {
+    "input": 138665741,
+    "cached": 101137408,
+    "uncached": 37528333,
+    "output": 507007,
+    "cached_share": 0.7293611765288154
+  }
+}

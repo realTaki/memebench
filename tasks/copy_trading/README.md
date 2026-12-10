@@ -8,6 +8,32 @@ The benchmark reports an evaluator-side trade-by-trade replay on the original Wa
 
 This same-price, zero-delay, no-additional-fee simulation is distinct from the source-wallet outcome label and from a live execution model. The Boolean reference runner still produces classification predictions; the economic replay is scored separately. Frozen accuracy results remain historical comparisons. See [the public scoring description](https://realtaki.github.io/memebench/progress/index.html#scoring).
 
+## Draw the task queue
+
+From the repository root with the Kaggle dataset installed, print one blind task per line, in run order:
+
+```sh
+python -m tasks.copy_trading.queue --seed 42 --count 500 --paper-only
+```
+
+Omit `--paper-only` to sample the full eligible pool. Use `--dataset PATH` for a separate Kaggle mount. The sampler filters first (including the 16-prior-project rule), then draws without replacement. For identical tasks in identical order, pin the dataset version, seed, count, and filter across agents. The JSON Lines contain the decision-time samples, without labels or paper flags.
+
+Resume after 120 completed tasks by appending `--offset 120` to the original command. Keep `--count 500`: the first emitted line is original item 121 and the remaining 380 follow in the original order. The Python API takes the same `offset=120`. The MCP launcher always uses the original one-based item number (121 here).
+
+In a trusted Python runner, draw the queue **once**, then process each issued sample in order with the existing task tools:
+
+```python
+from tasks.copy_trading import CopyTrading
+from tasks.copy_trading.queue import task_queue
+
+task = CopyTrading.from_dataset(".")
+for sample in task_queue(task, seed=42, count=500, paper_only=True):
+    tools = task.for_sample(sample)  # bound to this wallet, token, and cutoff
+    # Supply this sample and its tools to your agent here.
+```
+
+For the existing standalone MCP launcher, pass the same queue settings and the same one-based `--item` to each role. For example, `python -m tasks.copy_trading.mcp --dataset . --role coin --seed 42 --count 500 --paper-only --item 7` binds the coin server to line 7. Launch wallet and timing with the same item. The standalone launcher reconstructs the queue at startup; the Python loop reuses a single draw for a batch.
+
 ## What an agent can see
 
 - Each sample gives a token, wallet, cutoff and observed triggering trade, including price, quoted amount and token quantity. The evaluator keeps the retrospective paper-cohort flag out of model-facing samples and tools. The token and wallet history tools retain the observed `dex` field.
