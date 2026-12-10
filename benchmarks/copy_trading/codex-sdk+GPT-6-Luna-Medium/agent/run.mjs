@@ -1,0 +1,69 @@
+#!/usr/bin/env node
+// MEMEBench's single-case integration; the Codex SDK itself is an upstream dependency.
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {existsSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,writeFileSync} from 'node:fs';
+import {tmpdir,homedir} from 'node:os';
+import {dirname,isAbsolute,join,resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {randomBytes} from 'node:crypto';
+import {createRequire} from 'node:module';
+import {orchestrate} from './orchestrate.mjs';
+import {makeLauncher} from './launcher.mjs';
+
+const here=dirname(fileURLToPath(import.meta.url)), repo=resolve(here,'../../../..');
+function inventory(canonical,binding,signal) {
+  return new Promise((ok,fail)=>{
+    const p=spawn(canonical.python,['-B',join(here,'mcp_gate.py'),'inventory',canonical.rolesConfig,binding],{
+      cwd:repo,env:{HOME:canonical.home,PATH:'/usr/bin:/bin',PYTHONPATH:canonical.pyPath,OPENBLAS_NUM_THREADS:'1',OMP_NUM_THREADS:'1'},
+      signal,stdio:['ignore','pipe','inherit']});
+    let data='';p.stdout.setEncoding('utf8');p.stdout.on('data',x=>{data+=x;if(data.length>1000000)p.kill();});
+    p.on('error',fail);p.on('close',code=>{try{assert.equal(code,0,'MCP preflight failed');ok(JSON.parse(data));}catch(e){fail(e);}});
+  });
+}
+async function main() {
+  const job=JSON.parse(readFileSync(0,'utf8'));
+  assert.equal(job.harness,'codex-sdk');assert.equal(job.model,'gpt-6-luna');assert.equal(job.effort,'medium');
+  const rolesConfig=realpathSync(job.mcp_config);
+  const specs=JSON.parse(readFileSync(rolesConfig,'utf8')).roles;
+  assert.deepEqual(Object.keys(specs).sort(),['coin','timing','wallet']);
+  const flag=(args,name)=>{const i=args.indexOf(name);assert.ok(i>=0&&args[i+1]);return args[i+1];};
+  const python=specs.coin.command,binding=flag(specs.coin.args,'--run-binding');
+  const dataset=realpathSync(flag(specs.coin.args,'--dataset'));assert.ok(isAbsolute(python));
+  for(const [role,s] of Object.entries(specs)) {
+    assert.equal(s.transport,'stdio');assert.equal(s.command,python);
+    assert.equal(flag(s.args,'--role'),role);assert.equal(flag(s.args,'--run-binding'),binding);
+    assert.equal(realpathSync(flag(s.args,'--dataset')),dataset);
+  }
+  const target = {arm64: 'aarch64', x64: 'x86_64'}[process.arch];
+  if (process.platform !== 'linux' || !target)
+    throw Error('This benchmark requires a supported native Linux Codex sandbox.');
+  const nativePkg = () => createRequire(import.meta.url).resolve(
+    '@openai/codex-linux-' + process.arch + '/package.json');
+  const bin=realpathSync(process.env.MEMEBENCH_CODEX_BIN ||
+    join(dirname(nativePkg()), 'vendor', target + '-unknown-linux-musl', 'bin', 'codex'));
+  const {Codex}=await import('@openai/codex-sdk');
+  const root=mkdtempSync(join(tmpdir(),'memebench-sdk-'));
+  try{
+    const work=join(root,'scratch'),home=join(root,'mcp-home');
+    mkdirSync(work,{mode:0o700});mkdirSync(home,{mode:0o700});
+    const env={PATH:'/usr/bin:/bin',HOME:homedir(),CODEX_HOME:resolve(process.env.CODEX_HOME||join(homedir(),'.codex')),
+      ...(process.env.XDG_RUNTIME_DIR?{XDG_RUNTIME_DIR:process.env.XDG_RUNTIME_DIR}:{}),BENCH_CODEX_BIN:bin};
+    const canonical={python,pyPath:repo,rolesConfig,home};
+    const nestedDataset=join(dataset,'datasets');
+    const dataRoot=existsSync(nestedDataset)?realpathSync(nestedDataset):dataset;
+    // Mounting the npm binary can make ancestor directory entries visible.
+    // Probe the actual task, data, and credential paths, not those ancestors.
+    const privateProbe=join(root,'private-probe');
+    writeFileSync(privateProbe,'evaluator-only', {mode: 0o600, flag: 'wx'});
+    const hidden=[join(repo,'README.md'),join(repo,'tasks'),dataRoot,rolesConfig,privateProbe,
+      join(env.CODEX_HOME,'auth.json'),join(env.CODEX_HOME,'config.toml'),join(env.HOME,'.ssh')];
+    const p=await orchestrate({binding,work,socket:join(root,'delegate.sock'),receiptJournal:join(root,'meter.jsonl'),
+      row:{sample_id:randomBytes(16).toString('hex')},treatment:{model:job.model,effort:job.effort},deadlineMs:600000,
+      preflight:signal=>inventory(canonical,binding,signal),canonical,
+      launchRole:(role,spec,opts,signal)=>makeLauncher(Codex,{env,hidden,signal,root})(role,spec,opts)});
+    // Legacy binary comparator: predict positive source cash flow => paper follow.
+    process.stdout.write(JSON.stringify({follow:p.prediction})+'\n');
+  }finally{rmSync(root,{recursive:true,force:true});}
+}
+main().catch(e=>{console.error('Codex SDK adapter stopped:',e.message);process.exitCode=1;});

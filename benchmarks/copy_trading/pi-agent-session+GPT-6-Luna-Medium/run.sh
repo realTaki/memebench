@@ -1,4 +1,9 @@
 #!/bin/sh
 set -eu
 here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-exec "${PYTHON:-python3}" "$here/../../launch.py" "$here" "$@"
+for arg in "$@"; do
+  case "$arg" in
+    --preview|--adapter|--adapter=*|-h|--help) exec "${PYTHON:-python3}" "$here/../launch.py" "$here" "$@" ;;
+  esac
+done
+exec "${PYTHON:-python3}" "$here/../launch.py" "$here" --adapter "$here/adapter.mjs" "$@"
