@@ -69,6 +69,7 @@ async function main() {
     for (const [k,v] of Object.entries(arm)) assert.equal(job[k],v,'unexpected arm '+k);
     assert.ok(typeof job.mcp_config==='string' && path.isAbsolute(job.mcp_config));
   }
+  const credentials=test?new InMemoryCredentialStore():undefined;
   const scratch = await mkdtemp(path.join(tmpdir(),'memebench-pi-'));
   const sessions=[], turns=new Map(), reports=new Map();
   // Python sees the owner config; the model receives no command lines, paths, environment or labels.
@@ -83,13 +84,16 @@ async function main() {
     const result=chain.then(async()=>{child.stdin.write(JSON.stringify({role,name,args})+'\n');return await receive();});
     chain=result; return result;
   }
-  const timer=setTimeout(()=>{child.kill(); for(const s of sessions) void s.abort();},780000);
+  let timedOut=false, started=0, metered=0, input=0, cached=0, output=0;
+  const usage=()=>({requests:started,metered_requests:metered,input_tokens:metered?input:null,
+    cached_input_tokens:metered?cached:null,output_tokens:metered?output:null,total_tokens:metered?input+output:null});
+  const timer=setTimeout(()=>{timedOut=true;child.kill(); for(const s of sessions) void s.abort();},780000);
   try {
     const inventory=await receive();
     if(test) await checkScratch(scratch);
     async function session(role,tools) {
       const modelRuntime=await ModelRuntime.create({modelsPath:null,modelsStorePath:path.join(scratch,'catalog'),
-        refreshOnCreate:false,allowModelNetwork:false,...(test?{credentials:new InMemoryCredentialStore()}:{})});
+        refreshOnCreate:!test,allowModelNetwork:false,...(credentials?{credentials}:{})});
       const model=modelRuntime.getModel('openai-codex',arm.model);
       assert.ok(model,'Pi catalog lacks openai-codex/gpt-6-luna; use an entitled catalog/account');
       if(test) modelRuntime.hasConfiguredAuth=()=>true;
@@ -99,7 +103,16 @@ async function main() {
         assert.equal(m.id,arm.model); assert.equal(m.provider,'openai-codex');
         if(t>=64) throw Error('Pi case turn limit reached');
         if(test) return mock(m,role,t);
+        ++started;let counted=false;
         return actual(m,ctx,{...opts,transport:'sse',maxRetries:0,
+          onProviderStreamEvent:async(event,...rest)=>{
+            await opts.onProviderStreamEvent?.(event,...rest);
+            if(counted||!['response.completed','response.done'].includes(event?.type))return;
+            const u=event.response?.usage; const c=u?.input_tokens_details?.cached_tokens;
+            if(![u?.input_tokens,u?.output_tokens,c].every(v=>Number.isSafeInteger(v)&&v>=0))return;
+            if(c>u.input_tokens)return;
+            counted=true;++metered;input+=u.input_tokens;cached+=c;output+=u.output_tokens;},
+
           onPayload:async(p,model)=>{const body=await opts.onPayload?.(p,model)??p;
             assert.equal(body.model,arm.model);assert.equal(body.reasoning?.effort,arm.effort);
             assert.equal(body.store,false);return body;}});
@@ -160,7 +173,10 @@ async function main() {
     assert.equal(typeof out.prediction,'boolean');assert.equal(reports.size,3);assert.equal(sawToolError,false);
     if(test){assert.deepEqual(Object.fromEntries(turns),{main:2,coin:2,wallet:2,timing:2});
       for(const r of roles)assert.equal(reports.get(r).evidence.length,1);}
-    console.log(JSON.stringify(test?{follow:out.prediction,sessions:4,verified_specialists:3,scratch_tools:3,model_requests:0}:{follow:out.prediction}));
+    console.log(JSON.stringify(test?{follow:out.prediction,sessions:4,verified_specialists:3,scratch_tools:3,model_requests:0}:{status:'decided',follow:out.prediction,usage:usage()}));
+  } catch(error) {
+    if(!timedOut)throw error;
+    console.log(JSON.stringify({status:'timeout',follow:false,usage:usage()}));
   } finally {
     clearTimeout(timer);child.stdin.end();child.kill();await completion;
     for(const s of sessions)s.dispose();
