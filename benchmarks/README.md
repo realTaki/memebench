@@ -8,7 +8,7 @@ arm=benchmarks/copy_trading/simple-agent+GPT-6-Luna-Medium
 "$arm/run.sh" --dataset . --seed 42 --count 10 --paper-only --adapter /path/to/my-agent
 ```
 
-从仓库根目录运行，使用已安装[任务依赖](../tasks/copy_trading/)的 Python（可通过 `PYTHON` 指定）。运行第三方 Agent 前，使用 Node.js 22.19+ 并执行 `npm ci --prefix benchmarks/copy_trading`。相同数据版本、seed、count 和筛选产生相同队列；`--offset 4` 从第 5 项继续。预览只打印样本号。逐题输出可重定向到组内 `decisions.jsonl`，Git 会忽略。
+从仓库根目录运行，使用已安装[任务依赖](../tasks/copy_trading/)的 Python（可通过 `PYTHON` 指定）。运行第三方 Agent 前，使用 Node.js 22.19+ 并执行 `npm ci --prefix benchmarks/copy_trading`。相同数据版本、seed、count 和筛选产生相同队列；`--offset 4` 从第 5 项继续。预览只打印样本号。逐题输出可重定向到组内 `decisions.jsonl`，Git 会忽略。 每题的 `status` 区分已作答、超时和报错。超时置 `follow=false`，在经济回放中记零投入和零盈亏；报错仍需单独处理。
 
 **适配器。** `--adapter` 指向本地已配置的单题程序。脚本对每题通过标准输入传入 `{"harness":"…","model":"…","effort":"medium","mcp_config":"…"}`；程序从仓库根目录启动，标准输出返回 `{"follow":true}` 或 `{"follow":false}`。MCP 配置提供 coin、wallet、timing 三个仅针对本题的角色入口；控制程序只把对应观察和工具交给模型。[Pi](copy_trading/pi-agent-session%2BGPT-6-Luna-Medium/) 和 [Codex SDK](copy_trading/codex-sdk%2BGPT-6-Luna-Medium/agent/) 自带适配器和安装说明，可以直接使用各组的 `run.sh`；Simple 使用相应的单题控制程序。在线推理需配置自己的模型访问。这是新运行的接入协议；历史批次使用另行部署的控制程序。
 

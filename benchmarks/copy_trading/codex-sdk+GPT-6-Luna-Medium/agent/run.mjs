@@ -58,12 +58,30 @@ async function main() {
     writeFileSync(privateProbe,'evaluator-only', {mode: 0o600, flag: 'wx'});
     const hidden=[join(repo,'README.md'),join(repo,'tasks'),dataRoot,rolesConfig,privateProbe,
       join(env.CODEX_HOME,'auth.json'),join(env.CODEX_HOME,'config.toml'),join(env.HOME,'.ssh')];
-    const p=await orchestrate({binding,work,socket:join(root,'delegate.sock'),receiptJournal:join(root,'meter.jsonl'),
-      row:{sample_id:randomBytes(16).toString('hex')},treatment:{model:job.model,effort:job.effort},deadlineMs:600000,
+    const journal=join(root,'meter.jsonl');
+    const budget=Number.isSafeInteger(job.case_timeout_seconds) && job.case_timeout_seconds>0 ? job.case_timeout_seconds : 600;
+    const summarize=()=>{
+      if(!existsSync(journal))return {usage:undefined,timeout:false};
+      const entries=readFileSync(journal,'utf8').trim().split('\n').filter(Boolean).map(JSON.parse);
+      const metered=entries.filter(x=>x.state==='turn_metered');
+      const sum=k=>metered.reduce((n,x)=>n+(x.usage[k]??0),0);
+      return {timeout:entries.some(x=>x.state==='incomplete'&&x.reason==='case_deadline'),
+        usage:{input_tokens:sum('input_tokens'),cached_input_tokens:sum('cached_input_tokens'),
+          output_tokens:sum('output_tokens'),reasoning_tokens:sum('reasoning_output_tokens'),
+          total_tokens:sum('input_tokens')+sum('output_tokens'),requests:metered.length}};
+    };
+    try{
+    const p=await orchestrate({binding,work,socket:join(root,'delegate.sock'),receiptJournal:journal,
+      row:{sample_id:randomBytes(16).toString('hex')},treatment:{model:job.model,effort:job.effort},deadlineMs:Math.max(1,budget*1000-2500),
       preflight:signal=>inventory(canonical,binding,signal),canonical,
       launchRole:(role,spec,opts,signal)=>makeLauncher(Codex,{env,hidden,signal,root})(role,spec,opts)});
     // Legacy binary comparator: predict positive source cash flow => paper follow.
-    process.stdout.write(JSON.stringify({follow:p.prediction})+'\n');
+    process.stdout.write(JSON.stringify({follow:p.prediction,usage:summarize().usage})+'\n');
+    }catch(e){
+      const terminal=summarize();
+      if(!terminal.timeout)throw e;
+      process.stdout.write(JSON.stringify({status:'timeout',follow:false,usage:terminal.usage})+'\n');
+    }
   }finally{rmSync(root,{recursive:true,force:true});}
 }
 main().catch(e=>{console.error('Codex SDK adapter stopped:',e.message);process.exitCode=1;});
