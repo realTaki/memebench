@@ -23,14 +23,18 @@ relationship between model capability and trading behavior.
 cd experiments/Q3-model-comparison
 umask 077
 mkdir -p log
-./run.sh astra /path/to/v8 --preview
-./run.sh luna /path/to/v8 > log/luna.jsonl 2> log/luna.stderr
+./astra/run.sh /path/to/v8 --preview
+./luna/run.sh /path/to/v8 > log/luna.jsonl 2> log/luna.stderr
 # Repeat for sol and astra with the same dataset and environment.
-python score.py /path/to/v8 log > results.json
+python score.py /path/to/v8 log > results.local.json
 ```
 
 Use the [Simple runner's prerequisites and Pi OAuth login](../../benchmarks/copy_trading/simple-agent+GPT-6-Luna-Medium/agent/README.md).
 The scorer validates each ledger against the same 200 IDs, reports follow rate,
 gross invested, cumulative P&L, ROI and paired decision flips versus Luna.
 Timeouts count as skips and execution errors must be repaired before scoring.
-Publish aggregates only. Detailed logs and generated results remain local until reviewed.
+Publish reviewed aggregates as `results.json`; keep generated drafts and logs local.
+
+Each arm directory contains its configuration and entry point. Keep draft
+aggregates in `results.local.json`; publish the reviewed question table as
+`results.json` after scoring.
