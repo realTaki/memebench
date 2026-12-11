@@ -21,6 +21,9 @@ export function apiKey(env=process.env) {
   return key;
 }
 
+const ASTRA_63 = "gpt-6.3-astra";
+const SIMPLE_MODELS = ["gpt-6-luna","gpt-6.2-sol","gpt-6.2-astra",ASTRA_63];
+
 const menus = {
  parent:["ask_coin","ask_wallet","ask_timing"],
  coin:["token_metadata","token_market_summary","token_history","token_replies","token_transfers","token_launches","token_early_buy_signals","token_ohlcv","token_gradual_bundle_evidence","token_bump_evidence","token_comment_bot","token_candlestick_chart"],
@@ -33,7 +36,7 @@ export function validateBody(body, variant, role, mode="oauth") {
   const keys = ["model","reasoning","instructions","stream","store","include","tool_choice","tools","input",...(mode==="api-key"?["max_output_tokens"]:[])];
   if (mode==="api-key" && body?.max_output_tokens!==4096) throw Error("API output cap required");
   if (!body || typeof body!=="object" || Object.keys(body).some(k=>!keys.includes(k)) ||
-    !["gpt-6-luna","gpt-6.2-sol","gpt-6.2-astra"].includes(body.model) || body.reasoning?.effort!=="medium" || Object.keys(body.reasoning).length!==1 ||
+    !SIMPLE_MODELS.includes(body.model) || (body.model===ASTRA_63 && mode!=="oauth") || body.reasoning?.effort!=="medium" || Object.keys(body.reasoning).length!==1 ||
     body.store!==false || body.stream!==true || typeof body.instructions!=="string" ||
     !Array.isArray(body.input) || body.input.length<1 ||
     !Array.isArray(body.include) || body.include.length!==1 || body.include[0]!=="reasoning.encrypted_content" ||
@@ -103,7 +106,15 @@ export async function invoke(body,variant,role,token,fetchOnce=globalThis.fetch,
   const started=performance.now();
   const models = createModels({authContext:{env:async()=>undefined,fileExists:async()=>false}});
   models.setProvider(mode==="oauth"?openaiCodexProvider():openaiProvider());
-  const model = models.getModel(provider,body.model);
+  let model = models.getModel(provider,body.model);
+  if (!model && mode==="oauth" && body.model===ASTRA_63) {
+    // pi-ai 1.8.0 predates this catalog entry. Reuse the Codex Responses
+    // transport descriptor only; the request goes out as the exact 6.3 slug.
+    const descriptor = models.getModel(provider,"gpt-6.2-astra");
+    if (descriptor?.api==="openai-codex-responses") {
+      model = {...descriptor,id:ASTRA_63,name:"GPT-6.3 Astra"};
+    }
+  }
   if (!model || model.id!==body.model || model.provider!==provider || model.thinkingLevelMap?.medium!=="medium" ||
       (mode==="api-key" && (model.api!=="openai-responses" || model.baseUrl!=="https://api.openai.com/v1"))) throw Error("Exact model/medium unavailable in local provider catalog");
 

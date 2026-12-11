@@ -143,7 +143,7 @@ def main():
         rows=task_queue(task,seed=args.seed,count=args.count,offset=args.offset,paper_only=args.paper_only)
     arm = json.loads((args.arm_dir / "config.json").read_text())
     if args.tool_argument_protocol != "fail-fast-v1" and (
-            arm["harness"] != "simple-agent" or arm["model"] not in ("gpt-6-luna", "gpt-6.2-sol", "gpt-6.2-astra")):
+            arm["harness"] != "simple-agent" or arm["model"] not in ("gpt-6-luna", "gpt-6.2-sol", "gpt-6.2-astra", "gpt-6.3-astra")):
         p.error("argument repair requires a Simple OAuth arm")
     specialist_protocol = None
     if arm["harness"] == "simple-agent" and arm["model"] == "step-5":
