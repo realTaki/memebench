@@ -48,7 +48,9 @@ from the environment inherited by evidence MCP. It is never included in the
 job payload, model content or receipts. This adapter does not load personal Pi
 plugins, MCP servers or model overrides.
 
-All three pinned IDs exist in the local Responses catalog. Offline tests cover
+Luna, Sol and Astra 6.2 are available in the pinned Responses catalog. The
+Astra 6.3 entry is subscription-only; it requests the exact 6.3 model on the
+Codex route, even when the pinned client catalog predates the rollout. Offline tests cover
 the actual transport and adapter with synthetic credentials and mocked HTTP.
 Account access, server acceptance and live billing remain unverified.
 
@@ -67,7 +69,7 @@ Choose an arm, point at your downloaded canonical dataset, and preview:
 export PYTHON=/path/to/your/python
 arm=benchmarks/copy_trading/simple-agent+GPT-6-Luna-Medium
 # Alternatives: benchmarks/copy_trading/simple-agent+GPT-6.2-Sol-Medium
-#               benchmarks/copy_trading/simple-agent+GPT-6.2-Astra-Medium
+#               benchmarks/copy_trading/simple-agent+GPT-6.3-Astra-Medium
 "$arm/run.sh" --dataset /path/to/dataset --seed 42 --count 200 --paper-only --preview
 ```
 
@@ -80,7 +82,7 @@ To perform inference, use the same command without `--preview`:
 
 `PYTHON` defaults to `python3`; `NODE` defaults to `node`. Python and Node resolve
 from your environment, and all source imports resolve relative to this checkout.
-All three arms request `medium` reasoning. `--offset 50` resumes at item 51 of the
+All Simple arms request `medium` reasoning. `--offset 50` resumes at item 51 of the
 same 200-item queue: keep the dataset version, seed, count and filter unchanged.
 Use a separate local output file when resuming, so shell redirection preserves
 previous decisions. `--adapter PATH` explicitly selects your own adapter instead.
