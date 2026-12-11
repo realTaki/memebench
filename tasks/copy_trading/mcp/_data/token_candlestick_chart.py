@@ -17,6 +17,7 @@ import zlib
 
 import pyarrow as pa
 
+from ..chart_diagnostics import chart_error, mark_chart_error
 from ._history import _EPOCH, _cutoff_ticks
 from .token_launches import token_launches
 from .token_ohlcv import token_ohlcv
@@ -55,23 +56,31 @@ def _overview_period(duration_us, source_seconds=1):
     return max(1, (needed + unit - 1) // unit) * unit
 
 
+def _chart_cutoff_ticks(value, unit):
+    try:
+        return _cutoff_ticks(value, unit)
+    except ValueError as exc:
+        mark_chart_error(exc, "cutoff")
+        raise
+
+
 def _window_start(before, minutes):
     if type(minutes) is not int or minutes < 1 or before is None:
-        raise ValueError("fixed charts require positive window_minutes and a decision cutoff")
+        raise chart_error("fixed charts require positive window_minutes and a decision cutoff", "parameter_value")
     try:
-        return _EPOCH + timedelta(microseconds=_cutoff_ticks(before, "us") - minutes * 60_000_000)
+        return _EPOCH + timedelta(microseconds=_chart_cutoff_ticks(before, "us") - minutes * 60_000_000)
     except OverflowError as exc:
-        raise ValueError("chart window exceeds the supported timestamp range") from exc
+        raise chart_error("chart window exceeds the supported timestamp range", "size") from exc
 
 
 def _slot_count(duration_us, seconds):
     if type(seconds) is not int or not 1 <= seconds <= 2**63 // 1_000_000:
-        raise ValueError("interval_seconds must be a positive representable period")
+        raise chart_error("interval_seconds must be a positive representable period", "parameter_value")
     count = (duration_us + seconds * 1_000_000 - 1) // (seconds * 1_000_000)
     # Keep every requested slot individually visible at >=5 pixels; reject
     # oversized fixed PNGs before allocation instead of changing the period.
     if count > 8192:
-        raise ValueError("chart exceeds 8192 time slots; shorten the window or increase interval_seconds")
+        raise chart_error("chart exceeds 8192 time slots; shorten the window or increase interval_seconds", "size")
     return count
 
 
@@ -79,12 +88,13 @@ def chart_from_history(root, reader, mint, before, *, before_block, window_minut
                        interval_seconds=None, window_end=None):
     """Aggregate raw visible swaps at the chosen period, including sub-minute views."""
     if window_end is not None:
-        if window_minutes is None or _cutoff_ticks(window_end, "ns") > _cutoff_ticks(before, "ns"):
-            raise ValueError("window_end requires a fixed window ending at or before the decision")
+        if window_minutes is None or _chart_cutoff_ticks(window_end, "ns") > _chart_cutoff_ticks(before, "ns"):
+            raise chart_error("window_end requires a fixed window ending at or before the decision",
+                              "parameter_dependency" if window_minutes is None else "cutoff")
         before = window_end
     if window_minutes is None:
         if interval_seconds is not None:
-            raise ValueError("specify window_minutes to set a fixed candle period")
+            raise chart_error("specify window_minutes to set a fixed candle period", "parameter_dependency")
         launches = token_launches(root, mint, before, before_block=before_block)
         if len(launches) != 1:
             return token_candlestick_chart(pa.table({}))
@@ -112,7 +122,7 @@ def token_candlestick_chart(candles, *, window_minutes=None, before=None, start=
     if rows:
         source_seconds = int((rows[0]["bucket_end"] - rows[0]["bucket_start"]).total_seconds())
         if source_seconds <= 0:
-            raise ValueError("OHLCV must have positive whole-second periods")
+            raise chart_error("OHLCV must have positive whole-second periods", "renderer_invariant")
     end = before if before is not None else (rows[-1]["bucket_end"] if rows else None)
     if window_minutes is not None:
         start = _window_start(before, window_minutes)
@@ -124,7 +134,7 @@ def token_candlestick_chart(candles, *, window_minutes=None, before=None, start=
         first = _cutoff_ticks(start, "us")
         stop = _cutoff_ticks(end, "us")
         if stop <= first:
-            raise ValueError("chart end must follow chart start")
+            raise chart_error("chart end must follow chart start", "renderer_invariant")
         if period is None:
             period = source_seconds if window_minutes is not None else _overview_period(stop - first, source_seconds)
         slots = _slot_count(stop - first, period)
@@ -152,7 +162,7 @@ def token_candlestick_chart(candles, *, window_minutes=None, before=None, start=
     def slot_index(bar):
         index = (_cutoff_ticks(bar["bucket_start"], "us") - first) // bucket_us
         if _cutoff_ticks(bar["bucket_end"], "us") > first + (index + 1) * bucket_us:
-            raise ValueError("input bar crosses a chart boundary; aggregate the original swaps at the requested period")
+            raise chart_error("input bar crosses a chart boundary; aggregate the original swaps at the requested period", "renderer_invariant")
         return index
 
     for bar in chosen:

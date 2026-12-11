@@ -10,8 +10,10 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
 from tasks.copy_trading.agent import transport
 from tasks.copy_trading.agent.auth import NoRedirect, Stop
 from tasks.copy_trading.agent.contract import ROLE_TOOLS
-from tasks.copy_trading.agent.mcp_client import with_roles
+from tasks.copy_trading.agent.mcp_client import with_roles, tool_failure_diagnostics
 from tasks.copy_trading.agent.runner import run_parent
+from tasks.copy_trading.agent.specialist_protocol import LEGACY_JSON_V1, SPECIALIST_PROTOCOLS
+from tasks.copy_trading.agent.json_diagnostics import json_failure_diagnostics
 
 
 def wire(body):
@@ -29,6 +31,13 @@ def main():
     job=json.load(sys.stdin)
     if (job["harness"],job["model"],job["effort"])!=("simple-agent","step-5","medium"):
         raise Stop("Expected Simple Agent Step-5 Medium")
+    specialist_protocol=os.environ.get("MEMEBENCH_SIMPLE_SPECIALIST_PROTOCOL",LEGACY_JSON_V1)
+    if specialist_protocol not in SPECIALIST_PROTOCOLS:
+        raise Stop("Unknown specialist handoff protocol")
+    if specialist_protocol != LEGACY_JSON_V1:
+        print("Simple Step-5 specialist protocol:",specialist_protocol,file=sys.stderr)
+    if job.get("specialist_protocol", specialist_protocol) != specialist_protocol:
+        raise Stop("Step-5 specialist protocol declaration mismatch")
     base=os.environ["STEP5_BASE_URL"].rstrip("/")
     url=parse.urlsplit(base)
     if url.scheme!="https" or not url.hostname or url.username or url.password or url.query or url.fragment:
@@ -82,10 +91,13 @@ def main():
                 item.setdefault("namespace",groups[item["name"]])
         return output
     async def decide(h):
-        return await run_parent(h,model="step-5",effort="medium",auth_mode="api-key",send=send)
+        return await run_parent(h,model="step-5",effort="medium",auth_mode="api-key",send=send,specialist_protocol=specialist_protocol)
     try:
         result=with_roles(Path(job["mcp_config"]),tuple(ROLE_TOOLS),ROLE_TOOLS,decide)
-        print(json.dumps(dict(follow=result["prediction"],usage=meter)))
+        answer=dict(follow=result["prediction"],usage=meter)
+        if specialist_protocol != LEGACY_JSON_V1:
+            answer["specialist_protocol"]=specialist_protocol
+        print(json.dumps(answer))
     except Exception as exc:
         # Provider and MCP bodies can include case evidence. Expose only our bounded error type.
         def safe_types(e):
@@ -93,7 +105,16 @@ def main():
                 return ",".join(safe_types(inner) for inner in e.exceptions)
             return str(e) if isinstance(e,Stop) else type(e).__name__
         print("Simple Step-5 case stopped:",safe_types(exc),"phase="+phase,file=sys.stderr)
-        print(json.dumps(dict(status="error",follow=None,usage=meter)))
+        diagnostics=tool_failure_diagnostics(exc)
+        if diagnostics:
+            print("Simple Step-5 tool diagnostic:",json.dumps(diagnostics,sort_keys=True),file=sys.stderr)
+        shapes=json_failure_diagnostics(exc)
+        if shapes:
+            print("Simple Step-5 JSON diagnostic:",json.dumps(shapes,sort_keys=True),file=sys.stderr)
+        answer=dict(status="error",follow=None,usage=meter)
+        if specialist_protocol != LEGACY_JSON_V1:
+            answer["specialist_protocol"]=specialist_protocol
+        print(json.dumps(answer))
 
 
 if __name__=="__main__":

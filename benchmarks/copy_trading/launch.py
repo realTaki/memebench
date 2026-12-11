@@ -1,5 +1,6 @@
 """Run a trusted one-case adapter on the public Copy Trading queue."""
 import argparse
+from itertools import islice
 import json
 import os
 from pathlib import Path
@@ -13,10 +14,14 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 
-def run_case(adapter, job, timeout):
+def run_case(adapter, job, timeout, *, case_tmp=None):
     """Return one case status; a timeout is an economic skip, not a model vote."""
+    # The parent owns scratch cleanup even when the adapter dies before its
+    # finally block. Trace paths are separate and must survive this cleanup.
+    env = {**os.environ, "TMPDIR": str(case_tmp)} if case_tmp is not None else None
     with subprocess.Popen([str(adapter)], cwd=ROOT, stdin=subprocess.PIPE,
-                          stdout=subprocess.PIPE, text=True, start_new_session=True) as proc:
+                          stdout=subprocess.PIPE, text=True, env=env,
+                          start_new_session=True) as proc:
         try:
             stdout, _ = proc.communicate(json.dumps(job), timeout=timeout)
         except (subprocess.TimeoutExpired, KeyboardInterrupt) as exc:
@@ -34,17 +39,56 @@ def run_case(adapter, job, timeout):
         decision = json.loads(stdout)
     except (json.JSONDecodeError, ValueError):
         return {"status": "error", "follow": None}
-    if not isinstance(decision, dict) or (decision.get("status") not in ("timeout", "error") and type(decision.get("follow")) is not bool):
+    if not isinstance(decision, dict):
         return {"status": "error", "follow": None}
-    timed_out = decision.get("status") == "timeout"
-    result = {"status": "timeout", "follow": False} if timed_out else {"status": "answered", "follow": decision["follow"]}
-    if decision.get("status") == "error":
+    # Statusless legacy adapters, Pi's "decided", and explicit "answered"
+    # may vote. An incomplete/unknown status must never be scored as a vote.
+    status = decision.get("status", "answered")
+    if status not in ("answered", "decided", "timeout", "error"):
+        return {"status": "error", "follow": None, "reason": "adapter_status_unrecognized"}
+    if status in ("answered", "decided") and type(decision.get("follow")) is not bool:
+        return {"status": "error", "follow": None}
+    if status == "timeout" and decision.get("follow") is True:
+        return {"status": "error", "follow": None, "reason": "adapter_timeout_conflicts_with_vote"}
+    if (job.get("specialist_protocol") is not None
+            and decision.get("specialist_protocol") != job["specialist_protocol"]):
+        return {"status": "error", "follow": None, "reason": "specialist_protocol_mismatch",
+                "specialist_protocol": job["specialist_protocol"]}
+    if (job.get("recovery_protocol") is not None
+            and decision.get("recovery_protocol") != job["recovery_protocol"]):
+        return {"status": "error", "follow": None, "reason": "recovery_protocol_mismatch",
+                "recovery_protocol": job["recovery_protocol"]}
+    if status == "timeout":
+        result = {"status": "timeout", "follow": False}
+    elif status == "error":
         result = {"status": "error", "follow": None}
+    else:
+        result = {"status": "answered", "follow": decision["follow"]}
+    if job.get("specialist_protocol") is not None:
+        result["specialist_protocol"] = job["specialist_protocol"]
+    if job.get("recovery_protocol") is not None:
+        result["recovery_protocol"] = job["recovery_protocol"]
     usage = decision.get("usage")
     if isinstance(usage, dict):
         allowed = ("input_tokens", "cached_input_tokens", "output_tokens", "reasoning_tokens", "total_tokens", "requests", "metered_requests")
         result["usage"] = {k: usage[k] for k in allowed if type(usage.get(k)) is int and usage[k] >= 0}
     return result
+
+
+TRACE_DIRECTORIES = {
+    "simple-agent": "simple-agent-local-traces",
+    "pi-agent-session": "pi-agent-session-local-traces",
+}
+
+
+def append_trace_index(run_dir, record):
+    """Index records are scalar metadata, including exits before the adapter can log."""
+    try:
+        with os.fdopen(os.open(run_dir / "index.jsonl", os.O_WRONLY | os.O_CREAT |
+                              os.O_APPEND | os.O_NOFOLLOW, 0o600), "a", encoding="utf-8") as f:
+            f.write(json.dumps(record, separators=(",", ":"), allow_nan=False) + "\n")
+    except OSError:
+        print("Private trace index write failed; case result is unchanged.", file=sys.stderr)
 
 
 def main():
@@ -54,9 +98,13 @@ def main():
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--count", type=int, default=1)
     p.add_argument("--offset", type=int, default=0, help="Items already processed in this queue")
+    p.add_argument("--stop-offset", type=int, help="Stop after this item in the same queue (default: count)")
     p.add_argument("--paper-only", action="store_true")
     p.add_argument("--sealed-batch01",type=Path,help="Use a trusted local copy of the exact historical Batch01 roster")
     p.add_argument("--case-timeout", type=int, default=600, help="Seconds allowed for one item (default: 600)")
+    p.add_argument("--local-trace", action="store_true", help="Keep private per-case traces in ignored processing/runtime")
+    p.add_argument("--chart-diagnostics", action="store_true",
+                   help="Enable payload-free local MCP chart failure categories; tool schema unchanged")
     group = p.add_mutually_exclusive_group(required=True)
     group.add_argument("--preview", action="store_true", help="Print sample IDs without calling an agent")
     group.add_argument("--adapter", type=Path, help="Installed one-case agent executable")
@@ -65,6 +113,9 @@ def main():
         p.error("--case-timeout must be positive")
     if not 0 <= args.offset <= args.count or not 1 <= args.count <= 10000:
         p.error("require 1 <= count <= 10000 and 0 <= offset <= count")
+    end = args.count if args.stop_offset is None else args.stop_offset
+    if not args.offset <= end <= args.count:
+        p.error("require offset <= stop-offset <= count")
     if args.adapter:
         adapter = args.adapter.resolve()
         if not (adapter.is_file() and os.access(adapter, os.X_OK)):
@@ -80,9 +131,45 @@ def main():
     else:
         rows=task_queue(task,seed=args.seed,count=args.count,offset=args.offset,paper_only=args.paper_only)
     arm = json.loads((args.arm_dir / "result.json").read_text())
+    specialist_protocol = None
+    if arm["harness"] == "simple-agent" and arm["model"] == "step-5":
+        from tasks.copy_trading.agent.specialist_protocol import LEGACY_JSON_V1, SPECIALIST_PROTOCOLS
+        chosen = os.environ.get("MEMEBENCH_SIMPLE_SPECIALIST_PROTOCOL", LEGACY_JSON_V1)
+        if chosen not in SPECIALIST_PROTOCOLS:
+            p.error("Unknown Step-5 specialist protocol")
+        if chosen != LEGACY_JSON_V1:
+            specialist_protocol = chosen
+    recovery_protocol = None
+    if arm["harness"] == "pi-agent-session" and arm["model"] == "step-5":
+        pi_recover = os.environ.get("MEMEBENCH_PI_STEP5_RECOVERY", "0")
+        if pi_recover not in ("0", "1"):
+            p.error("MEMEBENCH_PI_STEP5_RECOVERY must be 0 or 1")
+        if pi_recover == "1":
+            if not args.chart_diagnostics:
+                p.error("Step-5 Pi recovery requires --chart-diagnostics")
+            recovery_protocol = "pi-step5-recovery-v1"
+    trace_dir = None
+    if args.local_trace and not args.preview:
+        if arm["harness"] not in TRACE_DIRECTORIES:
+            p.error("--local-trace requires a supported built-in adapter")
+        parent = ROOT / "processing" / "runtime" / TRACE_DIRECTORIES[arm["harness"]]
+        if parent.resolve() != parent:
+            p.error("local trace directory must stay inside processing/runtime")
+        parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        trace_dir = Path(tempfile.mkdtemp(prefix="run-", dir=parent))
+        print(f"Local benchmark traces: {trace_dir.relative_to(ROOT)}", file=sys.stderr, flush=True)
+        append_trace_index(trace_dir, {"event": "run", "harness": arm["harness"],
+                                      "model": arm["model"], "effort": arm["reasoning_effort"],
+                                      "seed": args.seed, "count": args.count, "offset": args.offset,
+                                      "stop_offset": end, "paper_only": args.paper_only,
+                                      "case_timeout_seconds": args.case_timeout})
     errors = 0
-    for item, row in enumerate(rows, start=args.offset + 1):
+    for item, row in enumerate(islice(rows, end - args.offset), start=args.offset + 1):
         out = {"item": item, "sample_id": row["sample_id"]}
+        if specialist_protocol is not None:
+            out["specialist_protocol"] = specialist_protocol
+        if recovery_protocol is not None:
+            out["recovery_protocol"] = recovery_protocol
         if not args.preview:
             with tempfile.TemporaryDirectory(prefix="memebench-case-") as tmp:
                 config = Path(tmp) / "mcp.json"
@@ -92,12 +179,31 @@ def main():
                     common.append("--paper-only")
                 if args.sealed_batch01:
                     common.extend(["--sealed-batch01",str(args.sealed_batch01.resolve())])
-                roles = {r: {"transport": "stdio", "command": sys.executable, "args": common + ["--role", r]}
+                roles = {r: {"transport": "stdio", "command": sys.executable,
+                             "args": common + ["--role", r] +
+                                     (["--chart-diagnostics"] if args.chart_diagnostics and r == "coin" else [])}
                          for r in ("coin", "wallet", "timing")}
                 config.write_text(json.dumps({"roles": roles})); config.chmod(0o600)
                 job = {"model": arm["model"], "effort": arm["reasoning_effort"], "harness": arm["harness"],
                        "mcp_config": str(config), "case_timeout_seconds": args.case_timeout}
-                out.update(run_case(adapter, job, args.case_timeout))
+                if specialist_protocol is not None:
+                    job["specialist_protocol"] = specialist_protocol
+                if recovery_protocol is not None:
+                    job["recovery_protocol"] = recovery_protocol
+                if trace_dir is not None:
+                    job["local_trace"] = {"path": str(trace_dir / f"{item:05}.jsonl"),
+                                          "item": item, "sample_id": row["sample_id"]}
+                    append_trace_index(trace_dir, {"event": "case_started", **out})
+                # Give the built-in SDK and Pi adapter one parent-owned scratch
+                # tree; preserve the behavior of separately installed adapters.
+                case_tmp = (Path(tmp) if adapter in (
+                    ROOT / "benchmarks/copy_trading/pi-agent-session+GPT-6-Luna-Medium/adapter.mjs",
+                    ROOT / "benchmarks/copy_trading/codex-sdk+GPT-6-Luna-Medium/agent/run.mjs") else None)
+                out.update(run_case(adapter, job, args.case_timeout, case_tmp=case_tmp))
+                if trace_dir is not None:
+                    transcript = trace_dir / f"{item:05}.jsonl"
+                    append_trace_index(trace_dir, {"event": "case_finished", **out, "trace":
+                                          transcript.name if transcript.is_file() else None})
                 errors = errors + 1 if out["status"] == "error" else 0
         print(json.dumps(out, separators=(",", ":")), flush=True)
         if errors >= 3:

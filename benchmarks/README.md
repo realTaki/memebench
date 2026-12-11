@@ -41,3 +41,20 @@ turns; those are not individual HTTP requests. The Simple and Pi counters
 report adapter calls and separately identify calls with provider token counts.
 Explicitly report any horizon, tool, harness-version or prompt differences
 before treating historical numbers as a model-only comparison.
+
+### Step-5 recovery comparisons
+
+The standard run keeps the original report and chart rules. To test recovery
+in a separately labeled comparison, add `--specialist-protocol
+legacy_json_repair_v1` for Simple, or set `MEMEBENCH_PI_STEP5_RECOVERY=1` and
+pass `--chart-diagnostics` for Pi. Simple allows one tool-free format
+correction inside its existing turn budget. Pi keeps the citation limit and
+valid Boolean judgment; a chart retry requires a fresh image and citation
+from the successful call. Recovery modes are off by default and stamped on
+each attempted row. The chart schema is unchanged.
+
+Use `--offset N --stop-offset M` with the original seed, count and sample
+filter to inspect or run the next range. Add `--preview` to verify the same
+queue without calling a model. Keep detailed logs, usage and ledgers local.
+With `--chart-diagnostics`, the Coin MCP supplies a bounded error category
+to supporting adapters; capture standard error locally.

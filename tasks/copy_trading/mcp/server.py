@@ -10,6 +10,7 @@ from mcp.shared.exceptions import McpError
 from pydantic import AnyUrl
 
 from ..agent.contract import bind_role_tools
+from .chart_diagnostics import chart_error_category
 
 OBSERVATION_URI = "memebench://case/observation"
 MAX_CALLS = 24
@@ -43,12 +44,16 @@ def _check_output(value):
             _check_output(item)
 
 
-def deny():
+def deny(phase, kind="rejected", chart_category=None):
+    diagnostic = {"phase": phase, "kind": kind}
+    if chart_category is not None:
+        diagnostic["chart_category"] = chart_category
     return types.CallToolResult(content=[types.TextContent(type="text", text="Tool request unavailable or not permitted.")],
-                                isError=True)
+                                isError=True,
+                                _meta={"memebench_tool_error": diagnostic})
 
 
-def create_server(task, sample, role, *, allow_reply_text=False, run_binding=None):
+def create_server(task, sample, role, *, allow_reply_text=False, run_binding=None, chart_diagnostics=False):
     """Bind a trusted issued sample with existing task/role policy, not client input."""
     def capture(*,system,user,tools):
         return system,safe_observation(user),bind_role_tools(role,tools,allow_reply_text=allow_reply_text)
@@ -87,21 +92,34 @@ def create_server(task, sample, role, *, allow_reply_text=False, run_binding=Non
     @server.call_tool(validate_input=False)
     async def call_tool(name, arguments):
         nonlocal calls
-        if calls>=MAX_CALLS or name not in validators:
-            return deny()
+        if calls>=MAX_CALLS:
+            return deny("call_budget")
+        if name not in validators:
+            return deny("tool_registry")
         calls+=1
+        phase="request_size"
         try:
-            if len(json.dumps(arguments).encode())>4096 or not validators[name].is_valid(arguments):
-                return deny()
+            if len(json.dumps(arguments).encode())>4096:
+                return deny(phase)
+            phase="schema"
+            if not validators[name].is_valid(arguments):
+                return deny(phase)
+            phase="execute"
             page=tools(name,**arguments)
+            phase="output_policy"
             _check_output(page)
+            phase="serialize"
             serial=json.dumps(page,ensure_ascii=False,allow_nan=False,default=str)
             if len(serial.encode())>MAX_PAGE_BYTES:
-                return deny()
+                return deny("page_size")
             return types.CallToolResult(content=[types.TextContent(type="text",text="Read-only evidence page in structuredContent.")],
                                         structuredContent=json.loads(serial))
-        except Exception:
-            # Do not transmit exceptions containing private paths or row values.
-            return deny()
+        except Exception as exc:
+            # Fixed type categories only: never exception messages, paths or values.
+            kind=type(exc).__name__
+            if kind not in {"ValueError", "TypeError", "OverflowError", "TimeoutError", "RuntimeError"}:
+                kind="other"
+            category = chart_error_category(exc) if chart_diagnostics and name == "token_candlestick_chart" else None
+            return deny(phase,kind,category)
 
     return server

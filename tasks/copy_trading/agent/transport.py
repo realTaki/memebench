@@ -3,6 +3,7 @@ import json
 
 from .auth import API, Stop, remote
 from .prompts import ROLE_PROMPTS
+from .json_diagnostics import classify_json_shape
 
 MODEL_EFFORTS = {
     "step-5": {"medium"},
@@ -56,10 +57,14 @@ def final_json(output):
         result = dict(pairs)
         if len(result) != len(pairs): raise Stop("Duplicate decision field")
         return result
+    text=None
     try:
-        return json.loads("".join(p["text"] for p in messages[0]["content"]), object_pairs_hook=unique)
+        text="".join(p["text"] for p in messages[0]["content"])
+        return json.loads(text, object_pairs_hook=unique)
     except (KeyError, ValueError, TypeError):
-        raise Stop("Expected a JSON decision") from None
+        exc=Stop("Expected a JSON decision")
+        exc.json_shape_diagnostic=classify_json_shape(text)
+        raise exc from None
 
 
 def final_vote(role, output):
