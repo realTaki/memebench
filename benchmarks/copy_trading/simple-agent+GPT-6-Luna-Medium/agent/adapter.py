@@ -131,7 +131,7 @@ def body_role(body):
         if names==set(tools):return role
     raise Stop("Unrecognized canonical role tool set")
 
-def main():
+def main(*, wrap_handles=None):
     job=json.load(sys.stdin)
     if job.get("harness")!="simple-agent" or job.get("model") not in MODELS or job.get("effort")!="medium":
         raise Stop("Expected Simple Luna/Sol/Astra with medium reasoning")
@@ -198,6 +198,8 @@ def main():
         return output
     async def decide(handles):
         checkpoint["phase"]="agent_loop"
+        if wrap_handles is not None:
+            handles = wrap_handles(handles)
         result=await run_parent(handles,model=job["model"],effort="medium",auth_mode=mode,send=send,
                                 tool_argument_protocol=argument_protocol,trace=trace)
         checkpoint["phase"]="mcp_cleanup"
