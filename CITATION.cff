@@ -6,6 +6,7 @@ license: Apache-2.0
 authors:
   - given-names: Taki
     family-names: Wang
+    orcid: "https://orcid.org/0009-0004-6441-9203"
   - name: "MEMEBench Contributors"
 url: "https://github.com/realTaki/memebench"
 repository-code: "https://github.com/realTaki/memebench"
@@ -15,5 +16,6 @@ references:
     authors:
       - given-names: Taki
         family-names: Wang
+        orcid: "https://orcid.org/0009-0004-6441-9203"
       - name: "MEMEBench Contributors"
     url: "https://www.kaggle.com/datasets/takiwang/meme-bench"
