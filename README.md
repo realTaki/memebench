@@ -31,6 +31,17 @@ The script downloads the canonical files from [`takiwang/meme-bench`](https://ww
 
 Use the dataset directory in the chosen task's trusted MCP launcher, or pass the custom directory selected with `--dest`. Mount the dataset only on the trusted server, not the agent. No Python module is loaded from the downloaded dataset. For an already mounted compatible Kaggle dataset, pass its mount path directly and skip the download.
 
+## Benchmark results and research experiments
+
+- [`benchmarks/`](benchmarks/) is the official benchmark release: comparable
+  scores and rankings, plus the runnable code and configuration for each entry.
+  Historical pilots are labelled and kept separate from the official ranking.
+- [`experiments/`](experiments/) contains the paper's research questions:
+  controlled comparisons, ablation settings and aggregate results. These
+  experiment tables do not enter the official ranking.
+- `processing/` is local, ignored working space for development, logs and
+  reproducibility evidence.
+
 ## Dataset layout
 
 | Path | Contents |
