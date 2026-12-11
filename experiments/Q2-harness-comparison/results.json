@@ -1,0 +1,37 @@
+{
+  "experiment": "Q2-harness-comparison",
+  "dataset_version": 8,
+  "seed": 42,
+  "paper_only": true,
+  "cohort_size": 200,
+  "source_commit": "cb34f593719fd6e2aa91265a8f89a97aed941055",
+  "model": "gpt-6-luna",
+  "reasoning_effort": "medium",
+  "case_timeout_seconds": 300,
+  "tool_count": 18,
+  "web_search": false,
+  "auth_mode": "subscription_oauth",
+  "arms": {
+    "simple-agent": {
+      "followed": 11,
+      "follow_rate_pct": 5.5,
+      "gross_invested_usd": 29.13669386791215,
+      "cumulative_pnl_usd": -5.9961833486818055,
+      "roi_pct": -20.579491193698274
+    },
+    "pi-agent-session": {
+      "followed": 3,
+      "follow_rate_pct": 1.5,
+      "gross_invested_usd": 3.0,
+      "cumulative_pnl_usd": -0.22653491143880775,
+      "roi_pct": -7.551163714626925
+    },
+    "codex-sdk": {
+      "followed": 1,
+      "follow_rate_pct": 0.5,
+      "gross_invested_usd": 1.0,
+      "cumulative_pnl_usd": 0.05925789182204172,
+      "roi_pct": 5.925789182204172
+    }
+  }
+}
