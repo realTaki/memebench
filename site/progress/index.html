@@ -1,48 +1,159 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="MEMEBench research progress: trade-by-trade copy-trading evaluation, frozen Batch 01 classification results, and next tests.">
-<meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'">
-<title>Progress · MEMEBench</title>
-<link rel="stylesheet" href="../assets/site.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="How MEMEBench scores copy trading, what the archived Batch 01 classification results show, and what comes next.">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Progress · MEMEBench</title>
+  <link rel="stylesheet" href="../assets/site.css">
 </head>
 <body>
-<a class="skip" href="#main">Skip to content</a>
-<header><div class="mast wrap">
-<a class="brand" aria-label="MEMEBench landing" href="../index.html"><span class="monogram" aria-hidden="true">M</span>MEMEBench</a>
-<nav aria-label="Primary"><a href="../index.html">Landing</a><a href="../progress/index.html" aria-current="page">Progress</a><a href="../papers/index.html">Papers</a></nav>
-</div></header>
-<main id="main" tabindex="-1" class="wrap progress-page">
-<section class="interior-header" aria-labelledby="progress-title">
-<h1 id="progress-title">Research progress</h1>
-<p class="lead">MEMEBench compares how AI agents decide which memecoin trades to copy. The primary evaluation now follows each selected position trade by trade and measures how much capital the policy deploys and what it earns.</p>
-</section>
-<div class="article-layout">
-<aside><nav aria-label="Progress sections"><b>On this page</b><ol><li><a href="#setup">The task</a></li><li><a href="#scoring">Current scoring</a></li><li><a href="#pilot">Batch 01 archive</a></li><li><a href="#next">What’s next</a></li></ol></nav></aside>
-<article class="article">
-<section id="setup"><h2>Copy trading: one decision per wallet and coin</h2>
-<p>Take the moment a wallet first buys a particular memecoin. An agent can inspect the coin’s trading history, the wallet’s earlier positions and the timing of the buy. The agent makes one decision at this first buy. The source wallet’s eventual outcome (profit, loss, or break-even) is distinct from the policy’s decision to follow or skip. Later swaps are hidden from the agent and used only by the evaluator.</p>
-<p>Each setup gets the same cases and cutoff so that models and tools can be compared on the same evidence. The sample remains the original wallet–coin pair.</p></section>
-<section id="scoring"><h2>Current scoring: trade-by-trade replay</h2>
-<p>For a follow decision, the simulated first buy is $1. Later buys use the same multiplier relative to the source wallet’s first buy: if the source buys $100 and then $500, the replay buys $1 and $5, for $6 in cumulative investment. On each sell, the replay sells the same fraction of its own pre-trade holdings that the source wallet sold. A skip makes no trades. A timeout also contributes zero investment and profit or loss, with a separate status in the run record.</p>
-<ul>
-<li><strong>Cumulative investment:</strong> total dollars spent on buys, including add-ons.</li>
-<li><strong>Realized profit or loss:</strong> sale proceeds minus the weighted-average cost of the tokens sold.</li>
-<li><strong>Return on investment:</strong> realized profit or loss divided by cumulative investment. Return is undefined when nothing is invested.</li>
-</ul>
-<p>Peak funding and replay coverage are reported separately. The baseline uses the source’s observed swap prices, with zero delay and no additional fees or slippage. Ambiguous trade sequences are flagged separately. This is a historical simulation, not a claim about achievable follower returns.</p></section>
-<section id="pilot"><h2>Batch 01 archive: binary classification</h2>
-<p>Before the trade-replay standard was adopted, Batch 01 was scored as binary classification. Of the 489 cases eligible for comparison across all four setups, 204 ended in a positive cash flow and 285 did not. A baseline that predicted “No” every time would therefore be right on 285 cases (58.3%). Simple with Sol got 294 right: nine more. The other three setups finished one or two cases below the baseline.</p>
-<div class="progress-results"><table aria-describedby="pilot-note"><caption>Frozen Batch 01 · historical classification · 489 cases per setup</caption>
-<thead><tr><th scope="col">Setup</th><th scope="col">Accuracy</th></tr></thead>
-<tbody><tr><th scope="row">Simple · Luna</th><td>57.9%</td></tr><tr><th scope="row">Simple · Sol</th><td>60.1%</td></tr><tr><th scope="row">Pi · Luna</th><td>58.1%</td></tr><tr><th scope="row">Codex SDK · Luna</th><td>57.9%</td></tr></tbody></table></div>
-<p id="pilot-note"><small>Accuracy is correct answers divided by all 489 matched cases. Source: frozen Batch 01 scoring records and matched wallet outcomes, 8 December 2026.</small></p>
-<p>These historical accuracy figures are retained for comparison; they are not results under the current trade-replay standard.</p></section>
-<section id="next"><h2>What would make this a stronger test?</h2>
-<p>On unseen cases, compare realized profit or loss with both always following and always skipping. Compare return on investment with always following; always skipping invests $0, so its ROI is undefined. The proposed evaluation orders entries within each coin by time: the earliest 70% for development, the latest 30% held back. It would report results separately for familiar and previously unseen wallets. That split is a proposal, not the split used to produce the table above.</p>
-<p>We have paused new model runs while we investigate differences in input size and cache use. The first-batch scores stay fixed. The <a href="https://github.com/realTaki/memebench/tree/6aff83324b3297522639b343699f95e7e41be963/tasks/copy_trading">task implementation</a> specifies what an agent can inspect.</p>
-<p><small>Design references: <a href="https://arxiv.org/html/2601.13770#S3">Look-Ahead-Bench</a> for time boundaries and <a href="https://arxiv.org/html/2610.30113#S2">Quant-Arena</a> for organizing market-agent evaluations. Their scores are not comparators for this task.</small></p></section>
-</article></div></main></body></html>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="masthead">
+    <div class="wrap mast">
+      <a class="brand" href="../index.html" aria-label="MEMEBench home">
+        <svg viewBox="0 0 36 32" width="36" height="32" fill="none" aria-hidden="true">
+          <path d="M3 28V9l9 9 6-6 7 7 8-8v17" stroke="currentColor" stroke-width="5"/>
+          <path d="M22 4h11" stroke="currentColor" stroke-width="4"/>
+        </svg>
+        <span>MEME<span>Bench</span></span>
+      </a>
+      <nav aria-label="Primary">
+        <a href="../index.html">Home</a>
+        <a href="../progress/index.html" aria-current="page">Progress</a>
+        <a href="../papers/index.html">Papers</a>
+      </nav>
+      <a class="repo external" href="https://github.com/realTaki/memebench">GitHub</a>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <header class="wrap heading">
+      <p class="eyebrow">Copy trading</p>
+      <h1>Research <em>progress</em></h1>
+      <p class="lead">We started by asking which wallets would make a profit. Now we also measure how much an agent would invest and earn by following their trades.</p>
+    </header>
+
+    <div class="wrap reading">
+      <aside>
+        <nav aria-label="Progress sections">
+          <p class="micro">On this page</p>
+          <ol>
+            <li><a href="#setup">The task</a></li>
+            <li><a href="#scoring">Current scoring</a></li>
+            <li><a href="#pilot">Batch 01 archive</a></li>
+            <li><a href="#next">What’s next</a></li>
+          </ol>
+        </nav>
+      </aside>
+      <article>
+        <section id="setup">
+          <h2>At the first buy</h2>
+          <p>Each case starts when a wallet first buys a particular memecoin. Every agent gets the same cutoff. It can inspect the triggering buy, the coin’s prior trades and the wallet’s earlier positions. Only the evaluator sees subsequent trades.</p>
+          <p>The task separates two questions:</p>
+          <dl class="terms">
+            <div>
+              <dt>Outcome prediction</dt>
+              <dd>When the wallet closes its position, will its swaps show a profit, a loss or a break-even result in US dollars?</dd>
+            </div>
+            <div>
+              <dt>Policy decision</dt>
+              <dd>Should the agent follow this wallet’s trades in the coin or skip them?</dd>
+            </div>
+          </dl>
+          <a class="external inline" href="https://github.com/realTaki/memebench/tree/6aff83324b3297522639b343699f95e7e41be963/tasks/copy_trading">Task implementation at 6aff833</a>
+        </section>
+
+        <section id="scoring">
+          <p class="eyebrow">Current scoring</p>
+          <h2>Replay each trade</h2>
+          <p>Following starts with a simulated $1 buy. If the wallet’s first buy was $100, the replay copies 1% of each purchase. The ratio stays fixed for that wallet and coin. When the wallet sells, the follower sells the same fraction of its own holdings.</p>
+
+          <div class="example">
+            <table>
+              <caption>Example: a 1% replay</caption>
+              <thead>
+                <tr><th scope="col">Purchases</th><th scope="col">Wallet</th><th scope="col">Follower</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">First buy</th><td>$100</td><td>$1</td></tr>
+                <tr><th scope="row">Next buy</th><td>$500</td><td>$5</td></tr>
+              </tbody>
+              <tfoot>
+                <tr><th scope="row">Total invested</th><td>$600</td><td>$6</td></tr>
+              </tfoot>
+            </table>
+          </div>
+
+          <dl class="terms">
+            <div>
+              <dt>Investment</dt>
+              <dd>Total dollars spent on all purchases, including later buys.</dd>
+            </div>
+            <div>
+              <dt>Realized P&amp;L</dt>
+              <dd>Profit or loss equals sale proceeds minus the weighted-average cost of the tokens sold.</dd>
+            </div>
+            <div>
+              <dt>Return on investment</dt>
+              <dd>Realized P&amp;L divided by total investment. ROI is undefined when investment is zero.</dd>
+            </div>
+          </dl>
+          <p>A skip and a timeout each contribute $0 of investment and $0 of profit or loss. We record them separately so a missed decision stays distinct from a deliberate skip.</p>
+          <details>
+            <summary>What does the replay assume?</summary>
+            <p>The follower gets the wallet’s observed swap prices with zero delay and no extra fees or slippage. These are historical simulations. Live execution could produce different returns.</p>
+            <p>We report peak funding and replay coverage separately and flag ambiguous trade sequences.</p>
+          </details>
+        </section>
+
+        <section id="pilot">
+          <p class="eyebrow archive">Batch 01 archive · <time datetime="2026-12-08">8 December 2026</time></p>
+          <h2>Did the wallet turn a profit?</h2>
+          <p>In the first batch, we measured <strong>classification accuracy</strong>, not investment returns. Of the 489 cases shared by all four setups, 204 had positive net cash flow and 285 did not. Always predicting “No” got 285 right.</p>
+          <table class="results" aria-describedby="pilot-note">
+            <caption>Frozen Batch 01 · 489 matched cases per setup</caption>
+            <thead>
+              <tr><th scope="col">Setup</th><th scope="col">Correct</th><th scope="col">Accuracy</th></tr>
+            </thead>
+            <tbody>
+              <tr class="baseline"><th scope="row">Always “No”</th><td>285</td><td>58.3%</td></tr>
+              <tr><th scope="row">Simple · Luna</th><td>283</td><td>57.9%</td></tr>
+              <tr class="highest"><th scope="row">Simple · Sol</th><td>294</td><td>60.1%</td></tr>
+              <tr><th scope="row">Pi · Luna</th><td>284</td><td>58.1%</td></tr>
+              <tr><th scope="row">Codex SDK · Luna</th><td>283</td><td>57.9%</td></tr>
+            </tbody>
+          </table>
+          <p id="pilot-note" class="note">Source: frozen Batch 01 scoring records and matched wallet outcomes. Accuracy is the number of correct predictions divided by 489.</p>
+          <p>Simple with Sol got nine more cases right than the baseline. The other setups fell short by one or two. We paused new runs after this batch to review input size and cache use. The archived scores stay fixed.</p>
+        </section>
+
+        <section id="next">
+          <p class="eyebrow">Proposed evaluation</p>
+          <h2>Testing on later trades</h2>
+          <p>For each coin, we propose ordering entries by time and reserving the latest 30% for testing. We would report separate results for wallets the agents had seen before and wallets they had never seen. Batch 01 used a different setup.</p>
+          <div class="split">
+            <span>70% <small>Development</small></span>
+            <span>30% <small>Held out</small></span>
+          </div>
+          <p>We would compare realized P&amp;L against both always following and always skipping. For ROI, only always following provides a comparison, because always skipping invests $0.</p>
+          <p class="note">Design references: <a href="https://arxiv.org/html/2601.13770#S3">Look-Ahead-Bench</a> for time boundaries and <a href="https://arxiv.org/html/2610.30113#S2">Quant-Arena</a> for organizing market evaluations. Their scores cover different tasks.</p>
+        </section>
+      </article>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap foot">
+      <span>MEMEBench</span>
+      <nav aria-label="Project resources">
+        <a class="external" href="https://github.com/realTaki/memebench">GitHub</a>
+        <a class="external" href="https://github.com/realTaki/memebench/blob/main/CONTRIBUTING.md">Contribute</a>
+        <a class="external" href="https://github.com/realTaki/memebench/blob/main/CITATION.cff">Cite</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

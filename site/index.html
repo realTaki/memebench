@@ -1,43 +1,142 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="MEMEBench is a benchmark for AI agents in memecoin markets, inspired by stock-market benchmarks.">
-<meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'">
-<title>MEMEBench · Benchmarking AI agents in memecoin markets</title>
-<link rel="stylesheet" href="assets/site.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="MEMEBench is a benchmark for AI agents in memecoin markets, inspired by stock market benchmarks. Explore the first task, copy trading.">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>MEMEBench · Benchmarking AI agents in memecoin markets</title>
+  <link rel="stylesheet" href="assets/site.css">
 </head>
 <body>
-<a class="skip" href="#main">Skip to content</a>
-<header><div class="mast wrap">
-<a class="brand" aria-label="MEMEBench landing" href="index.html"><span class="monogram" aria-hidden="true">M</span>MEMEBench</a>
-<nav aria-label="Primary"><a href="index.html" aria-current="page">Landing</a><a href="progress/index.html">Progress</a><a href="papers/index.html">Papers</a></nav>
-</div></header>
-<main id="main" tabindex="-1" class="wrap">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="masthead">
+    <div class="wrap mast">
+      <a class="brand" href="index.html" aria-label="MEMEBench home">
+        <svg viewBox="0 0 36 32" width="36" height="32" fill="none" aria-hidden="true">
+          <path d="M3 28V9l9 9 6-6 7 7 8-8v17" stroke="currentColor" stroke-width="5"/>
+          <path d="M22 4h11" stroke="currentColor" stroke-width="4"/>
+        </svg>
+        <span>MEME<span>Bench</span></span>
+      </a>
+      <nav aria-label="Primary">
+        <a href="index.html" aria-current="page">Home</a>
+        <a href="progress/index.html">Progress</a>
+        <a href="papers/index.html">Papers</a>
+      </nav>
+      <a class="repo external" href="https://github.com/realTaki/memebench">GitHub</a>
+    </div>
+  </header>
 
-<section class="interior-header" aria-labelledby="hero-heading">
-<h1 id="hero-heading">Benchmarking AI agents in memecoin markets</h1>
-<p class="lead">MEMEBench takes the idea of stock-market benchmarks into memecoin markets: give agents the same historical decisions, limit them to information available at the time, and score their answers against what actually happened on-chain.</p>
-<div class="actions"><a class="primary" href="progress/index.html">See benchmark progress</a><a class="quiet" href="https://github.com/realTaki/memebench/blob/main/CONTRIBUTING.md">Contribute</a></div>
-</section>
-<section class="hero" aria-labelledby="copy-trading-heading">
-<div>
-<p class="kicker">First task in development</p>
-<h2 id="copy-trading-heading">Copy trading</h2>
-<p class="lead">When a wallet first buys a memecoin, predict whether that wallet’s position will return more US dollars in swaps than the wallet spent. The agent can inspect earlier market activity and wallet history; later swaps are held back for scoring.</p>
-</div>
-<figure class="schematic" aria-labelledby="boundary-title">
-<p class="figure-label">Decision boundary</p>
-<h2 id="boundary-title">What the agent sees at the buy</h2>
-<div class="rails">
-<div class="rail"><b>Visible evidence</b><small>Earlier trading activity and wallet history.</small></div>
-<div class="gate"><b>First buy</b><small>Fixed cutoff</small></div>
-<div class="rail future"><b>Later outcome</b><small>Later swaps are used only for scoring.</small></div>
-</div>
-</figure>
-</section>
-</main>
+  <main id="main" tabindex="-1">
+    <section class="hero wrap" aria-labelledby="title">
+      <div class="intro">
+        <h1 id="title"><span>Benchmarking</span> AI agents in <em>memecoin markets.</em></h1>
+        <p class="lead">MEMEBench takes a cue from stock market benchmarks. We give agents the same historical decisions, limit what they can see to that moment, then score their choices against later trades on-chain.</p>
+        <div class="actions">
+          <a class="action" href="progress/index.html">Explore progress <span aria-hidden="true">→</span></a>
+          <a class="external" href="https://github.com/realTaki/memebench/blob/main/CONTRIBUTING.md">Contribute</a>
+        </div>
+      </div>
+
+      <figure class="replay" aria-label="Illustrative copy trading timeline">
+        <fieldset>
+          <legend class="sr-only">Compare the evidence available to the agent and the evaluator</legend>
+          <input type="radio" id="agent" name="view" class="sr-only" checked>
+          <input type="radio" id="scorer" name="view" class="sr-only">
+          <div class="chart-head">
+            <span class="micro">Price illustration</span>
+            <div class="switch">
+              <label for="agent">Agent view</label>
+              <label for="scorer">Scoring view</label>
+            </div>
+          </div>
+          <div class="plot" aria-hidden="true">
+            <svg viewBox="0 0 560 254" fill="none">
+              <defs>
+                <pattern id="grid" width="56" height="44" patternUnits="userSpaceOnUse" y="32">
+                  <path d="M56 0H0V44" stroke="#d8fff4" stroke-opacity=".18"/>
+                </pattern>
+                <pattern id="future" width="8" height="8" patternUnits="userSpaceOnUse">
+                  <path d="M0 8 8 0" stroke="#d8fff4" stroke-opacity=".11"/>
+                </pattern>
+                <linearGradient id="volume" x2="0" y2="1">
+                  <stop stop-color="#9ff5bd" stop-opacity=".54"/>
+                  <stop offset="1" stop-color="#9ff5bd" stop-opacity=".04"/>
+                </linearGradient>
+                <pattern id="print" width="5" height="5" patternUnits="userSpaceOnUse">
+                  <circle cx="2.5" cy="2.5" r="1" fill="#183e32" fill-opacity=".6"/>
+                </pattern>
+                <path id="history" d="M0 195 13 190 17 193 25 181 29 183 36 169 40 179 48 177 55 190 63 178
+                  68 180 77 155 84 162 88 151 96 157 101 145 106 149 115 125 119 145 124 137 129 159
+                  135 151 142 168 150 160 155 165 164 153 167 137 171 141 181 115 188 121 194 95 200 112
+                  204 103 211 113 216 110 221 129 229 121 234 131 239 149 246 146 250 159 258 152 262 161
+                  269 146 275 150 283 125 288 132 295 120 300 103 305 111 312 88 318 98 323 87 330 101 336 96V252H0Z"/>
+                <path id="outcome" d="M336 96 344 116 350 107 357 125 365 119 371 142 379 132 387 147 394 123
+                  400 125 405 105 411 110 417 103 421 86 429 94 441 69 445 76 450 57 457 64 461 50
+                  467 78 474 70 479 87 487 77 496 97 505 89 510 105 518 72 525 86 530 67 536 72 548 48 553 59 560 54"/>
+                <clipPath id="trace"><rect x="2" y="32" width="332" height="217"/></clipPath>
+              </defs>
+              <path fill="url(#grid)" d="M0 32H560V252H0Z"/>
+              <use href="#history" fill="url(#volume)"/>
+              <use href="#history" fill="url(#print)"/>
+              <use href="#history" clip-path="url(#trace)" stroke="#adfbc0" stroke-width="3" stroke-linejoin="round"/>
+              <path class="concealed" fill="url(#future)" d="M336 32H560V252H336Z"/>
+              <use href="#outcome" class="revealed" stroke="#ffdb91" stroke-width="3" stroke-linejoin="round"/>
+              <path d="M0 252H560" stroke="#94b6a7" stroke-width="1.5"/>
+              <path d="M336 31V252" stroke="#f8c563" stroke-dasharray="4 5" stroke-width="1.8"/>
+              <circle cx="336" cy="96" r="15" fill="#f8c563" fill-opacity=".22"/>
+              <circle cx="336" cy="96" r="7" stroke="#193e35" stroke-width="2" fill="#ffd17a"/>
+            </svg>
+            <span class="marker">First buy</span>
+            <span class="future-note concealed">
+              <svg viewBox="0 0 24 24" width="19" height="19" stroke="currentColor" stroke-width="1.7" fill="none">
+                <rect x="5" y="10" width="14" height="11" rx="2"/>
+                <path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>
+              </svg>
+              Hidden
+            </span>
+          </div>
+          <div class="axis" aria-hidden="true"><span>Earlier trades</span><span>Later trades</span></div>
+          <div class="chart-note" aria-live="polite">
+            <p class="concealed">The agent sees the wallet’s first buy and the trading history that led up to it. Later trades stay hidden.</p>
+            <p class="revealed">The evaluator uses later trades to replay what would have happened if the agent followed the wallet.</p>
+          </div>
+        </fieldset>
+      </figure>
+    </section>
+
+    <section class="wrap task" aria-labelledby="task-title">
+      <div>
+        <p class="eyebrow">First task in development</p>
+        <h2 id="task-title">Copy trading</h2>
+      </div>
+      <div class="task-copy">
+        <p class="question">A wallet buys a coin for the first time. Should the agent follow?</p>
+        <p>The agent studies earlier trades, the wallet’s past positions and the timing of the buy. We score its prediction of the wallet’s profit separately from what it would earn by copying the trades.</p>
+        <a class="inline" href="progress/index.html#scoring">How the replay works <span aria-hidden="true">→</span></a>
+      </div>
+    </section>
+
+    <section class="try wrap" aria-labelledby="try-title">
+      <h2 id="try-title">Try a synthetic case</h2>
+      <div>
+        <p>Run the agent and scorer locally with a scripted response. The example needs no account or market data. The Kaggle V8 dataset is private and requires authorized access.</p>
+        <a class="inline external" href="https://github.com/realTaki/memebench#quickstart-no-dataset-or-account">Quickstart on GitHub</a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap foot">
+      <span>MEMEBench</span>
+      <nav aria-label="Project resources">
+        <a class="external" href="https://github.com/realTaki/memebench">GitHub</a>
+        <a class="external" href="https://github.com/realTaki/memebench/blob/main/CONTRIBUTING.md">Contribute</a>
+        <a class="external" href="https://github.com/realTaki/memebench/blob/main/CITATION.cff">Cite</a>
+      </nav>
+    </div>
+  </footer>
 </body>
 </html>
