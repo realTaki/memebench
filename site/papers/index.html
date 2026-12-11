@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Papers from MEMEBench, a benchmark for AI agents in memecoin markets.">
+  <meta name="description" content="The first MEMEBench paper is in preparation. Cite the software release and the exact dataset version used for your results.">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Papers · MEMEBench</title>
@@ -11,63 +11,42 @@
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
-  <header class="masthead">
-    <div class="wrap mast">
-      <a class="brand" href="../index.html" aria-label="MEMEBench home">
-        <svg viewBox="0 0 36 32" width="36" height="32" fill="none" aria-hidden="true">
-          <path d="M3 28V9l9 9 6-6 7 7 8-8v17" stroke="currentColor" stroke-width="5"/>
-          <path d="M22 4h11" stroke="currentColor" stroke-width="4"/>
-        </svg>
-        <span>MEME<span>Bench</span></span>
-      </a>
-      <nav aria-label="Primary">
-        <a href="../index.html">Home</a>
-        <a href="../progress/index.html">Progress</a>
-        <a href="../papers/index.html" aria-current="page">Papers</a>
-      </nav>
-      <a class="repo external" href="https://github.com/realTaki/memebench">GitHub</a>
+  <header class="mast">
+    <div class="column">
+      <a class="brand" href="../index.html">MEMEBench</a>
+      <nav aria-label="Primary"><a href="../index.html">Home</a><a href="../progress/index.html">Progress</a><a href="../papers/index.html" aria-current="page">Papers</a><a href="https://github.com/realTaki/memebench">GitHub <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 10L10 2M2 2H10V10" stroke="currentColor" stroke-width="1.35" fill="none"/></svg></a></nav>
     </div>
   </header>
-
   <main id="main" tabindex="-1">
-    <section class="papers wrap" aria-labelledby="papers">
-      <div>
-        <p class="eyebrow">In preparation</p>
-        <h1 id="papers">Papers</h1>
-        <p class="lead">Our first paper will describe how MEMEBench evaluates AI agents in memecoin markets. It starts with copy trading: what can an agent infer at the first buy, and how would its decisions play out over later trades?</p>
-        <a class="action" href="../progress/index.html">Explore progress <span aria-hidden="true">→</span></a>
+    <article>
+      <header class="title">
+        <div class="column">
+          <p>MEMEBench</p>
+          <h1>Papers</h1>
+        </div>
+      </header>
+      <div class="column">
+        <div class="byline">
+          <span><a href="https://orcid.org/0009-0004-6441-9203">Taki Wang</a> and the <a href="https://github.com/realTaki/memebench/graphs/contributors">MEMEBench Contributors</a></span>
+          <time datetime="2026-12-11">11 December 2026</time>
+        </div>
+        <p class="opening">Our first paper is in preparation. It starts with a wallet’s first buy and asks how the evidence, the software around a model and the model itself shape an agent’s decision to copy that trade.</p>
+        <p>The <a href="../index.html#experiments">research questions and results</a> and <a href="../progress/index.html#scoring">scoring method</a> are available now.</p>
+        <section id="citation">
+          <h2>How to cite MEMEBench</h2>
+          <p>Taki Wang and the MEMEBench Contributors. <cite>MEMEBench: Historical Trades and Wallet Activity.</cite> <a href="https://github.com/realTaki/memebench">Software repository</a>.</p>
+          <p>Include the exact code revision. If your results use benchmark data, also cite <a href="https://www.kaggle.com/datasets/takiwang/meme-bench">the dataset</a> and its version. <a href="https://github.com/realTaki/memebench/blob/main/CITATION.cff">Citation metadata</a></p>
+        </section>
       </div>
-      <svg class="print" viewBox="0 0 400 380" aria-hidden="true" fill="none">
-        <defs>
-          <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse">
-            <path d="M0 6 6 0" stroke="currentColor" opacity=".32"/>
-          </pattern>
-        </defs>
-        <g stroke="currentColor" stroke-width="1.6">
-          <path d="M38 98 238 30 327 293 127 361Z" fill="url(#hatch)"/>
-          <path d="M78 62 286 28 330 302 123 336Z" fill="#d5eee0"/>
-          <path d="M119 43H335V321H119Z" fill="var(--paper)"/>
-        </g>
-        <path d="M147 77H262M147 90H219" stroke="currentColor" stroke-width="6"/>
-        <path d="M147 117H307M147 127H307M147 137H265M147 265H307M147 275H307M147 285H231" stroke="currentColor" stroke-width="2" opacity=".4"/>
-        <path d="M147 162H307V238H147Z" fill="currentColor"/>
-        <path d="M147 226 162 219 169 221 177 205 188 210 198 185 209 208 217 199 224 202 231 185 236 193 243 183" stroke="#adfbc0" stroke-width="2.5"/>
-        <path d="M243 162H307V238H243Z" fill="#fff" opacity=".09"/>
-        <path d="M243 162V238" stroke="#ffce77" stroke-width="1.6" stroke-dasharray="4 3"/>
-        <circle cx="243" cy="183" r="4" fill="#ffce77"/>
-      </svg>
-    </section>
+    </article>
   </main>
-
-  <footer>
-    <div class="wrap foot">
-      <span>MEMEBench</span>
-      <nav aria-label="Project resources">
-        <a class="external" href="https://github.com/realTaki/memebench">GitHub</a>
-        <a class="external" href="https://github.com/realTaki/memebench/blob/main/CONTRIBUTING.md">Contribute</a>
-        <a class="external" href="https://github.com/realTaki/memebench/blob/main/CITATION.cff">Cite</a>
-      </nav>
-    </div>
+  <footer class="column">
+    <span>MEMEBench</span>
+    <nav aria-label="Project resources">
+      <a href="https://github.com/realTaki/memebench/blob/main/CONTRIBUTING.md">Contribute</a>
+      <a href="https://github.com/realTaki/memebench/blob/main/CITATION.cff">Cite</a>
+      <a href="#main">Top ↑</a>
+    </nav>
   </footer>
 </body>
 </html>
