@@ -35,7 +35,7 @@ Use the dataset directory in the chosen task's trusted MCP launcher, or pass the
 
 - [`benchmarks/`](benchmarks/) is the official benchmark release: comparable
   scores and rankings, plus the runnable code and configuration for each entry.
-  Historical pilots are labelled and kept separate from the official ranking.
+  The [Batch01 archive](benchmarks/README.md#batch01-archive) preserves the earlier MCP pilot.
 - [`experiments/`](experiments/) contains the paper's research questions:
   controlled comparisons, ablation settings and aggregate results. These
   experiment tables do not enter the official ranking.

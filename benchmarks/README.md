@@ -1,11 +1,14 @@
 # Copy Trading benchmarks
 
-This is the release surface for the official benchmark ranking and each
-configuration's reproducible runner. The historical scores below are pilots,
-listed separately from the final ranking. See [Experiments](../experiments/)
-for paper comparisons and ablations.
+## Official ranking
 
-Each configuration has one directory with a `config.json` and a `run.sh` entry point. A directory has a `result.json` only when it includes actual historical results. The [Copy Trading task](../tasks/copy_trading/) defines the queue; `copy_trading/launch.py` is the shared launcher for this task.
+No scores have been published for the current MCP toolset yet. The
+[paper experiments](../experiments/) and [archived pilot](#batch01-archive)
+are separate comparisons.
+
+## Run a configuration
+
+Each configuration has one directory with a `config.json` and a `run.sh` entry point. The [Copy Trading task](../tasks/copy_trading/) defines the queue; `copy_trading/launch.py` is the shared launcher for this task.
 
 ```sh
 arm=benchmarks/copy_trading/simple-agent+GPT-6-Luna-Medium
@@ -21,9 +24,6 @@ The same dataset version, seed, count and filters produce the same queue. `--off
 
 **Adapters.** Point `--adapter` at a configured local program that handles one case at a time. The launcher runs it from the repository root and writes `{"harness":"…","model":"…","effort":"medium","mcp_config":"…"}` to its standard input. The program writes `{"follow":true}` or `{"follow":false}` to standard output. The MCP configuration supplies separate coin, wallet and timing endpoints for the current case; the controller gives each role only its own observations and tools. [Pi](copy_trading/pi-agent-session%2BGPT-6-Luna-Medium/) and [Codex SDK](copy_trading/codex-sdk%2BGPT-6-Luna-Medium/agent/) include adapters and setup instructions. [Simple Luna/Sol](copy_trading/simple-agent+GPT-6-Luna-Medium/agent/) includes a Pi Codex OAuth transport adapter. All three can be started with the selected arm's `run.sh`. Configure your own model access for live inference. These instructions apply to new runs; the historical batches used separately deployed controllers.
 
-**Historical results.** Batch01 contains 500 wallet–token positions. The `copy_replay` metrics cover 498 positions; for the other two, the order of buys and sells within a block was ambiguous. The replay invests $1 on the first buy, then adds or reduces the position in proportion to the source wallet's trades. `gross_buy_usd` is cumulative buy spend, `realized_pnl_usd` is realized profit or loss, and `return_pct` is realized P&L divided by cumulative buy spend, multiplied by 100. The simulation assumes the same execution price, zero delay and zero fees. `matched_classification` covers the 489 cases shared across arms. Keep run diagnostics and token usage local. Report new seeded cohorts separately from the historical batch.
-
-
 ### Step-5 comparison arms
 
 The Simple, Pi and Codex SDK Step-5 arms use `step-5`, reasoning effort `medium`,
@@ -33,15 +33,10 @@ Simple uses an API-key transport, Pi uses its native Responses provider, and
 Codex SDK uses an isolated custom Responses model provider. No fallback to
 OpenAI credentials occurs in these arms.
 
-For a paired comparison with the published Batch01, use its operator-owned
-roster with the matching canonical dataset. The seeded queue on newer dataset
-releases is a different cohort. The roster loader checks the sample ID at each
-recorded Parquet position before supplying model-safe fields to the adapter.
-
 ```sh
 arm=benchmarks/copy_trading/simple-agent+Step-5-Medium
 "$arm/run.sh" --dataset /path/to/dataset --seed 42 --paper-only \
-  --sealed-batch01 /path/to/batch01-manifest.json --count 1 --case-timeout 780 --preview
+  --count 1 --case-timeout 780 --preview
 ```
 
 The same command without `--preview` is a one-case live smoke. The output keeps
@@ -116,3 +111,14 @@ per-case scratch; the evaluator, raw data and credentials are not contestant
 tools. Verify isolation on the actual execution environment before claiming
 a blind comparison. Keep the private ledger out of public notebook outputs;
 submit the aggregate and pinned evidence described in [CONTRIBUTING.md](../CONTRIBUTING.md).
+
+## Batch01 archive
+
+These four reports used an earlier MCP toolset. The frozen
+[protocol notes](https://github.com/realTaki/memebench/blob/347f93044ab69fb06123f1b8f361a8901429fd77/benchmarks/README.md)
+describe the original roster and scoring. A new seeded run uses a different cohort.
+
+- [Codex SDK · Luna](https://github.com/realTaki/memebench/blob/347f93044ab69fb06123f1b8f361a8901429fd77/benchmarks/copy_trading/codex-sdk%2BGPT-6-Luna-Medium/result.json)
+- [Pi · Luna](https://github.com/realTaki/memebench/blob/347f93044ab69fb06123f1b8f361a8901429fd77/benchmarks/copy_trading/pi-agent-session%2BGPT-6-Luna-Medium/result.json)
+- [Simple · Luna](https://github.com/realTaki/memebench/blob/347f93044ab69fb06123f1b8f361a8901429fd77/benchmarks/copy_trading/simple-agent%2BGPT-6-Luna-Medium/result.json)
+- [Simple · Sol](https://github.com/realTaki/memebench/blob/347f93044ab69fb06123f1b8f361a8901429fd77/benchmarks/copy_trading/simple-agent%2BGPT-6.2-Sol-Medium/result.json)

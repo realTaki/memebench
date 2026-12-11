@@ -7,7 +7,6 @@
 !/copy_trading/package-lock.json
 !/copy_trading/codex-sdk+GPT-6-Luna-Medium/
 !/copy_trading/codex-sdk+GPT-6-Luna-Medium/run.sh
-!/copy_trading/codex-sdk+GPT-6-Luna-Medium/result.json
 !/copy_trading/codex-sdk+GPT-6-Luna-Medium/config.json
 !/copy_trading/codex-sdk+GPT-6.2-Sol-Medium/
 !/copy_trading/codex-sdk+GPT-6.2-Sol-Medium/run.sh
@@ -15,15 +14,12 @@
 !/copy_trading/codex-sdk+GPT-6.2-Sol-Medium/README.md
 !/copy_trading/pi-agent-session+GPT-6-Luna-Medium/
 !/copy_trading/pi-agent-session+GPT-6-Luna-Medium/run.sh
-!/copy_trading/pi-agent-session+GPT-6-Luna-Medium/result.json
 !/copy_trading/pi-agent-session+GPT-6-Luna-Medium/config.json
 !/copy_trading/simple-agent+GPT-6-Luna-Medium/
 !/copy_trading/simple-agent+GPT-6-Luna-Medium/run.sh
-!/copy_trading/simple-agent+GPT-6-Luna-Medium/result.json
 !/copy_trading/simple-agent+GPT-6-Luna-Medium/config.json
 !/copy_trading/simple-agent+GPT-6.2-Sol-Medium/
 !/copy_trading/simple-agent+GPT-6.2-Sol-Medium/run.sh
-!/copy_trading/simple-agent+GPT-6.2-Sol-Medium/result.json
 !/copy_trading/simple-agent+GPT-6.2-Sol-Medium/config.json
 !/copy_trading/simple-agent+GPT-6.2-Astra-Medium/
 !/copy_trading/simple-agent+GPT-6.2-Astra-Medium/run.sh
