@@ -124,7 +124,7 @@ Place a new result under
 Keep prior accepted runs distinct. Add a narrow allowlist entry in
 `benchmarks/.gitignore` for the submitted report/configuration/result files;
 leave operational outputs ignored. The schema is for **new contribution
-receipts**, not a relabeling of existing historical `result.json` files.
+receipts**. The [Batch01 archive](benchmarks/README.md#batch01-archive) retains the original format.
 
 Public metrics are scored sample count, followed count, cumulative purchase
 USD, realized P&L USD and return percentage. Following starts at $1 and includes

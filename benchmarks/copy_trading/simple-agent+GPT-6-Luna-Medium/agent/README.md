@@ -94,7 +94,7 @@ adapter does not opt into the separate three-class protocol. Each case reports
 answered/error/timeout plus measured token usage when present. A timeout is an
 economic skip; an error remains an error to investigate and rerun. Missing usage
 stays missing rather than becoming zero. Detailed decisions and usage files are
-ignored by Git; the existing `result.json` files remain historical summaries.
+ignored by Git. See the [Batch01 archive](../../../README.md#batch01-archive) for historical summaries.
 
 ### Optional argument repair protocol
 
