@@ -3,140 +3,211 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="MEMEBench is a benchmark for AI agents in memecoin markets, inspired by stock market benchmarks. Explore the first task, copy trading.">
+  <meta name="description" content="A benchmark for AI agents in memecoin markets. Read the first copy-trading results and three controlled studies of evidence, harnesses and models.">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'">
-  <title>MEMEBench · Benchmarking AI agents in memecoin markets</title>
+  <title>MEMEBench · Which trades would an AI agent copy?</title>
   <link rel="stylesheet" href="assets/site.css">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
-  <header class="masthead">
-    <div class="wrap mast">
-      <a class="brand" href="index.html" aria-label="MEMEBench home">
-        <svg viewBox="0 0 36 32" width="36" height="32" fill="none" aria-hidden="true">
-          <path d="M3 28V9l9 9 6-6 7 7 8-8v17" stroke="currentColor" stroke-width="5"/>
-          <path d="M22 4h11" stroke="currentColor" stroke-width="4"/>
-        </svg>
-        <span>MEME<span>Bench</span></span>
-      </a>
-      <nav aria-label="Primary">
-        <a href="index.html" aria-current="page">Home</a>
-        <a href="progress/index.html">Progress</a>
-        <a href="papers/index.html">Papers</a>
-      </nav>
-      <a class="repo external" href="https://github.com/realTaki/memebench">GitHub</a>
+  <header class="mast">
+    <div class="column">
+      <a class="brand" href="index.html">MEMEBench</a>
+      <nav aria-label="Primary"><a href="index.html" aria-current="page">Home</a><a href="progress/index.html">Progress</a><a href="papers/index.html">Papers</a><a href="https://github.com/realTaki/memebench">GitHub <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 10L10 2M2 2H10V10" stroke="currentColor" stroke-width="1.35" fill="none"/></svg></a></nav>
     </div>
   </header>
-
   <main id="main" tabindex="-1">
-    <section class="hero wrap" aria-labelledby="title">
-      <div class="intro">
-        <h1 id="title"><span>Benchmarking</span> AI agents in <em>memecoin markets.</em></h1>
-        <p class="lead">MEMEBench takes a cue from stock market benchmarks. We give agents the same historical decisions, limit what they can see to that moment, then score their choices against later trades on-chain.</p>
-        <div class="actions">
-          <a class="action" href="progress/index.html">Explore progress <span aria-hidden="true">→</span></a>
-          <a class="external" href="https://github.com/realTaki/memebench/blob/main/CONTRIBUTING.md">Contribute</a>
+    <article>
+      <header class="title">
+        <div class="column">
+          <p>A benchmark for AI agents in memecoin markets</p>
+          <h1>Which trades would an AI agent copy?</h1>
         </div>
-      </div>
-
-      <figure class="replay" aria-label="Illustrative copy trading timeline">
-        <fieldset>
-          <legend class="sr-only">Compare the evidence available to the agent and the evaluator</legend>
-          <input type="radio" id="agent" name="view" class="sr-only" checked>
-          <input type="radio" id="scorer" name="view" class="sr-only">
-          <div class="chart-head">
-            <span class="micro">Price illustration</span>
-            <div class="switch">
-              <label for="agent">Agent view</label>
-              <label for="scorer">Scoring view</label>
+      </header>
+      <div class="column">
+        <div class="byline">
+          <span><a href="https://orcid.org/0009-0004-6441-9203">Taki Wang</a> and the <a href="https://github.com/realTaki/memebench/graphs/contributors">MEMEBench Contributors</a></span>
+          <time datetime="2026-12-11">11 December 2026</time>
+        </div>
+        <p class="opening">A wallet buys a memecoin for the first time. An agent can see the buy and the history leading up to it. Should it follow?</p>
+        <p><strong>We asked the same model about the same 200 trades.</strong> GPT-6 Luna followed 11 with Simple, 3 with Pi and just 1 with the Codex SDK. We changed the <em>harness</em>, the software that coordinates the model and its tools.</p>
+        <figure id="decisions" class="chart">
+          <fieldset>
+            <legend class="sr">Metric for 200 matched cases in experiment Q2</legend>
+            <input class="sr" type="radio" name="metric" id="follow" checked>
+            <input class="sr" type="radio" name="metric" id="dollars">
+            <div class="selectors">
+              <label for="follow">Follow decisions</label>
+              <label for="dollars">Realized P&amp;L</label>
             </div>
-          </div>
-          <div class="plot" aria-hidden="true">
-            <svg viewBox="0 0 560 254" fill="none">
-              <defs>
-                <pattern id="grid" width="56" height="44" patternUnits="userSpaceOnUse" y="32">
-                  <path d="M56 0H0V44" stroke="#d8fff4" stroke-opacity=".18"/>
-                </pattern>
-                <pattern id="future" width="8" height="8" patternUnits="userSpaceOnUse">
-                  <path d="M0 8 8 0" stroke="#d8fff4" stroke-opacity=".11"/>
-                </pattern>
-                <linearGradient id="volume" x2="0" y2="1">
-                  <stop stop-color="#9ff5bd" stop-opacity=".54"/>
-                  <stop offset="1" stop-color="#9ff5bd" stop-opacity=".04"/>
-                </linearGradient>
-                <pattern id="print" width="5" height="5" patternUnits="userSpaceOnUse">
-                  <circle cx="2.5" cy="2.5" r="1" fill="#183e32" fill-opacity=".6"/>
-                </pattern>
-                <path id="history" d="M0 195 13 190 17 193 25 181 29 183 36 169 40 179 48 177 55 190 63 178
-                  68 180 77 155 84 162 88 151 96 157 101 145 106 149 115 125 119 145 124 137 129 159
-                  135 151 142 168 150 160 155 165 164 153 167 137 171 141 181 115 188 121 194 95 200 112
-                  204 103 211 113 216 110 221 129 229 121 234 131 239 149 246 146 250 159 258 152 262 161
-                  269 146 275 150 283 125 288 132 295 120 300 103 305 111 312 88 318 98 323 87 330 101 336 96V252H0Z"/>
-                <path id="outcome" d="M336 96 344 116 350 107 357 125 365 119 371 142 379 132 387 147 394 123
-                  400 125 405 105 411 110 417 103 421 86 429 94 441 69 445 76 450 57 457 64 461 50
-                  467 78 474 70 479 87 487 77 496 97 505 89 510 105 518 72 525 86 530 67 536 72 548 48 553 59 560 54"/>
-                <clipPath id="trace"><rect x="2" y="32" width="332" height="217"/></clipPath>
-              </defs>
-              <path fill="url(#grid)" d="M0 32H560V252H0Z"/>
-              <use href="#history" fill="url(#volume)"/>
-              <use href="#history" fill="url(#print)"/>
-              <use href="#history" clip-path="url(#trace)" stroke="#adfbc0" stroke-width="3" stroke-linejoin="round"/>
-              <path class="concealed" fill="url(#future)" d="M336 32H560V252H336Z"/>
-              <use href="#outcome" class="revealed" stroke="#ffdb91" stroke-width="3" stroke-linejoin="round"/>
-              <path d="M0 252H560" stroke="#94b6a7" stroke-width="1.5"/>
-              <path d="M336 31V252" stroke="#f8c563" stroke-dasharray="4 5" stroke-width="1.8"/>
-              <circle cx="336" cy="96" r="15" fill="#f8c563" fill-opacity=".22"/>
-              <circle cx="336" cy="96" r="7" stroke="#193e35" stroke-width="2" fill="#ffd17a"/>
-            </svg>
-            <span class="marker">First buy</span>
-            <span class="future-note concealed">
-              <svg viewBox="0 0 24 24" width="19" height="19" stroke="currentColor" stroke-width="1.7" fill="none">
-                <rect x="5" y="10" width="14" height="11" rx="2"/>
-                <path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>
-              </svg>
-              Hidden
-            </span>
-          </div>
-          <div class="axis" aria-hidden="true"><span>Earlier trades</span><span>Later trades</span></div>
-          <div class="chart-note" aria-live="polite">
-            <p class="concealed">The agent sees the wallet’s first buy and the trading history that led up to it. Later trades stay hidden.</p>
-            <p class="revealed">The evaluator uses later trades to replay what would have happened if the agent followed the wallet.</p>
-          </div>
-        </fieldset>
-      </figure>
-    </section>
+            <div class="first-view">
+              <div class="series-grid">
+                <div class="series">
+                  <b>Simple</b>
+                  <p><strong>11</strong> <span>/ 200</span></p>
+                  <svg viewBox="0 0 240 120" width="240" height="120" aria-hidden="true">
+                    <defs>
+                      <pattern id="other0" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="3.9" fill="#d1dbd7"/></pattern>
+                      <pattern id="follow0" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="5.1" fill="#087356"/></pattern>
+                    </defs>
+                    <rect width="240" height="120" fill="url(#other0)"/>
+                    <rect width="132" height="12" fill="url(#follow0)"/>
+                  </svg>
+                  <small>5.5% follow rate</small>
+                </div>
+                <div class="series">
+                  <b>Pi</b>
+                  <p><strong>3</strong> <span>/ 200</span></p>
+                  <svg viewBox="0 0 240 120" width="240" height="120" aria-hidden="true">
+                    <defs>
+                      <pattern id="other1" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="3.9" fill="#d1dbd7"/></pattern>
+                      <pattern id="follow1" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="5.1" fill="#087356"/></pattern>
+                    </defs>
+                    <rect width="240" height="120" fill="url(#other1)"/>
+                    <rect width="36" height="12" fill="url(#follow1)"/>
+                  </svg>
+                  <small>1.5% follow rate</small>
+                </div>
+                <div class="series">
+                  <b>Codex SDK</b>
+                  <p><strong>1</strong> <span>/ 200</span></p>
+                  <svg viewBox="0 0 240 120" width="240" height="120" aria-hidden="true">
+                    <defs>
+                      <pattern id="other2" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="3.9" fill="#d1dbd7"/></pattern>
+                      <pattern id="follow2" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="5.1" fill="#087356"/></pattern>
+                    </defs>
+                    <rect width="240" height="120" fill="url(#other2)"/>
+                    <rect width="12" height="12" fill="url(#follow2)"/>
+                  </svg>
+                  <small>0.5% follow rate</small>
+                </div>
+              </div>
+              <p class="key"><span class="yes">Follow</span><span class="no">No follow</span></p>
+            </div>
+            <div class="second-view">
+              <div class="bars">
+                <div class="bar">
+                  <b>Simple</b>
+                  <svg viewBox="0 0 330 24" preserveAspectRatio="none" aria-hidden="true">
+                    <path d="M15 0V24 M115 0V24 M215 0V24" stroke="#ccc" stroke-dasharray="3,3"/>
+                    <path d="M315 0V24" stroke="#788881"/>
+                    <path d="M315 12H15.19" class="down" stroke-width="13"/>
+                  </svg>
+                  <b class="down">−$6.00</b>
+                </div>
+                <div class="bar">
+                  <b>Pi</b>
+                  <svg viewBox="0 0 330 24" preserveAspectRatio="none" aria-hidden="true">
+                    <path d="M15 0V24 M115 0V24 M215 0V24" stroke="#ccc" stroke-dasharray="3,3"/>
+                    <path d="M315 0V24" stroke="#788881"/>
+                    <path d="M315 12H303.67" class="down" stroke-width="13"/>
+                  </svg>
+                  <b class="down">−$0.23</b>
+                </div>
+                <div class="bar">
+                  <b>Codex SDK</b>
+                  <svg viewBox="0 0 330 24" preserveAspectRatio="none" aria-hidden="true">
+                    <path d="M15 0V24 M115 0V24 M215 0V24" stroke="#ccc" stroke-dasharray="3,3"/>
+                    <path d="M315 0V24" stroke="#788881"/>
+                    <path d="M315 12H317.96" class="up" stroke-width="13"/>
+                  </svg>
+                  <b class="up">+$0.06</b>
+                </div>
+                <div class="bar axis" aria-hidden="true">
+                  <span></span>
+                  <div><span>−$6</span><span>−$4</span><span>−$2</span><span>$0</span></div>
+                </div>
+              </div>
+              <p class="key">Cumulative profit or loss in the historical replay, in USD.</p>
+            </div>
+          </fieldset>
+          <figcaption><strong>Figure 1.</strong> In the decision view, each dot is one case, grouped by choice within each harness. The Codex SDK was the only setup to show a gain, and it came from a single follow. <a href="#q2">Q2 results</a> · <a href="https://github.com/realTaki/memebench/blob/347f93044ab69fb06123f1b8f361a8901429fd77/experiments/Q2-harness-comparison/results.json">Source data</a></figcaption>
+        </figure>
 
-    <section class="wrap task" aria-labelledby="task-title">
-      <div>
-        <p class="eyebrow">First task in development</p>
-        <h2 id="task-title">Copy trading</h2>
+        <p>MEMEBench takes a question from stock market benchmarks into memecoin markets: how well can agents make decisions with only the information available at the time? Copy trading is our first task. We replay what happened after each decision to measure how much the agent would have invested and earned.</p>
+        <nav class="contents" aria-label="In this article">
+          <a href="#ranking">Benchmark ranking</a>
+          <a href="#q1">Q1 · Evidence</a>
+          <a href="#q2">Q2 · Harness</a>
+          <a href="#q3">Q3 · Model</a>
+        </nav>
+        <section id="ranking">
+          <h2>Benchmark ranking</h2>
+          <p class="status"><strong>Official ranking:</strong> — &nbsp; First comparable release pending.</p>
+          <p>The <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/README.md#official-ranking">official ranking</a> will compare systems using the current set of tools on the same cases. A ranked entry needs a reproducible configuration and a reviewed score. The three experiments and the <a href="#pilot">earlier pilot</a> answer separate questions.</p>
+        </section>
+        <section id="experiments">
+          <h2>Three questions about copy trading</h2>
+          <p>Why does one agent follow when another walks away? The <a href="https://github.com/realTaki/memebench/tree/347f93044ab69fb06123f1b8f361a8901429fd77/experiments/">experiments</a> isolate one change at a time on a 200-case sample from dataset V8 (paper cohort, seed 42). We report these comparisons separately from the historical pilot.</p>
+          <section id="q1">
+            <p class="eyebrow">Q1 · Evidence</p>
+            <h3>Which information changes a decision?</h3>
+            <p>Suppose we hide the token’s name and ticker but leave its trading history intact. Would Luna still copy the same buys? We run Simple with full access, then hide one category at a time from the replies its tools return.</p>
+            <dl class="masks">
+              <div><dt>Identity text</dt><dd>Names, tickers, descriptions and social links.</dd></div>
+              <div><dt>Comments</dt><dd>Replies, their counts and signals of bot activity.</dd></div>
+              <div><dt>Financial summaries</dt><dd>Charts, market statistics and wallet performance summaries. Raw history stays available.</dd></div>
+              <div><dt>Basic metadata</dt><dd>Launch details, creator and pool identifiers, and structural flags.</dd></div>
+            </dl>
+            <p class="status"><strong>Decisions changed:</strong> — &nbsp; Results pending.</p>
+            <p class="note">We count decisions that flip on the same case. Two agents can follow equally often yet choose entirely different trades. <a href="https://github.com/realTaki/memebench/blob/347f93044ab69fb06123f1b8f361a8901429fd77/experiments/Q1-mcp-ablation/README.md">Q1 design and configurations</a></p>
+          </section>
+          <section id="q2">
+            <p class="eyebrow">Q2 · Harness · Reviewed results</p>
+            <h3>How much does the harness change the follow rate?</h3>
+            <p>Simple followed 5.5% of cases and the Codex SDK followed 0.5%, a gap of <strong>5 percentage points</strong>. All three used GPT-6 Luna at Medium, the same task prompts, 18 tools and five minutes per case. Each harness supplied its own local instructions and decided how to coordinate the work.</p>
+          <table class="dense">
+            <caption>Q2 · 200 cases per harness · V8, seed 42</caption>
+            <thead><tr><th scope="col">Harness</th><th scope="col">Follow<span class="extra"> rate</span></th><th scope="col">Invested</th><th scope="col">P&amp;L</th><th scope="col">ROI</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Simple</th><td>5.5%</td><td>$29.14</td><td class="down">−$6.00</td><td class="down">−20.58%</td></tr>
+              <tr><th scope="row">Pi</th><td>1.5%</td><td>$3.00</td><td class="down">−$0.23</td><td class="down">−7.55%</td></tr>
+              <tr><th scope="row">Codex SDK</th><td>0.5%</td><td>$1.00</td><td class="up">+$0.06</td><td class="up">+5.93%</td></tr>
+            </tbody>
+          </table>
+            <p>The 11 Simple decisions committed $29.14 because a follow starts at $1 and can include further purchases. Codex SDK’s positive return rests on one position. That single outcome gives us little evidence about how the harness would perform on another sample.</p>
+            <p class="note">Returns use unrounded amounts. <a href="https://github.com/realTaki/memebench/blob/347f93044ab69fb06123f1b8f361a8901429fd77/experiments/Q2-harness-comparison/results.json">Reviewed aggregates</a> · <a href="https://github.com/realTaki/memebench/blob/347f93044ab69fb06123f1b8f361a8901429fd77/experiments/Q2-harness-comparison/README.md">Q2 protocol</a> · <a href="#decisions">Figure 1</a></p>
+          </section>
+          <section id="q3">
+            <p class="eyebrow">Q3 · Model</p>
+            <h3>Does switching the model change which trades it copies?</h3>
+            <p>Here we keep Simple and its full set of tools fixed. We compare <strong>GPT-6 Luna</strong>, <strong>GPT-6.2 Sol</strong> and <strong>GPT-6.3 Astra</strong>, all at Medium. For Sol and Astra we also count which decisions differ from Luna’s on the same cases.</p>
+            <p class="status"><strong>Follow rates by model:</strong> — &nbsp; Results pending.</p>
+            <p class="note">A higher follow rate means more trades. To judge their outcomes we also need the dollars invested, realized profit or loss and return on investment. <a href="https://github.com/realTaki/memebench/blob/347f93044ab69fb06123f1b8f361a8901429fd77/experiments/Q3-model-comparison/README.md">Q3 protocol</a></p>
+          </section>
+        </section>
+        <section id="pilot">
+          <h2>From the archive: the first pilot</h2>
+          <p>The <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/README.md#batch01-archive">Batch 01 archive</a> uses an earlier set of tools and a different sample. Its results illustrate how the choice of metric matters.</p>
+          <p>Simple with Sol earned the most dollars in the replay (<strong>$36.34</strong>). Codex SDK with Luna earned less but had the highest return per dollar invested (<strong>13.62%</strong>).</p>
+          <table>
+            <caption>Historical pilot · Batch 01 · 498 replayable positions</caption>
+            <thead><tr><th scope="col">Setup</th><th scope="col">Invested</th><th scope="col">P&amp;L</th><th scope="col">ROI</th></tr></thead>
+            <tbody>
+              <tr><th scope="row"><a href="https://github.com/realTaki/memebench/blob/347f93044ab69fb06123f1b8f361a8901429fd77/benchmarks/copy_trading/simple-agent%2BGPT-6-Luna-Medium/result.json">Simple · Luna</a></th><td>$551.16</td><td>+$15.36</td><td>2.79%</td></tr>
+              <tr><th scope="row"><a href="https://github.com/realTaki/memebench/blob/347f93044ab69fb06123f1b8f361a8901429fd77/benchmarks/copy_trading/pi-agent-session%2BGPT-6-Luna-Medium/result.json">Pi · Luna</a></th><td>$475.33</td><td>+$33.03</td><td>6.95%</td></tr>
+              <tr><th scope="row"><a href="https://github.com/realTaki/memebench/blob/347f93044ab69fb06123f1b8f361a8901429fd77/benchmarks/copy_trading/codex-sdk%2BGPT-6-Luna-Medium/result.json">Codex SDK · Luna</a></th><td>$190.92</td><td>+$26.00</td><td>13.62%</td></tr>
+              <tr><th scope="row"><a href="https://github.com/realTaki/memebench/blob/347f93044ab69fb06123f1b8f361a8901429fd77/benchmarks/copy_trading/simple-agent%2BGPT-6.2-Sol-Medium/result.json">Simple · Sol</a></th><td>$371.09</td><td>+$36.34</td><td>9.79%</td></tr>
+            </tbody>
+          </table>
+          <p class="note">Two of the 500 positions had an ambiguous order of trades within a block. We replayed the other 498 at observed prices with zero delay and no added fees. All four setups used Medium reasoning. Luna refers to GPT-6 Luna and Sol to GPT-6.2 Sol. Each setup links to its aggregate record. <a href="progress/index.html#scoring">How replay works</a> · <a href="progress/index.html#pilot">Separate 489-case classification test</a></p>
+        </section>
+        <section id="methods">
+          <h2>How to read the results</h2>
+          <p>An agent might predict a wallet’s profit correctly yet invest very little. Our <a href="progress/index.html">methods and pilot notes</a> separate that prediction from the money an agent would have made by following. They also show how the evaluator keeps future trades out of view.</p>
+          <p>You can <a href="https://github.com/realTaki/memebench#quickstart-no-dataset-or-account">run a synthetic case</a> locally without an account. The <a href="https://github.com/realTaki/memebench/blob/347f93044ab69fb06123f1b8f361a8901429fd77/docs/data-release.md">V8 dataset</a> requires authorized access. To report a run, start with the <a href="https://github.com/realTaki/memebench/blob/main/CONTRIBUTING.md">comparison and evidence requirements</a>.</p>
+        </section>
       </div>
-      <div class="task-copy">
-        <p class="question">A wallet buys a coin for the first time. Should the agent follow?</p>
-        <p>The agent studies earlier trades, the wallet’s past positions and the timing of the buy. We score its prediction of the wallet’s profit separately from what it would earn by copying the trades.</p>
-        <a class="inline" href="progress/index.html#scoring">How the replay works <span aria-hidden="true">→</span></a>
-      </div>
-    </section>
-
-    <section class="try wrap" aria-labelledby="try-title">
-      <h2 id="try-title">Try a synthetic case</h2>
-      <div>
-        <p>Run the agent and scorer locally with a scripted response. The example needs no account or market data. The Kaggle V8 dataset is private and requires authorized access.</p>
-        <a class="inline external" href="https://github.com/realTaki/memebench#quickstart-no-dataset-or-account">Quickstart on GitHub</a>
-      </div>
-    </section>
+    </article>
   </main>
-
-  <footer>
-    <div class="wrap foot">
-      <span>MEMEBench</span>
-      <nav aria-label="Project resources">
-        <a class="external" href="https://github.com/realTaki/memebench">GitHub</a>
-        <a class="external" href="https://github.com/realTaki/memebench/blob/main/CONTRIBUTING.md">Contribute</a>
-        <a class="external" href="https://github.com/realTaki/memebench/blob/main/CITATION.cff">Cite</a>
-      </nav>
-    </div>
+  <footer class="column">
+    <span>MEMEBench</span>
+    <nav aria-label="Project resources">
+      <a href="https://github.com/realTaki/memebench/blob/main/CONTRIBUTING.md">Contribute</a>
+      <a href="https://github.com/realTaki/memebench/blob/main/CITATION.cff">Cite</a>
+      <a href="#main">Top ↑</a>
+    </nav>
   </footer>
 </body>
 </html>
