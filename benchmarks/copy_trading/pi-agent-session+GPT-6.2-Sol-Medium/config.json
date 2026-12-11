@@ -1,0 +1,5 @@
+{
+  "harness": "pi-agent-session",
+  "model": "gpt-6.2-sol",
+  "reasoning_effort": "medium"
+}

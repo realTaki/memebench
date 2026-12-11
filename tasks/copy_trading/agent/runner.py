@@ -15,8 +15,8 @@ from .contract import EvidenceBoundaryError, EvidenceTimeout, ROLE_TOOLS, projec
 
 NAME = "simple_agent"
 NS = "memebench"
-MAX_REQUESTS = {"coin": 6, "wallet": 5, "timing": 3}
-MAX_CALLS = {"coin": 12, "wallet": 6, "timing": 2}
+MAX_REQUESTS = {"coin": 7, "wallet": 6, "timing": 4}
+MAX_CALLS = {"coin": 14, "wallet": 8, "timing": 4}
 MAX_PAGE_BYTES = 96_000
 DELEGATED_PAGE_BYTES = 32_000
 DELEGATED_PAGE_DEFAULT = 16
@@ -132,6 +132,8 @@ def decode_args(raw, schema, *, strict=False):
         elif prop["type"]=="string":
             if not isinstance(val,str) or len(val)>128:
                 raise _tool_argument_error("Invalid tool string", "string_type_or_size")
+            if "enum" in prop and val not in prop["enum"]:
+                raise _tool_argument_error("Invalid tool string", "string_type_or_size")
             if prop.get("format")=="date-time":
                 try:
                     offset = datetime.fromisoformat(val.replace("Z","+00:00")).utcoffset()
@@ -205,9 +207,30 @@ async def tool_output(call, specs, tools, *, delegated=False, strict=False, trac
 FACT_FIELDS = frozenset("""
 matched amount_usd token_quantity unit_price_usd_context amount_usd_q25 token_quantity_q25
 mean_return std_return return_t_stat closed_token_count closed_round_count latest_project_return
-realized_profit_usd seconds_since_latest_project_buy bot_comment_count visible_reply_count
-annotated_reply_count unknown_reply_count highest_score eligible_swap_count scored_group_count
-observed_wallet_count threshold open high low close volume_base""".split())
+realized_profit_usd realized_profit_sol seconds_since_latest_project_buy
+win_count loss_count break_even_count win_rate median_return p25_return p75_return
+min_return max_return profit_factor_usd median_buy_cost_usd mean_buy_cost_usd
+median_hold_seconds mean_hold_seconds return_multiple_usd return_multiple_sol
+buy_cost_usd sell_proceeds_usd market_value_usd hold_seconds
+bot_comment_count visible_reply_count annotated_reply_count unknown_reply_count
+highest_score eligible_swap_count scored_group_count observed_wallet_count threshold
+open high low close volume_base
+graduated has_twitter has_telegram has_website is_mutable seconds_to_graduation
+seconds_since_launch blocks_since_launch total_swap_count buy_count sell_count
+unique_traders unique_buyers unique_sellers latest_price_sol ath_price_sol atl_price_sol
+drawdown_from_ath_pct return_from_first_price_multiple latest_price_usd ath_price_usd
+total_volume_sol buy_volume_sol sell_volume_sol net_buy_volume_sol buy_sell_volume_ratio
+total_volume_usd swaps_1m swaps_5m swaps_15m volume_sol_1m volume_sol_5m volume_sol_15m
+buy_volume_share_1m buy_volume_share_5m buy_volume_share_15m seconds_since_last_swap
+creator_buy_count creator_sell_count creator_sold_share_of_bought creator_net_sol
+creator_active_last_5m top1_buyer_volume_share top5_buyer_volume_share top10_buyer_volume_share
+graduated_before_entry entry_amount_usd entry_unit_price_usd prior_latest_price_usd
+prior_ath_price_usd entry_vs_ath_ratio entry_vs_latest_price_ratio
+entry_vs_first_price_multiple wallet_prior_closed_count wallet_median_buy_cost_usd
+entry_size_vs_wallet_median_ratio entry_size_vs_wallet_mean_ratio token_prior_swap_count
+token_prior_1m_swap_count token_prior_5m_swap_count token_prior_5m_volume_usd
+entry_share_of_prior_5m_volume token_prior_5m_buy_volume_share seconds_since_last_token_swap
+""".split())
 
 
 def evidence_choices(name, parts, ledger):

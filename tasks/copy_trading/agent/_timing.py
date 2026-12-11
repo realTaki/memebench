@@ -45,10 +45,14 @@ def timing_display(fields):
     return result
 
 
-_GUIDANCE = ('The selected timing direction uses first-buy USD amount and token quantity; price is context only. '
- 'If available, call timing_amount_quantity. The rule qualifies only if both values are above their frozen TRAIN Q25. '
- 'Use the tool’s matched field for the unrounded comparison. '
- 'A missing training profile means the rule is unscored. This sample is an observed first BUY.')
+_GUIDANCE = (
+ 'Use timing_amount_quantity for the first-buy USD amount, token quantity, and frozen TRAIN Q25 threshold status, '
+ 'and timing_entry_context for point-in-time entry coordinates (age since launch, entry vs prior ATH/latest price, '
+ 'sizing relative to the wallet\'s prior median trade, and share of the token\'s recent 5-minute flow). '
+ 'The selected paper timing rule qualifies only if both amount and quantity are above their frozen TRAIN Q25; '
+ 'use timing_amount_quantity\'s matched field for the unrounded comparison. '
+ 'A missing training profile means the threshold rule is unscored. This sample is an observed first BUY.'
+)
 
 
 def run(model, sample, tools, *, features=None):

@@ -1,0 +1,5 @@
+{
+  "harness": "simple-agent",
+  "model": "gpt-6-luna",
+  "reasoning_effort": "medium"
+}

@@ -7,9 +7,15 @@ from ._history import HistoryReader
 from ._history_layout import BLOCK
 
 
-def wallet_history(reader, wallet_address, before, *, before_block=None):
+def wallet_history(reader, wallet_address, before, *, before_block=None, columns=None):
     """Read swaps strictly before a timestamp and, optionally, before a block."""
-    rows = reader.get_history_of_trader(wallet_address, before)
+    projected = getattr(reader, 'get_history_of_trader_columns', None)
+    if columns is not None and projected is not None:
+        rows = projected(wallet_address, before, columns)
+    else:
+        rows = reader.get_history_of_trader(wallet_address, before)
+        if columns is not None:
+            rows = rows.select(columns)
     if before_block is None:
         return rows
     cutoff = HistoryReader._block_cutoff(reader, before_block)

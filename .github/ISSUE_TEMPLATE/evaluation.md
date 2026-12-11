@@ -1,13 +1,15 @@
 ---
 name: Evaluation proposal
-about: Propose one model, harness, or independent replication
+about: Propose a model, harness, or independent replication
 title: "[Evaluation] "
 ---
 
-**Question and intended change:**
+**Question and comparison:** What one thing changes? What remains matched?
 
-**Task and reference arm:** Modern or Original format; exact model, harness and settings on both arms.
+**Pinned run:** Code commit, dataset version, seed/count/paper filter,
+harness/model/effort, auth mode, scoring/cutoff, and the estimated budget.
+Keep the evaluator separate from the answering agent.
 
-**Planned blind subset:** Dataset version, protocol, count, sampling rule and budget. Do not paste case IDs or raw data.
-
-**Evidence to deliver:** Aggregate counts and results, pinned recipe, shareable completed-run or evaluator-attested receipt.
+**Evidence:** Planned numbered Kaggle notebook and its aggregate
+`results.json`. No credentials, sample IDs, raw logs, completion or usage
+telemetry.

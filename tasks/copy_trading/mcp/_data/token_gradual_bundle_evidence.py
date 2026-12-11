@@ -60,7 +60,8 @@ def _after_launch(table, start_time, start_block):
     )
 
 
-def token_gradual_bundle_evidence(root, reader, token_address, before, *, before_block=None):
+def token_gradual_bundle_evidence(root, reader, token_address, before, *, before_block=None,
+                                  swaps=None, launches=None, transfers=None):
     """Return one row of observed evidence, never a confirmed gradual-bundle label.
 
     All evidence is prior to the requested time and block, when specified.
@@ -79,7 +80,8 @@ def token_gradual_bundle_evidence(root, reader, token_address, before, *, before
     pattern was observed in this export prefix, not the absence of a bot.
     """
     base = {"rule_version": _RULE_VERSION, "example_links": []}
-    launches = token_launches(root, token_address, before, before_block=before_block)
+    if launches is None:
+        launches = token_launches(root, token_address, before, before_block=before_block)
     if len(launches) != 1:
         return pa.Table.from_pylist([dict(base, status="launch_unavailable")], schema=_SCHEMA)
     launch = launches.to_pylist()[0]
@@ -93,15 +95,15 @@ def token_gradual_bundle_evidence(root, reader, token_address, before, *, before
     if token_address == _SOL:
         return pa.Table.from_pylist([dict(base, status="token_is_sol_quote")], schema=_SCHEMA)
 
-    transfers = _after_launch(
-        token_transfers(root, token_address, before, before_block=before_block),
-        start_time, start_block,
-    )
-    swaps = token_history(reader, token_address, before, before_block=before_block)
+    if transfers is None:
+        transfers = token_transfers(root, token_address, before, before_block=before_block)
+    transfers = _after_launch(transfers, start_time, start_block)
+    swap_columns = (TIME, BLOCK, TRADER, INPUT, OUTPUT, "input_amount", "output_amount", "tx_id")
+    if swaps is None:
+        swaps = token_history(reader, token_address, before, before_block=before_block, columns=swap_columns)
     candidate_signatures = {x for x in pc.unique(transfers["tx_id"]).to_pylist() if x}
     observed_swap_signatures = set()
     first_buy = {}
-    swap_columns = (TIME, BLOCK, TRADER, INPUT, OUTPUT, "input_amount", "output_amount", "tx_id")
     for row in _rows(swaps, swap_columns):
         # Exclude a known swap signature even if its fields are incomplete.
         if row["tx_id"] in candidate_signatures:

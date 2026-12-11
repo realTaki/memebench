@@ -10,7 +10,9 @@ import {randomBytes} from 'node:crypto';
 import {createRequire} from 'node:module';
 import {orchestrate} from './orchestrate.mjs';
 import {makeLauncher} from './launcher.mjs';
+import {selectAuth,applyApiAuth,publicAuth,safeError,assertSubscription} from './auth.mjs';
 import {step5Base} from '../../step5-provider.mjs';
+import {openLocalTrace} from './local-trace.mjs';
 
 const here=dirname(fileURLToPath(import.meta.url)), repo=resolve(here,'../../../..');
 function inventory(canonical,binding,signal) {
@@ -24,7 +26,9 @@ function inventory(canonical,binding,signal) {
 }
 async function main() {
   const job=JSON.parse(readFileSync(0,'utf8'));
-  assert.equal(job.harness,'codex-sdk');assert.ok(['gpt-6-luna','step-5'].includes(job.model));assert.equal(job.effort,'medium');
+  assert.equal(job.harness,'codex-sdk');assert.ok(['gpt-6-luna','gpt-6.2-sol','step-5'].includes(job.model));assert.equal(job.effort,'medium');
+  const auth=selectAuth(job.model,process.env);
+  const authMetadata=publicAuth(auth);
   const rolesConfig=realpathSync(job.mcp_config);
   const specs=JSON.parse(readFileSync(rolesConfig,'utf8')).roles;
   assert.deepEqual(Object.keys(specs).sort(),['coin','timing','wallet']);
@@ -45,7 +49,9 @@ async function main() {
     join(dirname(nativePkg()), 'vendor', target + '-unknown-linux-musl', 'bin', 'codex'));
   const {Codex}=await import('@openai/codex-sdk');
   const root=mkdtempSync(join(tmpdir(),'memebench-sdk-'));
+  let localTrace;
   try{
+    localTrace=job.local_trace ? openLocalTrace(repo,job) : undefined;
     const work=join(root,'scratch'),home=join(root,'mcp-home');
     mkdirSync(work,{mode:0o700});mkdirSync(home,{mode:0o700});
     const env={PATH:'/usr/bin:/bin',HOME:homedir(),CODEX_HOME:resolve(process.env.CODEX_HOME||join(homedir(),'.codex')),
@@ -53,6 +59,9 @@ async function main() {
     const step5=job.model==='step-5';
     const provider=step5?{base_url:step5Base(),name:'MEMEBench Step 5',env_key:'STEP5_API_KEY',wire_api:'responses',request_max_retries:0,stream_max_retries:0}:null;
     if(step5){ env.CODEX_HOME=join(root,'codex-home');mkdirSync(env.CODEX_HOME,{mode:0o700});env.STEP5_API_KEY=process.env.STEP5_API_KEY; }
+    applyApiAuth(auth,env,root,process.env);
+    if(auth.mode==='oauth')assertSubscription(env,root);
+    localTrace?.write({event:'authentication',auth:authMetadata,auth_mode:authMetadata.mode});
     const canonical={python,pyPath:repo,rolesConfig,home};
     const nestedDataset=join(dataset,'datasets');
     const dataRoot=existsSync(nestedDataset)?realpathSync(nestedDataset):dataset;
@@ -63,6 +72,7 @@ async function main() {
     const hidden=[join(repo,'README.md'),join(repo,'tasks'),dataRoot,rolesConfig,privateProbe,
       join(env.CODEX_HOME,'auth.json'),join(env.CODEX_HOME,'config.toml'),join(env.HOME,'.ssh'),
       ...(step5?[join(repo,'.env.step5'),join(dataset,'.env.step5')]:[])];
+    if(localTrace)hidden.push(localTrace.path);
     const journal=join(root,'meter.jsonl');
     const budget=Number.isSafeInteger(job.case_timeout_seconds) && job.case_timeout_seconds>0 ? job.case_timeout_seconds : 600;
     const summarize=()=>{
@@ -78,19 +88,21 @@ async function main() {
     try{
     const p=await orchestrate({binding,work,socket:join(root,'delegate.sock'),receiptJournal:journal,
       row:{sample_id:randomBytes(16).toString('hex')},treatment:{model:job.model,effort:job.effort},deadlineMs:Math.max(1,budget*1000-2500),
-      preflight:signal=>inventory(canonical,binding,signal),canonical,
-      launchRole:(role,spec,opts,signal)=>makeLauncher(Codex,{env,hidden,signal,root,provider})(role,spec,opts)});
+      preflight:signal=>inventory(canonical,binding,signal),canonical,trace:localTrace?.write,
+      launchRole:(role,spec,opts,signal)=>makeLauncher(Codex,{env,hidden,signal,root,provider,authMode:auth.mode})(role,spec,opts)});
     // Legacy binary comparator: predict positive source cash flow => paper follow.
-    process.stdout.write(JSON.stringify({follow:p.prediction,usage:summarize().usage})+'\n');
+    localTrace?.write({event:'decision',status:'answered',follow:p.prediction});
+    process.stdout.write(JSON.stringify({follow:p.prediction,usage:summarize().usage,auth:authMetadata,auth_mode:authMetadata.mode})+'\n');
     }catch(e){
       const terminal=summarize();
+      localTrace?.write({event:'decision',status:terminal.timeout?'timeout':'error',follow:terminal.timeout?false:null});
       if(!terminal.timeout){
         if(!step5)throw e;
         console.error('Codex SDK Step 5 case stopped: '+e.message);
-        process.stdout.write(JSON.stringify({status:'error',follow:null,usage:terminal.usage})+'\n');return;
+        process.stdout.write(JSON.stringify({status:'error',follow:null,usage:terminal.usage,auth:authMetadata,auth_mode:authMetadata.mode})+'\n');return;
       }
-      process.stdout.write(JSON.stringify({status:'timeout',follow:false,usage:terminal.usage})+'\n');
+      process.stdout.write(JSON.stringify({status:'timeout',follow:false,usage:terminal.usage,auth:authMetadata,auth_mode:authMetadata.mode})+'\n');
     }
-  }finally{rmSync(root,{recursive:true,force:true});}
+  }finally{localTrace?.close();rmSync(root,{recursive:true,force:true});}
 }
-main().catch(e=>{console.error('Codex SDK adapter stopped:',e.message);process.exitCode=1;});
+main().catch(e=>{console.error('Codex SDK adapter stopped:',safeError(e,process.env));process.exitCode=1;});

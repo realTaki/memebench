@@ -147,14 +147,19 @@ async def _connect(stack, role, ep, required):
     specs=[]
     for t in listed.tools:
         s=t.inputSchema
-        # Only pagination, approved chart windows and the fixed original bot
+        # Only pagination, approved sort direction, chart windows and the fixed original bot
         # enum may appear. No database selector, arbitrary path, or time cutoff.
         allowed={"limit","offset"}
+        if t.name in ("token_history","wallet_history","token_ohlcv","token_transfers",
+                      "token_replies","wallet_closed_projects","wallet_open_positions"):
+            allowed.add("order")
         if t.name=="token_candlestick_chart": allowed.update(("window_minutes","interval_seconds","window_end"))
         if t.name=="copytrading_original": allowed.add("bot")
         if (not isinstance(s,dict) or s.get("type")!="object" or s.get("additionalProperties") is not False
             or not isinstance(s.get("properties"),dict) or not set(s["properties"])<=allowed):
             raise Stop("MCP schema exposes unexpected selection parameters")
+        if "order" in s["properties"] and s["properties"]["order"].get("enum")!=["asc","desc"]:
+            raise Stop("MCP sort order parameter must be a fixed asc/desc enum")
         if "bot" in s["properties"] and s["properties"]["bot"].get("enum")!=[role+"_bot"]:
             raise Stop("MCP original bot is not bound to the configured role")
         specs.append({"name":t.name,"description":t.description or t.name,"input_schema":s})

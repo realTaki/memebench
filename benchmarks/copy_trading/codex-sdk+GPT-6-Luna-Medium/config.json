@@ -1,0 +1,5 @@
+{
+  "harness": "codex-sdk",
+  "model": "gpt-6-luna",
+  "reasoning_effort": "medium"
+}

@@ -1,0 +1,150 @@
+import { mkdtemp, rm } from "node:fs/promises";
+import { ModelRuntime, readStoredCredential } from "@earendil-works/pi-coding-agent";
+import { tmpdir } from "node:os";
+import { pathToFileURL } from "node:url";
+import { join } from "node:path";
+import { createModels } from "@earendil-works/pi-ai/models";
+import { openaiCodexProvider } from "@earendil-works/pi-ai/providers/openai-codex";
+import { stream as codexStream } from "@earendil-works/pi-ai/api/openai-codex-responses";
+import { openaiProvider } from "@earendil-works/pi-ai/providers/openai";
+import { stream as apiStream } from "@earendil-works/pi-ai/api/openai-responses";
+
+export function authMode(env=process.env) {
+  const mode=env.MEMEBENCH_SIMPLE_AUTH ?? "oauth";
+  if (!["oauth","api-key"].includes(mode)) throw Error("Unknown Simple auth mode");
+  return mode;
+}
+
+export function apiKey(env=process.env) {
+  const key=env.OPENAI_API_KEY;
+  if (typeof key!=="string" || !/^sk-[^\s]+$/.test(key)) throw Error("OPENAI_API_KEY is required in API-key mode");
+  return key;
+}
+
+const menus = {
+ parent:["ask_coin","ask_wallet","ask_timing"],
+ coin:["token_metadata","token_market_summary","token_history","token_replies","token_transfers","token_launches","token_early_buy_signals","token_ohlcv","token_gradual_bundle_evidence","token_bump_evidence","token_comment_bot","token_candlestick_chart"],
+ wallet:["wallet_rolling_returns","wallet_closed_projects","wallet_open_positions","wallet_history"],
+ timing:["timing_amount_quantity","timing_entry_context"],
+};
+export function validateBody(body, variant, role, mode="oauth") {
+  if (!["oauth","api-key"].includes(mode)) throw Error("Unknown Simple auth mode");
+  if (variant!=="simple_agent" || typeof role!=="string" || !Object.hasOwn(menus,role)) throw Error("Role not authorized");
+  const keys = ["model","reasoning","instructions","stream","store","include","tool_choice","tools","input",...(mode==="api-key"?["max_output_tokens"]:[])];
+  if (mode==="api-key" && body?.max_output_tokens!==4096) throw Error("API output cap required");
+  if (!body || typeof body!=="object" || Object.keys(body).some(k=>!keys.includes(k)) ||
+    !["gpt-6-luna","gpt-6.2-sol","gpt-6.2-astra"].includes(body.model) || body.reasoning?.effort!=="medium" || Object.keys(body.reasoning).length!==1 ||
+    body.store!==false || body.stream!==true || typeof body.instructions!=="string" ||
+    !Array.isArray(body.input) || body.input.length<1 ||
+    !Array.isArray(body.include) || body.include.length!==1 || body.include[0]!=="reasoning.encrypted_content" ||
+    !["required","auto","none"].includes(body.tool_choice)) throw Error("Invalid Simple OAuth request");
+  if (role==="parent" && body.tool_choice==="none") {
+    if (body.tools!==undefined) throw Error("No tools in last parent call");
+    return;
+  }
+  if (!Array.isArray(body.tools) || body.tools.length!==1) throw Error("Unexpected tool set");
+  const ns=body.tools[0];
+  if (ns?.type!=="namespace" || ns.name!==(role==="parent"?"specialists":"memebench") ||
+    !Array.isArray(ns.tools) || ns.tools.length<1 || ns.tools.length>menus[role].length) throw Error("Unknown namespace");
+  const seen=new Set();
+  for(const t of ns.tools) {
+    if (t?.type!=="function" || !menus[role].includes(t.name) || seen.has(t.name) ||
+        t.parameters?.type!=="object" || t.parameters.additionalProperties!==false) throw Error("Invalid tool schema");
+    if (role==="parent" && (t.strict!==true || Object.keys(t.parameters.properties??{}).length!==0 ||
+        (t.parameters.required!==undefined && (!Array.isArray(t.parameters.required)||t.parameters.required.length!==0)))) throw Error("Parent args prohibited");
+    seen.add(t.name);
+  }
+  if (role!=="parent" && seen.size!==menus[role].length) throw Error("Role tools incomplete");
+}
+
+export function measuredUsage(usage) {
+  const n = v => Number.isSafeInteger(v) && v>=0 ? v : null;
+  return {input:n(usage?.input_tokens),output:n(usage?.output_tokens),
+          cached_input:n(usage?.input_tokens_details?.cached_tokens),
+          reasoning:n(usage?.output_tokens_details?.reasoning_tokens),
+          total:n(usage?.total_tokens)};
+}
+
+async function readInput() {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of process.stdin) {
+    size += chunk.length;
+    if (size > 3000000) throw Error("Input too large");
+    chunks.push(chunk);
+  }
+  return JSON.parse(Buffer.concat(chunks));
+}
+
+// Native app credential ownership: no duplicate grant, no environment/API-key fallback.
+export async function resolveNativeOAuth() {
+  const credential=readStoredCredential("openai-codex");
+  if (credential?.type!=="oauth") throw Error("Pi openai-codex OAuth is required");
+  const dir=await mkdtemp(join(tmpdir(),"meme-simple-oauth-catalog-"));
+  let runtime;
+  try {
+    runtime=await ModelRuntime.create({modelsPath:null,modelsStorePath:join(dir,"catalog"),
+      allowModelNetwork:false,refreshOnCreate:false});
+    // The native store serializes any normal token refresh; the adapter never copies auth files.
+    const resolved=await runtime.getAuth("openai-codex",{env:{}});
+    if (!resolved?.auth?.apiKey || resolved.source!=="OAuth") throw Error("OAuth resolution required");
+    return resolved.auth.apiKey;
+  } finally {
+    if (runtime) await runtime.settleCredentialWrites();
+    await rm(dir,{recursive:true,force:true});
+  }
+}
+
+export async function invoke(body,variant,role,token,fetchOnce=globalThis.fetch,noteStatus=()=>{}, deadlineMs=300000, mode="oauth") {
+  if(!Number.isSafeInteger(deadlineMs)||deadlineMs<1||deadlineMs>2147483647)throw Error("case deadline missing");
+  validateBody(body,variant,role,mode);
+  if (mode==="api-key") apiKey({OPENAI_API_KEY:token});
+  const provider = mode==="oauth"?"openai-codex":"openai";
+  const started=performance.now();
+  const models = createModels({authContext:{env:async()=>undefined,fileExists:async()=>false}});
+  models.setProvider(mode==="oauth"?openaiCodexProvider():openaiProvider());
+  const model = models.getModel(provider,body.model);
+  if (!model || model.id!==body.model || model.provider!==provider || model.thinkingLevelMap?.medium!=="medium" ||
+      (mode==="api-key" && (model.api!=="openai-responses" || model.baseUrl!=="https://api.openai.com/v1"))) throw Error("Exact model/medium unavailable in local provider catalog");
+
+  let terminal, attempts=0;
+  const selectedStream=mode==="oauth"?codexStream:apiStream;
+  const endpoint=mode==="oauth"?"https://chatgpt.com/backend-api/codex/responses":"https://api.openai.com/v1/responses";
+  const answer = await selectedStream(model,{messages:[]},{
+    apiKey:token,reasoningEffort:"medium",transport:"sse",cacheRetention:"none",maxRetries:0,
+    timeoutMs:deadlineMs,signal:AbortSignal.timeout(deadlineMs),
+    onPayload:()=>body,
+    onProviderStreamEvent:(e)=>{ if(e.type==="response.completed" || e.type==="response.done") terminal=e.response; },
+    fetch:async (url,init)=>{
+      if (++attempts!==1 || String(url)!==endpoint ||
+          init.method!=="POST") throw Error("Unexpected destination or retry");
+      const response = await fetchOnce(url,{...init,redirect:"error"});
+      noteStatus(response.status);
+      return response;
+    },
+  }).result();
+  if (attempts!==1 || answer.stopReason==="error" || answer.stopReason==="aborted" ||
+      terminal?.status!=="completed" || !Array.isArray(terminal.output)) throw Error("Incomplete provider Response");
+  // The SDK initializes some counters to 0 when usage is absent. Preserve
+  // missing vs zero from the provider's terminal event instead of guessing.
+  return {output:terminal.output,usage:measuredUsage(terminal.usage),wall_ms:Math.round(performance.now()-started),auth_mode:mode==="oauth"?"subscription_oauth":"api_key"};
+}
+
+if (import.meta.url===pathToFileURL(process.argv[1]??"").href) {
+  let status;
+  try {
+    if (process.argv.length!==4) throw Error("Explicit task mode and role required");
+    const [, , variant, role] = process.argv;
+    const body=await readInput();
+    const mode=authMode();
+    validateBody(body,variant,role,mode); // reject invalid body before touching credentials
+    const token=mode==="oauth"?await resolveNativeOAuth():apiKey();
+    const result=await invoke(body,variant,role,token,globalThis.fetch,(s)=>{status=s;}, Number(process.env.MEMEBENCH_CASE_REMAINING_MS),mode);
+    const encoded=JSON.stringify(result);
+    if (Buffer.byteLength(encoded)>3000000) throw Error("Oversized provider Response");
+    process.stdout.write(encoded);
+  } catch {
+    process.stderr.write("Simple provider request did not complete"+(Number.isInteger(status)?` (HTTP ${status})`:" before any accepted HTTP response")+".\n");
+    process.exitCode=1;
+  }
+}

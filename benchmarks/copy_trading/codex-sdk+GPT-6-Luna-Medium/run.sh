@@ -6,4 +6,5 @@ for arg in "$@"; do
     exec "${PYTHON:-python3}" "$here/../launch.py" "$here" "$@";;
   esac
 done
+node "$here/agent/auth.mjs"
 exec "${PYTHON:-python3}" "$here/../launch.py" "$here" "$@" --adapter "$here/agent/run.mjs"

@@ -18,6 +18,7 @@ case "$protocol" in
 esac
 export MEMEBENCH_SIMPLE_SPECIALIST_PROTOCOL="$protocol"
 export PYTHON="${PYTHON:-python3}"
+"${PYTHON:-python3}" "$here/../step5-preflight.py" "${args[@]}"
 for arg in "${args[@]}"; do
   case "$arg" in --preview|--adapter|--adapter=*|--help|-h)
     if [[ "$arg" == --help || "$arg" == -h ]]; then

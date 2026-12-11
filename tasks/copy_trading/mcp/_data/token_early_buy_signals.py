@@ -49,7 +49,8 @@ def _nonpositive_or_invalid(value):
     return value is not None and (not math.isfinite(value) or value <= 0)
 
 
-def token_early_buy_signals(root, reader, token_address, before, *, before_block=None):
+def token_early_buy_signals(root, reader, token_address, before, *, before_block=None,
+                            swaps=None, launches=None):
     """Return one row per paper predicate on the strict timestamp/block prefix.
 
     A positive observed buy makes that predicate true. Return false only
@@ -60,7 +61,8 @@ def token_early_buy_signals(root, reader, token_address, before, *, before_block
     Otherwise no observed match is null (unknown), not false. Counts are
     observed lower bounds and are null when no single launch is known.
     """
-    launches = token_launches(root, token_address, before, before_block=before_block)
+    if launches is None:
+        launches = token_launches(root, token_address, before, before_block=before_block)
     if len(launches) == 1:
         launch_block = launches["launch_block_id"][0].as_py()
         launched = launches["launch_timestamp"][0]
@@ -86,14 +88,25 @@ def token_early_buy_signals(root, reader, token_address, before, *, before_block
             schema=_SCHEMA,
         )
 
-    rows = token_history(reader, token_address, before, before_block=before_block)
+    columns = [TIME, BLOCK, TRADER, INPUT, OUTPUT, "input_amount", "output_amount"]
+    has_after_fn = getattr(reader, "has_coin_trade_after_block", None)
+    if swaps is not None:
+        rows = swaps.select(columns)
+        fast_bracket = False
+    elif has_after_fn is not None and hasattr(reader, "read_trading_history_columns"):
+        rows = token_history(reader, token_address, before, before_block=before_block,
+                             columns=columns, max_block=launch_block + 5)
+        fast_bracket = True
+    else:
+        rows = token_history(reader, token_address, before, before_block=before_block,
+                             columns=columns)
+        fast_bracket = False
     rows = rows.filter(pc.greater_equal(rows[TIME], launched))
     counts = [0, 0]
     buyers = [set(), set()]
     uncertain = [False, False]
     latest = launch_block
-    columns = [BLOCK, TRADER, INPUT, OUTPUT, "input_amount", "output_amount"]
-    for batch in rows.select(columns).to_batches(max_chunksize=10_000):
+    for batch in rows.to_batches(max_chunksize=10_000):
         for row in batch.to_pylist():
             block = row[BLOCK]
             if block is not None:
@@ -121,7 +134,14 @@ def token_early_buy_signals(root, reader, token_address, before, *, before_block
     result = []
     for index, (signal, low, high) in enumerate(_WINDOWS):
         end = launch_block + high
-        bracketed = covers_start and latest > end
+        if latest > end:
+            has_beyond = True
+        elif fast_bracket and covers_start:
+            has_beyond = has_after_fn(token_address, end, before, before_block=before_block,
+                                      min_time=launched.as_py())
+        else:
+            has_beyond = False
+        bracketed = covers_start and has_beyond
         if counts[index]:
             matched, reason = True, "observed_qualifying_buy"
         elif not bracketed:

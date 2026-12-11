@@ -1,6 +1,11 @@
 # MEMEBench public data release checklist
 
-**Status: V7 stays private.** The existing Kaggle dataset lists “Other” (author-side metadata checked 2026-12-03). That setting does not establish public redistribution rights. Keep V7 and its historical versions private until the upstream terms, permissions, and exact publishable files are verified. Do not assume changing visibility is appropriate or that a broad data grant exists. A separate public code repository or a reviewed public data release requires separate owner approval. This document records draft publication gates, not permission to publish.
+**Status: the existing Kaggle dataset remains private.** Use the pinned V8
+release for current reproductions. The code license does not apply to data.
+Prepare an exact publishable manifest and review the historical payloads before
+a separate decision to change dataset visibility. Do not create a second
+public dataset or change the visibility of the existing one without owner
+approval. This is a review checklist, not permission to publish.
 
 ## Provenance and release decisions
 
@@ -26,7 +31,7 @@ The current canonical tables descend from the merged v2/08c and Dot exports, as 
 ## Release gates
 
 1. Record the exact path/column allowlist, provenance, applicable grant and attribution for every published artifact. Build the public variant in a separate directory; keep the original private.
-2. Review raw text, media/links, addresses, profiles and linkability. Check historical versions and old download links before changing dataset visibility. Prefer a separate public Kaggle release if historical payloads cannot be cleared.
+2. Review raw text, media/links, addresses, profiles and linkability. Check historical versions and old download links before changing dataset visibility. If historical payloads cannot be cleared, leave the dataset private and document which artifacts would require separate approval.
 3. Rerun schema, row counts, sort keys and index readback; verify task inputs do not expose evaluator labels. Record the manifest, hashes, benchmark-code commit, and any limits on comparability.
 4. Use a clear license label only for material with confirmed rights. **CC BY 4.0 is a candidate for parts MEMEBench can license**, not an assertion about any current file. Preserve applicable third-party notices and clearly exclude material not covered by the grant. If Kaggle's presentation cannot make that distinction clear, separate the artifacts instead. See [Kaggle dataset docs](https://www.kaggle.com/docs/datasets) and [CC BY 4.0 §§2(a)(5)(B), 3(a), and 4](https://creativecommons.org/licenses/by/4.0/legalcode).
 5. Confirm owner approval of the public artifacts, title, credit list and metadata before making anything public. Keep all existing private versions unchanged unless separately authorized. After publication, verify the public file list without owner credentials.

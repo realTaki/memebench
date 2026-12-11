@@ -15,3 +15,61 @@ arm=benchmarks/copy_trading/codex-sdk+GPT-6-Luna-Medium
 ```
 
 Native tools require a fresh scratch directory, no readable dataset, task source, or credential files and an isolated network namespace. Each role must pass the native sandbox preflight before inference; a host without these capabilities stops. MCP bridges are trusted local controllers.
+
+Add `--local-trace` to a run to retain per-role questions, answers, and the
+exact projected reports sent to the coordinator. The launcher prints a private
+run directory under ignored `processing/runtime/sdk-local-traces/` to stderr.
+The decision stream and public summaries are unchanged. Leave these files
+local; they contain benchmark input and output. This option makes no extra
+model requests, and previews never create traces.
+
+### Authentication
+
+GPT arms default to your local Codex subscription login (`MEMEBENCH_CODEX_AUTH=oauth`).
+Select a personal login with `CODEX_HOME` if you have several. Ambient API keys are
+omitted from this route. Use local interactive `codex login` to establish the
+login; keep its credential file on your own computer. Before inference, the
+adapter confirms the file-store login through the official `codex login status`
+command. API-key, signed-out, and unrecognized status stop the OAuth route;
+status output is discarded. No automatic login or logout is performed.
+
+For an API-funded run, explicitly set `MEMEBENCH_CODEX_AUTH=api-key` and provide
+`CODEX_API_KEY` to just the run process. The adapter uses a fresh private Codex
+home and the official OpenAI API provider. Missing keys stop before inference;
+this mode never falls back to a subscription. Both GPT arm entry points support
+this selector. Preview remains a credential-free queue preview.
+
+```python
+# Kaggle: install dependencies first; then inject the secret for this trusted run.
+import os, subprocess
+from kaggle_secrets import UserSecretsClient
+key = UserSecretsClient().get_secret("CODEX_API_KEY")
+env = {**os.environ, "MEMEBENCH_CODEX_AUTH": "api-key", "CODEX_API_KEY": key}
+subprocess.run(["benchmarks/copy_trading/codex-sdk+GPT-6-Luna-Medium/run.sh",
+                "--dataset", "/kaggle/input/meme-bench", "--seed", "42",
+                "--count", "10", "--paper-only"], env=env, check=True)
+```
+
+The model ID and reasoning setting remain those of the selected arm. API and
+subscription model access can differ: an unavailable model returns an error,
+rather than substituting a model or billing route. Native Linux sandbox support
+is still required; Kaggle's runtime must pass that same check.
+
+Each adapter decision carries `auth_mode` (`subscription_oauth` or `api_key`)
+and `auth: {mode, provider}`, and `--local-trace` records
+the same non-secret metadata. Record the auth mode with submitted results so the
+routes can be compared separately. Step-5 continues to use its existing
+`STEP5_API_KEY` custom-provider route.
+
+The CLI receives the key through its supported `CODEX_API_KEY` environment
+variable, not prompt text or command arguments. Sandbox probes omit API keys and require other processes’ environment files
+to be unreadable in API mode;
+model shells inherit an empty environment, and the task MCP processes receive
+only their controlled environment. Personal plugins are disabled in both modes,
+while the built-in native tools and exact role-specific MCP configuration remain.
+No account credentials are copied or printed.
+
+References: [official non-interactive authentication](https://developers.openai.com/codex/noninteractive/)
+and [official configuration reference](https://developers.openai.com/codex/config-reference/).
+These paths have offline/mock coverage; a paid API or subscription call is a
+separate run and has not been performed by the authentication setup.

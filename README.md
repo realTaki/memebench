@@ -1,12 +1,12 @@
 # MEMEBench: historical trades and wallet activity
 
-MEMEBench asks whether a source wallet's observed first buy will close profitably. Coin, Wallet, and Timing roles receive only evidence available at that decision through role-bound MCP tools. A separate evaluator holds the outcomes. This is a research benchmark, not a trading recommendation or a measure of simulated follower profit.
+MEMEBench asks whether a source wallet's observed first buy will close profitably. Coin, Wallet, and Timing roles receive only evidence available at that decision through role-bound MCP tools. A separate evaluator holds the outcomes. The evaluator reports cumulative historical replay investment, profit/loss and ROI. These are research metrics, not live trading results or recommendations.
 
 - **Modern MEMEBench:** [task and reference agent](tasks/copy_trading/README.md). Use the built-in agent or bring a model or MCP-compatible harness.
 - **Original format:** [paper-style roles and tools](tasks/copy_trading_original/README.md). Input reconstruction does not establish original-paper case membership, labels, or splits. See [the provenance requirements](docs/author-paper-samples.md).
 - **Contribute a run:** Start with a small common blind subset and a pinned protocol. A full sweep is optional. See [CONTRIBUTING.md](CONTRIBUTING.md) and the [comparison contract](docs/benchmark-comparison.md).
 
-**Data access:** [Kaggle V7](https://www.kaggle.com/datasets/takiwang/meme-bench?datasetVersionNumber=7) is private and requires authorized access. A code release does not make the data public. See [citation guidance and data-release gates](docs/data-release.md).
+**Data access:** [Kaggle V8](https://www.kaggle.com/datasets/takiwang/meme-bench?datasetVersionNumber=8) is private and requires authorized access. A public benchmark notebook or a code release does not grant access to this dataset. See [citation guidance and data-release gates](docs/data-release.md).
 
 ## Quickstart: no dataset or account
 
@@ -52,7 +52,7 @@ Trading keeps 13 projected source fields, including the USD value of each swap l
 
 Choose the [modern task](tasks/copy_trading/README.md) to give the agent sample-bound query tools, or the [original-paper task](tasks/copy_trading_original/README.md) to give it the paper's pre-shaped inputs via one role-specific tool. Both use the same canonical dataset, with task-local trusted evaluators. Register only the chosen task's tools, and keep labels and unrestricted history out of the model session.
 
-Code and dataset artifacts are distributed separately. The optional label recipes live only beside the Kaggle replies table; download them with `--with-recipes` if present. The downloader does not execute them. Do not add private data, processing scripts, internal tests, or run artifacts to Git.
+Code and dataset artifacts are distributed separately. See [licensing and attribution](LICENSING.md). The optional label recipes live only beside the Kaggle replies table; download them with `--with-recipes` if present. The downloader does not execute them. Do not add private data, processing scripts, internal tests, or run artifacts to Git.
 
 ### Derived fields
 

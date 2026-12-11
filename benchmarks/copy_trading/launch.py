@@ -50,6 +50,9 @@ def run_case(adapter, job, timeout, *, case_tmp=None):
         return {"status": "error", "follow": None}
     if status == "timeout" and decision.get("follow") is True:
         return {"status": "error", "follow": None, "reason": "adapter_timeout_conflicts_with_vote"}
+    if (job.get("tool_argument_protocol") is not None and status not in ("timeout", "error")
+            and decision.get("tool_argument_protocol") != job["tool_argument_protocol"]):
+        return {"status": "error", "follow": None, "reason": "tool_argument_protocol_mismatch"}
     if (job.get("specialist_protocol") is not None
             and decision.get("specialist_protocol") != job["specialist_protocol"]):
         return {"status": "error", "follow": None, "reason": "specialist_protocol_mismatch",
@@ -68,6 +71,11 @@ def run_case(adapter, job, timeout, *, case_tmp=None):
         result["specialist_protocol"] = job["specialist_protocol"]
     if job.get("recovery_protocol") is not None:
         result["recovery_protocol"] = job["recovery_protocol"]
+    if "auth_mode" in decision:
+        auth = decision["auth_mode"]
+        if auth not in ("api_key", "subscription_oauth"):
+            return {"status": "error", "follow": None, "reason": "invalid_auth_mode"}
+        result["auth_mode"] = auth
     usage = decision.get("usage")
     if isinstance(usage, dict):
         allowed = ("input_tokens", "cached_input_tokens", "output_tokens", "reasoning_tokens", "total_tokens", "requests", "metered_requests")
@@ -76,6 +84,7 @@ def run_case(adapter, job, timeout, *, case_tmp=None):
 
 
 TRACE_DIRECTORIES = {
+    "codex-sdk": "sdk-local-traces",
     "simple-agent": "simple-agent-local-traces",
     "pi-agent-session": "pi-agent-session-local-traces",
 }
@@ -102,6 +111,8 @@ def main():
     p.add_argument("--paper-only", action="store_true")
     p.add_argument("--sealed-batch01",type=Path,help="Use a trusted local copy of the exact historical Batch01 roster")
     p.add_argument("--case-timeout", type=int, default=600, help="Seconds allowed for one item (default: 600)")
+    p.add_argument("--tool-argument-protocol", choices=("fail-fast-v1", "retry-once-v1", "strict-retry-once-v1"),
+                   default="fail-fast-v1", help="Versioned Simple OAuth argument repair (default: fail-fast-v1)")
     p.add_argument("--local-trace", action="store_true", help="Keep private per-case traces in ignored processing/runtime")
     p.add_argument("--chart-diagnostics", action="store_true",
                    help="Enable payload-free local MCP chart failure categories; tool schema unchanged")
@@ -130,7 +141,10 @@ def main():
         rows=sealed_batch01_queue(task,args.sealed_batch01,offset=args.offset,count=args.count)
     else:
         rows=task_queue(task,seed=args.seed,count=args.count,offset=args.offset,paper_only=args.paper_only)
-    arm = json.loads((args.arm_dir / "result.json").read_text())
+    arm = json.loads((args.arm_dir / "config.json").read_text())
+    if args.tool_argument_protocol != "fail-fast-v1" and (
+            arm["harness"] != "simple-agent" or arm["model"] not in ("gpt-6-luna", "gpt-6.2-sol", "gpt-6.2-astra")):
+        p.error("argument repair requires a Simple OAuth arm")
     specialist_protocol = None
     if arm["harness"] == "simple-agent" and arm["model"] == "step-5":
         from tasks.copy_trading.agent.specialist_protocol import LEGACY_JSON_V1, SPECIALIST_PROTOCOLS
@@ -170,15 +184,15 @@ def main():
             out["specialist_protocol"] = specialist_protocol
         if recovery_protocol is not None:
             out["recovery_protocol"] = recovery_protocol
+        if args.tool_argument_protocol != "fail-fast-v1":
+            out["tool_argument_protocol"] = args.tool_argument_protocol
         if not args.preview:
             with tempfile.TemporaryDirectory(prefix="memebench-case-") as tmp:
                 config = Path(tmp) / "mcp.json"
-                common = ["-m", "tasks.copy_trading.mcp", "--dataset", str(dataset), "--seed", str(args.seed),
-                          "--count", str(args.count), "--item", str(item), "--run-binding", secrets.token_hex(16)]
-                if args.paper_only:
-                    common.append("--paper-only")
-                if args.sealed_batch01:
-                    common.extend(["--sealed-batch01",str(args.sealed_batch01.resolve())])
+                row_group, row_offset, _ = task.evaluation.issued[row["sample_id"]]
+                common = ["-m", "tasks.copy_trading.mcp", "--dataset", str(dataset),
+                          "--row-group", str(row_group), "--row-offset", str(row_offset),
+                          "--sample-id", row["sample_id"], "--run-binding", secrets.token_hex(16)]
                 roles = {r: {"transport": "stdio", "command": sys.executable,
                              "args": common + ["--role", r] +
                                      (["--chart-diagnostics"] if args.chart_diagnostics and r == "coin" else [])}
@@ -190,16 +204,23 @@ def main():
                     job["specialist_protocol"] = specialist_protocol
                 if recovery_protocol is not None:
                     job["recovery_protocol"] = recovery_protocol
+                if args.tool_argument_protocol != "fail-fast-v1":
+                    job["tool_argument_protocol"] = args.tool_argument_protocol
                 if trace_dir is not None:
                     job["local_trace"] = {"path": str(trace_dir / f"{item:05}.jsonl"),
                                           "item": item, "sample_id": row["sample_id"]}
                     append_trace_index(trace_dir, {"event": "case_started", **out})
                 # Give the built-in SDK and Pi adapter one parent-owned scratch
                 # tree; preserve the behavior of separately installed adapters.
-                case_tmp = (Path(tmp) if adapter in (
+                case_tmp = (Path(tmp) if arm["harness"] == "agy" or adapter in (
                     ROOT / "benchmarks/copy_trading/pi-agent-session+GPT-6-Luna-Medium/adapter.mjs",
                     ROOT / "benchmarks/copy_trading/codex-sdk+GPT-6-Luna-Medium/agent/run.mjs") else None)
                 out.update(run_case(adapter, job, args.case_timeout, case_tmp=case_tmp))
+                if arm["model"] == "step-5":
+                    # A pinned Step-5 arm has no subscription or alternate provider route.
+                    if out.get("auth_mode", "api_key") != "api_key":
+                        out.update(status="error", follow=None, reason="auth_mode_mismatch")
+                    out["auth_mode"] = "api_key"
                 if trace_dir is not None:
                     transcript = trace_dir / f"{item:05}.jsonl"
                     append_trace_index(trace_dir, {"event": "case_finished", **out, "trace":

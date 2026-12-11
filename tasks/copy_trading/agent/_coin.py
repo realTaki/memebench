@@ -10,7 +10,9 @@ from .prompts import COIN_OUTPUT_SCHEMA as OUTPUT_SCHEMA
 from .prompts import run_agent
 
 _GUIDANCE = (
-    'Use token_history, token_launches, token_transfers and token_replies to assess the token. '
+    'Start with token_metadata (immutable name, symbol, description, socials, pool, and point-in-time graduation) '
+    'and token_market_summary (price/ATH/drawdown, 1m/5m/15m volume and order flow, creator sell activity, and buyer concentration). '
+    'Use token_history, token_launches, token_transfers and token_replies for detailed records (pass order="desc" for most recent rows first). '
     'Read comment history from structured reply rows. Use the full user_address to compare authors. '
     'Use token_early_buy_signals for observed bundle and sniper rule hits and token_ohlcv for observed chart bars. '
     'Use token_candlestick_chart for an adaptive full-history PNG with price candles and SOL volume bars. For a fixed view specify window_minutes and interval_seconds. '
