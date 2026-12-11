@@ -1,0 +1,16 @@
+{
+  "arm": "no-comments",
+  "benchmark_config": "benchmarks/copy_trading/simple-agent+GPT-6-Luna-Medium/config.json",
+  "harness": "simple-agent",
+  "model": "gpt-6-luna",
+  "reasoning_effort": "medium",
+  "dataset_version": 8,
+  "seed": 42,
+  "count": 200,
+  "paper_only": true,
+  "case_timeout_seconds": 300,
+  "auth_mode": "subscription_oauth",
+  "tool_count": 18,
+  "web_search": false,
+  "evidence_projection": "no-comments"
+}

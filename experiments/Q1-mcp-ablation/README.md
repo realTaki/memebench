@@ -32,10 +32,10 @@ older runs are useful references, not a contemporaneous control.
 cd experiments/Q1-mcp-ablation
 umask 077
 mkdir -p log
-./run.sh full /path/to/v8 --preview
-./run.sh full /path/to/v8 > log/full.jsonl 2> log/full.stderr
+./full/run.sh /path/to/v8 --preview
+./full/run.sh /path/to/v8 > log/full.jsonl 2> log/full.stderr
 # Repeat using each selected arm name; use --offset / --stop-offset to resume.
-python score.py /path/to/v8 log > results.json
+python score.py /path/to/v8 log > results.local.json
 ```
 
 The scorer requires 200 eligible paired cases per selected arm. Timeouts
@@ -44,3 +44,7 @@ scoring. Report follow rate, gross dollars invested, total realized P&L and
 ROI (undefined for zero investment), plus the same-question decision flips.
 Scale the first copied buy to $1 and follow proportional adds/reductions.
 Do not compare ROI alone when one arm barely trades. Keep raw logs private.
+
+Each arm directory contains its configuration and entry point. Keep draft
+aggregates in `results.local.json`; publish the reviewed question table as
+`results.json` after scoring.

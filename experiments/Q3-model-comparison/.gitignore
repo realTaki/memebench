@@ -1,2 +1,4 @@
 /log/
-/results*.json
+/results.local.json
+/*/decisions.jsonl
+/*/*.log
