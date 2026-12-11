@@ -1,6 +1,9 @@
 # Copy-trading benchmark task
 
-Predict whether an observed wallet's position on a token will close at a profit. The target is the source wallet's observed closed-position USD swap cash flow, **not** the profit a follower could have earned. Positions must satisfy the task's closed-quantity and pricing requirements. Break-even is a separate outcome and maps to Boolean false.
+Predict the source wallet’s observed closed-position USD swap-cash-flow category for a token. Positions must satisfy the task’s closed-quantity and pricing requirements. The benchmark target is distinct from a copy/follow decision or the return on a fixed-dollar follower wager.
+
+- **Three-class protocol (`source_outcome3_v2`):** predict exactly one of `profit`, `loss`, or `break_even`. The evaluator compares it directly with the stored canonical `outcome` label; it does not recompute or round labels. The canonical label recipe uses `abs(net USD swap cash flow) <= 1e-8 USD` for numerical-zero break-even. Missing evidence is not a fourth category or a synonym for break-even.
+- **Historical protocol (`profit_vs_not_v1`, default for existing callers):** predict a Boolean. Both losses and break-even map to false, as in the frozen historical experiments. Keep these scores separate from v2.
 
 ## Economic evaluation standard
 
@@ -36,11 +39,23 @@ For the existing standalone MCP launcher, pass the same queue settings and the s
 
 ## What an agent can see
 
+The expanded role menu is a new tool configuration. It keeps the seeded queue,
+labels and economic replay unchanged, but gives the agent different evidence
+and tool budgets. Record the exact benchmark commit and keep these results
+separate from runs that used the original 13-tool menu. The optional local
+trader index accelerates the same queries; a checkout without it uses the
+canonical reader.
+
 - Each sample gives a token, wallet, cutoff and observed triggering trade, including price, quoted amount and token quantity. The evaluator keeps the retrospective paper-cohort flag out of model-facing samples and tools. The token and wallet history tools retain the observed `dex` field.
-- The agent can ask for `token_history`, `wallet_history`, `token_replies`, `token_transfers`, `token_launches`, `wallet_rolling_returns`, `token_early_buy_signals`, `token_ohlcv`, `token_gradual_bundle_evidence`, `token_bump_evidence`, `token_comment_bot`, `token_candlestick_chart`, or `timing_amount_quantity` through its role-bound MCP connection. It cannot pick a later cutoff or a different token/wallet. All events must precede the trigger timestamp. Where the source has a block number, the block must also precede the trigger block. The trigger itself is visible only through the sample.
+- The agent can ask for `token_metadata`, `token_market_summary`, `token_history`, `token_replies`, `token_transfers`, `token_launches`, `wallet_rolling_returns`, `wallet_closed_projects`, `wallet_open_positions`, `token_early_buy_signals`, `token_ohlcv`, `token_gradual_bundle_evidence`, `token_bump_evidence`, `token_comment_bot`, `token_candlestick_chart`, `timing_amount_quantity`, or `timing_entry_context` through its role-bound MCP connection. It cannot pick a later cutoff or a different token/wallet. All events must precede the trigger timestamp. Where the source has a block number, the block must also precede the trigger block. The trigger itself is visible only through the sample.
+- `token_metadata` exposes launch/pool facts. Catalog fields require an unambiguous successful snapshot with a known fetch time strictly before the decision. The off-chain description and social links additionally require a content-addressed metadata URI. Later and undated snapshots contribute no metadata. Graduation time, block and reserves are exposed only once graduation itself precedes both cutoffs.
+- `token_market_summary` summarizes the observed pre-decision swap history (age since launch, price/ATH/drawdown, 1m/5m/15m volume and buy share, creator buy/sell activity, and top-buyer concentration).
+- `token_replies` returns reply identifiers and timestamps; reply text is withheld by default. Scrape-time counters, profile names, attachment presence and linked trade fields stay out because this dataset has no separate as-of record for them.
+- Paginated list tools (`token_history`, `wallet_history`, `token_ohlcv`, `token_transfers`, `token_replies`, `wallet_closed_projects`, `wallet_open_positions`) accept `order="asc"` or `order="desc"`.
+- `timing_entry_context` contextualizes the triggering first buy against strictly prior token and wallet history (age since launch, entry price vs prior ATH/latest, sizing vs wallet median closed cost, and share of the token's prior 5-minute volume).
 - `token_launches` returns a derived `graduated` flag as of the cutoff. It is true only when graduation was recorded strictly before the timestamp and, when supplied, the block cutoff. Missing source fields can yield null; raw graduation time and block are not exposed.
 - Reply text is untrusted dataset content, not agent instructions. The reply tool filters by recorded reply time; it does not establish that a historical text snapshot was never edited.
-- The runner receives one Boolean prediction per issued sample. Keep the task label file, manifest, verifier results, and unrestricted dataset access out of the answering agent's context for a blind evaluation.
+- The trusted runner receives one prediction per issued sample under a pinned protocol. Keep the task label file, manifest, verifier results, and unrestricted dataset access out of the answering agent's context for a blind evaluation.
 
 See [the original input groups](../copy_trading_original/README.md#paper-inputs-and-differences) for all 17 original text inputs and the chart. Implementation comments cite differences from the paper near each calculation.
 
@@ -50,8 +65,13 @@ Download the canonical Kaggle data on the trusted side, then [launch one MCP
 service per role](../../docs/benchmark-comparison.md#adapter-boundary-and-reporting).
 Both [our reference agent](agent/README.md) and external agents like Hermes
 connect to those services. The evaluator, not the agent, selects and scores
-cases. The task-level `run_coin_agent.py`, `run_wallet_agent.py` and
-`run_timing_agent.py` each run one role.
+cases. For v2 pass `--prediction-protocol source_outcome3_v2` to `agent run`. On the trusted side
+score its JSON with `evaluation.verify_report(sample_id, report, prediction_protocol="source_outcome3_v2")`.
+External adapters can submit the enum directly via `evaluation.verify(sample_id, outcome, prediction_protocol="source_outcome3_v2")`.
+The v2 agent report also carries an independent Boolean `follow` under the local historical economic protocol `fixed_usd_source_return_v1`. Its fixed-dollar aggregation is separate from the trade-by-trade primary evaluation above.
+The operator, not the agent, pins the protocol. The three-class result exposes the predicted class and the canonical
+class to the trusted operator only; do not pass it back to the answering agent. The standalone role entry points remain
+Boolean diagnostic votes.
 
 ## Evaluation population and isolation
 
@@ -80,6 +100,32 @@ Recency uses the start of the latest eligible observed closed project. Bundle an
 
 The wallet tool settles an observed SOL-pair round when a sale leaves at most 1% of that round's peak token quantity and the block order establishes the close. It books the full round cost and the observed sale proceeds at that point. A later buy starts a new round with its own cost and peak. Subsequent sales consume the active position first. Any excess sold from old dust contributes proceeds to the token's closed rounds at the observed sale price, with zero additional cost.
 
-The token-level return divides the total USD sale proceeds of its closed rounds by their total USD buy costs, so 1.0 is break-even. Standard deviation and the zero-mean t-statistic use net returns. Realized profit for the same cohort is available in USD and SOL.
+The token-level return divides the total USD sale proceeds of its closed rounds by their total USD buy costs, so 1.0 is break-even. `wallet_rolling_returns` also reports win/loss/break-even counts, win rate, return distribution (`median_return`, `p25_return`, `p75_return`, `min_return`, `max_return`), profit factor, and median/mean buy cost and hold duration. Standard deviation and the zero-mean t-statistic use net returns. Realized profit for the same cohort is available in USD and SOL. Per-token closed history is paginated via `wallet_closed_projects`.
 
-Each open round reports its quantity, buy cost, sale proceeds, unit price, market value, and return multiple in the applicable units. The SOL and USD multiples each divide sale proceeds plus remaining market value by buy cost in that currency. Costs and proceeds use each swap's recorded amounts. Both marks use the latest visible market swap with a valid SOL price for the token, ordered by timestamp, block, and swap ID for ties. Each USD amount uses the SOL leg's recorded USD value when available, then the token leg's USD value. Missing evidence makes the affected value null. Portfolio totals cover resolved open positions and require complete evidence for the reported metric. The tool excludes the target token, transfer flows, fees, and copier P&L. Coin launch/sniper signals count visible, rule-matching activity. Comments and chart interpretation remain model judgments.
+Portfolio totals for resolved open rounds stay in `wallet_rolling_returns.open_rounds` (keeping the summary bounded in size), while per-token open positions are paginated via `wallet_open_positions`. Each open position reports its start time, quantity, buy cost, sale proceeds, unit price, market value, and return multiple in SOL and USD. The SOL and USD multiples each divide sale proceeds plus remaining market value by buy cost in that currency. Costs and proceeds use each swap's recorded amounts. Both marks use the latest visible market swap with a valid SOL price for the token, ordered by timestamp, block, and swap ID for ties. Each USD amount uses the SOL leg's recorded USD value when available, then the token leg's USD value. Missing evidence makes the affected value null. Portfolio totals cover resolved open positions and require complete evidence for the reported metric. The tool excludes the target token, transfer flows, fees, and copier P&L. Coin launch/sniper signals count visible, rule-matching activity. Comments and chart interpretation remain model judgments.
+
+Trusted operators may add `--chart-diagnostics` to an MCP server command to include payload-free chart failure categories in error metadata. Categories distinguish parameter dependencies, parameter values, cutoff checks, size limits, renderer invariants, and unclassified failures. The default MCP response is unchanged; this option preserves chart bytes, tool errors, and agent stopping behavior. No request values, image contents, or exception text are added to diagnostics.
+
+### Simple OAuth argument protocol
+
+The Simple OAuth benchmark launcher defaults to `fail-fast-v1`. Separate runs
+may select `retry-once-v1` or `strict-retry-once-v1` using
+`--tool-argument-protocol`. The strict variant exposes complete nullable optional
+argument schemas and permits one bounded correction per specialist, with host
+validation and MCP defaults preserved. It changes the evaluation protocol, so
+compare and aggregate it separately from frozen runs. See the
+[Simple OAuth participant instructions](../../benchmarks/copy_trading/simple-agent+GPT-6-Luna-Medium/agent/README.md)
+for wire and evidence semantics.
+
+### Step-5 specialist formatting recovery (opt-in)
+
+Simple Step-5 supports `--specialist-protocol legacy_json_repair_v1`.
+This is a separate experiment protocol: the initial prompts, specialist tool
+schemas (`strict: false`), evidence checks and final Boolean decision stay the
+same. Ordinary assistant progress text may accompany valid specialist tool
+calls. If the final specialist report fails JSON/field/Boolean validation,
+the host asks once for a format correction with tools disabled, using a turn
+from the existing role budget. It never guesses a vote from prose. An exhausted
+budget, repeated malformed report, disallowed tool or failed MCP page still
+stops the case. Keep these attempts and their protocol receipts separate from
+the default `legacy_json_v1` results; cached-prefix improvements are independent.

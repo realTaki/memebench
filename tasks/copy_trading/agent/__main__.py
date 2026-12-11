@@ -6,6 +6,7 @@ from pathlib import Path
 import sys
 
 from . import auth, transport
+from ..prediction import BINARY_V1, PROTOCOLS
 from .contract import ROLE_TOOLS
 from .mcp_client import with_roles
 from .runner import MAX_CALLS, MAX_REQUESTS, NAME, PARENT_REQUESTS, run, run_parent
@@ -43,6 +44,8 @@ def main(argv=None, *, role=None):
         _mcp_options(commands.add_parser("inspect", help="Inspect assigned MCP tools without model inference"))
         run_parser = commands.add_parser("run", help="Run one sample with all three roles")
         _run_options(run_parser)
+        run_parser.add_argument("--prediction-protocol", choices=PROTOCOLS, default=BINARY_V1,
+                                help="Source-outcome contract (default: historical Boolean)")
     else:
         if role not in ROLE_TOOLS:
             raise auth.Stop("Unknown modern role")
@@ -72,7 +75,7 @@ def main(argv=None, *, role=None):
                       send=lambda body:transport.send(token,body))
         report={"app":NAME,"auth":args.auth,"model":args.model,"effort":args.effort,"decision_count":1,
                 "evidence_transport":"mcp"}
-        if role is None: report.update(await run_parent(handles,**run_args))
+        if role is None: report.update(await run_parent(handles,prediction_protocol=args.prediction_protocol,**run_args))
         else: report.update(role=role,role_votes=await run(handles,**run_args))
         return report
     print(json.dumps(with_roles(args.mcp_config,selected,ROLE_TOOLS,consume,allow_reply_text=args.allow_raw_replies)))

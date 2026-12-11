@@ -59,8 +59,9 @@ test, not a filesystem or credential boundary. The MCP client reads the one
 it cannot select a case, change the cutoff or invoke grading. External harnesses
 can use any MCP client that supports this resource and structured tool output.
 
-Verify frozen predictions with the same evaluator and score definition. Report
-planned, attempted, valid, failed or timed-out cases and scores with a clear
-denominator. Report tool availability, runtime/usage, and baseline settings
-rather than treating an offline mock as measured quality. No baseline score is
-implied by the availability of the reference app.
+Verify frozen predictions with the same evaluator and score definition.
+Keep attempted, valid, failed, timeout, runtime and usage receipts on the
+private runner so reviewers can check the scoring denominator where authorized.
+Public contributions contain the aggregate benchmark result and pinned run
+configuration only; follow the [contribution guide](../CONTRIBUTING.md).
+An offline mock establishes interface behavior, not measured quality.

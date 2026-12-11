@@ -2,6 +2,7 @@
 import json
 import re
 
+import anyio
 from jsonschema import Draft202012Validator, FormatChecker
 from mcp import types
 from mcp.server import Server
@@ -17,8 +18,9 @@ MAX_CALLS = 24
 MAX_PAGE_BYTES = 3_300_000
 _DENIED = {"sample_id", "label", "labels", "profitable", "outcome", "net_swap_cashflow_usd",
            "is_paper_sample", "paper_split", "case_hash", "paper_row_key", "correct", "real_label"}
-_OBSERVATION = {"first_buy_block_id", "first_buy_timestamp"}
-_TRADE = {"amount_usd", "quote_amount", "quote_token", "token_quantity", "unit_price_usd"}
+# Keep prompt bytes stable across worker processes and Python hash seeds.
+_OBSERVATION = ("first_buy_block_id", "first_buy_timestamp")
+_TRADE = ("amount_usd", "quote_amount", "quote_token", "token_quantity", "unit_price_usd")
 
 
 def safe_observation(user):
@@ -74,6 +76,8 @@ def create_server(task, sample, role, *, allow_reply_text=False, run_binding=Non
     observation=json.dumps(observation,ensure_ascii=False)
     server=Server("memebench-modern")
     calls=0
+    # Share one case reader/cache per server; let independent servers run in parallel.
+    tool_limiter = anyio.CapacityLimiter(1)
 
     @server.list_tools()
     async def list_tools():
@@ -105,7 +109,7 @@ def create_server(task, sample, role, *, allow_reply_text=False, run_binding=Non
             if not validators[name].is_valid(arguments):
                 return deny(phase)
             phase="execute"
-            page=tools(name,**arguments)
+            page=await anyio.to_thread.run_sync(lambda: tools(name,**arguments), limiter=tool_limiter)
             phase="output_policy"
             _check_output(page)
             phase="serialize"

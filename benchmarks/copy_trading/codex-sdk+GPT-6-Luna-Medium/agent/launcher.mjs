@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import { readlinkSync, writeFileSync } from 'node:fs';
 import { dirname, resolve, join, sep } from 'node:path';
 import assert from 'node:assert/strict';
+import {withoutKeys} from './auth.mjs';
 const profile='memebench_role';
 const word=k=>/^[A-Za-z0-9_-]+$/.test(k)?k:JSON.stringify(k);
 function toml(x){
@@ -21,21 +22,27 @@ export function sandboxOverrides(cwd,bin){
 }
 export async function probeSandbox({cwd,hidden,env,signal}){
   const bin=env.BENCH_CODEX_BIN;
-  const argv=['sandbox','-P',profile,...sandboxOverrides(cwd,bin).flatMap(x=>['-c',x]),'-C',cwd,'--','/usr/bin/python3','-c',
+  const argv=['sandbox','-P',profile,'-c','features.plugins=false',...sandboxOverrides(cwd,bin).flatMap(x=>['-c',x]),'-C',cwd,'--','/usr/bin/python3','-c',
     `import os, sys
 with open(os.path.join(sys.argv[1], "native-probe"), "w") as f: f.write("ok")
 os.unlink(os.path.join(sys.argv[1], "native-probe"))
 assert os.readlink("/proc/self/ns/net") != sys.argv[2]
 assert all(not os.access(path, os.R_OK) for path in sys.argv[3:])
+${env.CODEX_API_KEY ? 'import glob\nassert all(not os.access(path, os.R_OK) for path in glob.glob("/proc/[0-9]*/environ") if path != "/proc/%s/environ" % os.getpid())' : ''}
 `,cwd,readlinkSync("/proc/self/ns/net"),...hidden];
   await new Promise((res,rej)=>{
-    const p=spawn(bin,argv,{env,signal,stdio:'ignore'});p.on('error',rej);
+    const p=spawn(bin,argv,{env:withoutKeys(env),signal,stdio:'ignore'});p.on('error',rej);
     p.on('close',c=>c===0?res():rej(Error('Codex native sandbox preflight failed')));
   });
 }
-export function makeLauncher(Codex, {env, hidden, signal, root, provider=null}){
+export function makeLauncher(Codex, {env, hidden, signal, root, provider=null, authMode='oauth'}){
   assert.ok(env.CODEX_HOME&&env.HOME&&env.PATH);
-  assert.ok(!env.OPENAI_API_KEY&&!env.CODEX_API_KEY);
+  assert.ok(!env.OPENAI_API_KEY);
+  assert.ok(['oauth','api-key','step5-api-key'].includes(authMode));
+  if(authMode==='api-key'){
+    assert.ok(!provider && env.CODEX_API_KEY?.trim());
+    assert.equal(env.CODEX_HOME,join(root,'api-codex-home'));
+  } else assert.ok(!env.CODEX_API_KEY);
   return async (role,spec,opts)=>{
     const cwd=opts.workingDirectory, bin=env.BENCH_CODEX_BIN;
     const binDir=dirname(bin);
@@ -43,10 +50,12 @@ export function makeLauncher(Codex, {env, hidden, signal, root, provider=null}){
     await probeSandbox({cwd,hidden,env,signal});
     const overrides=[...sandboxOverrides(cwd,bin),`default_permissions="${profile}"`,
       'approval_policy="never"','web_search="disabled"',
-      'features.multi_agent=false','shell_environment_policy.inherit="none"','project_root_markers=[]','project_doc_max_bytes=0',
+      'features.multi_agent=false','features.plugins=false','shell_environment_policy.inherit="none"','project_root_markers=[]','project_doc_max_bytes=0',
       'projects='+toml({[cwd]:{trust_level:'trusted'}}),
+      ...(authMode==='oauth'?['cli_auth_credentials_store="file"']:[]),
+      ...(authMode==='api-key'?['model_provider="openai"','forced_login_method="api"','cli_auth_credentials_store="file"']:[]),
       ...(provider?['model_provider="memebench_step5"','model_providers.memebench_step5='+toml(provider)]:[]),
-      mcpOverride(role,spec)];
+      mcpOverride(role,authMode==='api-key'?{...spec,env_vars:[],env:{...spec.env,CODEX_API_KEY:'',OPENAI_API_KEY:''}}:spec)];
     // Pass safety-critical CLI flags explicitly, even on SDK releases that discard
     // unknown constructor fields. The wrapper and MCP config are outside native scratch.
     const quote=v=>"'" + v.split("'").join("'"+String.fromCharCode(34)+"'"+String.fromCharCode(34)+"'") + "'";

@@ -85,17 +85,22 @@ def _slot_count(duration_us, seconds):
 
 
 def chart_from_history(root, reader, mint, before, *, before_block, window_minutes=None,
-                       interval_seconds=None, window_end=None):
+                       interval_seconds=None, window_end=None, swaps=None, launches=None,
+                       swap_loader=None, launch_loader=None):
     """Aggregate raw visible swaps at the chosen period, including sub-minute views."""
     if window_end is not None:
         if window_minutes is None or _chart_cutoff_ticks(window_end, "ns") > _chart_cutoff_ticks(before, "ns"):
             raise chart_error("window_end requires a fixed window ending at or before the decision",
                               "parameter_dependency" if window_minutes is None else "cutoff")
         before = window_end
+        launches = None
     if window_minutes is None:
         if interval_seconds is not None:
             raise chart_error("specify window_minutes to set a fixed candle period", "parameter_dependency")
-        launches = token_launches(root, mint, before, before_block=before_block)
+        if launches is None and launch_loader is not None:
+            launches = launch_loader()
+        if launches is None:
+            launches = token_launches(root, mint, before, before_block=before_block)
         if len(launches) != 1:
             return token_candlestick_chart(pa.table({}))
         start = launches["launch_timestamp"][0].as_py()
@@ -105,8 +110,22 @@ def chart_from_history(root, reader, mint, before, *, before_block, window_minut
         start = _window_start(before, window_minutes)
         period = 60 if interval_seconds is None else interval_seconds
         _slot_count(window_minutes * 60_000_000, period)
+    # Defer expensive data access until the complete chart request is validated.
+    if swaps is None and swap_loader is not None:
+        swaps = swap_loader()
+    if window_end is None and launches is None and launch_loader is not None:
+        launches = launch_loader()
+    if window_end is not None:
+        # Narrow cached swaps strictly to < window_end rather than re-reading Parquet.
+        if swaps is not None and len(swaps):
+            import pyarrow.compute as pc
+            from ._history_layout import TIME
+            t_type = swaps.schema.field(TIME).type
+            ticks = _chart_cutoff_ticks(window_end, t_type.unit)
+            swaps = swaps.filter(pc.less(swaps[TIME], pa.scalar(ticks, type=t_type)))
     bars = token_ohlcv(root, reader, mint, before, before_block=before_block,
-                       interval_seconds=period, bucket_origin=start)
+                       interval_seconds=period, bucket_origin=start,
+                       swaps=swaps, launches=launches)
     return token_candlestick_chart(bars, window_minutes=window_minutes, before=before,
                                    start=start, interval_seconds=period)
 

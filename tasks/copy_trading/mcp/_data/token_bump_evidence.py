@@ -161,7 +161,8 @@ def _wallet_groups(traders, links):
             yield list(members)
 
 
-def token_bump_evidence(root, reader, token_address, before, *, before_block=None):
+def token_bump_evidence(root, reader, token_address, before, *, before_block=None,
+                        swaps=None, launches=None, transfers=None):
     """Return one summary row per token for the strict decision-time prefix.
 
     Paper/code discrepancy: arXiv:2601.08641v3 Algorithm 3 scores each
@@ -186,9 +187,10 @@ def token_bump_evidence(root, reader, token_address, before, *, before_block=Non
     if token_address == _SOL_MINT:
         return pa.Table.from_pylist([{**result, "reason": "token_is_sol_quote"}], schema=_SCHEMA)
 
-    table = token_history(reader, token_address, before, before_block=before_block)
-    launches = token_launches(root, token_address, before, before_block=before_block,
-                              include_graduation_time=True)
+    table = swaps if swaps is not None else token_history(reader, token_address, before, before_block=before_block)
+    if launches is None:
+        launches = token_launches(root, token_address, before, before_block=before_block,
+                                  include_graduation_time=True)
     launch = launches.to_pylist()[0] if len(launches) == 1 else {}
     launch_makers = []
     order_column = (_TX_INDEX in table.column_names
@@ -227,7 +229,8 @@ def token_bump_evidence(root, reader, token_address, before, *, before_block=Non
     traders = wallets.keys() | incomplete
     result["observed_wallet_count"] = len(traders)
     best_group, best_score = None, None
-    transfers = token_transfers(root, token_address, before, before_block=before_block)
+    if transfers is None:
+        transfers = token_transfers(root, token_address, before, before_block=before_block)
     links = _links(transfers, set(table["tx_id"].unique().to_pylist()), launch, launch_makers)
     for group in _wallet_groups(traders, links):
         trading_members = [wallet for wallet in group if wallet in traders]

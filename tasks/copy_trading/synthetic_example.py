@@ -4,6 +4,7 @@ Run from the repository root: python -m tasks.copy_trading.synthetic_example
 This walkthrough uses scripted provider responses, not model inference.
 """
 import argparse
+from functools import partial
 import json
 from pathlib import Path
 import sys
@@ -12,7 +13,8 @@ from uuid import uuid4
 
 from .agent.contract import ROLE_TOOLS
 from .agent.mcp_client import with_roles
-from .agent.runner import NS, PARENT_NS, PARENT_POLICY, run_parent
+from .agent.runner import NS, PARENT_NS, PARENT_POLICY, PARENT_OUTCOME3_POLICY, run_parent
+from .prediction import BINARY_V1, OUTCOME3_V2, PROTOCOLS
 
 # One deliberately conflicting case: suspicious comments, but positive historical
 # wallet returns and an above-threshold first purchase.
@@ -60,15 +62,18 @@ def reply(data):
              "content": [{"type": "output_text", "text": json.dumps(data)}]}]
 
 
-def scripted_provider(body):
+def scripted_provider(body, *, prediction_protocol=BINARY_V1):
     """An offline model substitute; its illustrative rules are not benchmark policy."""
     results = [item["output"] for item in body["input"] if item.get("type") == "function_call_output"]
-    if body["instructions"] == PARENT_POLICY:
+    outcome3 = prediction_protocol == OUTCOME3_V2
+    if body["instructions"] in (PARENT_POLICY, PARENT_OUTCOME3_POLICY):
         if not results:
             return [item for role in SIGNALS for item in call(PARENT_NS, f"ask_{role}")]
         reports = {r["role"]: r for r in map(json.loads, results)}
         # In this example the parent trusts the coin evidence despite two Yes votes.
         suspicious = reports["coin"]["evidence"][0]["value"] >= 3
+        if outcome3:
+            return reply({"outcome": "loss" if suspicious else reports["timing"]["outcome"], "follow": False})
         return reply({"prediction": not suspicious and reports["timing"]["result"]})
 
     role = body["instructions"].splitlines()[0]
@@ -79,10 +84,12 @@ def scripted_provider(body):
     citations = json.loads(next(p["text"][len(prefix):] for p in results[-1]
                                 if p["text"].startswith(prefix)))
     fid = next(key for key, fact in citations.items() if fact["field"] == field)
+    if outcome3:
+        return reply({"outcome": "loss" if role == "coin" else "profit", "evidence": [fid]})
     return reply({"result": role != "coin", "evidence": [fid]})
 
 
-def demo():
+def demo(*, prediction_protocol=BINARY_V1):
     # A production operator issues the bindings and hosts the scoring data; the
     # agent receives only the corresponding role-specific MCP endpoints.
     with TemporaryDirectory(prefix="memebench-example-") as tmp:
@@ -97,25 +104,31 @@ def demo():
 
         async def predict(handles):
             return await run_parent(handles, model="gpt-6-luna", effort="medium",
-                                    auth_mode="oauth", send=scripted_provider)
+                                    auth_mode="oauth", prediction_protocol=prediction_protocol,
+                                    send=partial(scripted_provider, prediction_protocol=prediction_protocol))
 
         report = with_roles(config, tuple(ROLE_TOOLS), ROLE_TOOLS, predict)
 
     # This invented answer is scored only by the operator, after inference.
     observed_closed_position_usd = -12
-    correct = report["prediction"] == (observed_closed_position_usd > 0)
+    if prediction_protocol == OUTCOME3_V2:
+        # The invented example has the fixed answer "loss"; production uses Evaluation.verify_report.
+        correct = report["outcome"] == "loss"
+    else:
+        correct = report["prediction"] == (observed_closed_position_usd > 0)
     print(json.dumps({"example": "synthetic", **report, "correct": correct}, sort_keys=True))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bridge", nargs=2, metavar=("ROLE", "BINDING"), help=argparse.SUPPRESS)
+    parser.add_argument("--prediction-protocol", choices=PROTOCOLS, default=BINARY_V1)
     args = parser.parse_args()
     if args.bridge:
         import anyio
         anyio.run(serve, *args.bridge)
     else:
-        demo()
+        demo(prediction_protocol=args.prediction_protocol)
 
 
 if __name__ == "__main__":

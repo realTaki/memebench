@@ -1,6 +1,6 @@
 # Copy Trading benchmarks
 
-每组有启动脚本 `run.sh` 和历史汇总 `result.json`。队列在 [任务目录](../tasks/copy_trading/)，跟单任务共用的启动逻辑在 `copy_trading/launch.py`。
+Each configuration has one directory with a `config.json` and a `run.sh` entry point. A directory has a `result.json` only when it includes actual historical results. The [Copy Trading task](../tasks/copy_trading/) defines the queue; `copy_trading/launch.py` is the shared launcher for this task.
 
 ```sh
 arm=benchmarks/copy_trading/simple-agent+GPT-6-Luna-Medium
@@ -8,11 +8,15 @@ arm=benchmarks/copy_trading/simple-agent+GPT-6-Luna-Medium
 "$arm/run.sh" --dataset . --seed 42 --count 10 --paper-only --adapter /path/to/my-agent
 ```
 
-从仓库根目录运行，使用已安装[任务依赖](../tasks/copy_trading/)的 Python（可通过 `PYTHON` 指定）。运行第三方 Agent 前，使用 Node.js 22.19+ 并执行 `npm ci --prefix benchmarks/copy_trading`。相同数据版本、seed、count 和筛选产生相同队列；`--offset 4` 从第 5 项继续。预览只打印样本号。逐题输出可重定向到组内 `decisions.jsonl`，Git 会忽略。 每题的 `status` 区分已作答、超时和报错。超时置 `follow=false`，在经济回放中记零投入和零盈亏；报错仍需单独处理。
+Run these commands from the repository root using a Python environment with the [task dependencies](../tasks/copy_trading/) installed. Set `PYTHON` to select that interpreter. For third-party agents, use Node.js 22.19+ and run `npm ci --prefix benchmarks/copy_trading`.
 
-**适配器。** `--adapter` 指向本地已配置的单题程序。脚本对每题通过标准输入传入 `{"harness":"…","model":"…","effort":"medium","mcp_config":"…"}`；程序从仓库根目录启动，标准输出返回 `{"follow":true}` 或 `{"follow":false}`。MCP 配置提供 coin、wallet、timing 三个仅针对本题的角色入口；控制程序只把对应观察和工具交给模型。[Pi](copy_trading/pi-agent-session%2BGPT-6-Luna-Medium/) 和 [Codex SDK](copy_trading/codex-sdk%2BGPT-6-Luna-Medium/agent/) 自带适配器和安装说明，可以直接使用各组的 `run.sh`；Simple 使用相应的单题控制程序。在线推理需配置自己的模型访问。这是新运行的接入协议；历史批次使用另行部署的控制程序。
+The same dataset version, seed, count and filters produce the same queue. `--offset 4` resumes at the fifth case. To split a 200-case run between two workers, give both the same seed and count, use `--offset 0 --stop-offset 100` and `--offset 100 --stop-offset 200`, and write to separate output files. Preview mode lists the selected cases. For a live run, redirect per-case output to `decisions.jsonl` in the arm directory; Git ignores this file. Each row distinguishes an answer, a timeout or an execution error. A timeout sets `follow=false` and contributes zero investment and zero P&L in the replay. Keep execution errors separate.
 
-**历史结果。** `copy_replay` 覆盖 Batch01 的 500 个钱包×代币位置，其中 498 个可回放，2 个因同区块买卖顺序不清而排除。首买记 $1，后续按源钱包等比例加减仓。`gross_buy_usd` 是累计买入，`realized_pnl_usd` 是已实现盈亏，`return_pct` = 已实现盈亏 ÷ 累计买入 × 100。回放假设同价、零延迟、零费用。`matched_classification` 对应各组共同纳入的 489 项。运行诊断和 token 用量保留在本地。新队列与历史批次分开报告。
+**Local evidence.** With a bundled adapter, pass `--local-trace` to create a private run directory and per-case index under the Git-ignored `processing/runtime`. The index records starts, answers, timeouts and errors, so a case can still be located if the adapter exits early. Keep detailed events local and publish aggregate results. Preview mode creates no logs.
+
+**Adapters.** Point `--adapter` at a configured local program that handles one case at a time. The launcher runs it from the repository root and writes `{"harness":"…","model":"…","effort":"medium","mcp_config":"…"}` to its standard input. The program writes `{"follow":true}` or `{"follow":false}` to standard output. The MCP configuration supplies separate coin, wallet and timing endpoints for the current case; the controller gives each role only its own observations and tools. [Pi](copy_trading/pi-agent-session%2BGPT-6-Luna-Medium/) and [Codex SDK](copy_trading/codex-sdk%2BGPT-6-Luna-Medium/agent/) include adapters and setup instructions. [Simple Luna/Sol](copy_trading/simple-agent+GPT-6-Luna-Medium/agent/) includes a Pi Codex OAuth transport adapter. All three can be started with the selected arm's `run.sh`. Configure your own model access for live inference. These instructions apply to new runs; the historical batches used separately deployed controllers.
+
+**Historical results.** Batch01 contains 500 wallet–token positions. The `copy_replay` metrics cover 498 positions; for the other two, the order of buys and sells within a block was ambiguous. The replay invests $1 on the first buy, then adds or reduces the position in proportion to the source wallet's trades. `gross_buy_usd` is cumulative buy spend, `realized_pnl_usd` is realized profit or loss, and `return_pct` is realized P&L divided by cumulative buy spend, multiplied by 100. The simulation assumes the same execution price, zero delay and zero fees. `matched_classification` covers the 489 cases shared across arms. Keep run diagnostics and token usage local. Report new seeded cohorts separately from the historical batch.
 
 
 ### Step-5 comparison arms
@@ -42,19 +46,68 @@ report adapter calls and separately identify calls with provider token counts.
 Explicitly report any horizon, tool, harness-version or prompt differences
 before treating historical numbers as a model-only comparison.
 
-### Step-5 recovery comparisons
+### Step-5 Simple specialist handoff versions
 
-The standard run keeps the original report and chart rules. To test recovery
-in a separately labeled comparison, add `--specialist-protocol
-legacy_json_repair_v1` for Simple, or set `MEMEBENCH_PI_STEP5_RECOVERY=1` and
-pass `--chart-diagnostics` for Pi. Simple allows one tool-free format
-correction inside its existing turn budget. Pi keeps the citation limit and
-valid Boolean judgment; a chart retry requires a fresh image and citation
-from the successful call. Recovery modes are off by default and stamped on
-each attempted row. The chart schema is unchanged.
+The existing `legacy_json_v1` handoff remains the default for every current arm.
+To start a **separately versioned** Simple Step-5 run with natural-language
+specialist reports, explicitly select:
 
-Use `--offset N --stop-offset M` with the original seed, count and sample
-filter to inspect or run the next range. Add `--preview` to verify the same
-queue without calling a model. Keep detailed logs, usage and ledgers local.
-With `--chart-diagnostics`, the Coin MCP supplies a bounded error category
-to supporting adapters; capture standard error locally.
+```sh
+benchmarks/copy_trading/simple-agent+Step-5-Medium/run.sh \
+  --specialist-protocol natural_analysis_v1 \
+  --dataset /path/to/dataset --seed 42 --count 200 --paper-only --preview
+```
+
+Preview uses no model requests. Removing `--preview` uses the configured paid
+Step-5 API; obtain the run's budget approval first. Record the handoff version
+with the run and compare it separately from historical results.
+
+In `natural_analysis_v1`, specialists finish with ordinary analysis text. The
+host attaches 1–3 evidence entries from each specialist's actual, role-bound
+tool ledger. Issued evidence references in prose are optional; when absent, the
+host selects measured facts before page counts, in ledger order. Unattached
+reference IDs are replaced with a marker. The parent treats the prose as
+untrusted interpretation, and the structured entries establish provenance.
+Raw tool pages, hidden reasoning and model-authored evidence records are not
+forwarded as trusted evidence. The final parent response is still strictly
+validated as `{"prediction": true}` or `{"prediction": false}`, exported by the
+adapter as the existing `follow` Boolean. There are no invented role votes.
+
+This opt-in preserves the existing Boolean target and scoring contract. It
+changes the specialist/parent handoff instructions, so it is a new experimental
+protocol, not an in-place replacement for earlier results. The tool registry,
+cutoffs, 1–3 evidence bound, per-role request/tool-call limits, final output byte
+limit and provider output-token cap are unchanged. The selected version is
+written to local stderr; detailed logs stay ignored by Git.
+
+For a local chart failure investigation, add `--chart-diagnostics` to the run command and capture stderr privately. Only Coin MCP receives the flag. The chart schema, result, and scoring stay unchanged; supported adapters can log an allowlisted failure category. Queue preview remains identical.
+
+## Contribution run entry points
+
+Use the selected arm's run script and verify `--preview` privately before
+running. Reviewers should retain the exact arm, model, effort, auth mode,
+seed, dataset version and source commit. A Codex SDK arm that delegates to
+three isolated specialists is a different *harness configuration* from a
+single interactive Codex session, even if both run the same Codex CLI model.
+
+- [AGY + Gemini 4 Neon](copy_trading/agy+Gemini-4-Neon-Medium/README.md):
+  choose explicit Gemini Developer API (`GEMINI_API_KEY`) or a dedicated
+  official Google subscription login. Default is queue preview only.
+- [Step-5 in Simple, Pi or Codex SDK](copy_trading/simple-agent+Step-5-Medium/README.md):
+  use `STEP5_API_KEY`, `STEP5_BASE_URL` and the pinned `STEP5_MODEL`.
+- [Simple](copy_trading/simple-agent+GPT-6-Luna-Medium/agent/README.md) and
+  [Pi](copy_trading/pi-agent-session+GPT-6-Luna-Medium/README.md) default to
+  Codex subscription OAuth. For paid OpenAI API access, provide
+  `OPENAI_API_KEY` and explicitly select `MEMEBENCH_SIMPLE_AUTH=api-key`
+  (Simple) or `MEMEBENCH_PI_AUTH_MODE=api-key` (Pi).
+- [Codex SDK](copy_trading/codex-sdk+GPT-6-Luna-Medium/agent/README.md):
+  defaults to the verified official ChatGPT login in the selected Codex
+  Home. To use paid OpenAI API instead, explicitly set
+  `MEMEBENCH_CODEX_AUTH=api-key` and provide `CODEX_API_KEY`.
+
+A subscription contributes identity and quota, not personal plugins,
+project rules, external MCPs, or web data. Native local tools are scoped to
+per-case scratch; the evaluator, raw data and credentials are not contestant
+tools. Verify isolation on the actual execution environment before claiming
+a blind comparison. Keep the private ledger out of public notebook outputs;
+submit the aggregate and pinned evidence described in [CONTRIBUTING.md](../CONTRIBUTING.md).

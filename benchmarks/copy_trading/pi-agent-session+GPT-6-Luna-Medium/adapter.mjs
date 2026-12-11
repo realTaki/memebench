@@ -87,18 +87,39 @@ async function main() {
     assert.ok(typeof job.mcp_config==='string' && path.isAbsolute(job.mcp_config));
   }
   const trace=createLocalTrace(job.local_trace);
-  const step5=arm.model==='step-5', provider=step5?'memebench-step5':'openai-codex';
+  const step5=arm.model==='step-5';
+  // An installed API key alone never changes a subscription run into a paid API run.
+  const authChoice=step5?'api-key':(process.env.MEMEBENCH_PI_AUTH_MODE??'oauth');
+  assert.ok(['oauth','api-key'].includes(authChoice),'MEMEBENCH_PI_AUTH_MODE must be oauth or api-key');
+  const openaiKey=!step5 && authChoice==='api-key';
+  const authMode=authChoice==='api-key'?'api_key':'subscription_oauth';
+  const provider=step5?'memebench-step5':openaiKey?'openai':'openai-codex';
+  const apiKey=openaiKey?process.env.OPENAI_API_KEY:undefined;
+  if(openaiKey)assert.ok(typeof apiKey==='string' && apiKey.trim().length>0 && !/[\r\n]/.test(apiKey),'Set OPENAI_API_KEY for explicit api-key mode');
+  // Retain the key only in the trusted provider closure, not subprocess environments.
+  delete process.env.OPENAI_API_KEY;
+  if(openaiKey) {
+    const apiRuntime=await ModelRuntime.create({modelsPath:null,credentials:new InMemoryCredentialStore(),
+      refreshOnCreate:false,allowModelNetwork:false});
+    const exact=apiRuntime.getModel('openai',arm.model);
+    assert.ok(exact && exact.id===arm.model && exact.provider==='openai' && exact.type==='chat' &&
+      exact.api==='openai-responses' && exact.baseUrl==='https://api.openai.com/v1',
+      'Exact requested OpenAI Responses model is absent from the pinned Pi catalog');
+    assert.ok(exact.reasoning && (!exact.thinkingLevelMap || exact.thinkingLevelMap[arm.effort]===arm.effort),
+      'Exact requested effort is absent from the pinned Pi catalog');
+  }
   const recoverStep5=step5 && process.env.MEMEBENCH_PI_STEP5_RECOVERY==='1';
   const recoveryProtocol='pi-step5-recovery-v1';
   if(recoverStep5)console.error('Pi Step-5 recovery protocol: '+recoveryProtocol);
   const relativeDisplay=step5 && process.env.MEMEBENCH_PI_STEP5_RELATIVE_CWD==='1';
-  const credentials=test||step5?new InMemoryCredentialStore():undefined;
+  const credentials=test||step5||openaiKey?new InMemoryCredentialStore():undefined;
   const base=step5?step5Base():undefined;
   const scratch = await mkdtemp(path.join(tmpdir(),'memebench-pi-'));
   const sessions=[], turns=new Map(), reports=new Map();
   // Python sees the owner config; the model receives no command lines, paths, environment or labels.
-  const childEnv=step5?{...process.env}:undefined;
-  if(childEnv)delete childEnv.STEP5_API_KEY;
+  const childEnv={...process.env};
+  for(const name of Object.keys(childEnv))
+    if(/(?:API_KEY|ACCESS_TOKEN|AUTH_TOKEN|SECRET|PASSWORD)$/i.test(name))delete childEnv[name];
   const child=spawn(process.env.PYTHON || 'python3',[path.join(here,'relay.py'),...(step5?['--fail-fast']:[]),...(recoverStep5?['--recover-chart']:[]),test?'--self-test':job.mcp_config],
     {cwd:path.resolve(here,'../../..'),env:childEnv,stdio:['pipe','pipe','inherit']});
   const completion = new Promise(resolve=>{child.on('error',()=>resolve(-1));child.on('close',resolve);});
@@ -185,7 +206,8 @@ async function main() {
     if(test) await checkScratch(scratch);
     async function session(role,tools) {
       const modelRuntime=await ModelRuntime.create({modelsPath:null,modelsStorePath:path.join(scratch,'catalog'),
-        refreshOnCreate:!test&&!step5,allowModelNetwork:false,...(credentials?{credentials}:{})});
+        refreshOnCreate:!test&&!step5&&!openaiKey,allowModelNetwork:false,...(credentials?{credentials}:{})});
+      if(openaiKey)await modelRuntime.setRuntimeApiKey('openai',apiKey);
       if(step5)modelRuntime.registerProvider(provider,{baseUrl:base,api:'openai-responses',apiKey:'STEP5_API_KEY',models:[{id:arm.model,name:'Step 5',reasoning:true,input:['text','image'],contextWindow:256000,maxTokens:4096,cost:{input:0,output:0,cacheRead:0,cacheWrite:0}}]});
       const model=modelRuntime.getModel(provider,arm.model);
       assert.ok(model,'Pi catalog lacks '+provider+'/'+arm.model+'; use an entitled catalog/account');
@@ -207,6 +229,10 @@ async function main() {
         }
         return actual(m,wireCtx,{...opts,transport:'sse',maxRetries:0,
           ...(step5?{apiKey:process.env.STEP5_API_KEY,fetch:async (...args)=>{phase='wire'; const reply=await fetch(args[0],{...args[1],redirect:'error'});httpStatus=reply.status;return reply;}}:{}),
+          ...(openaiKey?{apiKey,fetch:async(url,options)=>{
+            assert.equal(String(url),'https://api.openai.com/v1/responses','Unexpected OpenAI request destination');
+            return fetch(url,{...options,redirect:'error'});
+          }}:{}),
           ...(step5?{onResponse:async(resp,...rest)=>{ httpStatus=resp?.status; await opts.onResponse?.(resp,...rest); }}:{}),
           onProviderStreamEvent:async(event,...rest)=>{
             await opts.onProviderStreamEvent?.(event,...rest);
@@ -341,11 +367,11 @@ async function main() {
     if(test){assert.deepEqual(Object.fromEntries(turns),{main:2,coin:2,wallet:2,timing:2});
       for(const r of roles)assert.equal(reports.get(r).evidence.length,1);}
     trace.finish('decided',out.prediction,usage(),scratchRecovery);
-    console.log(JSON.stringify(test?{follow:out.prediction,sessions:4,verified_specialists:3,scratch_tools:3,model_requests:0}:{status:'decided',follow:out.prediction,usage:usage(),...(recoverStep5?{recovery_protocol:recoveryProtocol}: {})}));
+    console.log(JSON.stringify(test?{follow:out.prediction,auth_mode:authMode,sessions:4,verified_specialists:3,scratch_tools:3,model_requests:0}:{status:'decided',auth_mode:authMode,follow:out.prediction,usage:usage(),...(recoverStep5?{recovery_protocol:recoveryProtocol}: {})}));
   } catch(error) {
     trace.finish(timedOut?'timeout':'error',timedOut?false:null,usage(),scratchRecovery);
     if(relayFailure) {
-      console.log(JSON.stringify({status:'error',follow:null,
+      console.log(JSON.stringify({status:'error',auth_mode:authMode,follow:null,
         reason:relayFailure.kind,elapsed_ms:relayFailure.case_elapsed_ms,usage:usage(),...(recoverStep5?{recovery_protocol:recoveryProtocol}: {})}));return;
     }
     if(!timedOut){
@@ -353,11 +379,15 @@ async function main() {
         specialist_failures:[...specialistFailures.values()],
         missing_reports:roles.filter(r=>!reports.has(r)),role_stages:Object.fromEntries(roleStages),
         tool_failures:toolFailureKinds}));
-      if(!step5)throw error;
+      if(!step5) {
+        // Provider errors can contain request metadata. Emit only the typed local diagnostic above.
+        console.log(JSON.stringify({status:'error',auth_mode:authMode,follow:null,usage:usage()}));
+        process.exitCode=1;return;
+      }
       console.error('Pi Step 5 case failed: '+error.name+', provider='+(providerFault??'none')+', HTTP='+(Number.isInteger(httpStatus)?httpStatus:'none')+', phase='+phase+', reports='+reports.size+', tool_errors='+JSON.stringify(Object.fromEntries(failedTools))+', line='+(error.stack?.match(/adapter\.mjs:(\d+)/)?.[1]??'unknown'));
-      console.log(JSON.stringify({status:'error',follow:null,usage:usage(),...(recoverStep5?{recovery_protocol:recoveryProtocol}: {})}));return;
+      console.log(JSON.stringify({status:'error',auth_mode:authMode,follow:null,usage:usage(),...(recoverStep5?{recovery_protocol:recoveryProtocol}: {})}));return;
     }
-    console.log(JSON.stringify({status:'timeout',follow:false,usage:usage(),...(recoverStep5?{recovery_protocol:recoveryProtocol}: {})}));
+    console.log(JSON.stringify({status:'timeout',auth_mode:authMode,follow:false,usage:usage(),...(recoverStep5?{recovery_protocol:recoveryProtocol}: {})}));
   } finally {
     trace.close();
     clearTimeout(timer);child.stdin.end();child.kill();await completion;

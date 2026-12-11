@@ -1,0 +1,222 @@
+#!/usr/bin/env python3
+"""Canonical Simple loop with explicit subscription OAuth or API-key transport."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+HERE=Path(__file__).resolve().parent
+ROOT=HERE.parents[3]
+sys.path.insert(0,str(ROOT))
+from tasks.copy_trading.agent import transport
+from tasks.copy_trading.agent.auth import Stop
+from tasks.copy_trading.agent.contract import ROLE_TOOLS, EvidenceBoundaryError, EvidenceTimeout
+from tasks.copy_trading.agent.mcp_client import with_roles
+from tasks.copy_trading.agent.runner import run_parent, TOOL_ARGUMENT_FAIL_FAST, TOOL_ARGUMENT_PROTOCOLS
+from tasks.copy_trading.agent.json_diagnostics import SHAPES
+from tasks.copy_trading.agent.local_trace import LocalTrace, emit as trace_emit
+
+# Explicit models proven by the pinned pi-ai provider catalog. Scoped to this adapter process.
+MODELS=("gpt-6-luna","gpt-6.2-sol","gpt-6.2-astra")
+transport.MODEL_EFFORTS={**transport.MODEL_EFFORTS,**{model:transport.MODEL_EFFORTS[model] | {"medium"} for model in ("gpt-6.2-sol","gpt-6.2-astra")}}
+
+class CaseTimeout(Stop):
+    """Keep case deadlines identifiable through MCP context cleanup."""
+
+
+def error_diagnostic(exc, checkpoint):
+    """Bounded structural diagnostics: never serialize exceptions or frame locals."""
+    phases = {
+        ("tasks.copy_trading.agent.runner", "run_parent"): "parent_loop",
+        ("tasks.copy_trading.agent.runner", "_run_role"): "specialist_loop",
+        ("tasks.copy_trading.agent.runner", "decode_args"): "tool_argument_validation",
+        ("tasks.copy_trading.agent.runner", "tool_output"): "tool_result_processing",
+        ("tasks.copy_trading.agent.runner", "evidence_choices"): "evidence_projection",
+        ("tasks.copy_trading.agent.transport", "final_json"): "model_final_parse",
+        ("tasks.copy_trading.agent.transport", "exact"): "model_final_validation",
+        ("tasks.copy_trading.agent.contract", "project_page"): "tool_page_projection",
+        ("tasks.copy_trading.agent.contract", "role_registry"): "tool_registry_validation",
+        ("tasks.copy_trading.agent.mcp_client", "_connect"): "mcp_setup",
+        ("tasks.copy_trading.agent.mcp_client", "call"): "mcp_tool_call",
+        ("tasks.copy_trading.agent.mcp_client", "config"): "mcp_config",
+    }
+    categories = (
+        ((CaseTimeout, TimeoutError, subprocess.TimeoutExpired, EvidenceTimeout), "timeout"),
+        ((EvidenceBoundaryError,), "evidence_boundary"),
+        ((Stop,), "contract_stop"),
+        ((json.JSONDecodeError,), "invalid_json"),
+        ((KeyError,), "missing_field"),
+        ((IndexError,), "invalid_index"),
+        ((TypeError,), "type_error"),
+        ((ValueError,), "value_error"),
+        ((ConnectionError,), "connection_error"),
+        ((OSError,), "os_error"),
+        ((RuntimeError,), "runtime_error"),
+    )
+    leaves = []
+    pending = [(exc, 0)]
+    visited = 0
+    truncated = False
+    while pending and visited < 64 and len(leaves) < 16:
+        leaf, depth = pending.pop()
+        visited += 1
+        if isinstance(leaf, BaseExceptionGroup):
+            if depth >= 16:
+                truncated = True
+                continue
+            children = leaf.exceptions
+            # Keep bounded work even if a dependency creates a huge group.
+            available = max(0, 64 - visited - len(pending))
+            truncated |= len(children) > available
+            pending.extend((child, depth + 1) for child in reversed(children[:available]))
+            continue
+        category = next((label for types, label in categories if isinstance(leaf, types)), "other_error")
+        phase = checkpoint["phase"]
+        source = "last_checkpoint"
+        tb = leaf.__traceback__
+        for _ in range(64):
+            if tb is None:
+                break
+            key = (tb.tb_frame.f_globals.get("__name__"), tb.tb_frame.f_code.co_name)
+            if key in phases:
+                phase, source = phases[key], "traceback"
+            tb = tb.tb_next
+        detail = {"category": category, "phase": phase, "phase_source": source}
+        # Inspect only approved enum/counter attributes, never exception text or replies.
+        # This attribute contains one fixed host enum, never keys, arguments or values.
+        arg_reason = getattr(leaf, "tool_argument_diagnostic", None)
+        if type(arg_reason) is str and arg_reason in {'string_type_or_size', 'unsupported_schema_type', 'timezone_missing', 'integer_type_or_bounds', 'non_object_or_unknown_key', 'malformed_json', 'invalid_encoding_or_size', 'duplicate_key', 'missing_required_field', 'malformed_timestamp'}:
+            detail["tool_argument_reason"] = arg_reason
+        shape = getattr(leaf, "json_shape_diagnostic", None)
+        if type(shape) is str and shape in SHAPES:
+            detail["json_shape"] = shape
+        raw = getattr(leaf, "role_protocol_diagnostic", None)
+        if isinstance(raw, dict):
+            protocol = {}
+            enums = {"role": {"coin", "wallet", "timing"},
+                     "reason": {"calls_disabled", "call_cap_exceeded", "message_with_calls"},
+                     "tool_choice": {"required", "auto", "none"}}
+            for key, allowed in enums.items():
+                if type(raw.get(key)) is str and raw[key] in allowed:
+                    protocol[key] = raw[key]
+            for key in ("turn", "calls_used", "calls_pending", "call_cap", "message_count"):
+                if type(raw.get(key)) is int and 0 <= raw[key] <= 1_000_000:
+                    protocol[key] = raw[key]
+            for key in ("calls_disabled", "call_cap_exceeded"):
+                if type(raw.get(key)) is bool:
+                    protocol[key] = raw[key]
+            for key, names in (("output_kind_counts", ("message", "reasoning", "function_call")),
+                               ("message_phase_counts", ("absent", "commentary", "final_answer", "other"))):
+                counts = raw.get(key)
+                if isinstance(counts, dict):
+                    safe = {name: counts[name] for name in names
+                            if type(counts.get(name)) is int and 0 <= counts[name] <= 1_000_000}
+                    if safe:
+                        protocol[key] = safe
+            if protocol:
+                detail["role_protocol"] = protocol
+        leaves.append(detail)
+    return {"event": "simple_oauth_error", "phase": checkpoint["phase"],
+            "last_model_role": checkpoint["role"], "leaves": leaves,
+            "truncated": bool(truncated or pending)}
+
+
+def body_role(body):
+    groups=body.get("tools",[])
+    if not groups or groups[0].get("name")=="specialists":return "parent"
+    names={t["name"] for g in groups for t in g["tools"]}
+    for role,tools in ROLE_TOOLS.items():
+        if names==set(tools):return role
+    raise Stop("Unrecognized canonical role tool set")
+
+def main():
+    job=json.load(sys.stdin)
+    if job.get("harness")!="simple-agent" or job.get("model") not in MODELS or job.get("effort")!="medium":
+        raise Stop("Expected Simple Luna/Sol/Astra with medium reasoning")
+    mode=os.environ.get("MEMEBENCH_SIMPLE_AUTH", "oauth")
+    if mode not in ("oauth", "api-key"):
+        raise Stop("Expected MEMEBENCH_SIMPLE_AUTH=oauth or api-key")
+    key=os.environ.get("OPENAI_API_KEY") if mode == "api-key" else None
+    if mode == "api-key" and (not key or not key.startswith("sk-") or len(key)<=3 or any(c.isspace() for c in key)):
+        raise Stop("API-key mode requires OPENAI_API_KEY")
+    auth_result={"auth_mode": "api_key" if mode == "api-key" else "subscription_oauth"}
+    # Keep the explicitly selected key only in the trusted provider subprocess.
+    # Evidence MCP inherits the scrubbed environment, never this credential.
+    for secret_name in ("OPENAI_API_KEY","CODEX_API_KEY","STEP5_API_KEY","ANTHROPIC_API_KEY"):
+        os.environ.pop(secret_name,None)
+    argument_protocol = job.get("tool_argument_protocol", TOOL_ARGUMENT_FAIL_FAST)
+    if type(argument_protocol) is not str or argument_protocol not in TOOL_ARGUMENT_PROTOCOLS:
+        raise Stop("Unknown tool argument protocol")
+    protocol_result = ({"tool_argument_protocol": argument_protocol}
+                       if argument_protocol != TOOL_ARGUMENT_FAIL_FAST else {})
+    trace=LocalTrace(ROOT,job["local_trace"]) if "local_trace" in job else None
+    trace_emit(trace,"adapter_start",tool_argument_protocol=argument_protocol)
+    deadline=time.monotonic()+int(job.get("case_timeout_seconds",300))
+    meter={"requests":0,"metered_requests":0}
+    checkpoint={"phase":"mcp_setup","role":None}
+    def send(body):
+        checkpoint["phase"]="provider_prepare"
+        remaining=int((deadline-time.monotonic())*1000)
+        if remaining<=0:raise CaseTimeout("Case deadline exceeded")
+        env=dict(os.environ,MEMEBENCH_CASE_REMAINING_MS=str(remaining),MEMEBENCH_SIMPLE_AUTH=mode)
+        if key is not None:
+            env["OPENAI_API_KEY"]=key
+        meter["requests"]+=1
+        checkpoint["role"]=body_role(body)
+        checkpoint["phase"]="provider_request"
+        try:
+            cp=subprocess.run([os.environ.get("NODE", "node"),str(HERE/"transport.mjs"),"simple_agent",checkpoint["role"]],
+                input=json.dumps(body,allow_nan=False),text=True,capture_output=True,env=env,
+                timeout=remaining/1000)
+        except subprocess.TimeoutExpired:
+            raise CaseTimeout("Case deadline exceeded") from None
+        if cp.returncode:
+            # transport.mjs emits only a fixed diagnostic and optional HTTP status.
+            print(cp.stderr.strip(), file=sys.stderr)
+            raise Stop("Simple provider transport did not complete")
+        checkpoint["phase"]="provider_decode"
+        result=json.loads(cp.stdout)
+        if result.get("auth_mode") != auth_result["auth_mode"]:
+            raise Stop("Provider auth mode mismatch")
+        checkpoint["phase"]="provider_usage"
+        counts={"input_tokens":result["usage"].get("input"),"output_tokens":result["usage"].get("output"),
+          "cached_input_tokens":result["usage"].get("cached_input")}
+        if all(type(v) is int and v>=0 for v in counts.values()) and counts["cached_input_tokens"]<=counts["input_tokens"]:
+            meter["metered_requests"]+=1
+            for k,v in counts.items():meter[k]=meter.get(k,0)+v
+            meter["total_tokens"]=meter["input_tokens"]+meter["output_tokens"]
+            n=result["usage"].get("reasoning")
+            if type(n) is int and n>=0:meter["reasoning_tokens"]=meter.get("reasoning_tokens",0)+n
+        trace_emit(trace,"provider_usage",role=checkpoint["role"],usage=dict(meter))
+        checkpoint["phase"]="provider_output"
+        output=result["output"]
+        checkpoint["phase"]="agent_consume_output"
+        return output
+    async def decide(handles):
+        checkpoint["phase"]="agent_loop"
+        result=await run_parent(handles,model=job["model"],effort="medium",auth_mode=mode,send=send,
+                                tool_argument_protocol=argument_protocol,trace=trace)
+        checkpoint["phase"]="mcp_cleanup"
+        return result
+    try:
+        result=with_roles(Path(job["mcp_config"]),tuple(ROLE_TOOLS),ROLE_TOOLS,decide)
+        checkpoint["phase"]="adapter_result"
+        trace_emit(trace,"case_final",status="answered",follow=result["prediction"],usage=dict(meter))
+        print(json.dumps({"follow":result["prediction"],"usage":meter,**protocol_result,**auth_result}))
+    except CaseTimeout:
+        trace_emit(trace,"case_final",status="full_case_timeout",source="adapter",follow=False,usage=dict(meter),failure=True)
+        print(json.dumps({"status":"timeout","follow":False,"usage":meter,**protocol_result,**auth_result}))
+    except Exception as exc:
+        trace_emit(trace,"case_final",status="error",diagnostic=error_diagnostic(exc,checkpoint),usage=dict(meter),failure=True)
+        print("Simple OAuth case stopped: "+type(exc).__name__,file=sys.stderr)
+        print(json.dumps(error_diagnostic(exc,checkpoint),separators=(",",":")),file=sys.stderr)
+        print(json.dumps({"status":"error","follow":None,"usage":meter,**protocol_result,**auth_result}))
+    finally:
+        if trace is not None:
+            trace.close()
+            if trace.failed:
+                print("Local Simple trace is incomplete.",file=sys.stderr)
+
+if __name__=="__main__":main()

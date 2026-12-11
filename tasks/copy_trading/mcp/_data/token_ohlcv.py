@@ -46,7 +46,7 @@ def _positive(value):
 
 
 def token_ohlcv(root, reader, token_address, before, *, before_block=None, interval_seconds=60,
-                bucket_origin=None):
+                bucket_origin=None, swaps=None, launches=None):
     """Aggregate only observed swaps at/after launch and before both cutoffs.
 
     UTC bins are [start, end), anchored to bucket_origin (default: Unix epoch). Native price
@@ -70,7 +70,8 @@ def token_ohlcv(root, reader, token_address, before, *, before_block=None, inter
     if bucket_origin is not None:
         for name in ("bucket_start", "bucket_end"):
             schema = schema.set(schema.get_field_index(name), pa.field(name, pa.timestamp("us", tz="UTC")))
-    launches = token_launches(root, token_address, before, before_block=before_block)
+    if launches is None:
+        launches = token_launches(root, token_address, before, before_block=before_block)
     if len(launches) != 1:
         return pa.Table.from_pylist([], schema=schema)
     launched = launches["launch_timestamp"][0]
@@ -78,7 +79,10 @@ def token_ohlcv(root, reader, token_address, before, *, before_block=None, inter
     if not launched.is_valid or launch_block is None:
         return pa.Table.from_pylist([], schema=schema)
 
-    rows = token_history(reader, token_address, before, before_block=before_block).select(_COLUMNS)
+    if swaps is not None:
+        rows = swaps.select(_COLUMNS)
+    else:
+        rows = token_history(reader, token_address, before, before_block=before_block, columns=_COLUMNS)
     time_type = rows.schema.field(TIME).type
     since_launch = pc.greater_equal(rows[TIME], launched)
     not_prelaunch_block = pc.fill_null(pc.greater_equal(rows[BLOCK], launch_block), True)

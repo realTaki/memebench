@@ -1,0 +1,231 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MEMEBench copy-trading community aggregate result v1",
+  "description": "A new-contribution receipt. Validate values and evidence separately; historical result.json files are a different format.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "task",
+    "code_commit",
+    "dataset",
+    "queue",
+    "system",
+    "configuration",
+    "protocol",
+    "metrics"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "memebench.copy_trading.contribution.v1"
+    },
+    "task": {
+      "const": "copy_trading"
+    },
+    "code_commit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "dataset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ref",
+        "version"
+      ],
+      "properties": {
+        "ref": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]+/[A-Za-z0-9_-]+$"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "queue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "seed",
+        "count",
+        "paper_only"
+      ],
+      "properties": {
+        "seed": {
+          "type": "integer"
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "paper_only": {
+          "type": "boolean"
+        }
+      }
+    },
+    "system": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provider",
+        "requested_model",
+        "returned_model",
+        "server_revision",
+        "harness",
+        "harness_version",
+        "reasoning_effort",
+        "auth_mode"
+      ],
+      "properties": {
+        "provider": {
+          "type": "string",
+          "minLength": 1
+        },
+        "requested_model": {
+          "type": "string",
+          "minLength": 1
+        },
+        "returned_model": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "server_revision": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "harness": {
+          "type": "string",
+          "minLength": 1
+        },
+        "harness_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reasoning_effort": {
+          "type": "string",
+          "minLength": 1
+        },
+        "auth_mode": {
+          "enum": [
+            "api_key",
+            "subscription_oauth"
+          ],
+          "description": "Authentication mode, independent of harness and model. Use official supported login for subscription OAuth."
+        }
+      }
+    },
+    "configuration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Publishable configuration path within code_commit; includes prompts/tools, scoring implementation, sampling and failure policies."
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "protocol": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "prediction",
+        "scoring",
+        "web_search",
+        "point_in_time_tools"
+      ],
+      "properties": {
+        "prediction": {
+          "type": "string",
+          "minLength": 1
+        },
+        "scoring": {
+          "type": "string",
+          "minLength": 1
+        },
+        "web_search": {
+          "const": false
+        },
+        "point_in_time_tools": {
+          "const": true
+        }
+      }
+    },
+    "metrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scored_cases",
+        "followed_cases",
+        "gross_buy_usd",
+        "realized_pnl_usd",
+        "return_pct"
+      ],
+      "properties": {
+        "scored_cases": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "followed_cases": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "gross_buy_usd": {
+          "type": "number",
+          "minimum": 0
+        },
+        "realized_pnl_usd": {
+          "type": "number"
+        },
+        "return_pct": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "100 * realized_pnl_usd / gross_buy_usd; null when investment is zero."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "gross_buy_usd": {
+                "const": 0
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "return_pct": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "return_pct": {
+                "type": "number"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

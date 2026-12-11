@@ -1,19 +1,18 @@
-
-
 # Paper Table 1 / authors ml_features.py:55–91: windows use project starts.
 # Here completed SOL rounds define the closed cohort. Mean/window returns are gross USD
-# multiples, while volatility and t-stat use net USD returns; open rounds stay separate.# Paper: Table 1 uses trader experience/returns and elapsed time from first/last trades.
+# multiples, while volatility and t-stat use net USD returns; open rounds stay separate.
+# Paper: Table 1 uses trader experience/returns and elapsed time from first/last trades.
 # Upstream: scripts/ml_features.py:55-91 sorts project rows by start date; num_trades
 # counts projects, and recency uses the latest project start, not the last swap.
 # MEMEBench: select project-start recency and observed, closed SOL swap rounds
 # before the decision. Count an eligible mint once at its first closed round.
 # Keep the source +1 scale for displayed means; use net returns for s.d. and t.
 
-"""Point-in-time realized swap returns and open positions in SOL and USD."""
+"""Point-in-time realized swap returns, closed projects, and open positions in SOL and USD."""
 
 from collections import Counter, defaultdict
 from math import fsum, isclose, isfinite, sqrt
-from statistics import mean, stdev
+from statistics import mean, median, stdev
 from typing import NamedTuple
 
 import pyarrow as pa
@@ -30,14 +29,62 @@ SOL = "So11111111111111111111111111111111111111112"
 # of a round's peak settles that round. A later purchase starts a new cost
 # basis. Aggregate the completed rounds for the project's historical return.
 _CLOSE_FRACTION = 0.01
+_BREAK_EVEN_USD = 1e-8
 _SWAP_COLUMNS = (
     "block_id", "block_timestamp", "input_token_address", "output_token_address",
     "input_amount", "output_amount", "input_amount_usd", "output_amount_usd",
 )
 
+_CLOSED_PROJECTS_SCHEMA = pa.schema([
+    ("token_address", pa.string()),
+    ("first_buy_timestamp", pa.string()),
+    ("last_close_timestamp", pa.string()),
+    ("hold_seconds", pa.float64()),
+    ("closed_round_count", pa.int64()),
+    ("buy_cost_usd", pa.float64()),
+    ("sell_proceeds_usd", pa.float64()),
+    ("realized_profit_usd", pa.float64()),
+    ("return_multiple_usd", pa.float64()),
+    ("buy_cost_sol", pa.float64()),
+    ("sell_proceeds_sol", pa.float64()),
+    ("realized_profit_sol", pa.float64()),
+    ("return_multiple_sol", pa.float64()),
+])
+
+_OPEN_POSITIONS_SCHEMA = pa.schema([
+    ("token_address", pa.string()),
+    ("first_buy_timestamp", pa.string()),
+    ("quantity", pa.float64()),
+    ("mark_timestamp", pa.string()),
+    ("mark_block", pa.int64()),
+    ("buy_cost_usd", pa.float64()),
+    ("sell_proceeds_usd", pa.float64()),
+    ("unit_price_usd", pa.float64()),
+    ("market_value_usd", pa.float64()),
+    ("return_multiple_usd", pa.float64()),
+    ("buy_cost_sol", pa.float64()),
+    ("sell_proceeds_sol", pa.float64()),
+    ("unit_price_sol", pa.float64()),
+    ("market_value_sol", pa.float64()),
+    ("return_multiple_sol", pa.float64()),
+])
+
 
 def _valid(amount):
     return amount is not None and isfinite(amount) and amount > 0
+
+
+def _percentile(sorted_vals, q):
+    n = len(sorted_vals)
+    if n == 0:
+        return None
+    if n == 1:
+        return sorted_vals[0]
+    pos = (n - 1) * q
+    lo = int(pos)
+    hi = min(lo + 1, n - 1)
+    frac = pos - lo
+    return sorted_vals[lo] * (1.0 - frac) + sorted_vals[hi] * frac
 
 
 class _Cash(NamedTuple):
@@ -86,9 +133,13 @@ def _latest_mark(reader, mint, before, before_block):
         usd = cash.usd / qty if cash.usd is not None else None
         return _Cash(usd if _valid(usd) else None, cash.sol / qty)
 
+    quoted_lookup = getattr(reader, "latest_coin_match_with_quote", None)
     lookup = getattr(reader, "latest_coin_match", None)
     if lookup is not None:
-        row = lookup(mint, before, before_block, columns, lambda row: price(row) is not None)
+        if quoted_lookup is not None:
+            row = quoted_lookup(mint, SOL, before, before_block, columns, lambda row: price(row) is not None)
+        else:
+            row = lookup(mint, before, before_block, columns, lambda row: price(row) is not None)
         if row is not None:
             return row["block_timestamp"].isoformat(), row["block_id"], price(row)
     else:
@@ -132,6 +183,7 @@ def _settle_rounds(swaps):
     dust = balance = peak_low = peak_high = 0.0
     recovered = []
     costs, proceeds = [], []
+    started = None
     reason = None
     for block in sorted(by_block):
         events = by_block[block]
@@ -165,26 +217,33 @@ def _settle_rounds(swaps):
         balance = fsum((balance, bought, -active_sold))
         peak_low = max(peak_low, balance)
         if sold and _at_close(balance, peak_low):
-            closed.append((started, _sum_cash(costs), _sum_cash(proceeds)))
+            closed_at = max(stamp for stamp, buy, _, _ in events if not buy)
+            closed.append((started, closed_at, _sum_cash(costs), _sum_cash(proceeds)))
             dust += balance
             balance = peak_low = peak_high = 0.0
             costs, proceeds = [], []
+            started = None
         elif sold and _at_close(balance, peak_high):
             reason = "unmatched_or_ambiguous_block_order"
             break
 
-    open_round = (balance, _sum_cash(costs), _sum_cash(proceeds)) if costs and reason is None else None
+    open_round = (started, balance, _sum_cash(costs), _sum_cash(proceeds)) if costs and reason is None else None
     return closed, _sum_cash(recovered), open_round, reason
 
 
-def _open_positions(rounds, unresolved_count, mark_for):
+def _open_positions(rounds, unresolved_count, mark_for, *, include_positions=False):
     result = {"token_count": len(rounds), "unresolved_token_count": unresolved_count}
     positions = []
-    for mint, (qty, costs, proceeds) in sorted(rounds):
+    # Sort open positions newest-first by round start, then token_address for determinism.
+    ordered_rounds = sorted(rounds, key=lambda item: (item[1][0], item[0]), reverse=True)
+    for mint, (started, qty, costs, proceeds) in ordered_rounds:
         stamp, block, prices = mark_for(mint)
         position = {
-            "token_address": mint, "quantity": qty,
-            "mark_timestamp": stamp, "mark_block": block,
+            "token_address": mint,
+            "first_buy_timestamp": started.isoformat() if started is not None else None,
+            "quantity": qty,
+            "mark_timestamp": stamp,
+            "mark_block": block,
         }
         for unit, cost, received, price in zip(_Cash._fields, costs, proceeds, prices):
             value = qty * price if price is not None else None
@@ -195,7 +254,8 @@ def _open_positions(rounds, unresolved_count, mark_for):
                 f"return_multiple_{unit}": gross / cost if gross is not None and cost else None,
             })
         positions.append(position)
-    result["positions"] = positions
+    if include_positions:
+        result["positions"] = positions
     for unit in _Cash._fields:
         for field in ("buy_cost", "sell_proceeds", "market_value"):
             key = f"{field}_{unit}"
@@ -206,10 +266,11 @@ def _open_positions(rounds, unresolved_count, mark_for):
         result[f"return_multiple_{unit}"] = (
             (received + value) / cost if cost and received is not None and value is not None else None
         )
-    return result
+    return result, positions
 
 
-def _summarize(rows, catalog, before, *, mark_for, exclude_token=None):
+def _summarize(rows, catalog, before, *, mark_for, exclude_token=None,
+               include_open_positions=False, mark_open_positions=True):
     projects = defaultdict(list)
     invalid = {}
     missing_usd = set()
@@ -255,28 +316,60 @@ def _summarize(rows, catalog, before, *, mark_for, exclude_token=None):
         if not closed:
             excluded[reason or "unclosed_or_unmatched"] += 1
             continue
-        cost = fsum(round_cost.usd for _, round_cost, _ in closed)
-        profit = recovered.usd + fsum(proceeds.usd - cost.usd for _, cost, proceeds in closed)
+        cost = fsum(round_cost.usd for _, _, round_cost, _ in closed)
+        sales_usd = fsum(proceeds.usd for _, _, _, proceeds in closed) + recovered.usd
+        profit = sales_usd - cost
         ret = profit / cost
         if not isfinite(ret):
             excluded["invalid_return"] += 1
             continue
-        eligible.append((closed[0][0], mint, ret))
+        sol_cost = _total(c.sol for _, _, c, _ in closed)
+        sol_sales_raw = _total(s.sol for _, _, _, s in closed)
+        sol_sales = None if None in (sol_sales_raw, recovered.sol) else fsum((sol_sales_raw, recovered.sol))
+        sol_profit = None if None in (sol_cost, sol_sales) else fsum((sol_sales, -sol_cost))
+        sol_mult = (sol_sales / sol_cost) if (sol_cost and sol_sales is not None) else None
+        first_buy = closed[0][0]
+        last_close = closed[-1][1]
+        hold_sec = (_cutoff_ticks(last_close, "ms") - _cutoff_ticks(first_buy, "ms")) / 1000.0
+        detail = {
+            "token_address": mint,
+            "first_buy_timestamp": first_buy.isoformat(),
+            "last_close_timestamp": last_close.isoformat(),
+            "hold_seconds": hold_sec,
+            "closed_round_count": len(closed),
+            "buy_cost_usd": cost,
+            "sell_proceeds_usd": sales_usd,
+            "realized_profit_usd": profit,
+            "return_multiple_usd": 1.0 + ret,
+            "buy_cost_sol": sol_cost,
+            "sell_proceeds_sol": sol_sales,
+            "realized_profit_sol": sol_profit,
+            "return_multiple_sol": sol_mult,
+        }
+        eligible.append((first_buy, mint, ret, detail))
         realized_profits.append(profit)
-        sol_cost = _total(cost.sol for _, cost, _ in closed)
-        sol_sales = _total(sale.sol for _, _, sale in closed)
-        sol_profit = None
-        if None not in (sol_cost, sol_sales, recovered.sol):
-            sol_profit = fsum((sol_sales, recovered.sol, -sol_cost))
         realized_sol.append(sol_profit)
         closed_round_count += len(closed)
 
     eligible.sort(key=lambda x: (x[0], x[1]), reverse=True)
     net_returns = [x[2] for x in eligible]
+    closed_details = [x[3] for x in eligible]
     n = len(net_returns)
     mean_net_return = mean(net_returns) if n else None
     std = stdev(net_returns) if n >= 2 else None
     t = mean_net_return / (std / sqrt(n)) if std and std > 0 else None
+
+    # Distribution & sizing stats over closed projects.
+    multiples_sorted = sorted(1.0 + r for r in net_returns)
+    win_count = sum(1 for d in closed_details if d["realized_profit_usd"] > _BREAK_EVEN_USD)
+    loss_count = sum(1 for d in closed_details if d["realized_profit_usd"] < -_BREAK_EVEN_USD)
+    be_count = n - win_count - loss_count
+    gross_wins = fsum(d["realized_profit_usd"] for d in closed_details if d["realized_profit_usd"] > 0)
+    gross_losses = fsum(-d["realized_profit_usd"] for d in closed_details if d["realized_profit_usd"] < 0)
+    profit_factor = (gross_wins / gross_losses) if gross_losses > 0 else None
+    buy_costs = [d["buy_cost_usd"] for d in closed_details]
+    holds = [d["hold_seconds"] for d in closed_details if d["hold_seconds"] is not None]
+
     # Unix milliseconds with a timezone-aware datetime, independent of local TZ.
     before_ms = _cutoff_ticks(before, "ms")
     age = lambda stamp: (before_ms - _cutoff_ticks(stamp, "ms")) / 1000
@@ -286,40 +379,100 @@ def _summarize(rows, catalog, before, *, mark_for, exclude_token=None):
         recent[f"positions_{lo + 1}_{hi}"] = {
             "count": len(window), "mean_return": 1 + mean(window) if window else None,
         }
-    return {
+
+    if mark_open_positions:
+        open_summary, open_positions = _open_positions(
+            open_rounds, unresolved_round_count, mark_for, include_positions=include_open_positions
+        )
+    else:
+        open_summary = {"token_count": len(open_rounds), "unresolved_token_count": unresolved_round_count}
+        open_positions = []
+    summary = {
         "definition": "closed_sol_swap_rounds_v2",
         "close_fraction_of_peak": _CLOSE_FRACTION,
         "return_unit": "multiple",
         "closed_token_count": n,
         "closed_round_count": closed_round_count,
+        "win_count": win_count,
+        "loss_count": loss_count,
+        "break_even_count": be_count,
+        "win_rate": (win_count / n) if n else None,
         "realized_profit_usd": fsum(realized_profits) if n else None,
         "realized_profit_sol": _total(realized_sol) if realized_sol else None,
-        "open_rounds": _open_positions(open_rounds, unresolved_round_count, mark_for),
+        "profit_factor_usd": profit_factor,
+        "open_rounds": open_summary,
         "mean_return": 1 + mean_net_return if n else None,
+        "median_return": median(multiples_sorted) if n else None,
+        "p25_return": _percentile(multiples_sorted, 0.25),
+        "p75_return": _percentile(multiples_sorted, 0.75),
+        "min_return": multiples_sorted[0] if n else None,
+        "max_return": multiples_sorted[-1] if n else None,
         "std_return": std,
         "return_t_stat": t if t is not None and isfinite(t) else None,
         "latest_project_return": 1 + net_returns[0] if n else None,
+        "median_buy_cost_usd": median(buy_costs) if buy_costs else None,
+        "mean_buy_cost_usd": mean(buy_costs) if buy_costs else None,
+        "median_hold_seconds": median(holds) if holds else None,
+        "mean_hold_seconds": mean(holds) if holds else None,
         "seconds_since_first_project_buy": age(eligible[-1][0]) if n else None,
         "seconds_since_latest_project_buy": age(eligible[0][0]) if n else None,
         "windows": recent,
         "excluded_projects": dict(sorted(excluded.items())),
     }
+    return summary, closed_details, open_positions
 
 
-def wallet_rolling_returns(reader, root, wallet_address, before, *, before_block=None,
-                           exclude_token=None):
-    """Summarize closed rounds and mark open positions in the visible ledger.
-
-    Only tokens with an observable launch are eligible. Mean and latest returns
-    are USD proceeds-to-cost multiples of all closed rounds per token. Standard
-    deviation and t-statistic use net returns. Open rounds use the latest
-    visible market SOL-pair trade for both marks.
-    """
-    rows = wallet_history(reader, wallet_address, before, before_block=before_block)
+def wallet_settlement(reader, root, wallet_address, before, *, before_block=None,
+                      exclude_token=None, include_open_positions=False, mark_open_positions=True):
+    """Compute settled closed projects, open positions, and rolling summary in one pass."""
+    rows = wallet_history(reader, wallet_address, before, before_block=before_block, columns=_SWAP_COLUMNS)
     catalog = _visible_catalog(root, before, before_block)
 
     def mark_for(mint):
         return _latest_mark(reader, mint, before, before_block)
 
-    return _summarize(rows.select(_SWAP_COLUMNS).to_pylist(), catalog, before, mark_for=mark_for,
-                      exclude_token=exclude_token)
+    summary, closed_details, open_positions = _summarize(
+        rows.select(_SWAP_COLUMNS).to_pylist(), catalog, before,
+        mark_for=mark_for, exclude_token=exclude_token,
+        include_open_positions=include_open_positions,
+        mark_open_positions=mark_open_positions,
+    )
+    return {
+        "summary": summary,
+        "closed_projects": pa.Table.from_pylist(closed_details, schema=_CLOSED_PROJECTS_SCHEMA),
+        "open_positions": pa.Table.from_pylist(open_positions, schema=_OPEN_POSITIONS_SCHEMA),
+    }
+
+
+def wallet_rolling_returns(reader, root, wallet_address, before, *, before_block=None,
+                           exclude_token=None, include_open_positions=False):
+    """Summarize closed rounds and open-position totals in the visible ledger.
+
+    Only tokens with an observable launch are eligible. Mean, median, and latest
+    returns are USD proceeds-to-cost multiples of all closed rounds per token.
+    Standard deviation and t-statistic use net returns. Open rounds use the
+    latest visible market SOL-pair trade for marks; per-position rows are served
+    by wallet_open_positions to keep this summary bounded in size.
+    """
+    return wallet_settlement(
+        reader, root, wallet_address, before, before_block=before_block,
+        exclude_token=exclude_token, include_open_positions=include_open_positions,
+    )["summary"]
+
+
+def wallet_closed_projects(reader, root, wallet_address, before, *, before_block=None,
+                           exclude_token=None):
+    """Return per-token realized closed-project rows, newest first."""
+    return wallet_settlement(
+        reader, root, wallet_address, before, before_block=before_block,
+        exclude_token=exclude_token,
+    )["closed_projects"]
+
+
+def wallet_open_positions(reader, root, wallet_address, before, *, before_block=None,
+                          exclude_token=None):
+    """Return per-token open-position rows with point-in-time marks, newest first."""
+    return wallet_settlement(
+        reader, root, wallet_address, before, before_block=before_block,
+        exclude_token=exclude_token,
+    )["open_positions"]
