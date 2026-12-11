@@ -53,6 +53,10 @@ to prompts, schemas or acceptance rules in separately identified runs.
 
 ## 2. Run in your own Kaggle notebook
 
+For Simple Luna and Step-5, start with the [Kaggle Kit](kaggle-kit/). It handles
+checkout, private queue preview, API-key execution and scoring. For those arms,
+edit only the settings cell and follow the evidence checklist below.
+
 1. Check out the full agreed commit and install its pinned dependencies. Attach
    the exact authorized dataset version. Show these identities and the safe run
    configuration in the notebook's saved output.
