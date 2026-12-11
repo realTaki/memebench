@@ -3,119 +3,319 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="See the copy-trading cutoff, a worked replay with proportional purchases and sales, and the 489-case historical classification pilot.">
+  <meta name="description" content="Three controlled comparisons of evidence, harnesses and models. See the results, replay rules and separate historical pilot tables.">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'">
-  <title>Progress · How MEMEBench scores a trade</title>
+  <title>Copy trading experiments · MEMEBench</title>
   <link rel="stylesheet" href="../assets/site.css">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
-  <header class="mast">
-    <div class="column">
-      <a class="brand" href="../index.html">MEMEBench</a>
-      <nav aria-label="Primary"><a href="../index.html">Home</a><a href="../progress/index.html" aria-current="page">Progress</a><a href="../papers/index.html">Papers</a><a href="https://github.com/realTaki/memebench">GitHub <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 10L10 2M2 2H10V10" stroke="currentColor" stroke-width="1.35" fill="none"/></svg></a></nav>
-    </div>
+  <header class="mast column">
+    <a class="brand" href="../index.html">MEMEBench</a>
+    <nav aria-label="Primary"><a href="../index.html">Home</a><a href="../progress/index.html" aria-current="page">Progress</a><a href="../papers/index.html">Papers</a><a href="https://github.com/realTaki/memebench">GitHub <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 10L10 2M2 2H10V10" stroke="currentColor" stroke-width="1.4" fill="none"/></svg></a></nav>
   </header>
-  <main id="main" tabindex="-1">
-    <article>
-      <header class="title">
-        <div class="column">
-          <p>Research progress · Copy trading</p>
-          <h1>How do we score a copied trade?</h1>
-        </div>
-      </header>
-      <div class="column">
-        <div class="byline">
-          <span><a href="https://orcid.org/0009-0004-6441-9203">Taki Wang</a> and the <a href="https://github.com/realTaki/memebench/graphs/contributors">MEMEBench Contributors</a></span>
-          <time datetime="2026-12-11">11 December 2026</time>
-        </div>
-        <p class="opening">A wallet spends $100 on its first buy and $500 on its next. If the agent copies that first trade with $1, how much should it spend on the second?</p>
-        <p>We answer two questions separately. <strong>Prediction</strong> asks whether the source wallet’s net cash flow was positive. <strong>Replay</strong> asks what a follower would have earned by copying its trades. The first pilot used both measures, with different sets of eligible cases.</p>
-        <nav class="contents" aria-label="In these notes">
-          <a href="#setup">Decision time</a>
-          <a href="#scoring">Replay</a>
-          <a href="#pilot">Batch 01</a>
-          <a href="#next">Next tests</a>
-        </nav>
-        <section id="setup">
-          <h2>What the agent can see</h2>
-          <p>The clock stops at the wallet’s first buy of this token. The agent sees that buy, and can ask about the coin, the wallet’s other positions and the timing of the purchase. Each tool returns only the history available before the cutoff. The evaluator keeps the later trades.</p>
-          <figure class="chart" id="cutoff">
-            <fieldset>
-              <legend class="sr">Show either the decision-time information or the subsequent replay</legend>
-              <input class="sr" type="radio" name="view" id="agent" checked>
-              <input class="sr" type="radio" name="view" id="scorer">
-              <div class="selectors">
-                <label for="agent">Agent’s view</label>
-                <label for="scorer">Evaluator’s view</label>
+  <main id="main" tabindex="-1" class="column progress">
+    <header id="experiments" class="title">
+      <h1>What makes an agent follow?</h1>
+      <p>One set of 200 memecoin trades. Three experiments, each changing one thing.</p>
+    </header>
+    <nav class="contents" aria-label="On this page">
+      <a href="#q1">Q1 · Evidence</a>
+      <a href="#q2">Q2 · Harness</a>
+      <a href="#q3">Q3 · Model</a>
+      <a href="#scoring">Scoring</a>
+      <a href="#replay">Pilot results</a>
+    </nav>
+    <section id="q1">
+      <div class="scope"><b>Q1 · Evidence</b><span>Results pending</span></div>
+      <h2>Which clues change the decision?</h2>
+      <p>With Simple + GPT-6 Luna, hide one kind of evidence at a time. Count which decisions flip.</p>
+      <figure>
+        <table class="matrix dense">
+          <caption class="sr">Evidence in each planned run. A circle means the category is retained if available; a cross means it is masked.</caption>
+          <thead>
+            <tr><th scope="col">Run</th><th scope="col">Names</th><th scope="col">Replies</th><th scope="col">Finance</th><th scope="col">Metadata</th></tr>
+          </thead>
+          <tbody>
+              <tr><th scope="row">Full access</th><td><span class="kept" aria-label="Kept" role="img">●</span></td><td><span class="kept" aria-label="Kept" role="img">●</span></td><td><span class="kept" aria-label="Kept" role="img">●</span></td><td><span class="kept" aria-label="Kept" role="img">●</span></td></tr>
+              <tr><th scope="row">Hide names</th><td><span class="masked" aria-label="Masked" role="img">×</span></td><td><span class="kept" aria-label="Kept" role="img">●</span></td><td><span class="kept" aria-label="Kept" role="img">●</span></td><td><span class="kept" aria-label="Kept" role="img">●</span></td></tr>
+              <tr><th scope="row">Hide replies</th><td><span class="kept" aria-label="Kept" role="img">●</span></td><td><span class="masked" aria-label="Masked" role="img">×</span></td><td><span class="kept" aria-label="Kept" role="img">●</span></td><td><span class="kept" aria-label="Kept" role="img">●</span></td></tr>
+              <tr><th scope="row">Hide summaries</th><td><span class="kept" aria-label="Kept" role="img">●</span></td><td><span class="kept" aria-label="Kept" role="img">●</span></td><td><span class="masked" aria-label="Masked" role="img">×</span></td><td><span class="kept" aria-label="Kept" role="img">●</span></td></tr>
+              <tr><th scope="row">Hide metadata</th><td><span class="kept" aria-label="Kept" role="img">●</span></td><td><span class="kept" aria-label="Kept" role="img">●</span></td><td><span class="kept" aria-label="Kept" role="img">●</span></td><td><span class="masked" aria-label="Masked" role="img">×</span></td></tr>
+          </tbody>
+        </table>
+        <figcaption><span class="kept">●</span> Kept when available &nbsp; <span class="masked">×</span> Masked &nbsp; <a href="https://github.com/realTaki/memebench/blob/347f93044ab69fb06123f1b8f361a8901429fd77/experiments/Q1-mcp-ablation/README.md">Q1 protocol</a></figcaption>
+      </figure>
+      <details>
+        <summary>What exactly gets hidden?</summary>
+        <dl>
+          <dt>Names</dt><dd>Names, tickers, descriptions, social links and the name-change flag.</dd>
+          <dt>Replies</dt><dd>Comment text, page counts and indicators of bot activity.</dd>
+          <dt>Finance</dt><dd>Charts, market statistics and wallet summaries. Raw history stays visible.</dd>
+          <dt>Metadata</dt><dd>Launch and graduation facts, creator and pool identifiers, structural flags.</dd>
+        </dl>
+        <p>The agent may infer missing clues from other fields. A category absent in the control cannot be tested.</p>
+      </details>
+    </section>
+    <section id="q2">
+      <div class="scope"><b>Q2 · Harness</b><span>Reviewed results</span></div>
+      <h2>Same model. Different trades?</h2>
+      <p>Changing the software around GPT-6 Luna shifted its follow rate by <strong>5 percentage points</strong> between Simple and Codex SDK.</p>
+      <figure id="decisions" class="chart">
+        <fieldset>
+          <legend class="sr">Metric for 200 matched cases in experiment Q2</legend>
+          <input class="sr" type="radio" name="metric" id="follow" checked>
+          <input class="sr" type="radio" name="metric" id="dollars">
+          <div class="selectors">
+            <label for="follow">Follow decisions</label>
+            <label for="dollars">Realized P&amp;L</label>
+          </div>
+          <div class="first-view">
+            <div class="series-grid">
+              <div class="waffle">
+                <b>Simple</b>
+                <p><strong>11</strong> <span>/ 200</span></p>
+                <svg viewBox="0 0 240 120" width="240" height="120" aria-hidden="true">
+                  <defs>
+                    <pattern id="other0" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="3.9" fill="#d1dbd7"/></pattern>
+                    <pattern id="follow0" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="5.1" fill="#087356"/></pattern>
+                  </defs>
+                  <rect width="240" height="120" fill="url(#other0)"/>
+                  <rect width="132" height="12" fill="url(#follow0)"/>
+                </svg>
+                <small>5.5% follow rate</small>
               </div>
-              <div class="timeline">
-                <div><b>Earlier trades</b><span>Coin and wallet history</span></div>
-                <div class="here"><b>First buy</b><span>$100</span></div>
-                <div class="later"><b class="private-label">Hidden</b><span class="private-label">Future trades</span><b class="scored-label">Buys again</b><span class="scored-label">$500</span></div>
-                <div class="later"><b class="private-label">Hidden</b><span class="private-label">Outcome</span><b class="scored-label">Sells all</b><span class="scored-label">$660</span></div>
+              <div class="waffle">
+                <b>Pi</b>
+                <p><strong>3</strong> <span>/ 200</span></p>
+                <svg viewBox="0 0 240 120" width="240" height="120" aria-hidden="true">
+                  <defs>
+                    <pattern id="other1" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="3.9" fill="#d1dbd7"/></pattern>
+                    <pattern id="follow1" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="5.1" fill="#087356"/></pattern>
+                  </defs>
+                  <rect width="240" height="120" fill="url(#other1)"/>
+                  <rect width="36" height="12" fill="url(#follow1)"/>
+                </svg>
+                <small>1.5% follow rate</small>
               </div>
-              <div class="first-view"><p class="key">The agent must decide here: follow the $100 buy or skip it?</p></div>
-              <div class="second-view"><p class="key">Only after that decision can the evaluator replay the second buy and sale.</p></div>
-            </fieldset>
-            <figcaption><strong>Worked example.</strong> Illustrative trades, independent of the dataset. The agent sees the same first buy in both views. <a href="https://github.com/realTaki/memebench/blob/347f93044ab69fb06123f1b8f361a8901429fd77/tasks/copy_trading/README.md">Task and cutoff rules</a></figcaption>
-          </figure>
-        </section>
-        <section id="scoring">
-          <h2>Following with one dollar</h2>
-          <p>Say the wallet spends $100 and the agent chooses to follow. The replay invests $1, so it copies 1% of each later buy. When the wallet sells, the replay sells the same fraction of its own holdings.</p>
-          <table>
-            <caption>Example · a position copied at 1% of the original size</caption>
-            <thead><tr><th scope="col">Cash flow</th><th scope="col">Wallet</th><th scope="col">Follower</th></tr></thead>
-            <tbody>
-              <tr><th scope="row">First buy</th><td>−$100</td><td>−$1.00</td></tr>
-              <tr><th scope="row">Second buy</th><td>−$500</td><td>−$5.00</td></tr>
-              <tr><th scope="row">Sell all</th><td>+$660</td><td>+$6.60</td></tr>
-            </tbody>
-            <tfoot><tr><th scope="row">Realized profit</th><td>+$60</td><td>+$0.60</td></tr></tfoot>
-          </table>
-          <p>The follower spent <strong>$6</strong> in total and earned <strong>$0.60</strong>. Dividing that profit by all purchases gives a <strong>10% return</strong>. Using only the first dollar would overstate it sixfold.</p>
-          <details>
-            <summary>What if the wallet sells only part of its position?</summary>
-            <p>Realized profit or loss is the sale proceeds minus the weighted-average cost of the tokens sold. In the same example, selling half for $3.30 realizes $0.30 against a cost of $3. The other half remains open.</p>
-          </details>
-          <details>
-            <summary>What if the agent skips or times out?</summary>
-            <p>Both contribute zero investment and zero realized profit or loss. We track them separately. If a system never follows, its return on investment is undefined. An execution error remains unresolved until reviewed.</p>
-          </details>
-          <p class="note">The replay assumes the wallet’s price, zero delay and no additional fees or slippage. Live fills can differ. <a href="https://github.com/realTaki/memebench/blob/347f93044ab69fb06123f1b8f361a8901429fd77/tasks/copy_trading/README.md#economic-evaluation-standard">Economic evaluation standard</a></p>
-        </section>
-        <section id="pilot">
-          <h2>Did the wallet turn a profit?</h2>
-          <p class="eyebrow">Batch 01 · Historical classification · <time datetime="2026-12-08">8 December 2026</time></p>
-          <p>Of the 489 positions shared by all four setups, 204 had positive net cash flow and 285 did not. Predicting “No” every time was therefore correct in <strong>58.3%</strong> of cases.</p>
-          <table>
-            <caption>Batch 01 · binary outcome prediction · 489 matched cases</caption>
-            <thead><tr><th scope="col">Setup</th><th scope="col">Correct</th><th scope="col">Accuracy</th></tr></thead>
-            <tbody>
-              <tr class="baseline"><th scope="row">Always “No”</th><td>285</td><td>58.3%</td></tr>
-              <tr><th scope="row"><a href="https://github.com/realTaki/memebench/blob/347f93044ab69fb06123f1b8f361a8901429fd77/benchmarks/copy_trading/simple-agent%2BGPT-6-Luna-Medium/result.json">Simple · Luna</a></th><td>283</td><td>57.9%</td></tr>
-              <tr><th scope="row"><a href="https://github.com/realTaki/memebench/blob/347f93044ab69fb06123f1b8f361a8901429fd77/benchmarks/copy_trading/pi-agent-session%2BGPT-6-Luna-Medium/result.json">Pi · Luna</a></th><td>284</td><td>58.1%</td></tr>
-              <tr><th scope="row"><a href="https://github.com/realTaki/memebench/blob/347f93044ab69fb06123f1b8f361a8901429fd77/benchmarks/copy_trading/codex-sdk%2BGPT-6-Luna-Medium/result.json">Codex SDK · Luna</a></th><td>283</td><td>57.9%</td></tr>
-              <tr><th scope="row"><a href="https://github.com/realTaki/memebench/blob/347f93044ab69fb06123f1b8f361a8901429fd77/benchmarks/copy_trading/simple-agent%2BGPT-6.2-Sol-Medium/result.json">Simple · Sol</a></th><td>294</td><td>60.1%</td></tr>
-            </tbody>
-          </table>
-          <p>Simple with Sol got nine more cases right than always saying “No.” The three Luna configurations fell short by one or two. These totals alone can’t tell us how often two systems disagreed on the same case.</p>
-          <p class="note">The <a href="https://github.com/realTaki/memebench/blob/347f93044ab69fb06123f1b8f361a8901429fd77/site/progress/index.html#L112-L130">frozen pilot report</a> gives the class counts. Setup links point to the aggregate records. The “No” label covers zero or negative net cash flow. The separate <a href="../index.html#pilot">498-position replay</a> measured dollars and ROI. The <a href="../index.html#q2">200-case V8 experiment</a> used a different protocol.</p>
-        </section>
-        <section id="next">
-          <h2>What changes a decision?</h2>
-          <p>Our <a href="../index.html#experiments">three experiments</a> vary the evidence, harness or model while holding the other two fixed. The first reviewed comparison, <a href="../index.html#q2">Q2</a>, found a five-point gap in follow rates with Luna held constant.</p>
-          <h3>A possible test on later trades</h3>
-          <p>We could order entries for each coin by time, reserve the latest 30% for testing and report results for familiar and unfamiliar wallets separately. Batch 01 followed a different protocol. We would compare realized profit with two simple policies: always follow and always skip.</p>
-          <p class="note">Design references: <a href="https://arxiv.org/html/2601.13770#S3">Look-Ahead-Bench</a> for time boundaries and <a href="https://arxiv.org/html/2610.30113#S2">Quant-Arena</a> for market evaluation. <a href="https://github.com/realTaki/memebench/blob/347f93044ab69fb06123f1b8f361a8901429fd77/docs/benchmark-comparison.md">Our comparison protocol</a></p>
-        </section>
-      </div>
-    </article>
+              <div class="waffle">
+                <b>Codex SDK</b>
+                <p><strong>1</strong> <span>/ 200</span></p>
+                <svg viewBox="0 0 240 120" width="240" height="120" aria-hidden="true">
+                  <defs>
+                    <pattern id="other2" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="3.9" fill="#d1dbd7"/></pattern>
+                    <pattern id="follow2" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="5.1" fill="#087356"/></pattern>
+                  </defs>
+                  <rect width="240" height="120" fill="url(#other2)"/>
+                  <rect width="12" height="12" fill="url(#follow2)"/>
+                </svg>
+                <small>0.5% follow rate</small>
+              </div>
+            </div>
+            <p class="key"><span class="yes">Follow</span><span class="no">No follow</span></p>
+          </div>
+          <div class="second-view">
+            <div class="bars">
+              <div class="bar">
+                <b>Simple</b>
+                <svg viewBox="0 0 330 24" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M15 0V24 M115 0V24 M215 0V24" stroke="#ccc" stroke-dasharray="3,3"/>
+                  <path d="M315 0V24" stroke="#788881"/>
+                  <path d="M315 12H15.19" class="down" stroke-width="13"/>
+                </svg>
+                <b class="down">−$6.00</b>
+              </div>
+              <div class="bar">
+                <b>Pi</b>
+                <svg viewBox="0 0 330 24" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M15 0V24 M115 0V24 M215 0V24" stroke="#ccc" stroke-dasharray="3,3"/>
+                  <path d="M315 0V24" stroke="#788881"/>
+                  <path d="M315 12H303.67" class="down" stroke-width="13"/>
+                </svg>
+                <b class="down">−$0.23</b>
+              </div>
+              <div class="bar">
+                <b>Codex SDK</b>
+                <svg viewBox="0 0 330 24" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M15 0V24 M115 0V24 M215 0V24" stroke="#ccc" stroke-dasharray="3,3"/>
+                  <path d="M315 0V24" stroke="#788881"/>
+                  <path d="M315 12H317.96" class="up" stroke-width="13"/>
+                </svg>
+                <b class="up">+$0.06</b>
+              </div>
+              <div class="bar axis" aria-hidden="true">
+                <span></span>
+                <div><span>−$6</span><span>−$4</span><span>−$2</span><span>$0</span></div>
+              </div>
+            </div>
+            <p class="key">Cumulative replay profit or loss in USD.</p>
+          </div>
+        </fieldset>
+        <figcaption>Each dot represents one case, grouped by decision. Only Codex SDK showed a gain, on <strong>a single copied position</strong>. That is too little to establish an advantage.</figcaption>
+      </figure>
+      <table class="dense">
+        <caption>Realized returns · 200 positions per harness</caption>
+        <thead><tr><th scope="col">Harness</th><th scope="col">Follow<span class="extra"> rate</span></th><th scope="col">Invested</th><th scope="col">P&amp;L</th><th scope="col">ROI</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Simple</th><td>5.5%</td><td>$29.14</td><td class="down">−$6.00</td><td class="down">−20.58%</td></tr>
+          <tr><th scope="row">Pi</th><td>1.5%</td><td>$3.00</td><td class="down">−$0.23</td><td class="down">−7.55%</td></tr>
+          <tr><th scope="row">Codex SDK</th><td>0.5%</td><td>$1.00</td><td class="up">+$0.06</td><td class="up">+5.93%</td></tr>
+        </tbody>
+      </table>
+      <p class="note">ROI uses unrounded amounts. <a href="https://github.com/realTaki/memebench/blob/347f93044ab69fb06123f1b8f361a8901429fd77/experiments/Q2-harness-comparison/results.json">Reviewed aggregates</a> · <a href="https://github.com/realTaki/memebench/blob/347f93044ab69fb06123f1b8f361a8901429fd77/experiments/Q2-harness-comparison/README.md">Q2 protocol</a></p>
+      <details>
+        <summary>Why did 11 copied positions cost $29.14?</summary>
+        <p>Each starts at $1. Further buys can increase the investment. See the <a href="#scoring">worked replay</a>.</p>
+        <p>Each harness sets its own local instructions and coordinates the model and tools. Two Codex SDK execution errors were repaired under the same protocol before scoring. The aggregate counts give follow rates, not the number of individual decisions that changed.</p>
+      </details>
+    </section>
+    <section id="q3">
+      <div class="scope"><b>Q3 · Model</b><span>Results pending</span></div>
+      <h2>Would another model copy the same trades?</h2>
+      <figure class="model-flow">
+        <p class="fixed">Simple harness · Same 18 tools</p>
+        <div class="branches">
+          <div><b>GPT-6 Luna</b><span>Reference</span></div>
+          <div><b>GPT-6.2 Sol</b><span>vs. Luna</span></div>
+          <div><b>GPT-6.3 Astra</b><span>vs. Luna</span></div>
+        </div>
+        <p class="fixed">Compare decisions case by case</p>
+        <figcaption>Equal follow rates can hide different choices. We measure both rates and flips against Luna. <a href="https://github.com/realTaki/memebench/blob/347f93044ab69fb06123f1b8f361a8901429fd77/experiments/Q3-model-comparison/README.md">Q3 protocol</a></figcaption>
+      </figure>
+    </section>
+    <details id="methods">
+      <summary>Shared experiment settings and reproduction</summary>
+      <p>The <a href="https://github.com/realTaki/memebench/tree/347f93044ab69fb06123f1b8f361a8901429fd77/experiments/">three studies</a> share the V8 paper cohort (200 cases, seed 42), revised task prompts, 18 point-in-time MCP tools, Medium reasoning, a five-minute budget per case and no web search. Q1 masks fields in tool replies. Each comparison stays separate from the <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/README.md#official-ranking">official ranking</a>.</p>
+      <p>Start with the <a href="https://github.com/realTaki/memebench#quickstart-no-dataset-or-account">offline example</a>. Real runs need <a href="https://github.com/realTaki/memebench/blob/347f93044ab69fb06123f1b8f361a8901429fd77/docs/data-release.md">authorized V8 access</a> and <a href="https://github.com/realTaki/memebench/blob/main/CONTRIBUTING.md">reviewable evidence</a>.</p>
+    </details>
+    <section id="scoring">
+      <div class="scope"><b>Scoring · Worked example</b><span>Illustrative trades</span></div>
+      <h2>What can the agent see?</h2>
+      <p id="setup">At the first buy, the agent sees the purchase and the available history. After it decides, the evaluator replays later trades.</p>
+      <figure id="cutoff" class="chart">
+        <fieldset>
+          <legend class="sr">Show either the decision-time information or the subsequent replay</legend>
+          <input class="sr" type="radio" name="view" id="agent" checked>
+          <input class="sr" type="radio" name="view" id="scorer">
+          <div class="selectors">
+            <label for="agent">Agent’s view</label>
+            <label for="scorer">Evaluator’s view</label>
+          </div>
+          <div class="timeline">
+            <div><b>Earlier trades</b><span>Coin and wallet history</span></div>
+            <div class="here"><b>First buy</b><span>$100</span></div>
+            <div class="later"><b class="private-label">Hidden</b><span class="private-label">Future trades</span><b class="scored-label">Buys again</b><span class="scored-label">$500</span></div>
+            <div class="later"><b class="private-label">Hidden</b><span class="private-label">Outcome</span><b class="scored-label">Sells all</b><span class="scored-label">$660</span></div>
+          </div>
+          <div class="first-view"><p class="key">The agent must decide here: follow the $100 buy or skip it?</p></div>
+          <div class="second-view"><p class="key">Only after that decision can the evaluator replay the second buy and sale.</p></div>
+        </fieldset>
+        <figcaption><a href="https://github.com/realTaki/memebench/blob/347f93044ab69fb06123f1b8f361a8901429fd77/tasks/copy_trading/README.md">Decision cutoff</a> · <a href="https://github.com/realTaki/memebench/blob/347f93044ab69fb06123f1b8f361a8901429fd77/tasks/copy_trading/README.md#economic-evaluation-standard">Economic scoring rules</a></figcaption>
+      </figure>
+      <details>
+        <summary>How $1 at entry becomes $6 invested and $0.60 profit</summary>
+        <table>
+          <caption>Example · a position copied at 1% of the original size</caption>
+          <thead><tr><th scope="col">Cash flow</th><th scope="col">Wallet</th><th scope="col">Follower</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">First buy</th><td>−$100</td><td>−$1.00</td></tr>
+            <tr><th scope="row">Second buy</th><td>−$500</td><td>−$5.00</td></tr>
+            <tr><th scope="row">Sell all</th><td>+$660</td><td>+$6.60</td></tr>
+          </tbody>
+          <tfoot><tr><th scope="row">Realized profit</th><td>+$60</td><td>+$0.60</td></tr></tfoot>
+        </table>
+        <p>Here $1 copies 1% of the first buy, so the follower invests 1% of later buys and sells the same fraction of its holdings as the wallet. Profit divided by all purchases gives $0.60 ÷ $6 = 10% ROI.</p>
+        <p>A partial sale realizes proceeds minus the weighted-average cost of the tokens sold. Selling half for $3.30 realizes $0.30; the other half stays open.</p>
+      </details>
+      <details>
+        <summary>Skips, timeouts and errors</summary>
+        <p>Skips and timeouts are recorded separately. Both contribute zero spend and profit. With zero investment, ROI is undefined. Execution errors require review before scoring.</p>
+      </details>
+    </section>
+    <section id="replay">
+      <div class="scope"><b>Batch 01 · Historical pilot</b><span>Earlier toolset</span></div>
+      <h2>Profit and return rank agents differently</h2>
+      <p>Simple + Sol earned the most dollars. Codex SDK + Luna earned the most per dollar invested.</p>
+      <table class="dense ledger">
+        <caption>Replay · 498 of 500 positions · Sorted by realized profit</caption>
+        <thead><tr><th scope="col">Setup</th><th scope="col">Copied</th><th scope="col">Invested</th><th scope="col">Profit</th><th scope="col">ROI</th></tr></thead>
+        <tbody>
+            <tr>
+              <th scope="row"><a href="https://github.com/realTaki/memebench/blob/347f93044ab69fb06123f1b8f361a8901429fd77/benchmarks/copy_trading/simple-agent%2BGPT-6.2-Sol-Medium/result.json">Simple + Sol</a></th>
+              <td><a href="https://github.com/realTaki/memebench/blob/067dfb243893a0d7a1adfae54512793087773dbe/benchmarks/copy_trading/simple-agent%2BGPT-6.2-Sol-Medium/result.json#L12">109</a></td>
+              <td>$371.09</td><td>+$36.34</td><td>9.79%</td>
+            </tr>
+            <tr>
+              <th scope="row"><a href="https://github.com/realTaki/memebench/blob/347f93044ab69fb06123f1b8f361a8901429fd77/benchmarks/copy_trading/pi-agent-session%2BGPT-6-Luna-Medium/result.json">Pi + Luna</a></th>
+              <td><a href="https://github.com/realTaki/memebench/blob/067dfb243893a0d7a1adfae54512793087773dbe/benchmarks/copy_trading/pi-agent-session%2BGPT-6-Luna-Medium/result.json#L12">163</a></td>
+              <td>$475.33</td><td>+$33.03</td><td>6.95%</td>
+            </tr>
+            <tr>
+              <th scope="row"><a href="https://github.com/realTaki/memebench/blob/347f93044ab69fb06123f1b8f361a8901429fd77/benchmarks/copy_trading/codex-sdk%2BGPT-6-Luna-Medium/result.json">Codex SDK + Luna</a></th>
+              <td><a href="https://github.com/realTaki/memebench/blob/067dfb243893a0d7a1adfae54512793087773dbe/benchmarks/copy_trading/codex-sdk%2BGPT-6-Luna-Medium/result.json#L12">95</a></td>
+              <td>$190.92</td><td>+$26.00</td><td>13.62%</td>
+            </tr>
+            <tr>
+              <th scope="row"><a href="https://github.com/realTaki/memebench/blob/347f93044ab69fb06123f1b8f361a8901429fd77/benchmarks/copy_trading/simple-agent%2BGPT-6-Luna-Medium/result.json">Simple + Luna</a></th>
+              <td><a href="https://github.com/realTaki/memebench/blob/067dfb243893a0d7a1adfae54512793087773dbe/benchmarks/copy_trading/simple-agent%2BGPT-6-Luna-Medium/result.json#L12">204</a></td>
+              <td>$551.16</td><td>+$15.36</td><td>2.79%</td>
+            </tr>
+        </tbody>
+      </table>
+      <p class="note">Setup links open the financial reports. Copied counts link to the original <code>replayed_follow</code> field. <a href="../index.html#ranking">View the plot →</a></p>
+      <details>
+        <summary>Why 498 positions?</summary>
+        <p>Two positions had ambiguous trade order within one block. The other 498 share a price-matched replay with zero delay, fees or additional slippage. Counts include only copied positions in that replay. Follow-up buys add to spend, never to the position count.</p>
+        <p>All four setups used Medium reasoning. Luna is GPT-6 Luna, Sol is GPT-6.2 Sol. This <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/README.md#batch01-archive">archived pilot</a> predates the current toolset and uses a different sample from the experiments. <a href="https://github.com/realTaki/memebench/blob/347f93044ab69fb06123f1b8f361a8901429fd77/benchmarks/README.md">Frozen protocol</a></p>
+      </details>
+    </section>
+    <section id="pilot">
+      <div class="scope"><b>Batch 01 · Classification</b><span>489 matched cases</span></div>
+      <h2>Did the original wallet profit?</h2>
+      <p>Always predicting “No” got 285 of 489 cases right (58.3%). Simple + Sol beat that baseline by nine.</p>
+      <figure>
+        <table class="dense classification">
+          <caption>Binary prediction · Difference in correct answers vs. always “No”</caption>
+          <thead><tr><th scope="col">Setup</th><th scope="col">Correct</th><th scope="col">Accuracy</th><th scope="col" colspan="2">Difference</th></tr></thead>
+          <tbody>
+            <tr>
+              <th scope="row">Simple + Sol</th>
+              <td>294</td><td>60.1%</td>
+              <td class="delta"><svg viewBox="0 0 120 20" preserveAspectRatio="none" aria-hidden="true"><path d="M25 0V20" stroke="#61776e"/><path d="M25 10H115" class="up" stroke-width="10"/></svg></td>
+              <td class="up">+9</td>
+            </tr>
+            <tr>
+              <th scope="row">Pi + Luna</th>
+              <td>284</td><td>58.1%</td>
+              <td class="delta"><svg viewBox="0 0 120 20" preserveAspectRatio="none" aria-hidden="true"><path d="M25 0V20" stroke="#61776e"/><path d="M25 10H15" class="down" stroke-width="10"/></svg></td>
+              <td class="down">−1</td>
+            </tr>
+            <tr>
+              <th scope="row">Codex SDK + Luna</th>
+              <td>283</td><td>57.9%</td>
+              <td class="delta"><svg viewBox="0 0 120 20" preserveAspectRatio="none" aria-hidden="true"><path d="M25 0V20" stroke="#61776e"/><path d="M25 10H5" class="down" stroke-width="10"/></svg></td>
+              <td class="down">−2</td>
+            </tr>
+            <tr>
+              <th scope="row">Simple + Luna</th>
+              <td>283</td><td>57.9%</td>
+              <td class="delta"><svg viewBox="0 0 120 20" preserveAspectRatio="none" aria-hidden="true"><path d="M25 0V20" stroke="#61776e"/><path d="M25 10H5" class="down" stroke-width="10"/></svg></td>
+              <td class="down">−2</td>
+            </tr>
+          </tbody>
+        </table>
+        <figcaption>Net cash flow was positive in 204 cases and zero or negative in 285. The prediction test uses a separate denominator from the 498-position replay. <a href="https://github.com/realTaki/memebench/blob/347f93044ab69fb06123f1b8f361a8901429fd77/site/progress/index.html#L112-L130">Frozen report</a></figcaption>
+      </figure>
+      <details id="next">
+        <summary>A possible test on later trades</summary>
+        <p>Reserve the latest 30% of entries per coin and compare against always-follow and always-skip policies. Separate familiar and new wallets. This proposed split differs from Batch 01.</p>
+        <p><a href="https://arxiv.org/html/2601.13770#S3">Look-Ahead-Bench</a> · <a href="https://arxiv.org/html/2610.30113#S2">Quant-Arena</a> · <a href="https://github.com/realTaki/memebench/blob/347f93044ab69fb06123f1b8f361a8901429fd77/docs/benchmark-comparison.md">Comparison protocol</a></p>
+      </details>
+    </section>
   </main>
   <footer class="column">
-    <span>MEMEBench</span>
+    <span><a href="https://orcid.org/0009-0004-6441-9203">Taki Wang</a> &amp; <a href="https://github.com/realTaki/memebench/graphs/contributors">contributors</a> · <time datetime="2026-12-11">11 Dec 2026</time></span>
     <nav aria-label="Project resources">
       <a href="https://github.com/realTaki/memebench/blob/main/CONTRIBUTING.md">Contribute</a>
       <a href="https://github.com/realTaki/memebench/blob/main/CITATION.cff">Cite</a>
