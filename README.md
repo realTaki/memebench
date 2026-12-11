@@ -19,12 +19,14 @@ This [synthetic example](tasks/copy_trading/agent/README.md#try-one-case-offline
 
 ## Run with authorized benchmark data
 
-From the code checkout:
+On Kaggle, [import the Kaggle Kit](kaggle-kit/) to preview a mounted V8 queue, run one Simple arm and export an aggregate result.
+
+For a local download from the code checkout:
 
 ```sh
 python3 -m pip install 'kaggle>=2.2.5' pyarrow
-python3 tasks/download_datasets.py --version 7 --dry-run
-python3 tasks/download_datasets.py --version 7
+python3 tasks/download_datasets.py --version 8 --dry-run
+python3 tasks/download_datasets.py --version 8
 ```
 
 The script downloads the canonical files from [`takiwang/meme-bench`](https://www.kaggle.com/datasets/takiwang/meme-bench) into this checkout's `datasets/`. If Kaggle asks for authentication, [configure the Kaggle CLI](https://github.com/Kaggle/kaggle-cli#authentication) first. Specify `--version N` to pin a release for a reproducible run, or `--dest /path/to/data` to keep data elsewhere. The dry run checks the version's file list without transferring the dataset. Older Kaggle versions do not contain the canonical tables and are rejected before the large download. Existing local data is not overwritten. Allow the disk space reported by the dry run.

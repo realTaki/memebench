@@ -1,0 +1,73 @@
+# Kaggle Kit · Copy trading
+
+[Download the notebook](https://raw.githubusercontent.com/realTaki/memebench/main/kaggle-kit/MemeBench.ipynb)
+and import it into a fresh **private** Kaggle notebook. Use a CPU session
+with Internet enabled for Git, dependency installation and the provider.
+The answering agent receives only its assigned observations and MCP tools.
+Only the settings cell needs editing.
+
+| Mode | Settings | Outcome |
+| --- | --- | --- |
+| `smoke` (default) | Leave the defaults, then Run All. | One invented case through the scripted reference agent. No dataset, key, model request or score. |
+| `preview` | Pin the source and V8 mount below. Choose the arm and agreed count. | Validate the dataset and print a queue fingerprint, with no inference. |
+| `live` | Keep preview settings; enable a Secret and set `ALLOW_LIVE = True`. | Use your own API budget; export one scored `results.json`. |
+
+## Mount and preview
+
+1. Copy the **full 40-character commit SHA** agreed in the evaluation issue
+   into `COMMIT`. Use a revision containing the Kit. Only the synthetic smoke
+   can resolve the current `main` automatically. The checkout and Python
+   environment live under a private temporary directory.
+2. Use **Add Input** to attach [takiwang/meme-bench, version 8](https://www.kaggle.com/datasets/takiwang/meme-bench?datasetVersionNumber=8).
+   Check the numbered version in Kaggle and set `DATASET` to the actual
+   read-only mount. The path and schema alone do not establish provenance.
+   V8 currently requires access for both contributors and reviewers.
+3. Set `MODE = "preview"` and run the notebook. Compare the printed commit,
+   settings and queue SHA-256 with the agreed run. The Kit calls the selected
+   [benchmark launcher](../benchmarks/copy_trading/) with seed 42, paper-only,
+   Medium, 300 seconds per case and the original default specialist protocol.
+   Use the agreed size (default 200). Label shorter pilots separately.
+
+## Execute and submit
+
+In **Add-ons → Secrets**, grant this notebook the matching Secret. Enter
+the key in Kaggle's secret manager only.
+
+| `ARM` | Secret | Provider route |
+| --- | --- | --- |
+| `simple-agent+GPT-6-Luna-Medium` | `OPENAI_API_KEY` | Official OpenAI Responses endpoint. Confirm access to the exact model. |
+| `simple-agent+Step-5-Medium` | `STEP5_API_KEY` | Set `STEP5_BASE_URL` to the trusted issuer's HTTPS base, omitting the final `/responses`. Agree on the endpoint with reviewers first. |
+
+Live setup verifies the [Node.js 22.22.1 archive](https://nodejs.org/en/blog/release/v22.22.1)
+and runs `npm ci` from the repository lockfile. Select `live` and opt in only
+after checking your provider budget. Each new execution can incur charges.
+Use **Save & Run All** and wait for the numbered version to finish. A timeout
+counts as a skip. An unresolved execution error blocks scoring. Check the
+failed stage's log under the session's `private` directory before retrying;
+raw logs are temporary and must stay out of saved output.
+
+The trusted [scorer](../tasks/copy_trading/score_run.py) checks the full ordered
+ledger, then exports **only** `/kaggle/working/results.json`. Inspect saved
+cells and files. Submit the downloaded file unchanged, its SHA-256, the
+numbered run link and declared provider in a [result PR](../CONTRIBUTING.md#3-submit-the-aggregate-result).
+Maintainers compare bytes with Kaggle and inspect the code, inputs and
+execution before accepting. Preserve the official launcher and scoring
+logic. Changes to the agent or protocol require a separate comparison.
+
+## Optional local subscription
+
+For Simple Luna, [sign in to Pi using Codex OAuth](../benchmarks/copy_trading/simple-agent+GPT-6-Luna-Medium/agent/README.md)
+in a private local environment with the documented Python and Node dependencies.
+Use a clean checkout and pass the agreed source SHA. For example:
+
+```sh
+python kaggle-kit/run.py --mode preview --commit "$COMMIT" \
+  --dataset "$DATASET" --dataset-version 8 --count 200 \
+  --arm simple-agent+GPT-6-Luna-Medium --auth subscription_oauth
+```
+
+After preview, local subscription execution uses `--mode live --allow-live`
+with `--output /path/to/private/results.json` in an existing private directory.
+Keep that result separate from API runs. Kaggle sessions use Secrets; a local
+OAuth run does not carry numbered Kaggle execution evidence. Keep OAuth
+files on the machine that owns the login.
