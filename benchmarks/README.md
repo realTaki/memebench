@@ -1,5 +1,10 @@
 # Copy Trading benchmarks
 
+This is the release surface for the official benchmark ranking and each
+configuration's reproducible runner. The historical scores below are pilots,
+listed separately from the final ranking. See [Experiments](../experiments/)
+for paper comparisons and ablations.
+
 Each configuration has one directory with a `config.json` and a `run.sh` entry point. A directory has a `result.json` only when it includes actual historical results. The [Copy Trading task](../tasks/copy_trading/) defines the queue; `copy_trading/launch.py` is the shared launcher for this task.
 
 ```sh
