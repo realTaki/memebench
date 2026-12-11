@@ -9,7 +9,7 @@ import stat
 from urllib.parse import urlsplit
 
 from .auth import Stop
-from .contract import EvidenceTimeout
+from .contract import EvidenceTimeout, ROLE_TOOLS
 
 RESOURCE = "memebench://case/observation"
 ROLES = ("coin", "wallet", "timing")
@@ -68,6 +68,27 @@ def config(path, selected):
     return {r:endpoint(roles[r]) for r in selected}
 
 
+def tool_failure_diagnostics(exc):
+    """Operator-only enum/name metadata; exception text and model replies stay fixed."""
+    if isinstance(exc, BaseExceptionGroup):
+        return [row for child in exc.exceptions for row in tool_failure_diagnostics(child)]
+    raw=getattr(exc,"tool_diagnostic",None)
+    if not isinstance(raw,dict): return []
+    names={name for tools in ROLE_TOOLS.values() for name in tools}
+    phases={"call_budget","tool_registry","request_size","schema","execute",
+            "output_policy","serialize","page_size","missing_page","unclassified"}
+    kinds={"rejected","ValueError","TypeError","OverflowError","TimeoutError","RuntimeError","other"}
+    if not all(type(raw.get(key)) is str for key in ("tool","phase","kind")): return []
+    if (raw.get("tool") not in names or raw.get("phase") not in phases
+            or raw.get("kind") not in kinds): return []
+    diagnostic = {key:raw[key] for key in ("tool","phase","kind")}
+    from ..mcp.chart_diagnostics import CATEGORIES
+    category = raw.get("chart_category")
+    if raw["tool"] == "token_candlestick_chart" and type(category) is str and category in CATEGORIES:
+        diagnostic["chart_category"] = category
+    return [diagnostic]
+
+
 class RoleConnection:
     def __init__(self, session, observation, schemas):
         self._session = session
@@ -85,7 +106,18 @@ class RoleConnection:
                 raise EvidenceTimeout from None
             raise
         if result.isError or not isinstance(result.structuredContent,dict):
-            raise Stop("MCP tool failed or returned no structured page")
+            exc=Stop("MCP tool failed or returned no structured page")
+            meta=getattr(result,"meta",None)
+            raw=meta.get("memebench_tool_error") if isinstance(meta,dict) else None
+            raw=raw if isinstance(raw,dict) else {}
+            exc.tool_diagnostic={"tool":name,"phase":raw.get("phase","unclassified" if result.isError else "missing_page"),
+                                 "kind":raw.get("kind","rejected")}
+            from ..mcp.chart_diagnostics import CATEGORIES
+            category = raw.get("chart_category")
+            if name == "token_candlestick_chart" and type(category) is str and category in CATEGORIES:
+                exc.tool_diagnostic["chart_category"] = category
+            # A caller may serialize Stop text. Keep diagnostics in a separate attribute.
+            raise exc
         return result.structuredContent
 
 
@@ -156,5 +188,11 @@ def with_roles(path, selected, registry, body, *, allow_reply_text=False):
                 binds={h.observation.get("run_binding") for h in handles.values()}
                 if len(binds)!=1 or None in binds:
                     raise Stop("Three-role run needs matching supervisor-issued run bindings")
-            return await body(handles)
+            try:
+                return await body(handles)
+            except Stop as exc:
+                # Finish MCP cleanup first so task groups do not wrap a safe
+                # decision-contract error in an opaque ExceptionGroup.
+                stopped = exc
+        raise stopped
     return anyio.run(drive)

@@ -9,6 +9,7 @@ import bisect,json,random
 import pyarrow as pa, pyarrow.compute as pc, pyarrow.parquet as pq
 
 from .agent._timing import timing_display
+from .mcp.chart_diagnostics import chart_error
 PRIOR_COLUMN='wallet_prior_tokens'
 PAPER_COLUMN='is_paper_sample'
 TASK_FILENAME='copy_trading.parquet'
@@ -334,11 +335,12 @@ class AgentView:
         if window_minutes is not None or interval_seconds is not None or window_end is not None:
             if (tool != "token_candlestick_chart" or type(window_minutes) is not int
                     or not 1 <= window_minutes <= 2**63 - 1):
-                raise ValueError("window_minutes requires a candle chart and a positive int64")
+                raise chart_error("window_minutes requires a candle chart and a positive int64",
+                                  "parameter_dependency" if window_minutes is None or tool != "token_candlestick_chart" else "parameter_value")
             if interval_seconds is not None and (type(interval_seconds) is not int or interval_seconds < 1):
-                raise ValueError("interval_seconds must be a positive integer")
+                raise chart_error("interval_seconds must be a positive integer", "parameter_value")
             if window_end is not None and type(window_end) is not str:
-                raise ValueError("window_end must be an ISO timestamp with timezone")
+                raise chart_error("window_end must be an ISO timestamp with timezone", "parameter_value")
             t = self.__eval._context(id, tool, window_minutes, interval_seconds, window_end)
         else:
             t = history[tool](id) if tool in history else self.__eval._context(id, tool)

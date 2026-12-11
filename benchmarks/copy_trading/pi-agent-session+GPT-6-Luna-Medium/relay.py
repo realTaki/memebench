@@ -3,34 +3,80 @@ import json
 from pathlib import Path
 import sys
 import tempfile
+import time
 from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 import anyio
-from tasks.copy_trading.agent.contract import ROLE_TOOLS, role_registry
-from tasks.copy_trading.agent.mcp_client import with_roles
+from tasks.copy_trading.agent.contract import ROLE_TOOLS, role_registry, EvidenceTimeout
+from tasks.copy_trading.agent.mcp_client import with_roles, tool_failure_diagnostics
 from tasks.copy_trading.agent.prompts import delegated_observation
 from tasks.copy_trading.agent.runner import NS, PARENT_POLICY, delegated_specs, evidence_choices, tool_output
+
+
+def failure_kinds(error):
+    if isinstance(error, BaseExceptionGroup):
+        return sorted({kind for child in error.exceptions for kind in failure_kinds(child)})
+    return ["evidence_timeout" if isinstance(error, EvidenceTimeout) else
+            "broken_resource" if isinstance(error, anyio.BrokenResourceError) else
+            "end_of_stream" if isinstance(error, anyio.EndOfStream) else "tool_error"]
 
 
 def emit(obj):
     print(json.dumps(obj, allow_nan=False), flush=True)
 
 
-async def serve(handles):
+async def serve(handles, *, fail_fast=False, recover_chart=False):
     specs = {r: delegated_specs(role_registry(r, h)) for r, h in handles.items()}
     emit({"parent": PARENT_POLICY, "roles": {r: {"system": h.observation["system"],
           "user": delegated_observation(r, h.observation["user"]), "tools": list(specs[r].values())}
           for r, h in handles.items()}})
     ledgers = {r: {} for r in handles}
+    chart_retry_used = False
     while line := await anyio.to_thread.run_sync(sys.stdin.readline):
         if len(line) > 8192:
             raise ValueError("Oversized call")
         m = json.loads(line)
         role, name = m["role"], m["name"]
-        parts = await tool_output({"namespace": NS, "name": name, "arguments": json.dumps(m["args"])},
-                                  specs[role], handles[role], delegated=True)
+        tool_started = time.monotonic()
+        try:
+            parts = await tool_output({"namespace": NS, "name": name, "arguments": json.dumps(m["args"])},
+                                      specs[role], handles[role], delegated=True)
+        except Exception as error:
+            if not fail_fast:
+                # OAuth keeps its original re-raise/cleanup path; diagnostics stay
+                # on stderr and never enter evidence or the model-facing stream.
+                kinds = failure_kinds(error)
+                print("Pi OAuth relay diagnostic: " + json.dumps({
+                    "role": role if role in ROLE_TOOLS else "unknown",
+                    "tool": name if name in ROLE_TOOLS.get(role, ()) else "unknown",
+                    "stage": "tool_output", "kinds": kinds,
+                    "tool_elapsed_ms": round((time.monotonic() - tool_started) * 1000),
+                    "tool_diagnostics": tool_failure_diagnostics(error),
+                }, sort_keys=True), file=sys.stderr, flush=True)
+                raise
+            # Operator-only fixed enums; keep relay/model-facing bytes unchanged.
+            diagnostics = tool_failure_diagnostics(error)
+            if diagnostics:
+                print("Pi MCP tool diagnostic: " + json.dumps(diagnostics, sort_keys=True), file=sys.stderr)
+            # Only pre-read parameter/size failures are retryable, and only once
+            # under a separately tagged protocol. Cutoff/renderer/unknown errors
+            # retain the original terminal behavior.
+            candidate = diagnostics[0] if len(diagnostics) == 1 else {}
+            if (recover_chart and not chart_retry_used and name == "token_candlestick_chart"
+                    and role == "coin" and candidate.get("tool") == name
+                    and candidate.get("phase") == "execute" and candidate.get("kind") == "ValueError"
+                    and candidate.get("chart_category") in {"parameter_dependency", "parameter_value", "size"}):
+                chart_retry_used = True
+                emit({"relay_error": {"kind": "tool_error", "role": role, "tool": name,
+                                     "recoverable": True, "chart_category": candidate["chart_category"]}})
+                continue
+            # One typed terminal transport record, not evidence and not a model-facing page.
+            emit({"relay_error": {"kind": "evidence_timeout" if isinstance(error, EvidenceTimeout) else "tool_error",
+                                 "role": role if role in ROLE_TOOLS else "unknown",
+                                 "tool": name if name in ROLE_TOOLS.get(role, ()) else "unknown"}})
+            return
         ledger = ledgers[role]
         before = len(ledger)
         parts = evidence_choices(name, parts, ledger)
@@ -42,19 +88,36 @@ async def serve(handles):
 
 
 def main():
+    args=sys.argv[1:]
+    fail_fast=args[:1]==["--fail-fast"]
+    if fail_fast: args=args[1:]
+    recover_chart=args[:1]==["--recover-chart"]
+    if recover_chart:
+        assert fail_fast, "chart recovery requires the Step-5 fail-fast relay"
+        args=args[1:]
     with tempfile.TemporaryDirectory(prefix="memebench-pi-relay-") as tmp:
-        if sys.argv[1:] == ["--self-test"]:
+        if args == ["--self-test"]:
             binding = uuid4().hex
             config = Path(tmp) / "roles.json"
             config.write_text(json.dumps({"roles": {r: {"transport": "stdio", "command": sys.executable,
                 "args": ["-m", "tasks.copy_trading.synthetic_example", "--bridge", r, binding]}
                 for r in ROLE_TOOLS}}))
             config.chmod(0o600)
-        elif len(sys.argv) == 2:
-            config = Path(sys.argv[1])
+        elif len(args) == 1:
+            config = Path(args[0])
         else:
             raise ValueError("Expected owner-provided MCP config")
-        with_roles(config, tuple(ROLE_TOOLS), ROLE_TOOLS, serve)
+        try:
+            with_roles(config, tuple(ROLE_TOOLS), ROLE_TOOLS,
+                       lambda handles: serve(handles,fail_fast=fail_fast,recover_chart=recover_chart))
+        except Exception as error:
+            if not fail_fast:
+                # Transport/task-group failures can arise outside a tool call.
+                # Do not attribute those to the last tool or specialist.
+                print("Pi OAuth lifecycle diagnostic: " + json.dumps({
+                    "stage": "relay_lifecycle", "kinds": failure_kinds(error),
+                }, sort_keys=True), file=sys.stderr, flush=True)
+            raise
 
 
 if __name__ == "__main__":

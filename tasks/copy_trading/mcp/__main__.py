@@ -21,6 +21,7 @@ def main():
     p.add_argument("--sealed-batch01",type=Path,help=argparse.SUPPRESS)
     p.add_argument("--allow-raw-replies",action="store_true")
     p.add_argument("--run-binding",help="Opaque supervisor nonce to correlate the three role connections")
+    p.add_argument("--chart-diagnostics",action="store_true",help="Include safe chart failure categories in trusted MCP metadata")
     args=p.parse_args()
     if not 1 <= args.item <= args.count:
         p.error("--item must be between 1 and --count")
@@ -41,7 +42,7 @@ def main():
         sample=sealed_batch01_queue(task,args.sealed_batch01,offset=args.item-1,count=args.item)[0]
     else:
         sample=task_queue(task,seed=args.seed,count=args.count,paper_only=args.paper_only)[args.item-1]
-    server=create_server(task,sample,args.role,allow_reply_text=args.allow_raw_replies,run_binding=args.run_binding)
+    server=create_server(task,sample,args.role,allow_reply_text=args.allow_raw_replies,run_binding=args.run_binding,chart_diagnostics=args.chart_diagnostics)
 
     async def serve():
         async with stdio_server() as (read,write):
