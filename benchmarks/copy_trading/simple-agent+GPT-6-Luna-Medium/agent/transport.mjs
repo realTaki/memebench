@@ -103,6 +103,23 @@ export async function resolveNativeOAuth() {
   }
 }
 
+// Diagnostic state is host enums only. Never retain provider messages, arguments,
+// error text, response IDs, headers, or payloads in errors or stderr.
+const PROVIDER_EVENTS = new Set(["response.completed", "response.done", "response.incomplete", "response.failed", "error"]);
+const PROVIDER_STATUSES = new Set(["completed", "incomplete", "failed", "cancelled", "queued", "in_progress"]);
+const STOP_REASONS = new Set(["stop", "length", "toolUse", "error", "aborted"]);
+const INCOMPLETE_REASONS = new Set(["max_output_tokens", "content_filter"]);
+const ERROR_NAMES = new Set(["AbortError", "TimeoutError", "TypeError", "SyntaxError"]);
+const enumValue = (value, allowed) => value === undefined || value === null ? "absent" : allowed.has(value) ? value : "other";
+
+export class ProviderResponseError extends Error {
+  constructor(diagnostic) {
+    super("Incomplete provider Response");
+    this.name = "ProviderResponseError";
+    this.diagnostic = Object.freeze(diagnostic);
+  }
+}
+
 export async function invoke(body,variant,role,token,fetchOnce=globalThis.fetch,noteStatus=()=>{}, deadlineMs=300000, mode="oauth") {
   if(!Number.isSafeInteger(deadlineMs)||deadlineMs<1||deadlineMs>2147483647)throw Error("case deadline missing");
   validateBody(body,variant,role,mode);
@@ -124,26 +141,50 @@ export async function invoke(body,variant,role,token,fetchOnce=globalThis.fetch,
       (mode==="api-key" && (model.api!=="openai-responses" || model.baseUrl!=="https://api.openai.com/v1"))) throw Error("Exact model/medium unavailable in local provider catalog");
 
   let terminal, attempts=0;
+  let httpStatus=null, eventType="absent", responseStatus="absent", incompleteReason="absent", stopReason="absent";
+  const diagnostic = (failure, errorName="absent") => ({
+    event:"simple_provider_diagnostic",failure,http_status:httpStatus,
+    provider_event:eventType,response_status:responseStatus,
+    incomplete_reason:incompleteReason,stop_reason:stopReason,
+    exception_kind:errorName,attempt_count:Math.min(attempts,2),
+    terminal_output_array:Array.isArray(terminal?.output),
+  });
   const selectedStream=mode==="oauth"?codexStream:apiStream;
   const endpoint=mode==="oauth"?"https://chatgpt.com/backend-api/codex/responses":"https://api.openai.com/v1/responses";
-  const answer = await selectedStream(model,{messages:[]},{
-    apiKey:token,reasoningEffort:"medium",transport:"sse",cacheRetention:"none",maxRetries:0,
-    timeoutMs:deadlineMs,signal:AbortSignal.timeout(deadlineMs),
-    onPayload:()=>body,
-    onProviderStreamEvent:(e)=>{ if(e.type==="response.completed" || e.type==="response.done") terminal=e.response; },
-    fetch:async (url,init)=>{
-      if (++attempts!==1 || String(url)!==endpoint ||
-          init.method!=="POST") throw Error("Unexpected destination or retry");
-      const response = await fetchOnce(url,{...init,redirect:"error"});
-      noteStatus(response.status);
-      return response;
-    },
-  }).result();
-  if (attempts!==1 || answer.stopReason==="error" || answer.stopReason==="aborted" ||
-      terminal?.status!=="completed" || !Array.isArray(terminal.output)) throw Error("Incomplete provider Response");
-  // The SDK initializes some counters to 0 when usage is absent. Preserve
-  // missing vs zero from the provider's terminal event instead of guessing.
-  return {output:terminal.output,usage:measuredUsage(terminal.usage),wall_ms:Math.round(performance.now()-started),auth_mode:mode==="oauth"?"subscription_oauth":"api_key"};
+  try {
+    const answer = await selectedStream(model,{messages:[]},{
+      apiKey:token,reasoningEffort:"medium",transport:"sse",cacheRetention:"none",maxRetries:0,
+      timeoutMs:deadlineMs,signal:AbortSignal.timeout(deadlineMs),
+      onPayload:()=>body,
+      onProviderStreamEvent:(e)=>{
+        if (PROVIDER_EVENTS.has(e?.type)) {
+          eventType=e.type;
+          responseStatus=enumValue(e.response?.status,PROVIDER_STATUSES);
+          incompleteReason=enumValue(e.response?.incomplete_details?.reason,INCOMPLETE_REASONS);
+        }
+        // Acceptance is unchanged: failed/incomplete events are diagnostic only.
+        if(e.type==="response.completed" || e.type==="response.done") terminal=e.response;
+      },
+      fetch:async (url,init)=>{
+        if (++attempts!==1 || String(url)!==endpoint ||
+            init.method!=="POST") throw Error("Unexpected destination or retry");
+        const response = await fetchOnce(url,{...init,redirect:"error"});
+        httpStatus=Number.isInteger(response.status) && response.status>=100 && response.status<=599 ? response.status : null;
+        noteStatus(response.status);
+        return response;
+      },
+    }).result();
+    stopReason=enumValue(answer.stopReason,STOP_REASONS);
+    if (attempts!==1 || answer.stopReason==="error" || answer.stopReason==="aborted" ||
+        terminal?.status!=="completed" || !Array.isArray(terminal.output)) throw new ProviderResponseError(diagnostic("incomplete_response"));
+    // The SDK initializes some counters to 0 when usage is absent. Preserve
+    // missing vs zero from the provider's terminal event instead of guessing.
+    return {output:terminal.output,usage:measuredUsage(terminal.usage),wall_ms:Math.round(performance.now()-started),auth_mode:mode==="oauth"?"subscription_oauth":"api_key"};
+  } catch (error) {
+    if (error instanceof ProviderResponseError) throw error;
+    // Deliberately omit cause: dependency exceptions may contain sensitive text.
+    throw new ProviderResponseError(diagnostic("stream_exception",enumValue(error?.name,ERROR_NAMES)));
+  }
 }
 
 if (import.meta.url===pathToFileURL(process.argv[1]??"").href) {
@@ -159,7 +200,8 @@ if (import.meta.url===pathToFileURL(process.argv[1]??"").href) {
     const encoded=JSON.stringify(result);
     if (Buffer.byteLength(encoded)>3000000) throw Error("Oversized provider Response");
     process.stdout.write(encoded);
-  } catch {
+  } catch (error) {
+    if (error instanceof ProviderResponseError) process.stderr.write(JSON.stringify(error.diagnostic)+"\n");
     process.stderr.write("Simple provider request did not complete"+(Number.isInteger(status)?` (HTTP ${status})`:" before any accepted HTTP response")+".\n");
     process.exitCode=1;
   }

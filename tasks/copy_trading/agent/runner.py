@@ -113,7 +113,9 @@ def decode_args(raw, schema, *, strict=False):
     except ValueError: raise _tool_argument_error("Malformed tool arguments", "malformed_json") from None
     props = schema["properties"]
     if not isinstance(args,dict) or not set(args).issubset(props):
-        raise _tool_argument_error("Tool arguments outside installed schema", "non_object_or_unknown_key")
+        exc = _tool_argument_error("Tool arguments outside installed schema", "non_object_or_unknown_key")
+        exc.tool_argument_shape = "non_object" if not isinstance(args, dict) else "unknown_key"
+        raise exc
     if strict:
         if set(args) != set(props):
             raise _tool_argument_error("Strict tool fields must be present", "missing_required_field")
