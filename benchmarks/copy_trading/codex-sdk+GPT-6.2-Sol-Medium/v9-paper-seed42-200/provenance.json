@@ -23,5 +23,277 @@
       "commit": "077cc43273d842373c1b977b5d48dfd864adcfef"
     }
   ],
-  "same_protocol_replacements": []
+  "same_protocol_replacements": [
+    {
+      "case": 48,
+      "original_status": "timeout",
+      "selected_status": "answered",
+      "commit": "50984cd1a9fdb2c059ae01145c425ab615c87df2"
+    },
+    {
+      "case": 63,
+      "original_status": "timeout",
+      "selected_status": "answered",
+      "commit": "50984cd1a9fdb2c059ae01145c425ab615c87df2"
+    },
+    {
+      "case": 77,
+      "original_status": "timeout",
+      "selected_status": "answered",
+      "commit": "50984cd1a9fdb2c059ae01145c425ab615c87df2"
+    },
+    {
+      "case": 79,
+      "original_status": "timeout",
+      "selected_status": "answered",
+      "commit": "50984cd1a9fdb2c059ae01145c425ab615c87df2"
+    },
+    {
+      "case": 80,
+      "original_status": "timeout",
+      "selected_status": "answered",
+      "commit": "50984cd1a9fdb2c059ae01145c425ab615c87df2"
+    },
+    {
+      "case": 82,
+      "original_status": "timeout",
+      "selected_status": "answered",
+      "commit": "50984cd1a9fdb2c059ae01145c425ab615c87df2"
+    },
+    {
+      "case": 86,
+      "original_status": "timeout",
+      "selected_status": "answered",
+      "commit": "50984cd1a9fdb2c059ae01145c425ab615c87df2"
+    },
+    {
+      "case": 87,
+      "original_status": "timeout",
+      "selected_status": "answered",
+      "commit": "50984cd1a9fdb2c059ae01145c425ab615c87df2"
+    },
+    {
+      "case": 89,
+      "original_status": "timeout",
+      "selected_status": "answered",
+      "commit": "50984cd1a9fdb2c059ae01145c425ab615c87df2"
+    },
+    {
+      "case": 91,
+      "original_status": "timeout",
+      "selected_status": "answered",
+      "commit": "50984cd1a9fdb2c059ae01145c425ab615c87df2"
+    },
+    {
+      "case": 92,
+      "original_status": "timeout",
+      "selected_status": "answered",
+      "commit": "50984cd1a9fdb2c059ae01145c425ab615c87df2"
+    },
+    {
+      "case": 94,
+      "original_status": "timeout",
+      "selected_status": "answered",
+      "commit": "50984cd1a9fdb2c059ae01145c425ab615c87df2"
+    },
+    {
+      "case": 95,
+      "original_status": "timeout",
+      "selected_status": "answered",
+      "commit": "50984cd1a9fdb2c059ae01145c425ab615c87df2"
+    },
+    {
+      "case": 96,
+      "original_status": "timeout",
+      "selected_status": "answered",
+      "commit": "50984cd1a9fdb2c059ae01145c425ab615c87df2"
+    },
+    {
+      "case": 97,
+      "original_status": "timeout",
+      "selected_status": "answered",
+      "commit": "50984cd1a9fdb2c059ae01145c425ab615c87df2"
+    },
+    {
+      "case": 99,
+      "original_status": "timeout",
+      "selected_status": "answered",
+      "commit": "50984cd1a9fdb2c059ae01145c425ab615c87df2"
+    },
+    {
+      "case": 100,
+      "original_status": "timeout",
+      "selected_status": "answered",
+      "commit": "50984cd1a9fdb2c059ae01145c425ab615c87df2"
+    },
+    {
+      "case": 102,
+      "original_status": "timeout",
+      "selected_status": "answered",
+      "commit": "50984cd1a9fdb2c059ae01145c425ab615c87df2"
+    },
+    {
+      "case": 103,
+      "original_status": "timeout",
+      "selected_status": "answered",
+      "commit": "50984cd1a9fdb2c059ae01145c425ab615c87df2"
+    },
+    {
+      "case": 104,
+      "original_status": "timeout",
+      "selected_status": "answered",
+      "commit": "50984cd1a9fdb2c059ae01145c425ab615c87df2"
+    },
+    {
+      "case": 105,
+      "original_status": "timeout",
+      "selected_status": "answered",
+      "commit": "50984cd1a9fdb2c059ae01145c425ab615c87df2"
+    },
+    {
+      "case": 106,
+      "original_status": "timeout",
+      "selected_status": "answered",
+      "commit": "50984cd1a9fdb2c059ae01145c425ab615c87df2"
+    },
+    {
+      "case": 107,
+      "original_status": "timeout",
+      "selected_status": "answered",
+      "commit": "50984cd1a9fdb2c059ae01145c425ab615c87df2"
+    },
+    {
+      "case": 109,
+      "original_status": "timeout",
+      "selected_status": "answered",
+      "commit": "50984cd1a9fdb2c059ae01145c425ab615c87df2"
+    },
+    {
+      "case": 110,
+      "original_status": "timeout",
+      "selected_status": "answered",
+      "commit": "50984cd1a9fdb2c059ae01145c425ab615c87df2"
+    },
+    {
+      "case": 111,
+      "original_status": "timeout",
+      "selected_status": "answered",
+      "commit": "50984cd1a9fdb2c059ae01145c425ab615c87df2"
+    },
+    {
+      "case": 112,
+      "original_status": "timeout",
+      "selected_status": "answered",
+      "commit": "50984cd1a9fdb2c059ae01145c425ab615c87df2"
+    },
+    {
+      "case": 113,
+      "original_status": "timeout",
+      "selected_status": "answered",
+      "commit": "50984cd1a9fdb2c059ae01145c425ab615c87df2"
+    },
+    {
+      "case": 115,
+      "original_status": "timeout",
+      "selected_status": "answered",
+      "commit": "50984cd1a9fdb2c059ae01145c425ab615c87df2"
+    },
+    {
+      "case": 117,
+      "original_status": "timeout",
+      "selected_status": "answered",
+      "commit": "50984cd1a9fdb2c059ae01145c425ab615c87df2"
+    },
+    {
+      "case": 119,
+      "original_status": "timeout",
+      "selected_status": "answered",
+      "commit": "50984cd1a9fdb2c059ae01145c425ab615c87df2"
+    },
+    {
+      "case": 120,
+      "original_status": "timeout",
+      "selected_status": "answered",
+      "commit": "50984cd1a9fdb2c059ae01145c425ab615c87df2"
+    },
+    {
+      "case": 121,
+      "original_status": "timeout",
+      "selected_status": "answered",
+      "commit": "50984cd1a9fdb2c059ae01145c425ab615c87df2"
+    },
+    {
+      "case": 122,
+      "original_status": "timeout",
+      "selected_status": "answered",
+      "commit": "50984cd1a9fdb2c059ae01145c425ab615c87df2"
+    },
+    {
+      "case": 123,
+      "original_status": "timeout",
+      "selected_status": "answered",
+      "commit": "50984cd1a9fdb2c059ae01145c425ab615c87df2"
+    },
+    {
+      "case": 124,
+      "original_status": "timeout",
+      "selected_status": "answered",
+      "commit": "50984cd1a9fdb2c059ae01145c425ab615c87df2"
+    },
+    {
+      "case": 125,
+      "original_status": "timeout",
+      "selected_status": "answered",
+      "commit": "50984cd1a9fdb2c059ae01145c425ab615c87df2"
+    },
+    {
+      "case": 126,
+      "original_status": "timeout",
+      "selected_status": "answered",
+      "commit": "50984cd1a9fdb2c059ae01145c425ab615c87df2"
+    },
+    {
+      "case": 128,
+      "original_status": "timeout",
+      "selected_status": "answered",
+      "commit": "50984cd1a9fdb2c059ae01145c425ab615c87df2"
+    },
+    {
+      "case": 130,
+      "original_status": "timeout",
+      "selected_status": "answered",
+      "commit": "50984cd1a9fdb2c059ae01145c425ab615c87df2"
+    },
+    {
+      "case": 132,
+      "original_status": "timeout",
+      "selected_status": "answered",
+      "commit": "50984cd1a9fdb2c059ae01145c425ab615c87df2"
+    },
+    {
+      "case": 134,
+      "original_status": "timeout",
+      "selected_status": "answered",
+      "commit": "50984cd1a9fdb2c059ae01145c425ab615c87df2"
+    },
+    {
+      "case": 135,
+      "original_status": "timeout",
+      "selected_status": "answered",
+      "commit": "50984cd1a9fdb2c059ae01145c425ab615c87df2"
+    },
+    {
+      "case": 136,
+      "original_status": "timeout",
+      "selected_status": "answered",
+      "commit": "50984cd1a9fdb2c059ae01145c425ab615c87df2"
+    },
+    {
+      "case": 161,
+      "original_status": "timeout",
+      "selected_status": "answered",
+      "commit": "50984cd1a9fdb2c059ae01145c425ab615c87df2"
+    }
+  ],
+  "supersedes_public_result_commit": "0697d531501f03e389ae3480fc5007df0a654d81"
 }
