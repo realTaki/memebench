@@ -8,5 +8,10 @@
     "@earendil-works/pi-ai": "1.8.0",
     "@earendil-works/pi-coding-agent": "1.8.0",
     "@openai/codex-sdk": "0.174.0"
+  },
+  "overrides": {
+    "@earendil-works/pi-coding-agent": {
+      "minimatch": "11.0.10"
+    }
   }
 }
