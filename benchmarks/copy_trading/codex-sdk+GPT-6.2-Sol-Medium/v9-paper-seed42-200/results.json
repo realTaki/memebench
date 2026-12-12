@@ -1,0 +1,41 @@
+{
+  "code_commit": "077cc43273d842373c1b977b5d48dfd864adcfef",
+  "configuration": {
+    "path": "benchmarks/copy_trading/codex-sdk+GPT-6.2-Sol-Medium/config.json",
+    "sha256": "250983b625091b93648486e9eb05a8452eb52d81edfb14f690c5bd9a047b997d"
+  },
+  "dataset": {
+    "ref": "takiwang/meme-bench",
+    "version": 9
+  },
+  "metrics": {
+    "followed_cases": 21,
+    "gross_buy_usd": 45.80796015424091,
+    "realized_pnl_usd": 4.871222528322215,
+    "return_pct": 10.634008831478683,
+    "scored_cases": 200
+  },
+  "protocol": {
+    "point_in_time_tools": true,
+    "prediction": "follow-bool-v1",
+    "scoring": "wallet-coin-replay-gross-buy-v1",
+    "web_search": false
+  },
+  "queue": {
+    "count": 200,
+    "paper_only": true,
+    "seed": 42
+  },
+  "schema_version": "memebench.copy_trading.contribution.v1",
+  "system": {
+    "auth_mode": "subscription_oauth",
+    "harness": "codex-sdk",
+    "harness_version": "0.174.0",
+    "provider": "openai",
+    "reasoning_effort": "medium",
+    "requested_model": "gpt-6.2-sol",
+    "returned_model": null,
+    "server_revision": null
+  },
+  "task": "copy_trading"
+}
