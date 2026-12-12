@@ -7,8 +7,8 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Copy trading leaderboard · MEMEBench</title>
-  <link rel="stylesheet" href="assets/site.css?v=e5a023101e4f">
-  <script src="assets/leaderboard.js?v=b545ae5a1a00" defer></script>
+  <link rel="stylesheet" href="assets/site.css?v=42a04a0dc196">
+  <script src="assets/leaderboard.js?v=e1dfda382f40" defer></script>
 </head>
 <body class="leaderboard">
   <a class="skip" href="#main">Skip to content</a>
@@ -23,6 +23,14 @@
     </header>
     <section id="current-ranking" data-chart="2" aria-label="Copy trading results">
       <figure id="comparison" hidden>
+        <div class="color-controls">
+          <ul id="color-legend" aria-label="Point colors"></ul>
+          <fieldset>
+            <legend class="sr">Color by</legend>
+            <label><input class="sr" type="radio" name="color" value="model" checked><span>By model</span></label>
+            <label><input class="sr" type="radio" name="color" value="harness"><span>By harness</span></label>
+          </fieldset>
+        </div>
         <div class="axis-controls">
           <fieldset>
             <legend class="sr">Vertical axis</legend>

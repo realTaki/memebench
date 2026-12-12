@@ -14,6 +14,15 @@
     invested: "Capital includes the first $1 and every additional buy in the replay.",
     cost: "Each dot shows the average API cost per task in US cents. The selected point shows its cost range, when available. The frontier uses base estimates."
   };
+  const colorLegend = figure.querySelector("#color-legend");
+  const colorMode = () => figure.querySelector('input[name="color"]:checked')?.value || "model";
+  const labels = entry => ({
+    model: entry.querySelector("h3 + p")?.textContent.split(" · ")[0] || "Unknown model",
+    harness: entry.querySelector("h3").textContent.trim()
+  });
+  const colors = Object.fromEntries(["model", "harness"].map(mode => [
+    mode, new Map([...new Set(runs.map(entry => labels(entry)[mode]))].sort().map((value, i) => [value, i % 7]))
+  ]));
   let selected = runs[0];
   let points = [];
 
@@ -110,7 +119,7 @@
   }
 
   function render() {
-    const x = axis("x"), y = axis("y");
+    const x = axis("x"), y = axis("y"), mode = colorMode();
     const omitted = [];
     const focus = points.find(p => p.group === document.activeElement);
     points = [];
@@ -118,9 +127,9 @@
     svg.setAttribute("aria-label", metric[y] + " by " + metric[x] + ". Select an agent to see its report.");
     for (const entry of runs) {
       const d = entry.dataset;
-      const harness = entry.querySelector("h3").textContent;
-      const model = entry.querySelector("h3 + p")?.textContent.split(" · ")[0];
-      const name = model ? harness + " · " + model.replace(/^GPT-/, "") : harness;
+      const {model, harness} = labels(entry);
+      const name = harness + " · " + model.replace(/^GPT-/, "");
+      const category = mode === "model" ? model : harness;
       const n = number(d.cases);
       const centsPerTask = value => value !== null && n > 0 ? 100 * value / n : null;
       const a = x === "cost" ? centsPerTask(number(d.cost)) : number(d[x]);
@@ -132,9 +141,18 @@
       const low = centsPerTask(number(d.low)), high = centsPerTask(number(d.high));
       const range = x === "cost" && low !== null && high !== null && low >= 0 && low <= a && high >= a && high > low;
       const summary = format(x, a) + " · " + (b > 0 ? "+" : "") + format(y, b);
-      points.push({entry, name, a, b, low, high, range, summary});
+      points.push({entry, name, category, a, b, low, high, range, summary});
     }
     points.sort((u, v) => v.b - u.b);
+    if (colorLegend) {
+      colorLegend.replaceChildren();
+      for (const category of [...new Set(points.map(p => p.category))].sort()) {
+        const item = document.createElement("li");
+        item.dataset.ink = colors[mode].get(category);
+        item.textContent = category;
+        colorLegend.append(item);
+      }
+    }
     figure.querySelector("#omitted").textContent = omitted.length
       ? " Missing comparable " + metric[x] + " or " + metric[y] + ": " + omitted.join(", ") + "." : "";
     figure.querySelector("#measure").textContent = captions[x] + " Select a point for details.";
@@ -167,7 +185,7 @@
 
     const occupied = [];
     for (const p of points) {
-      const group = shape(svg, "g", {class: "point", role: "button", tabindex: "0",
+      const group = shape(svg, "g", {class: "point", "data-ink": colors[mode].get(p.category), role: "button", tabindex: "0",
         "aria-label": p.name + ", " + metric[x] + " " + format(x, p.a) + ", " + metric[y] + " " + format(y, p.b) +
           (frontierSet.has(p) ? ", on the Pareto frontier." : "")});
       const px = X(p.a), py = Y(p.b);

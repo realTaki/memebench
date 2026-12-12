@@ -257,7 +257,7 @@ path.up, path.down { stroke: currentColor; }
 #comparison:not([hidden]) {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  grid-template-areas: "vertical plot" ". horizontal" "note note";
+  grid-template-areas: "color color" "vertical plot" ". horizontal" "note note";
   align-items: center;
   column-gap: .5rem;
   min-width: 0;
@@ -282,6 +282,28 @@ path.up, path.down { stroke: currentColor; }
 .axis-controls input:not(:checked) + span:hover { background: var(--rule); }
 .axis-controls :checked + span { background: var(--ink); color: white; }
 .axis-controls :focus-visible + span { outline: 2px solid var(--green); outline-offset: 3px; }
+#comparison .color-controls {
+  grid-area: color; display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap-reverse; column-gap: .65rem; row-gap: .25rem; margin-bottom: .4rem;
+}
+.color-controls fieldset {
+  display: flex; align-items: center; gap: .125rem; margin-left: auto;
+  padding: .15rem; background: var(--faint); border-radius: .65rem;
+}
+.color-controls label span {
+  display: grid; align-items: center; padding-inline: .56rem; min-height: 44px;
+  font-weight: 600; font-size: .82rem; border-radius: .5rem; cursor: pointer;
+}
+.color-controls :checked + span { background: var(--ink); color: white; }
+.color-controls :focus-visible + span { outline: 2px solid var(--green); outline-offset: 2px; }
+#color-legend {
+  display: flex; flex-wrap: wrap; align-items: center; column-gap: .75rem; row-gap: .2rem;
+  list-style: none; padding: 0; margin: 0; font-size: .78rem;
+}
+#color-legend li::before {
+  content: ""; display: inline-block; width: .64rem; height: .64rem;
+  border-radius: 50%; margin-right: .3rem; background: var(--point-ink, var(--quiet));
+}
 #comparison svg { grid-area: plot; width: 100%; height: 21.5rem; display: block; font-size: 13px; fill: var(--quiet); }
 #comparison .guide { stroke: #dce6e2; }
 #comparison .zero { stroke: #748e86; stroke-dasharray: 5 3; }
@@ -294,9 +316,14 @@ path.up, path.down { stroke: currentColor; }
 #comparison .connector { stroke: currentColor; stroke-width: 1; }
 #comparison .interval { stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; visibility: hidden; }
 #comparison .point[aria-pressed="true"] .interval { visibility: visible; }
-#comparison .point { cursor: pointer; color: var(--green); }
-#comparison .point:nth-of-type(3n+2) { color: #375ca3; }
-#comparison .point:nth-of-type(3n) { color: #a24a1b; }
+#comparison [data-ink="0"] { --point-ink: #3457a1; }
+#comparison [data-ink="1"] { --point-ink: #a24315; }
+#comparison [data-ink="2"] { --point-ink: #793ca2; }
+#comparison [data-ink="3"] { --point-ink: #137778; }
+#comparison [data-ink="4"] { --point-ink: #a73565; }
+#comparison [data-ink="5"] { --point-ink: #706406; }
+#comparison [data-ink="6"] { --point-ink: #46535e; }
+#comparison .point { cursor: pointer; color: var(--point-ink, var(--quiet)); }
 #comparison .hit { fill: transparent; }
 #comparison .dot { fill: currentColor; stroke: white; stroke-width: 2; }
 #comparison .halo { fill: none; stroke: currentColor; stroke-width: 1.6; opacity: 0; }
