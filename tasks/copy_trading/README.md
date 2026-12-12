@@ -21,6 +21,14 @@ the [offline example](../../README.md#quickstart-no-dataset-or-account).
 
 Use the [benchmark launcher](../../benchmarks/README.md#run-a-configuration)
 with `--seed 42 --paper-only --count 200 --case-timeout 300 --preview` first.
+
+The benchmark allows 300 seconds per case by default, shared by the coordinator
+and its specialists. The coordinator sees the time limit and manages delegation.
+There is no per-specialist tool-call or model-turn quota. Tools still enforce
+role access, argument and response size, and the decision-time cutoff. A case
+that reaches its deadline is recorded as a timeout and scored as no follow.
+Results from earlier count-limited runs are not comparable under this protocol.
+
 The [release pins](release.py) cover the full ordered queue and the actual
 point-in-time metadata pages, even when resuming at an offset. Expect
 198/200 readable name/symbol pairs or 497/500 in the separate extended

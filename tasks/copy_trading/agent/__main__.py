@@ -2,6 +2,7 @@
 import argparse
 import json
 import os
+import signal
 from pathlib import Path
 import sys
 
@@ -9,7 +10,7 @@ from . import auth, transport
 from ..prediction import BINARY_V1, PROTOCOLS
 from .contract import ROLE_TOOLS
 from .mcp_client import with_roles
-from .runner import MAX_CALLS, MAX_REQUESTS, NAME, PARENT_REQUESTS, run, run_parent
+from .runner import NAME, run, run_parent
 
 
 def _mcp_options(p):
@@ -67,7 +68,7 @@ def main(argv=None, *, role=None):
     async def consume(handles):
         if args.command=="inspect":
             return {"app":NAME,"tools":{r:list(h.names) for r,h in handles.items()},
-                    "max_parent_requests":PARENT_REQUESTS,"max_model_requests":MAX_REQUESTS,"max_mcp_calls":MAX_CALLS}
+                    "case_timeout_seconds":300}
         token,visible=_access(args.auth)
         if visible is not None and args.model not in visible:
             raise auth.Stop("Selected model not in the account catalog")
@@ -78,13 +79,27 @@ def main(argv=None, *, role=None):
         if role is None: report.update(await run_parent(handles,prediction_protocol=args.prediction_protocol,**run_args))
         else: report.update(role=role,role_votes=await run(handles,**run_args))
         return report
-    print(json.dumps(with_roles(args.mcp_config,selected,ROLE_TOOLS,consume,allow_reply_text=args.allow_raw_replies)))
+    if args.command == "inspect":
+        print(json.dumps(with_roles(args.mcp_config,selected,ROLE_TOOLS,consume,allow_reply_text=args.allow_raw_replies)))
+        return
+
+    def expired(_signum, _frame):
+        raise TimeoutError("Case exceeded 300 seconds")
+
+    previous = signal.signal(signal.SIGALRM, expired)
+    signal.alarm(300)
+    try:
+        print(json.dumps(with_roles(args.mcp_config,selected,ROLE_TOOLS,consume,allow_reply_text=args.allow_raw_replies)))
+    finally:
+        signal.alarm(0)
+        signal.signal(signal.SIGALRM, previous)
 
 
 def entrypoint(*, role=None):
     try: main(role=role)
     except auth.Stop as e: sys.exit(str(e))
     except KeyboardInterrupt: sys.exit("Cancelled")
+    except TimeoutError: sys.exit("Case timed out")
     except Exception as e: sys.exit("Stopped safely: "+type(e).__name__)
 
 

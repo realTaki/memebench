@@ -96,17 +96,16 @@ def error_diagnostic(exc, checkpoint):
         if isinstance(raw, dict):
             protocol = {}
             enums = {"role": {"coin", "wallet", "timing"},
-                     "reason": {"calls_disabled", "call_cap_exceeded", "message_with_calls"},
+                     "reason": {"calls_disabled", "message_with_calls"},
                      "tool_choice": {"required", "auto", "none"}}
             for key, allowed in enums.items():
                 if type(raw.get(key)) is str and raw[key] in allowed:
                     protocol[key] = raw[key]
-            for key in ("turn", "calls_used", "calls_pending", "call_cap", "message_count"):
+            for key in ("turn", "calls_used", "calls_pending", "message_count"):
                 if type(raw.get(key)) is int and 0 <= raw[key] <= 1_000_000:
                     protocol[key] = raw[key]
-            for key in ("calls_disabled", "call_cap_exceeded"):
-                if type(raw.get(key)) is bool:
-                    protocol[key] = raw[key]
+            if type(raw.get("calls_disabled")) is bool:
+                protocol["calls_disabled"] = raw["calls_disabled"]
             for key, names in (("output_kind_counts", ("message", "reasoning", "function_call")),
                                ("message_phase_counts", ("absent", "commentary", "final_answer", "other"))):
                 counts = raw.get(key)
@@ -194,7 +193,8 @@ def main(*, wrap_handles=None):
                        if argument_protocol != TOOL_ARGUMENT_FAIL_FAST else {})
     trace=LocalTrace(ROOT,job["local_trace"]) if "local_trace" in job else None
     trace_emit(trace,"adapter_start",tool_argument_protocol=argument_protocol)
-    deadline=time.monotonic()+int(job.get("case_timeout_seconds",300))
+    case_timeout_seconds=int(job.get("case_timeout_seconds",300))
+    deadline=time.monotonic()+case_timeout_seconds
     meter={"requests":0,"metered_requests":0}
     checkpoint={"phase":"mcp_setup","role":None}
     def send(body):
@@ -233,7 +233,7 @@ def main(*, wrap_handles=None):
         if wrap_handles is not None:
             handles = wrap_handles(handles)
         result=await run_parent(handles,model=job["model"],effort="medium",auth_mode=mode,send=send,
-                                tool_argument_protocol=argument_protocol,trace=trace)
+                                tool_argument_protocol=argument_protocol,trace=trace,case_timeout_seconds=case_timeout_seconds)
         checkpoint["phase"]="mcp_cleanup"
         return result
     try:

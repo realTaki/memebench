@@ -97,7 +97,7 @@ async function main() {
       ...(step5?[join(repo,'.env.step5'),join(dataset,'.env.step5')]:[])];
     if(localTrace)hidden.push(localTrace.path);
     const journal=join(root,'meter.jsonl');
-    const budget=Number.isSafeInteger(job.case_timeout_seconds) && job.case_timeout_seconds>0 ? job.case_timeout_seconds : 600;
+    const budget=Number.isSafeInteger(job.case_timeout_seconds) && job.case_timeout_seconds>0 ? job.case_timeout_seconds : 300;
     const summarize=()=>{
       if(!existsSync(journal))return {usage:undefined,timeout:false};
       const entries=readFileSync(journal,'utf8').trim().split('\n').filter(Boolean).map(JSON.parse);
@@ -106,7 +106,7 @@ async function main() {
     try{
     const p=await orchestrate({binding,work,socket:join(root,'delegate.sock'),receiptJournal:journal,
       row:{sample_id:randomBytes(16).toString('hex')},treatment:{model:job.model,effort:job.effort},deadlineMs:Math.max(1,budget*1000-2500),
-      preflight:signal=>inventory(canonical,binding,signal),canonical,trace:localTrace?.write,
+      preflight:signal=>inventory(canonical,binding,signal),canonical,trace:localTrace?.write,caseTimeoutSeconds:budget,
       launchRole:(role,spec,opts,signal)=>makeLauncher(Codex,{env,hidden,signal,root,provider,authMode:auth.mode})(role,spec,opts)});
     // Legacy binary comparator: predict positive source cash flow => paper follow.
     localTrace?.write({event:'decision',status:'answered',follow:p.prediction});
