@@ -1,12 +1,36 @@
-// Plot the published cohort only. Keep the table usable without JavaScript.
+// The published reports stay readable when scripting is unavailable.
 (() => {
   const section = document.querySelector("#current-ranking");
   const figure = section.querySelector("#comparison");
   const svg = figure.querySelector("svg");
-  const x = figure.querySelector("#metric-x");
-  const y = figure.querySelector("#metric-y");
-  const legend = figure.querySelector("#comparison-values");
-  const rows = [...section.querySelectorAll("tbody tr[data-arm]")];
+  const pager = section.querySelector("#pager");
+  const runs = [...section.querySelectorAll("#runs article")];
+  const metric = {copied: "Copies", invested: "Capital", cost: "API cost per task", pnl: "P&L", roi: "ROI"};
+  const captions = {
+    copied: "Copies count the buys the agent chose to follow out of 200.",
+    invested: "Capital includes the first $1 and every additional buy in the replay.",
+    cost: "Each dot shows the average API cost per task in US cents. The line extends from the base estimate to the upper estimate."
+  };
+  let selected = runs[0];
+  let points = [];
+
+  function choose(run) {
+    selected = run;
+    for (const entry of runs) entry.hidden = entry !== run;
+    for (const {group, entry} of points) group.setAttribute("aria-pressed", String(entry === run));
+    const rank = points.findIndex(p => p.entry === run) + 1;
+    section.querySelector("#rank").textContent = rank
+      ? "#" + rank + " of " + points.length + " by " + metric[axis("y")] : "All results";
+  }
+
+  function axis(key) {
+    return figure.querySelector('input[name="' + key + '"]:checked').value;
+  }
+
+  function cycle(delta) {
+    const index = points.findIndex(p => p.entry === selected);
+    choose(points[(index + delta + points.length) % points.length].entry);
+  }
 
   function number(text) {
     return text?.trim() && Number.isFinite(Number(text)) ? Number(text) : null;
@@ -14,6 +38,7 @@
 
   function format(metric, value, digits = 2) {
     if (metric === "copied") return String(value);
+    if (metric === "cost") return value.toFixed(digits) + "¢";
     const sign = value < 0 ? "−" : "";
     const magnitude = Math.abs(value).toFixed(digits);
     return sign + (metric === "roi" ? magnitude + "%" : "$" + magnitude);
@@ -45,69 +70,109 @@
     return position;
   }
 
-  function render() {
-    const cost = x.value === "cost";
-    const points = [];
-    const skipped = [];
-    svg.replaceChildren();
-    legend.replaceChildren();
-    const axes = x.selectedOptions[0].text + " vs. " + y.selectedOptions[0].text;
-    svg.setAttribute("aria-label", axes);
-    rows.forEach((row, i) => {
-      const d = row.dataset;
-      const label = row.querySelector("th").firstChild.textContent.trim();
-      const a = number(d[x.value]), b = number(d[y.value]);
-      if (a === null || b === null || a < 0 || (cost && d.currency !== "USD")) {
-        skipped.push(label);
+  // Prefer a directly adjacent label; keep the text clear of points, ranges and other labels.
+  function annotate(p, occupied, left, width, bottom) {
+    const {group, px, py, name, summary} = p;
+    const label = shape(group, "g", {});
+    const title = shape(label, "text", {class: "name", y: 15}, name);
+    const values = shape(label, "text", {y: 32}, summary);
+    const w = Math.max(title.getComputedTextLength(), values.getComputedTextLength());
+    const h = 38;
+    const start = Math.max(left, Math.min(px + 16, width - w - 4));
+    for (const dy of [-19, -54, 15, -72, 36, 58, -95]) {
+      for (const x of [px + 16, px - 16 - w, start]) {
+        const y = py + dy;
+        if (x < left || x + w > width - 1 || y < 0 || y + h > bottom + 8) continue;
+        if (occupied.some(r => x < r.right && x + w > r.left && y < r.bottom && y + h > r.top)) continue;
+        occupied.push({left: x - 3, top: y - 2, right: x + w + 3, bottom: y + h + 2});
+        label.setAttribute("transform", "translate(" + x + " " + y + ")");
+        const hit = shape(label, "rect", {class: "hit", x: -3, y: -3, width: w + 6, height: h + 6});
+        label.prepend(hit);
+        if (Math.abs(dy + 19) > 24) {
+          const connector = shape(group, "line", {class: "connector", x1: px, y1: py,
+            x2: Math.max(x, Math.min(px, x + w)), y2: dy < 0 ? y + h : y});
+          group.prepend(connector);
+        }
         return;
       }
-      const low = number(d.low), high = number(d.high);
-      const range = cost && low !== null && high !== null && low >= 0 && low <= a && high >= a && high > low;
-      points.push({ label, a, b, low, high, range, hue: "hue-" + i % 6 });
-    });
-    figure.querySelector("#pricing").hidden = !cost;
-    figure.querySelector("#omitted").textContent = skipped.length
-      ? "Missing comparable values for these axes: " + skipped.join(", ") + "." : "";
+    }
+    label.remove();
+  }
+
+  function render() {
+    const x = axis("x"), y = axis("y");
+    const omitted = [];
+    const focus = points.find(p => p.group === document.activeElement);
+    points = [];
+    svg.replaceChildren();
+    svg.setAttribute("aria-label", metric[y] + " by " + metric[x] + ". Select an agent to see its report.");
+    for (const entry of runs) {
+      const d = entry.dataset;
+      const name = entry.querySelector("h3").textContent;
+      const n = number(d.cases);
+      const centsPerTask = value => value !== null && n > 0 ? 100 * value / n : null;
+      const a = x === "cost" ? centsPerTask(number(d.cost)) : number(d[x]);
+      const b = number(d[y]);
+      if (a === null || b === null || a < 0 || (x === "cost" && d.currency !== "USD")) {
+        omitted.push(name);
+        continue;
+      }
+      const low = centsPerTask(number(d.low)), high = centsPerTask(number(d.high));
+      const range = x === "cost" && low !== null && high !== null && low >= 0 && low <= a && high >= a && high > low;
+      const summary = format(x, a) + " · " + (b > 0 ? "+" : "") + format(y, b);
+      points.push({entry, name, a, b, low, high, range, summary});
+    }
+    points.sort((u, v) => v.b - u.b);
+    figure.querySelector("#omitted").textContent = omitted.length
+      ? " Missing comparable " + metric[x] + " or " + metric[y] + ": " + omitted.join(", ") + "." : "";
+    figure.querySelector("#measure").textContent = captions[x] + " Select a point for details.";
     svg.classList.toggle("empty", !points.length);
-    if (!points.length) return;
+    pager.hidden = points.length < 2;
+    if (!points.length) {
+      for (const run of runs) run.hidden = false;
+      return;
+    }
 
     const width = svg.clientWidth, height = svg.clientHeight;
-    const left = 58, right = width - 22, top = 19, bottom = height - 34;
+    const left = 43, right = width - 18, top = 25, bottom = height - 35;
     const X = scale(points.map(p => p.range ? p.high : p.a), width < 500 ? 4 : 6,
-      left, right, x.value, (px, label) => {
-        shape(svg, "line", { class: "guide", x1: px, x2: px, y1: top, y2: bottom });
-        shape(svg, "text", { x: px, y: bottom + 21, "text-anchor": "middle" }, label);
+      left, right, x, (px, label) => {
+        shape(svg, "line", {class: "guide", x1: px, x2: px, y1: top, y2: bottom});
+        shape(svg, "text", {x: px, y: bottom + 24, "text-anchor": "middle"}, label);
       });
-    const Y = scale(points.map(p => p.b), 5, bottom, top, y.value, (py, label, zero) => {
-      shape(svg, "line", { class: zero ? "zero" : "guide", x1: left, x2: right, y1: py, y2: py });
-      shape(svg, "text", { x: left - 8, y: py + 4, "text-anchor": "end" }, label);
+    const Y = scale(points.map(p => p.b), 5, bottom, top, y, (py, label, zero) => {
+      shape(svg, "line", {class: zero ? "zero" : "guide", x1: left, x2: right, y1: py, y2: py});
+      shape(svg, "text", {x: left - 8, y: py + 4, "text-anchor": "end"}, label);
     });
 
+    const occupied = [];
     for (const p of points) {
-      const group = shape(svg, "g", { class: p.hue });
+      const group = shape(svg, "g", {class: "point", role: "button", tabindex: "0",
+        "aria-label": p.name + ", " + metric[x] + " " + format(x, p.a) + ", " + metric[y] + " " + format(y, p.b)});
       const px = X(p.a), py = Y(p.b);
-      const values = format(x.value, p.a) + " · " + format(y.value, p.b);
-      const range = p.range ? format("cost", p.low) + "–" + format("cost", p.high) : "";
-      shape(group, "title", {}, [p.label, values, range].filter(Boolean).join(" · "));
-      if (p.range) shape(group, "line", { class: "interval", x1: X(p.low), x2: X(p.high), y1: py, y2: py });
-      shape(group, "circle", { cx: px, cy: py, r: 6 });
-      const item = document.createElement("li");
-      const name = document.createElement("b");
-      name.textContent = p.label;
-      name.className = p.hue;
-      item.append(name, values);
-      if (range) {
-        const detail = document.createElement("span");
-        detail.textContent = "Range: " + range;
-        item.append(detail);
-      }
-      legend.append(item);
+      Object.assign(p, {group, px, py});
+      if (p.range) shape(group, "line", {class: "interval", x1: X(p.low), x2: X(p.high), y1: py, y2: py});
+      occupied.push({left: px - 13, right: (p.range ? X(p.high) : px) + 13, top: py - 13, bottom: py + 13});
+      shape(group, "circle", {class: "hit", cx: px, cy: py, r: 17});
+      shape(group, "circle", {class: "halo", cx: px, cy: py, r: 11});
+      shape(group, "circle", {class: "dot", cx: px, cy: py, r: 7});
+      group.addEventListener("click", () => choose(p.entry));
+      group.addEventListener("keydown", event => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          choose(p.entry);
+        }
+      });
     }
+    for (const p of points) annotate(p, occupied, left, width, bottom);
+    choose(points.find(p => p.entry === selected)?.entry || points[0].entry);
+    if (focus) points.find(p => p.entry === focus.entry)?.group.focus({preventScroll: true});
   }
 
   figure.hidden = false;
-  x.addEventListener("change", render);
-  y.addEventListener("change", render);
+  section.classList.add("enhanced");
+  pager.querySelectorAll("button").forEach((btn, i) => btn.addEventListener("click", () => cycle(i ? 1 : -1)));
+  figure.addEventListener("change", render);
   window.addEventListener("resize", render);
   render();
 })();
