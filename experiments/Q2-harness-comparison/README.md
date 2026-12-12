@@ -1,35 +1,33 @@
 # Q2: Do different harnesses follow fewer trades?
 
-Compare Simple, Pi and Codex on the same ordered 200 paper cases
-(seed 42) using GPT-6 Luna Medium, the revised Copy Trading task prompts and
-18 point-in-time MCP tools. All three use subscription OAuth and a 300-second
-case budget. Agent-local instructions, orchestration and native runtime behavior
-are part of the harness treatment. Web search is disabled.
+GPT-6 Luna Medium on the same 200 paper examples (seed 42), with 18 point-in-time MCP tools and a 300-second budget. All 600 selected decisions answered.
 
-## Historical comparison (version 8)
+| Harness | Follow rate | Invested | Cumulative P&L | ROI |
+|---|---:|---:|---:|---:|
+| Simple | 9.0% (18/200) | $53.10 | +2.16 USD | 4.06% |
+| Pi | 2.0% (4/200) | $6.66 | +0.31 USD | 4.68% |
+| Codex | 3.0% (6/200) | $25.39 | -4.49 USD | -17.68% |
 
-These figures predate verified issuance identities. The [source commit](https://github.com/realTaki/memebench/commit/cb34f593719fd6e2aa91265a8f89a97aed941055)
-and original dataset are required for archival work. Keep these aggregates
-separate from new runs.
+Simple follows most; Pi follows least. Codex follows more than Pi but loses money on this cohort. These results do not establish a monotonic relationship between harness sophistication and follow rate.
 
-| Harness | Follow rate | Gross invested | Cumulative P&L | ROI |
-| --- | ---: | ---: | ---: | ---: |
-| Simple | 5.5% | $29.14 | -$6.00 | -20.58% |
-| Pi | 1.5% | $3.00 | -$0.23 | -7.55% |
-| Codex | 0.5% | $1.00 | +$0.06 | 5.93% |
+## Paired comparisons
+All deltas are second harness minus first. Brackets give 95% mint-cluster bootstrap intervals.
 
-On this cohort the follow rate decreases from Simple to Pi to Codex.
-This is a comparison of three harness configurations, not a measured scale of
-harness quality or evidence that richer harnesses generally follow less.
-The SDK positive ROI comes from just one followed case; it is not a reliable
-advantage in cumulative returns.
+- **Pi minus Simple:** follow rate -7.0 pp [-11.59, -2.53]; P&L -1.84 USD [-9.04, 3.99]; ROI +0.62 pp [-60.32, 68.36].
+- **Codex minus Simple:** follow rate -6.0 pp [-10.66, -1.51]; P&L -6.64 USD [-23.65, 6.45]; ROI -21.74 pp [-51.97, 108.20].
+- **Codex minus Pi:** follow rate +1.0 pp [-1.53, 3.92]; P&L -4.80 USD [-20.56, 6.69]; ROI -22.36 pp [-77.86, 111.05].
 
-The first copied buy is scaled to $1, with proportional additions and
-reductions. ROI divides total replay P&L by gross dollars invested.
-Two SDK execution errors were repaired under the same protocol before scoring.
-Treatment provenance and exact aggregate values are in [results.json](results.json).
+The follow-rate contrasts against Simple are clearer than the economic contrasts: all three P&L and ROI intervals cross zero. Small numbers of followed trades make ROI especially unstable.
 
-## Run the current comparison
+## Scope and provenance
+- Same ordered 200 examples and identical replay economics. Shared task prompts and MCP are held constant; native harness instructions, orchestration and tools are part of treatment.
+- 10,000 paired bootstrap draws over 183 mint clusters, seed 42. Intervals represent case-mix uncertainty, not repeated-model variability. The three exploratory contrasts are not multiplicity-adjusted.
+- Pi/Codex cases 1–5 ran at d73c187 and cases 6–200 at 077cc43. The early Pi 64-turn cap and Codex 2.5-second reserve were not reached: at most nine total requests and 39.31 seconds. Original execution receipts remain intact.
+- One execution error per arm was replaced by a successful same-protocol attempt. The comparison describes selected valid decisions, not uncorrected run reliability.
+
+The selected results and original protocol details are in the [Simple](../../benchmarks/copy_trading/simple-agent+GPT-6-Luna-Medium/v9-paper-seed42-200/report.md), [Pi](../../benchmarks/copy_trading/pi-agent-session+GPT-6-Luna-Medium/v9-paper-seed42-200/report.md), and [Codex](../../benchmarks/copy_trading/codex-sdk+GPT-6-Luna-Medium/v9-paper-seed42-200/report.md) reports. The comparison reuses those official 200-case results; no inference was repeated. Historical results are excluded. The validated aggregate and interval values are in [results.json](results.json).
+
+## Reproduce on a single pinned checkout
 
 Each harness directory contains the pinned configuration and a run entry
 that reuses the official benchmark launcher. With the [pinned release](../../tasks/copy_trading/README.md#release-check) and

@@ -1,37 +1,266 @@
 {
   "experiment": "Q2-harness-comparison",
-  "dataset_version": 8,
-  "seed": 42,
-  "paper_only": true,
-  "cohort_size": 200,
-  "source_commit": "cb34f593719fd6e2aa91265a8f89a97aed941055",
-  "model": "gpt-6-luna",
+  "status": "reviewed-complete",
+  "dataset": {
+    "ref": "takiwang/meme-bench",
+    "version": 9
+  },
+  "queue": {
+    "seed": 42,
+    "paper_only": true,
+    "count": 200
+  },
+  "requested_model": "gpt-6-luna",
   "reasoning_effort": "medium",
   "case_timeout_seconds": 300,
-  "tool_count": 18,
+  "point_in_time_tools": true,
   "web_search": false,
-  "auth_mode": "subscription_oauth",
   "arms": {
-    "simple-agent": {
-      "followed": 11,
-      "follow_rate_pct": 5.5,
-      "gross_invested_usd": 29.13669386791215,
-      "cumulative_pnl_usd": -5.9961833486818055,
-      "roi_pct": -20.579491193698274
+    "Simple": {
+      "cases": 200,
+      "followed_cases": 18,
+      "follow_rate_pct": 9.0,
+      "invested_usd": 53.10457539473229,
+      "pnl_usd": 2.155057382800413,
+      "roi_pct": 4.0581388077799865,
+      "source_report": "benchmarks/copy_trading/simple-agent+GPT-6-Luna-Medium/v9-paper-seed42-200/report.md"
     },
-    "pi-agent-session": {
-      "followed": 3,
-      "follow_rate_pct": 1.5,
-      "gross_invested_usd": 3.0,
-      "cumulative_pnl_usd": -0.22653491143880775,
-      "roi_pct": -7.551163714626925
+    "Pi": {
+      "cases": 200,
+      "followed_cases": 4,
+      "follow_rate_pct": 2.0,
+      "invested_usd": 6.661739130434782,
+      "pnl_usd": 0.311848306976597,
+      "roi_pct": 4.681184610665534,
+      "source_report": "benchmarks/copy_trading/pi-agent-session+GPT-6-Luna-Medium/v9-paper-seed42-200/report.md"
     },
-    "codex-sdk": {
-      "followed": 1,
-      "follow_rate_pct": 0.5,
-      "gross_invested_usd": 1.0,
-      "cumulative_pnl_usd": 0.05925789182204172,
-      "roi_pct": 5.925789182204172
+    "Codex": {
+      "cases": 200,
+      "followed_cases": 6,
+      "follow_rate_pct": 3.0,
+      "invested_usd": 25.394751495902888,
+      "pnl_usd": -4.489685393902479,
+      "roi_pct": -17.679579950317024,
+      "source_report": "benchmarks/copy_trading/codex-sdk+GPT-6-Luna-Medium/v9-paper-seed42-200/report.md"
     }
-  }
+  },
+  "paired_comparisons": {
+    "Pi minus Simple": {
+      "delta": {
+        "follow_rate_pct": -7.0,
+        "invested_usd": -46.442836264297505,
+        "pnl_usd": -1.843209075823816,
+        "roi_pct": 0.6230458028855477
+      },
+      "paired_flips": {
+        "follow_to_skip": 18,
+        "skip_to_follow": 4
+      },
+      "uncertainty": {
+        "unit": "mint",
+        "clusters": 183,
+        "seed": 42,
+        "paired_draws": 10000,
+        "follow_rate_pp": {
+          "valid_draws": 10000,
+          "percentile_95": [
+            -11.594202898550725,
+            -2.525252525252525
+          ],
+          "leave_one_valid": 183,
+          "leave_one_range": [
+            -7.575757575757576,
+            -6.532663316582915
+          ],
+          "leave_one_sign_reversals": 0
+        },
+        "gross_buy_usd": {
+          "valid_draws": 10000,
+          "percentile_95": [
+            -101.03666354929565,
+            -8.909058757616553
+          ],
+          "leave_one_valid": 183,
+          "leave_one_range": [
+            -50.6106822169013,
+            -25.414878140758326
+          ],
+          "leave_one_sign_reversals": 0
+        },
+        "realized_pnl_usd": {
+          "valid_draws": 10000,
+          "percentile_95": [
+            -9.039338092906904,
+            3.9939775697608497
+          ],
+          "leave_one_valid": 183,
+          "leave_one_range": [
+            -2.8636985943612996,
+            0.5681067747822923
+          ],
+          "leave_one_sign_reversals": 1
+        },
+        "roi_pp": {
+          "valid_draws": 9831,
+          "percentile_95": [
+            -60.32150325065258,
+            68.35782986828366
+          ],
+          "leave_one_valid": 183,
+          "leave_one_range": [
+            -12.240577508983941,
+            11.052859777311658
+          ],
+          "leave_one_sign_reversals": 6
+        }
+      }
+    },
+    "Codex minus Simple": {
+      "delta": {
+        "follow_rate_pct": -6.0,
+        "invested_usd": -27.7098238988294,
+        "pnl_usd": -6.644742776702892,
+        "roi_pct": -21.73771875809701
+      },
+      "paired_flips": {
+        "follow_to_skip": 17,
+        "skip_to_follow": 5
+      },
+      "uncertainty": {
+        "unit": "mint",
+        "clusters": 183,
+        "seed": 42,
+        "paired_draws": 10000,
+        "follow_rate_pp": {
+          "valid_draws": 10000,
+          "percentile_95": [
+            -10.65989847715736,
+            -1.5075376884422111
+          ],
+          "leave_one_valid": 183,
+          "leave_one_range": [
+            -6.565656565656566,
+            -5.527638190954774
+          ],
+          "leave_one_sign_reversals": 0
+        },
+        "gross_buy_usd": {
+          "valid_draws": 10000,
+          "percentile_95": [
+            -87.81051290144629,
+            25.949976118420505
+          ],
+          "leave_one_valid": 183,
+          "leave_one_range": [
+            -44.631089531623,
+            -6.587730034760231
+          ],
+          "leave_one_sign_reversals": 0
+        },
+        "realized_pnl_usd": {
+          "valid_draws": 10000,
+          "percentile_95": [
+            -23.654743584717284,
+            6.445880454142447
+          ],
+          "leave_one_valid": 183,
+          "leave_one_range": [
+            -9.66140651550118,
+            -0.2550177581467619
+          ],
+          "leave_one_sign_reversals": 0
+        },
+        "roi_pp": {
+          "valid_draws": 9981,
+          "percentile_95": [
+            -51.96960795075673,
+            108.19594713255182
+          ],
+          "leave_one_valid": 183,
+          "leave_one_range": [
+            -34.63046130664146,
+            17.27182928188481
+          ],
+          "leave_one_sign_reversals": 1
+        }
+      }
+    },
+    "Codex minus Pi": {
+      "delta": {
+        "follow_rate_pct": 1.0,
+        "invested_usd": 18.733012365468106,
+        "pnl_usd": -4.801533700879077,
+        "roi_pct": -22.36076456098256
+      },
+      "paired_flips": {
+        "follow_to_skip": 3,
+        "skip_to_follow": 5
+      },
+      "uncertainty": {
+        "unit": "mint",
+        "clusters": 183,
+        "seed": 42,
+        "paired_draws": 10000,
+        "follow_rate_pp": {
+          "valid_draws": 10000,
+          "percentile_95": [
+            -1.530612244897959,
+            3.92156862745098
+          ],
+          "leave_one_valid": 183,
+          "leave_one_range": [
+            0.5025125628140703,
+            1.5151515151515151
+          ],
+          "leave_one_sign_reversals": 0
+        },
+        "gross_buy_usd": {
+          "valid_draws": 10000,
+          "percentile_95": [
+            -6.5011994948670475,
+            58.998783373431536
+          ],
+          "leave_one_valid": 183,
+          "leave_one_range": [
+            2.280866290899737,
+            22.620961106972615
+          ],
+          "leave_one_sign_reversals": 0
+        },
+        "realized_pnl_usd": {
+          "valid_draws": 10000,
+          "percentile_95": [
+            -20.55643222788849,
+            6.6868214799848715
+          ],
+          "leave_one_valid": 183,
+          "leave_one_range": [
+            -7.808935082512422,
+            1.606809591170224
+          ],
+          "leave_one_sign_reversals": 1
+        },
+        "roi_pp": {
+          "valid_draws": 9813,
+          "percentile_95": [
+            -77.85723776915225,
+            111.05461458554494
+          ],
+          "leave_one_valid": 183,
+          "leave_one_range": [
+            -35.25350710952701,
+            16.648783478999263
+          ],
+          "leave_one_sign_reversals": 1
+        }
+      }
+    }
+  },
+  "method_notes": [
+    "Same ordered200 examples and identical replay economics; all600 selected decisions answered.",
+    "Shared task prompts and18 MCP tools are held constant; native harness instructions, orchestration and tools are part of treatment.",
+    "Paired10000-draw mint-cluster bootstrap, seed42,183 mint clusters; case-mix uncertainty rather than repeated-model variance; three contrasts exploratory and not multiplicity-adjusted.",
+    "Pi/Codex first5 ran at d73c187, remaining195 at077cc43; the early Pi64-turn cap and Codex2.5-second reserve were not reached (max9 requests/39.31seconds). Original execution receipts are preserved.",
+    "Execution errors were replaced by same-protocol successful attempts: Simple1, Pi1, Codex1. These selected-attempt comparisons are not an uncorrected reliability benchmark."
+  ]
 }
