@@ -1,0 +1,20 @@
+{
+  "evaluator_commit": "077cc43273d842373c1b977b5d48dfd864adcfef",
+  "source_queue_count": 500,
+  "scored_prefix_count": 200,
+  "source_segments": [
+    {
+      "first_case": 1,
+      "last_case": 5,
+      "commit": "d73c187c5fdc1df6af82c47dc811229f5da5c779"
+    },
+    {
+      "first_case": 6,
+      "last_case": 200,
+      "commit": "077cc43273d842373c1b977b5d48dfd864adcfef"
+    }
+  ],
+  "same_protocol_replacements": [
+    183
+  ]
+}
