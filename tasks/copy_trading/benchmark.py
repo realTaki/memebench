@@ -332,6 +332,7 @@ class Evaluation:
             return queries.token_metadata(
                 self.history_root, row["token_address"], row["first_buy_timestamp"],
                 before_block=row["first_buy_block_id"],
+                trigger_tx=row["first_trade"].get("transaction_id"),
             )
         if tool == "token_early_buy_signals":
             # If full token swaps are already cached, reuse them; otherwise let

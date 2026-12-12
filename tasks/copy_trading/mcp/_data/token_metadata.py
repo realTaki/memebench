@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 import re
+import unicodedata
 from urllib.parse import urlparse
 
 import pyarrow as pa
@@ -98,7 +99,7 @@ def _lookup_snapshot(path_str, mtime_ns, size, token_address, before):
         filt = filt & (ds.field("fetched_timestamp") < pa.scalar(ticks, type=stamp))
     cols = ["fetched_timestamp", "name", "symbol", "onchain_name", "onchain_symbol",
             "uri", "description", "twitter", "telegram", "website", "is_mutable",
-            "name_possibly_changed", "metadata_source", "fetch_status"]
+            "name_possibly_changed", "metadata_source", "fetch_status", "identity_source"]
     rows = dataset.to_table(columns=[c for c in cols if c in dataset.schema.names], filter=filt)
     if not len(rows):
         return None
@@ -131,12 +132,83 @@ def _clean_text(value: str | None, *, limit: int | None = None) -> str | None:
     return text
 
 
-def token_metadata(root, token_address, before, *, before_block=None):
+def _identity_text(value, limit):
+    # Drop directional controls without breaking emoji joined by a zero-width joiner.
+    if not isinstance(value, str):
+        return None
+    text = "".join(c if c in "\u200c\u200d" or not unicodedata.category(c).startswith("C")
+                   else " " if c.isspace() else "" for c in value)
+    text = _clean_text(text, limit=limit)
+    visible = any(unicodedata.category(c)[0] in "LSNP" and c not in "\u115f\u1160\u3164\uffa0\u2800"
+                  for c in text or "")
+    return text if visible else None
+
+
+def _launch_identity(root, token, tx, *, same_block_trigger=None):
+    """Only the trusted dataset builder can attest an issuance payload."""
+    path = dataset_directory(root) / "tokens" / "tokens.parquet"
+    if not path.is_file() or not isinstance(tx, str) or not tx.strip():
+        return None
+    dataset = ds.dataset(path, format="parquet")
+    cols = ("token_address", "identity_source", "identity_launch_tx_id", "name", "symbol")
+    if any(c not in dataset.schema.names or not (
+        pa.types.is_string(dataset.schema.field(c).type) or pa.types.is_large_string(dataset.schema.field(c).type)
+    ) for c in cols):
+        return None
+    # This projection deliberately excludes the entire mutable snapshot.
+    filt = ((ds.field("token_address") == token) & (ds.field("identity_source") == "launch_tx")
+            & (ds.field("identity_launch_tx_id") == tx))
+    projection = ["name", "symbol"]
+    later = "identity_same_slot_later_tx_ids"
+    if same_block_trigger is not None:
+        if (not isinstance(same_block_trigger, str) or not same_block_trigger.strip()
+                or same_block_trigger == tx or later not in dataset.schema.names):
+            return None
+        projection.append(later)
+    rows = dataset.to_table(columns=projection, filter=filt).to_pylist()
+    if len(rows) != 1:
+        return None
+    row = rows[0]
+    if same_block_trigger is not None:
+        ordered = row[later]
+        if not isinstance(ordered, list) or same_block_trigger not in ordered:
+            return None
+    pair = (_identity_text(row["name"], 256), _identity_text(row["symbol"], 64))
+    return pair if any(pair) else None
+
+
+def _tied_launch_identity(root, token, before, before_block, trigger_tx):
+    """Resolve time/block ties by block, then by verified transaction order."""
+    if before_block is None:
+        return None
+    path = dataset_directory(root) / "launches" / "launches.parquet"
+    data = ds.dataset(path, format="parquet")
+    stamp = data.schema.field("launch_timestamp").type
+    ns = _cutoff_ticks(before, "ns")
+    if not pa.types.is_timestamp(stamp) or not stamp.tz or not _I64_MIN <= ns <= _I64_MAX:
+        return None
+    at = pa.scalar(ns, type=pa.timestamp("ns", tz=stamp.tz))
+    block, time = ds.field("launch_block_id"), ds.field("launch_timestamp")
+    filt = ((ds.field("token_address") == token) & (time <= at) & (block >= 0)
+            & (block <= before_block) & ((time == at) | (block == before_block)))
+    rows = data.to_table(columns=["launch_tx_id", "launch_block_id"], filter=filt)
+    if len(rows) != 1:
+        return None
+    tx = rows["launch_tx_id"][0].as_py()
+    if rows["launch_block_id"][0].as_py() == before_block:
+        if trigger_tx is None:
+            return None
+        return _launch_identity(root, token, tx, same_block_trigger=trigger_tx)
+    return _launch_identity(root, token, tx)
+
+
+def token_metadata(root, token_address, before, *, before_block=None, trigger_tx=None):
     """Return point-in-time immutable token metadata and launch/graduation details.
 
-    Only tokens with a launch strictly before the cutoff are returned. Catalog
-    fields also require a successful snapshot strictly observed before the decision.
-    On-chain name/symbol require is_mutable=False and name_possibly_changed=False.
+    A verified issuance pair follows the launch transaction, separately from
+    snapshot fields. Only this pair can use a proven earlier transaction at equal time.
+    Catalog fields require a successful snapshot strictly before the decision.
+    Snapshot identity requires is_mutable=False and name_possibly_changed=False.
     Off-chain description and social links additionally require a content-addressed
     immutable URI (IPFS/Arweave/Irys) so post-cutoff server edits cannot leak.
     Graduation details are exposed strictly when graduation precedes the cutoff.
@@ -148,7 +220,9 @@ def token_metadata(root, token_address, before, *, before_block=None):
         before_block=before_block, optional_columns=_LAUNCH_OPTIONAL,
     )
     if launches.num_rows == 0:
-        return pa.Table.from_pylist([], schema=_SCHEMA)
+        pair = _tied_launch_identity(root, token_address, before, before_block, trigger_tx)
+        rows = [{"name": pair[0], "symbol": pair[1]}] if pair else []
+        return pa.Table.from_pylist(rows, schema=_SCHEMA)
 
     before_us = _cutoff_ticks(before, "us")
     meta = _lookup_token_record(root, token_address, before)
@@ -159,9 +233,9 @@ def token_metadata(root, token_address, before, *, before_block=None):
     offchain_immutable = bool(onchain_safe and meta.get("metadata_source") == "onchain_metaplex+offchain_json"
                              and _is_immutable_uri(meta.get("uri")))
 
-    if onchain_safe:
-        name = _clean_text(meta.get("onchain_name") if "onchain_name" in meta else meta.get("name"), limit=256)
-        symbol = _clean_text(meta.get("onchain_symbol") if "onchain_symbol" in meta else meta.get("symbol"), limit=64)
+    if onchain_safe and meta.get("identity_source") in (None, "matched", "onchain"):
+        name = _identity_text(meta.get("onchain_name", meta.get("name")), 256)
+        symbol = _identity_text(meta.get("onchain_symbol", meta.get("symbol")), 64)
     else:
         name = symbol = None
 
@@ -222,6 +296,7 @@ def token_metadata(root, token_address, before, *, before_block=None):
                 "graduation_token_amount_raw": None,
             }
 
+        pair = _launch_identity(root, token_address, row["launch_tx_id"])
         out_rows.append({
             "token_address": row["token_address"],
             "launch_block_id": row["launch_block_id"],
@@ -229,8 +304,8 @@ def token_metadata(root, token_address, before, *, before_block=None):
             "launch_tx_id": row["launch_tx_id"],
             "creator_address": row["creator_address"],
             "pumpfun_pool_address": row.get("pumpfun_pool_address"),
-            "name": name,
-            "symbol": symbol,
+            "name": pair[0] if pair else name,
+            "symbol": pair[1] if pair else symbol,
             "description": description,
             "twitter": twitter,
             "telegram": telegram,
