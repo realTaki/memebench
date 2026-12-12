@@ -16,10 +16,29 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 
 
+def _terminal_usage_valid(usage):
+    """Validate the exact four completed turns sealed by this original protocol."""
+    required = {"requests", "metered_requests", "input_tokens", "cached_input_tokens",
+                "output_tokens", "total_tokens", "max_input_tokens_per_metered_unit"}
+    optional = {"cache_write_tokens", "reasoning_tokens"}
+    if not isinstance(usage, dict) or not required <= usage.keys() or usage.keys() - required - optional:
+        return False
+    if any(type(v) is not int or not 0 <= v <= 9_007_199_254_740_991 for v in usage.values()):
+        return False
+    if usage["requests"] != 4 or usage["metered_requests"] != 4:
+        return False
+    inputs, cached, outputs = usage["input_tokens"], usage["cached_input_tokens"], usage["output_tokens"]
+    maximum = usage["max_input_tokens_per_metered_unit"]
+    return (cached <= inputs and usage["total_tokens"] == inputs + outputs
+            and maximum <= inputs <= 4 * maximum
+            and usage.get("cache_write_tokens", 0) <= inputs - cached
+            and usage.get("reasoning_tokens", 0) <= outputs)
+
+
 def _completed_decision(receipt, attempt, started, deadline, job):
     """Accept only this owner's complete, pre-deadline terminal record."""
     try:
-        fd = os.open(receipt, os.O_RDONLY | os.O_NOFOLLOW)
+        fd = os.open(receipt, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
         with os.fdopen(fd) as handle:
             meta = os.fstat(handle.fileno())
             if not stat.S_ISREG(meta.st_mode) or meta.st_uid != os.getuid() or meta.st_mode & 0o077 or meta.st_size > 1_000_000:
@@ -44,9 +63,11 @@ def _completed_decision(receipt, attempt, started, deadline, job):
         decision = row["decision"]
         if not isinstance(decision, dict) or type(decision.get("follow")) is not bool or set(decision) - {"follow", "usage", "auth", "auth_mode"}:
             return None
+        if not _terminal_usage_valid(decision.get("usage")):
+            return None
         result = adapter_result(json.dumps(decision, allow_nan=False), 0, job)
         return result if result.get("status") == "answered" else None
-    except (OSError, ValueError, TypeError, KeyError):
+    except (OSError, ValueError, TypeError, KeyError, RecursionError):
         return None
 
 

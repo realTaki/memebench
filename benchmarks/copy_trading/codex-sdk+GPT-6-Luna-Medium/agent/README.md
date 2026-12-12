@@ -91,3 +91,9 @@ deadline. `elapsed_seconds` remains total observed wall time, including cleanup;
 the receipt's private monotonic timestamp identifies actual terminal receipt.
 The scoring schema, prompts, MCP queries, and specialist report contract are
 unchanged by this lifecycle fix.
+
+Receipt acceptance additionally requires complete native metering for the four
+original-protocol turns: integer token counts, consistent totals and cache
+subsets, and matching requested/metered turn counts. Optional cache-write and
+reasoning counters are checked when present. Receipt opens are nonblocking and
+reject non-regular files before reading, including owner-created FIFOs.
