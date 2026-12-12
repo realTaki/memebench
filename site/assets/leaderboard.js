@@ -6,7 +6,10 @@
       getComputedStyle(section).getPropertyValue("--chart-layout").trim() !== "2") return;
   const figure = section.querySelector("#comparison");
   const svg = figure.querySelector("svg");
-  const pager = section.querySelector("#pager");
+  const popover = figure.querySelector("#point-details");
+  const plot = figure.querySelector(".chart-plot");
+  const detail = popover?.querySelector(".detail-content");
+  const closeButton = popover?.querySelector(".close-details");
   const runs = [...section.querySelectorAll("#runs article")];
   const metric = {copied: "Copies", invested: "Capital", cost: "API cost per task", pnl: "P&L", roi: "ROI"};
   const captions = {
@@ -23,25 +26,54 @@
   const colors = Object.fromEntries(["model", "harness"].map(mode => [
     mode, new Map([...new Set(runs.map(entry => labels(entry)[mode]))].sort().map((value, i) => [value, i % 7]))
   ]));
-  let selected = runs[0];
+  let selected = null;
+  let pinned = false;
+  let hideTimer;
   let points = [];
 
-  function choose(run) {
-    selected = run;
-    for (const entry of runs) entry.hidden = entry !== run;
-    for (const {group, entry} of points) group.setAttribute("aria-pressed", String(entry === run));
-    const rank = points.findIndex(p => p.entry === run) + 1;
-    section.querySelector("#rank").textContent = rank
-      ? "#" + rank + " of " + points.length + " by " + metric[axis("y")] : "All results";
+  function clearDetails(restoreFocus = false) {
+    const active = points.find(p => p.entry === selected)?.group;
+    clearTimeout(hideTimer);
+    selected = null;
+    pinned = false;
+    popover.hidden = true;
+    for (const {group} of points) {
+      group.setAttribute("aria-pressed", "false");
+      group.setAttribute("aria-expanded", "false");
+    }
+    if (restoreFocus) active?.focus({preventScroll: true});
+  }
+
+  function showDetails(p, pin = false) {
+    clearTimeout(hideTimer);
+    selected = p.entry;
+    pinned = pin;
+    for (const {group, entry} of points) {
+      group.setAttribute("aria-pressed", String(pin && entry === selected));
+      group.setAttribute("aria-expanded", String(entry === selected));
+    }
+    detail.replaceChildren(p.entry.cloneNode(true));
+    popover.hidden = false;
+    const gap = 13;
+    const width = popover.offsetWidth, height = popover.offsetHeight;
+    const maxX = Math.max(0, plot.clientWidth - width - 2);
+    const right = p.px + gap;
+    const left = p.px - width - gap;
+    const x = right <= maxX ? right : left >= 0 ? left : Math.min(maxX, Math.max(0, p.px - width / 2));
+    const minY = 3;
+    let y = p.py - height - gap;
+    if (y < minY) y = p.py + gap;
+    y = Math.max(minY, Math.min(y, plot.clientHeight - height - 2));
+    popover.style.left = x + "px";
+    popover.style.top = y + "px";
+  }
+
+  function hoverEnd() {
+    if (!pinned) hideTimer = setTimeout(() => clearDetails(), 180);
   }
 
   function axis(key) {
     return figure.querySelector('input[name="' + key + '"]:checked').value;
-  }
-
-  function cycle(delta) {
-    const index = points.findIndex(p => p.entry === selected);
-    choose(points[(index + delta + points.length) % points.length].entry);
   }
 
   function number(text) {
@@ -122,6 +154,7 @@
     const x = axis("x"), y = axis("y"), mode = colorMode();
     const omitted = [];
     const focus = points.find(p => p.group === document.activeElement);
+    if (!pinned) clearDetails();
     points = [];
     svg.replaceChildren();
     svg.setAttribute("aria-label", metric[y] + " by " + metric[x] + ". Select an agent to see its report.");
@@ -155,12 +188,12 @@
     }
     figure.querySelector("#omitted").textContent = omitted.length
       ? " Missing comparable " + metric[x] + " or " + metric[y] + ": " + omitted.join(", ") + "." : "";
-    figure.querySelector("#measure").textContent = captions[x] + " Select a point for details.";
+    figure.querySelector("#measure").textContent = captions[x] + " Hover or select a point for details.";
     svg.classList.toggle("empty", !points.length);
-    pager.hidden = points.length < 2;
+
     figure.querySelector("#frontier-key").hidden = !points.length;
     if (!points.length) {
-      for (const run of runs) run.hidden = false;
+      clearDetails();
       return;
     }
 
@@ -185,7 +218,7 @@
 
     const occupied = [];
     for (const p of points) {
-      const group = shape(svg, "g", {class: "point", "data-ink": colors[mode].get(p.category), role: "button", tabindex: "0",
+      const group = shape(svg, "g", {class: "point", "data-ink": colors[mode].get(p.category), role: "button", tabindex: "0", "aria-pressed": "false", "aria-expanded": "false", "aria-controls": "point-details",
         "aria-label": p.name + ", " + metric[x] + " " + format(x, p.a) + ", " + metric[y] + " " + format(y, p.b) +
           (frontierSet.has(p) ? ", on the Pareto frontier." : "")});
       const px = X(p.a), py = Y(p.b);
@@ -198,16 +231,29 @@
       }
       shape(group, "circle", {class: "halo", cx: px, cy: py, r: 11});
       shape(group, "circle", {class: "dot", cx: px, cy: py, r: 7});
-      group.addEventListener("click", () => choose(p.entry));
+      group.addEventListener("pointerenter", e => {
+        if (e.pointerType !== "touch" && !pinned) showDetails(p);
+      });
+      group.addEventListener("pointerleave", hoverEnd);
+      group.addEventListener("click", () => {
+        if (pinned && selected === p.entry) clearDetails();
+        else showDetails(p, true);
+      });
       group.addEventListener("keydown", event => {
         if (event.key === "Enter" || event.key === " ") {
           event.preventDefault();
-          choose(p.entry);
+          if (pinned && selected === p.entry) clearDetails();
+          else {
+            showDetails(p, true);
+            closeButton.focus({preventScroll: true});
+          }
         }
       });
     }
     for (const p of frontier) annotate(p, occupied, left, width, bottom);
-    choose(points.find(p => p.entry === selected)?.entry || points[0].entry);
+    const current = points.find(p => p.entry === selected);
+    if (pinned && current) showDetails(current, true);
+    else clearDetails();
     if (focus) points.find(p => p.entry === focus.entry)?.group.focus({preventScroll: true});
   }
 
@@ -217,15 +263,23 @@
     } catch (error) {
       // The report links and full scores must survive a failed chart render.
       window.removeEventListener("resize", update);
-      figure.hidden = pager.hidden = true;
+      figure.hidden = true;
       section.classList.remove("enhanced");
       for (const run of runs) run.hidden = false;
       console.error("Leaderboard chart unavailable", error);
     }
   }
 
-  if (!pager || !runs.length) return;
-  pager.querySelectorAll("button").forEach((btn, i) => btn.addEventListener("click", () => cycle(i ? 1 : -1)));
+  if (!plot || !detail || !closeButton || !runs.length) return;
+  popover.addEventListener("pointerenter", () => clearTimeout(hideTimer));
+  popover.addEventListener("pointerleave", hoverEnd);
+  closeButton.addEventListener("click", () => clearDetails(true));
+  document.addEventListener("pointerdown", event => {
+    if (selected && !popover.contains(event.target) && !event.target.closest(".point")) clearDetails();
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && selected) clearDetails(popover.contains(document.activeElement));
+  });
   figure.addEventListener("change", update);
   window.addEventListener("resize", update);
   section.classList.add("enhanced");

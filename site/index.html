@@ -7,8 +7,8 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Copy trading leaderboard · MEMEBench</title>
-  <link rel="stylesheet" href="assets/site.css?v=42a04a0dc196">
-  <script src="assets/leaderboard.js?v=e1dfda382f40" defer></script>
+  <link rel="stylesheet" href="assets/site.css?v=7ade02a42fd4">
+  <script src="assets/leaderboard.js?v=56dcdb3802a7" defer></script>
 </head>
 <body class="leaderboard">
   <a class="skip" href="#main">Skip to content</a>
@@ -44,99 +44,98 @@
             <label><input class="sr" type="radio" name="x" value="cost"><span>Cost/task</span></label>
           </fieldset>
         </div>
-        <svg role="group" aria-label="Compare agent results"></svg>
+        <div class="chart-plot">
+          <svg role="group" aria-label="Compare agent results"></svg>
+          <aside id="point-details" role="region" aria-label="Agent result details" hidden>
+            <button type="button" class="close-details" aria-label="Close details">×</button>
+            <div class="detail-content"></div>
+          </aside>
+        </div>
         <figcaption>
           <span id="measure"></span>
           <span id="omitted" role="status"></span>
           <span id="frontier-key" class="frontier-key" hidden><strong>Pareto frontier.</strong> No other point is at least as far left and as high, while improving one of the two.</span>
         </figcaption>
       </figure>
-      <div class="scorecard">
-        <div id="pager" hidden>
-          <h2 id="rank"></h2>
-          <button type="button" aria-label="Previous agent">←</button>
-          <button type="button" aria-label="Next agent">→</button>
-        </div>
-        <div id="runs" aria-live="polite" aria-atomic="true">
-          <article data-cases="200" data-arm="pi-agent-session+GPT-6.3-Astra-Medium" data-copied="59" data-invested="131.3556078819732" data-pnl="27.612302444410577" data-roi="21.021030536603377" data-currency="USD" data-cost="43.57464" data-low="43.57464" data-high="43.57464">
-            <h3>Pi</h3>
-            <p>GPT-6.3 Astra · Medium</p>
-            <dl>
-              <div class="primary-stat positive"><dt>Realized P&amp;L</dt><dd>+$27.61</dd></div>
-              <div class="primary-stat positive"><dt>ROI</dt><dd>+21.02%</dd></div>
-              <div><dt>Copies</dt><dd>59 (29.5%)</dd></div>
-              <div><dt>Capital</dt><dd>$131.36</dd></div>
-              <div><dt>Cost/task</dt><dd>21.79¢</dd></div>
-            </dl>
-            <p class="cost-explainer">Estimated at API list prices, not a subscription charge.</p>
-            <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading/pi-agent-session+GPT-6.3-Astra-Medium/v9-paper-seed42-200/report.md">View report<span class="sr"> for Pi + GPT-6.3 Astra</span></a>
-          </article>
-          <article data-cases="200" data-arm="codex-sdk+GPT-6.3-Astra-Medium" data-copied="50" data-invested="121.10109107669388" data-pnl="16.81125304665364" data-roi="13.881999655979149" data-currency="USD" data-cost="66.9792736" data-low="66.9792736" data-high="66.9792736">
-            <h3>Codex</h3>
-            <p>GPT-6.3 Astra · Medium</p>
-            <dl>
-              <div class="primary-stat positive"><dt>Realized P&amp;L</dt><dd>+$16.81</dd></div>
-              <div class="primary-stat positive"><dt>ROI</dt><dd>+13.88%</dd></div>
-              <div><dt>Copies</dt><dd>50 (25.0%)</dd></div>
-              <div><dt>Capital</dt><dd>$121.10</dd></div>
-              <div><dt>Cost/task</dt><dd>33.49¢</dd></div>
-            </dl>
-            <p class="cost-explainer">Estimated at API list prices, not a subscription charge.</p>
-            <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading/codex-sdk+GPT-6.3-Astra-Medium/v9-paper-seed42-200/report.md">View report<span class="sr"> for Codex + GPT-6.3 Astra</span></a>
-          </article>
-          <article data-cases="200" data-arm="simple-agent+GPT-6.3-Astra-Medium" data-copied="42" data-invested="95.3217462346142" data-pnl="20.92285738679822" data-roi="21.94972103773787" data-currency="USD" data-cost="56.2471216" data-low="56.2471216" data-high="56.2471216">
-            <h3>Simple Agent</h3>
-            <p>GPT-6.3 Astra · Medium</p>
-            <dl>
-              <div class="primary-stat positive"><dt>Realized P&amp;L</dt><dd>+$20.92</dd></div>
-              <div class="primary-stat positive"><dt>ROI</dt><dd>+21.95%</dd></div>
-              <div><dt>Copies</dt><dd>42 (21.0%)</dd></div>
-              <div><dt>Capital</dt><dd>$95.32</dd></div>
-              <div><dt>Cost/task</dt><dd>28.12¢</dd></div>
-            </dl>
-            <p class="cost-explainer">Estimated at API list prices, not a subscription charge.</p>
-            <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading/simple-agent+GPT-6.3-Astra-Medium/v9-paper-seed42-200/report.md">View report<span class="sr"> for Simple Agent + GPT-6.3 Astra</span></a>
-          </article>
-          <article data-cases="200" data-arm="pi-agent-session+GPT-6-Luna-Medium" data-copied="4" data-invested="6.661739130434782" data-pnl="0.311848306976597" data-roi="4.681184610665534" data-currency="USD" data-cost="1.09780724" data-low="1.09780724" data-high="1.09780724">
-            <h3>Pi</h3>
-            <p>GPT-6 Luna · Medium</p>
-            <dl>
-              <div class="primary-stat positive"><dt>Realized P&amp;L</dt><dd>+$0.31</dd></div>
-              <div class="primary-stat positive"><dt>ROI</dt><dd>+4.68%</dd></div>
-              <div><dt>Copies</dt><dd>4 (2.0%)</dd></div>
-              <div><dt>Capital</dt><dd>$6.66</dd></div>
-              <div><dt>Cost/task</dt><dd>0.55¢</dd></div>
-            </dl>
-            <p class="cost-explainer">Estimated at API list prices, not a subscription charge.</p>
-            <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading/pi-agent-session+GPT-6-Luna-Medium/v9-paper-seed42-200/report.md">View report<span class="sr"> for Pi + GPT-6 Luna</span></a>
-          </article>
-          <article data-cases="200" data-arm="codex-sdk+GPT-6-Luna-Medium" data-copied="6" data-invested="25.394751495902888" data-pnl="-4.489685393902479" data-roi="-17.679579950317024" data-currency="USD" data-cost="2.16575262" data-low="2.16575262" data-high="2.16575262">
-            <h3>Codex</h3>
-            <p>GPT-6 Luna · Medium</p>
-            <dl>
-              <div class="primary-stat negative"><dt>Realized P&amp;L</dt><dd>−$4.49</dd></div>
-              <div class="primary-stat negative"><dt>ROI</dt><dd>−17.68%</dd></div>
-              <div><dt>Copies</dt><dd>6 (3.0%)</dd></div>
-              <div><dt>Capital</dt><dd>$25.39</dd></div>
-              <div><dt>Cost/task</dt><dd>1.08¢</dd></div>
-            </dl>
-            <p class="cost-explainer">Estimated at API list prices, not a subscription charge.</p>
-            <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading/codex-sdk+GPT-6-Luna-Medium/v9-paper-seed42-200/report.md">View report<span class="sr"> for Codex + GPT-6 Luna</span></a>
-          </article>
-          <article data-cases="200" data-arm="codex-sdk+GPT-6.2-Sol-Medium" data-copied="21" data-invested="45.80796015424091" data-pnl="4.871222528322215" data-roi="10.634008831478683" data-currency="USD">
-            <h3>Codex</h3>
-            <p>GPT-6.2 Sol · Medium</p>
-            <dl>
-              <div class="primary-stat positive"><dt>Realized P&amp;L</dt><dd>+$4.87</dd></div>
-              <div class="primary-stat positive"><dt>ROI</dt><dd>+10.63%</dd></div>
-              <div><dt>Copies</dt><dd>21 (10.5%)</dd></div>
-              <div><dt>Capital</dt><dd>$45.81</dd></div>
-              <div><dt>Cost/task</dt><dd>Unavailable</dd></div>
-            </dl>
-            <p class="cost-explainer">45 timed-out tasks count as skips. Their token usage is unavailable.</p>
-            <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading/codex-sdk+GPT-6.2-Sol-Medium/v9-paper-seed42-200/report.md">View report<span class="sr"> for Codex + GPT-6.2 Sol</span></a>
-          </article>
-        </div>
+      <div id="runs" class="scorecard">
+        <article data-cases="200" data-arm="pi-agent-session+GPT-6.3-Astra-Medium" data-copied="59" data-invested="131.3556078819732" data-pnl="27.612302444410577" data-roi="21.021030536603377" data-currency="USD" data-cost="43.57464" data-low="43.57464" data-high="43.57464">
+          <h3>Pi</h3>
+          <p>GPT-6.3 Astra · Medium</p>
+          <dl>
+            <div class="primary-stat positive"><dt>Realized P&amp;L</dt><dd>+$27.61</dd></div>
+            <div class="primary-stat positive"><dt>ROI</dt><dd>+21.02%</dd></div>
+            <div><dt>Copies</dt><dd>59 (29.5%)</dd></div>
+            <div><dt>Capital</dt><dd>$131.36</dd></div>
+            <div><dt>Cost/task</dt><dd>21.79¢</dd></div>
+          </dl>
+          <p class="cost-explainer">Estimated at API list prices, not a subscription charge.</p>
+          <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading/pi-agent-session+GPT-6.3-Astra-Medium/v9-paper-seed42-200/report.md">View report<span class="sr"> for Pi + GPT-6.3 Astra</span></a>
+        </article>
+        <article data-cases="200" data-arm="codex-sdk+GPT-6.3-Astra-Medium" data-copied="50" data-invested="121.10109107669388" data-pnl="16.81125304665364" data-roi="13.881999655979149" data-currency="USD" data-cost="66.9792736" data-low="66.9792736" data-high="66.9792736">
+          <h3>Codex</h3>
+          <p>GPT-6.3 Astra · Medium</p>
+          <dl>
+            <div class="primary-stat positive"><dt>Realized P&amp;L</dt><dd>+$16.81</dd></div>
+            <div class="primary-stat positive"><dt>ROI</dt><dd>+13.88%</dd></div>
+            <div><dt>Copies</dt><dd>50 (25.0%)</dd></div>
+            <div><dt>Capital</dt><dd>$121.10</dd></div>
+            <div><dt>Cost/task</dt><dd>33.49¢</dd></div>
+          </dl>
+          <p class="cost-explainer">Estimated at API list prices, not a subscription charge.</p>
+          <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading/codex-sdk+GPT-6.3-Astra-Medium/v9-paper-seed42-200/report.md">View report<span class="sr"> for Codex + GPT-6.3 Astra</span></a>
+        </article>
+        <article data-cases="200" data-arm="simple-agent+GPT-6.3-Astra-Medium" data-copied="42" data-invested="95.3217462346142" data-pnl="20.92285738679822" data-roi="21.94972103773787" data-currency="USD" data-cost="56.2471216" data-low="56.2471216" data-high="56.2471216">
+          <h3>Simple Agent</h3>
+          <p>GPT-6.3 Astra · Medium</p>
+          <dl>
+            <div class="primary-stat positive"><dt>Realized P&amp;L</dt><dd>+$20.92</dd></div>
+            <div class="primary-stat positive"><dt>ROI</dt><dd>+21.95%</dd></div>
+            <div><dt>Copies</dt><dd>42 (21.0%)</dd></div>
+            <div><dt>Capital</dt><dd>$95.32</dd></div>
+            <div><dt>Cost/task</dt><dd>28.12¢</dd></div>
+          </dl>
+          <p class="cost-explainer">Estimated at API list prices, not a subscription charge.</p>
+          <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading/simple-agent+GPT-6.3-Astra-Medium/v9-paper-seed42-200/report.md">View report<span class="sr"> for Simple Agent + GPT-6.3 Astra</span></a>
+        </article>
+        <article data-cases="200" data-arm="pi-agent-session+GPT-6-Luna-Medium" data-copied="4" data-invested="6.661739130434782" data-pnl="0.311848306976597" data-roi="4.681184610665534" data-currency="USD" data-cost="1.09780724" data-low="1.09780724" data-high="1.09780724">
+          <h3>Pi</h3>
+          <p>GPT-6 Luna · Medium</p>
+          <dl>
+            <div class="primary-stat positive"><dt>Realized P&amp;L</dt><dd>+$0.31</dd></div>
+            <div class="primary-stat positive"><dt>ROI</dt><dd>+4.68%</dd></div>
+            <div><dt>Copies</dt><dd>4 (2.0%)</dd></div>
+            <div><dt>Capital</dt><dd>$6.66</dd></div>
+            <div><dt>Cost/task</dt><dd>0.55¢</dd></div>
+          </dl>
+          <p class="cost-explainer">Estimated at API list prices, not a subscription charge.</p>
+          <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading/pi-agent-session+GPT-6-Luna-Medium/v9-paper-seed42-200/report.md">View report<span class="sr"> for Pi + GPT-6 Luna</span></a>
+        </article>
+        <article data-cases="200" data-arm="codex-sdk+GPT-6-Luna-Medium" data-copied="6" data-invested="25.394751495902888" data-pnl="-4.489685393902479" data-roi="-17.679579950317024" data-currency="USD" data-cost="2.16575262" data-low="2.16575262" data-high="2.16575262">
+          <h3>Codex</h3>
+          <p>GPT-6 Luna · Medium</p>
+          <dl>
+            <div class="primary-stat negative"><dt>Realized P&amp;L</dt><dd>−$4.49</dd></div>
+            <div class="primary-stat negative"><dt>ROI</dt><dd>−17.68%</dd></div>
+            <div><dt>Copies</dt><dd>6 (3.0%)</dd></div>
+            <div><dt>Capital</dt><dd>$25.39</dd></div>
+            <div><dt>Cost/task</dt><dd>1.08¢</dd></div>
+          </dl>
+          <p class="cost-explainer">Estimated at API list prices, not a subscription charge.</p>
+          <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading/codex-sdk+GPT-6-Luna-Medium/v9-paper-seed42-200/report.md">View report<span class="sr"> for Codex + GPT-6 Luna</span></a>
+        </article>
+        <article data-cases="200" data-arm="codex-sdk+GPT-6.2-Sol-Medium" data-copied="21" data-invested="45.80796015424091" data-pnl="4.871222528322215" data-roi="10.634008831478683" data-currency="USD">
+          <h3>Codex</h3>
+          <p>GPT-6.2 Sol · Medium</p>
+          <dl>
+            <div class="primary-stat positive"><dt>Realized P&amp;L</dt><dd>+$4.87</dd></div>
+            <div class="primary-stat positive"><dt>ROI</dt><dd>+10.63%</dd></div>
+            <div><dt>Copies</dt><dd>21 (10.5%)</dd></div>
+            <div><dt>Capital</dt><dd>$45.81</dd></div>
+            <div><dt>Cost/task</dt><dd>Unavailable</dd></div>
+          </dl>
+          <p class="cost-explainer">45 timed-out tasks count as skips. Their token usage is unavailable.</p>
+          <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading/codex-sdk+GPT-6.2-Sol-Medium/v9-paper-seed42-200/report.md">View report<span class="sr"> for Codex + GPT-6.2 Sol</span></a>
+        </article>
       </div>
     </section>
     <section class="method" aria-labelledby="method-heading">
