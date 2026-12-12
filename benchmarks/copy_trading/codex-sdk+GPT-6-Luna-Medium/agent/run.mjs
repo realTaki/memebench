@@ -107,7 +107,10 @@ async function main() {
     };
     try{
     const p=await orchestrate({binding,work,socket:join(root,'delegate.sock'),receiptJournal:journal,
-      row:{sample_id:randomBytes(16).toString('hex')},treatment:{model:job.model,effort:job.effort},deadlineMs:Math.max(1,budget*1000-2500),
+      row:{sample_id:randomBytes(16).toString('hex')},treatment:{model:job.model,effort:job.effort},
+      // launch.py enforces the whole-case timeout, including setup and cleanup.
+      // Do not shorten the model's window to reserve time for writing usage.
+      deadlineMs:budget*1000,
       preflight:signal=>inventory(canonical,binding,signal),canonical,trace:localTrace?.write,caseTimeoutSeconds:budget,
       launchRole:(role,spec,opts,signal)=>makeLauncher(Codex,{env,hidden,signal,root,provider,authMode:auth.mode})(role,spec,opts)});
     // Legacy binary comparator: predict positive source cash flow => paper follow.
