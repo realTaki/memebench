@@ -39,7 +39,7 @@ export function safeError(error, source) {
   return key?message.split(key).join('[REDACTED]'):message;
 }
 export function withoutKeys(env) {
-  const copy={...env};delete copy.CODEX_API_KEY;delete copy.OPENAI_API_KEY;return copy;
+  const copy={...env};delete copy.CODEX_API_KEY;delete copy.OPENAI_API_KEY;delete copy.STEP5_API_KEY;return copy;
 }
 
 // Used by the public GPT arm entry points before loading a dataset or launching a case.
