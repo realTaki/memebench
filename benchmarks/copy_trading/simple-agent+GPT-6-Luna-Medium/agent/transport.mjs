@@ -62,7 +62,12 @@ export function validateBody(body, variant, role, mode="oauth") {
 
 export function measuredUsage(usage) {
   const n = v => Number.isSafeInteger(v) && v>=0 ? v : null;
+  const details = usage?.input_tokens_details;
+  const ttl = details?.cache_write_tokens_details;
   return {input:n(usage?.input_tokens),output:n(usage?.output_tokens),
+          cache_write_tokens:n(details?.cache_write_tokens),
+          cache_write_30m_tokens:n(ttl?.ttl_30m_tokens),
+          cache_write_12h_tokens:n(ttl?.ttl_12h_tokens),
           cached_input:n(usage?.input_tokens_details?.cached_tokens),
           reasoning:n(usage?.output_tokens_details?.reasoning_tokens),
           total:n(usage?.total_tokens)};

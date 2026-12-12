@@ -131,6 +131,45 @@ def body_role(body):
         if names==set(tools):return role
     raise Stop("Unrecognized canonical role tool set")
 
+def record_usage(meter, usage):
+    """Accumulate only fully observed optional counters, including explicit zeroes."""
+    counts = {"input_tokens": usage.get("input"), "output_tokens": usage.get("output"),
+              "cached_input_tokens": usage.get("cached_input")}
+    def valid(n):
+        return type(n) is int and n >= 0
+    if not all(map(valid, counts.values())) or counts["cached_input_tokens"] > counts["input_tokens"]:
+        return
+    meter["metered_requests"] += 1
+    for name, value in counts.items():
+        meter[name] = meter.get(name, 0) + value
+    meter["total_tokens"] = meter["input_tokens"] + meter["output_tokens"]
+    peak = "max_input_tokens_per_metered_unit"
+    meter[peak] = max(meter.get(peak, 0), counts["input_tokens"])
+
+    def optional(name, value, ok):
+        if ok and (meter["metered_requests"] == 1 or name in meter):
+            meter[name] = meter.get(name, 0) + value
+        else:
+            meter.pop(name, None)
+
+    reasoning = usage.get("reasoning")
+    optional("reasoning_tokens", reasoning, valid(reasoning) and reasoning <= counts["output_tokens"])
+    written = usage.get("cache_write_tokens")
+    w30, w12 = usage.get("cache_write_30m_tokens"), usage.get("cache_write_12h_tokens")
+    known = valid(written) and written <= counts["input_tokens"] - counts["cached_input_tokens"]
+    split = known and valid(w30) and valid(w12) and w30 + w12 == written
+    optional("cache_write_tokens", written, known)
+    optional("cache_write_30m_tokens", w30, split)
+    optional("cache_write_12h_tokens", w12, split)
+
+
+def snapshot(meter):
+    if meter["requests"] == meter["metered_requests"]:
+        return dict(meter)
+    return {k: v for k, v in meter.items() if k in (
+        "requests", "metered_requests", "input_tokens", "output_tokens", "cached_input_tokens", "total_tokens")}
+
+
 def main(*, wrap_handles=None):
     job=json.load(sys.stdin)
     if job.get("harness")!="simple-agent" or job.get("model") not in MODELS or job.get("effort")!="medium":
@@ -183,15 +222,8 @@ def main(*, wrap_handles=None):
         if result.get("auth_mode") != auth_result["auth_mode"]:
             raise Stop("Provider auth mode mismatch")
         checkpoint["phase"]="provider_usage"
-        counts={"input_tokens":result["usage"].get("input"),"output_tokens":result["usage"].get("output"),
-          "cached_input_tokens":result["usage"].get("cached_input")}
-        if all(type(v) is int and v>=0 for v in counts.values()) and counts["cached_input_tokens"]<=counts["input_tokens"]:
-            meter["metered_requests"]+=1
-            for k,v in counts.items():meter[k]=meter.get(k,0)+v
-            meter["total_tokens"]=meter["input_tokens"]+meter["output_tokens"]
-            n=result["usage"].get("reasoning")
-            if type(n) is int and n>=0:meter["reasoning_tokens"]=meter.get("reasoning_tokens",0)+n
-        trace_emit(trace,"provider_usage",role=checkpoint["role"],usage=dict(meter))
+        record_usage(meter,result["usage"])
+        trace_emit(trace,"provider_usage",role=checkpoint["role"],usage=snapshot(meter))
         checkpoint["phase"]="provider_output"
         output=result["output"]
         checkpoint["phase"]="agent_consume_output"
@@ -207,16 +239,16 @@ def main(*, wrap_handles=None):
     try:
         result=with_roles(Path(job["mcp_config"]),tuple(ROLE_TOOLS),ROLE_TOOLS,decide)
         checkpoint["phase"]="adapter_result"
-        trace_emit(trace,"case_final",status="answered",follow=result["prediction"],usage=dict(meter))
-        print(json.dumps({"follow":result["prediction"],"usage":meter,**protocol_result,**auth_result}))
+        trace_emit(trace,"case_final",status="answered",follow=result["prediction"],usage=snapshot(meter))
+        print(json.dumps({"follow":result["prediction"],"usage":snapshot(meter),**protocol_result,**auth_result}))
     except CaseTimeout:
-        trace_emit(trace,"case_final",status="full_case_timeout",source="adapter",follow=False,usage=dict(meter),failure=True)
-        print(json.dumps({"status":"timeout","follow":False,"usage":meter,**protocol_result,**auth_result}))
+        trace_emit(trace,"case_final",status="full_case_timeout",source="adapter",follow=False,usage=snapshot(meter),failure=True)
+        print(json.dumps({"status":"timeout","follow":False,"usage":snapshot(meter),**protocol_result,**auth_result}))
     except Exception as exc:
-        trace_emit(trace,"case_final",status="error",diagnostic=error_diagnostic(exc,checkpoint),usage=dict(meter),failure=True)
+        trace_emit(trace,"case_final",status="error",diagnostic=error_diagnostic(exc,checkpoint),usage=snapshot(meter),failure=True)
         print("Simple OAuth case stopped: "+type(exc).__name__,file=sys.stderr)
         print(json.dumps(error_diagnostic(exc,checkpoint),separators=(",",":")),file=sys.stderr)
-        print(json.dumps({"status":"error","follow":None,"usage":meter,**protocol_result,**auth_result}))
+        print(json.dumps({"status":"error","follow":None,"usage":snapshot(meter),**protocol_result,**auth_result}))
     finally:
         if trace is not None:
             trace.close()

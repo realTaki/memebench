@@ -9,6 +9,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import time
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
@@ -19,6 +20,7 @@ def run_case(adapter, job, timeout, *, case_tmp=None):
     # The parent owns scratch cleanup even when the adapter dies before its
     # finally block. Trace paths are separate and must survive this cleanup.
     env = {**os.environ, "TMPDIR": str(case_tmp)} if case_tmp is not None else None
+    started = time.monotonic_ns()
     with subprocess.Popen([str(adapter)], cwd=ROOT, stdin=subprocess.PIPE,
                           stdout=subprocess.PIPE, text=True, env=env,
                           start_new_session=True) as proc:
@@ -32,15 +34,39 @@ def run_case(adapter, job, timeout, *, case_tmp=None):
             proc.communicate()
             if isinstance(exc, KeyboardInterrupt):
                 raise
-            return {"status": "timeout", "follow": False}
-    if proc.returncode != 0:
-        return {"status": "error", "follow": None, "exit_code": proc.returncode}
+            return {"status": "timeout", "follow": False,
+                    "elapsed_seconds": (time.monotonic_ns() - started) / 1_000_000_000}
+    elapsed = (time.monotonic_ns() - started) / 1_000_000_000
+    return {**adapter_result(stdout, proc.returncode, job), "elapsed_seconds": elapsed}
+
+
+def copy_usage(result, decision):
+    allowed = ("input_tokens", "cached_input_tokens", "output_tokens", "reasoning_tokens",
+               "total_tokens", "requests", "metered_requests", "cache_write_tokens",
+               "cache_write_30m_tokens", "cache_write_12h_tokens", "max_input_tokens_per_metered_unit")
+    usage = decision.get("usage")
+    if isinstance(usage, dict):
+        clean = {k: usage[k] for k in allowed if type(usage.get(k)) is int and usage[k] >= 0}
+        if clean:
+            result["usage"] = clean
+
+
+def adapter_result(stdout, exit_code, job):
+    error = {"status": "error", "follow": None}
+    if exit_code != 0:
+        error["exit_code"] = exit_code
     try:
         decision = json.loads(stdout)
-    except (json.JSONDecodeError, ValueError):
-        return {"status": "error", "follow": None}
+    except (ValueError, RecursionError):
+        return error
     if not isinstance(decision, dict):
-        return {"status": "error", "follow": None}
+        return error
+    if exit_code != 0:
+        # Pi can return partial usage alongside an explicit failure. Never
+        # accept a vote or an apparent successful result on a failed exit.
+        if decision.get("status") == "error" and "follow" in decision and decision["follow"] is None:
+            copy_usage(error, decision)
+        return error
     # Statusless legacy adapters, Pi's "decided", and explicit "answered"
     # may vote. An incomplete/unknown status must never be scored as a vote.
     status = decision.get("status", "answered")
@@ -76,10 +102,7 @@ def run_case(adapter, job, timeout, *, case_tmp=None):
         if auth not in ("api_key", "subscription_oauth"):
             return {"status": "error", "follow": None, "reason": "invalid_auth_mode"}
         result["auth_mode"] = auth
-    usage = decision.get("usage")
-    if isinstance(usage, dict):
-        allowed = ("input_tokens", "cached_input_tokens", "output_tokens", "reasoning_tokens", "total_tokens", "requests", "metered_requests")
-        result["usage"] = {k: usage[k] for k in allowed if type(usage.get(k)) is int and usage[k] >= 0}
+    copy_usage(result, decision)
     return result
 
 
@@ -132,6 +155,7 @@ def main():
         if not (adapter.is_file() and os.access(adapter, os.X_OK)):
             p.error("--adapter must name an executable")
     from tasks.copy_trading import CopyTrading
+    from tasks.copy_trading.mcp.meter import prepare_meter, read_meter
     from tasks.copy_trading.queue import task_queue, sealed_batch01_queue
     dataset = args.dataset.resolve()
     task = CopyTrading.from_dataset(dataset)
@@ -190,9 +214,13 @@ def main():
             with tempfile.TemporaryDirectory(prefix="memebench-case-") as tmp:
                 config = Path(tmp) / "mcp.json"
                 row_group, row_offset, _ = task.evaluation.issued[row["sample_id"]]
+                binding = secrets.token_hex(16)
+                meter = prepare_meter(Path(tmp), binding)
                 common = ["-m", "tasks.copy_trading.mcp", "--dataset", str(dataset),
                           "--row-group", str(row_group), "--row-offset", str(row_offset),
-                          "--sample-id", row["sample_id"], "--run-binding", secrets.token_hex(16)]
+                          "--sample-id", row["sample_id"], "--run-binding", binding]
+                if meter is not None:
+                    common.extend(["--call-meter", str(meter)])
                 roles = {r: {"transport": "stdio", "command": sys.executable,
                              "args": common + ["--role", r] +
                                      (["--chart-diagnostics"] if args.chart_diagnostics and r == "coin" else [])}
@@ -216,6 +244,7 @@ def main():
                     ROOT / "benchmarks/copy_trading/pi-agent-session+GPT-6-Luna-Medium/adapter.mjs",
                     ROOT / "benchmarks/copy_trading/codex-sdk+GPT-6-Luna-Medium/agent/run.mjs") else None)
                 out.update(run_case(adapter, job, args.case_timeout, case_tmp=case_tmp))
+                out.update(read_meter(meter, binding))
                 if arm["model"] == "step-5":
                     # A pinned Step-5 arm has no subscription or alternate provider route.
                     if out.get("auth_mode", "api_key") != "api_key":

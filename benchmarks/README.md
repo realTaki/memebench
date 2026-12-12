@@ -26,6 +26,20 @@ The same dataset version, seed, count and filters produce the same queue. `--off
 
 **Adapters.** Point `--adapter` at a configured local program that handles one case at a time. The launcher runs it from the repository root and writes `{"harness":"…","model":"…","effort":"medium","mcp_config":"…"}` to its standard input. The program writes `{"follow":true}` or `{"follow":false}` to standard output. The MCP configuration supplies separate coin, wallet and timing endpoints for the current case; the controller gives each role only its own observations and tools. [Pi](copy_trading/pi-agent-session%2BGPT-6-Luna-Medium/) and [Codex SDK](copy_trading/codex-sdk%2BGPT-6-Luna-Medium/agent/) include adapters and setup instructions. [Simple Luna/Sol](copy_trading/simple-agent+GPT-6-Luna-Medium/agent/) includes a Pi Codex OAuth transport adapter. All three can be started with the selected arm's `run.sh`. Configure your own model access for live inference. These instructions apply to new runs; the historical batches used separately deployed controllers.
 
+### Per-case scalar results
+
+The optional scorer outputs `results.jsonl` (one row per scored example)
+and `report.md` (aggregate analysis) alongside the compatible aggregate
+`results.json`. Use `--case-results-output` and `--report-output` with
+`python -m tasks.copy_trading.score_run`. Each row may include a decision,
+status, realized and if-follow replay values, adapter wall time, MCP tool
+counts, and input/output/cache token and reference-cost statistics. The
+runtime records adapter time before scoring. The trusted MCP server counts
+calls reaching it, not native tools, lists, or harness-side rejected calls.
+No steps, turns, text, sample IDs, or tool names are exported. A historical
+receipt may have null measurements; do not paste in another run's timings.
+`report.md` records coverage, averages, median, P90 and any price assumptions.
+
 ### Step-5 comparison arms
 
 The Simple, Pi and Codex SDK Step-5 arms use `step-5`, reasoning effort `medium`,

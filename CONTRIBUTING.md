@@ -131,16 +131,24 @@ receipts**. The [Batch01 archive](benchmarks/README.md#batch01-archive) retains 
 
 Public metrics are scored sample count, followed count, cumulative purchase
 USD, realized P&L USD and return percentage. Following starts at $1 and includes
-proportional later buys: cumulative investment is not simply followed count.
-Use `null` for ROI when cumulative investment is zero. Keep completion rates,
-error/timeout counts, timing and token/cache/cost telemetry private; maintainers
-can review these separately. This publication rule also applies where older
-documents request operational reporting.
+proportional later buys. Use `null` for ROI when cumulative investment is zero.
+The contributor receipt, `results.json`, retains its existing schema.
 
-Share code, safe configuration, aggregate results and citations. Keep wallet,
-token and sample identifiers, labels, raw answers, transcripts and tool logs out
-of the PR and public notebook. Inspect filenames and free-text fields too: a
-schema check validates structure, not privacy.
+For a reviewed scalar release, use the same scorer with
+`--case-results-output results.jsonl --report-output report.md`. The JSONL
+has one row per ordinal: decision/status, the realized replay, the
+counterfactual if-follow replay, measured adapter wall time, trusted MCP
+counts, and token and reference-price numbers where available. Publish
+averages, median, P90 and coverage in `report.md`, not per-case rows. A
+price estimate uses dated provider list rates and is not an invoice,
+especially for subscription or sponsored accounts. A timeout is an economic
+skip, not a model vote. Unknown measurements stay null.
+
+Share only code, safe configuration, aggregate results and the reviewed
+scalar result files. Keep wallet, token and sample identifiers, tool names,
+per-step/turn records, raw prompts or answers, transcripts, credentials,
+and detailed traces out of the PR and public Notebook. Do not combine old
+predictions with a different attempt's measurements.
 
 ## 4. Review and independent replication
 

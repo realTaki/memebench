@@ -75,3 +75,14 @@
 # Shared local Step-5 setup validation and participant instructions.
 !/copy_trading/step5-preflight.py
 !/copy_trading/simple-agent+Step-5-Medium/README.md
+
+# Reviewed per-case scalar results and reports.
+!/copy_trading/simple-agent+GPT-6-Luna-Medium/v8-paper-seed42-200/
+!/copy_trading/simple-agent+GPT-6-Luna-Medium/v8-paper-seed42-200/results.jsonl
+!/copy_trading/simple-agent+GPT-6-Luna-Medium/v8-paper-seed42-200/report.md
+!/copy_trading/pi-agent-session+GPT-6-Luna-Medium/v8-paper-seed42-200/
+!/copy_trading/pi-agent-session+GPT-6-Luna-Medium/v8-paper-seed42-200/results.jsonl
+!/copy_trading/pi-agent-session+GPT-6-Luna-Medium/v8-paper-seed42-200/report.md
+!/copy_trading/codex-sdk+GPT-6-Luna-Medium/v8-paper-seed42-200/
+!/copy_trading/codex-sdk+GPT-6-Luna-Medium/v8-paper-seed42-200/results.jsonl
+!/copy_trading/codex-sdk+GPT-6-Luna-Medium/v8-paper-seed42-200/report.md
