@@ -49,7 +49,7 @@ function summarizeTurns(entries) {
 
 async function main() {
   const job=JSON.parse(readFileSync(0,'utf8'));
-  assert.equal(job.harness,'codex-sdk');assert.ok(['gpt-6-luna','gpt-6.2-sol','step-5'].includes(job.model));assert.equal(job.effort,'medium');
+  assert.equal(job.harness,'codex-sdk');assert.ok(['gpt-6-luna','gpt-6.2-sol','gpt-6.3-astra','step-5'].includes(job.model));assert.equal(job.effort,'medium');
   const auth=selectAuth(job.model,process.env);
   const authMetadata=publicAuth(auth);
   const rolesConfig=realpathSync(job.mcp_config);
@@ -68,7 +68,9 @@ async function main() {
     throw Error('This benchmark requires a supported native Linux Codex sandbox.');
   const nativePkg = () => createRequire(import.meta.url).resolve(
     '@openai/codex-linux-' + process.arch + '/package.json');
-  const bin=realpathSync(process.env.MEMEBENCH_CODEX_BIN ||
+  const bin=job.model==='gpt-6.3-astra'
+    ? (await import('../../codex-sdk+GPT-6.3-Astra-Medium/cli.mjs')).astraCli()
+    : realpathSync(process.env.MEMEBENCH_CODEX_BIN ||
     join(dirname(nativePkg()), 'vendor', target + '-unknown-linux-musl', 'bin', 'codex'));
   const {Codex}=await import('@openai/codex-sdk');
   const root=mkdtempSync(join(tmpdir(),'memebench-sdk-'));
