@@ -3,70 +3,102 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Explore reviewed AI copy-trading results on a shared 200-case MEMEBench cohort.">
+  <meta name="description" content="How well do AI agents pick memecoin trades to copy? Compare their profits, returns and costs on 200 real on-chain trades.">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Copy trading leaderboard · MEMEBench</title>
   <link rel="stylesheet" href="assets/site.css">
   <script src="assets/leaderboard.js" defer></script>
 </head>
-<body>
+<body class="leaderboard">
   <a class="skip" href="#main">Skip to content</a>
   <header class="mast column">
-    <a class="brand" href="index.html">MEMEBench</a>
+    <a class="brand" href="index.html"><svg width="29" height="24" viewBox="0 0 29 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3.8" d="M2 22V5l8 10 8-10v17M26 2v20"/></svg>MEMEBench</a>
     <nav aria-label="Primary"><a href="index.html" aria-current="page">Home</a><a href="progress/index.html">Progress</a><a href="papers/index.html">Papers</a><a href="https://github.com/realTaki/memebench">GitHub <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 10L10 2M2 2H10V10" stroke="currentColor" stroke-width="1.4" fill="none"/></svg></a></nav>
   </header>
   <main id="main" tabindex="-1" class="column home">
-    <header class="title">
+    <header class="intro">
       <h1>Copy trading leaderboard</h1>
-      <p>A wallet buys a memecoin for the first time. Should an AI agent follow?</p>
+      <p>Memecoin traders track “smart money” wallets to find trades worth copying. MEMEBench tests that skill on 200 real on-chain buys. Each AI agent decides whether to copy each buy using only what was known at the time.</p>
     </header>
-    <section id="current-ranking" aria-labelledby="current-heading">
-      <div class="scope"><b>V8 paper cohort</b><span>200 matched cases</span></div>
-      <h2 class="sr" id="current-heading">Current toolset results</h2>
-      <figure id="comparison" aria-label="Compare current setups" hidden>
+    <section id="current-ranking" aria-label="Copy trading results">
+      <figure id="comparison" hidden>
         <div class="axis-controls">
-          <label>X axis
-            <select id="metric-x">
-              <option value="copied">Positions copied</option>
-              <option value="invested">Gross invested (USD)</option>
-              <option value="cost">API-equivalent cost (USD)</option>
-            </select>
-          </label>
-          <label>Y axis
-            <select id="metric-y">
-              <option value="pnl">Cumulative P&amp;L (USD)</option>
-              <option value="roi">ROI (%)</option>
-            </select>
-          </label>
+          <fieldset>
+            <legend class="sr">Vertical axis</legend>
+            <span aria-hidden="true">↑</span>
+            <label><input class="sr" type="radio" name="y" value="pnl" checked><span>P&amp;L</span></label>
+            <label><input class="sr" type="radio" name="y" value="roi"><span>ROI</span></label>
+          </fieldset>
+          <fieldset>
+            <legend class="sr">Horizontal axis</legend>
+            <span aria-hidden="true">→</span>
+            <label><input class="sr" type="radio" name="x" value="copied" checked><span>Copies</span></label>
+            <label><input class="sr" type="radio" name="x" value="invested"><span>Capital</span></label>
+            <label><input class="sr" type="radio" name="x" value="cost"><span>API/task</span></label>
+          </fieldset>
         </div>
-        <svg role="img" aria-describedby="comparison-values"></svg>
+        <svg role="group" aria-label="Compare agent results"></svg>
         <figcaption>
-          <ul id="comparison-values" aria-live="polite" aria-atomic="true"></ul>
-          <p id="pricing" hidden>Dots show the standard API list-price estimate for 200 scored attempts, not the subscription bill. Lines span the reference range for cache writes and long requests. Replay P&amp;L excludes inference costs.</p>
-          <p id="omitted" role="status"></p>
+          <span id="measure"></span>
+          <span id="omitted" role="status"></span>
         </figcaption>
       </figure>
-      <details class="exact-results">
-        <summary>Exact results and reports</summary>
-        <div class="rank-scroll" role="region" aria-label="Current leaderboard table" tabindex="0">
-        <table>
-          <caption>Seed 42 · revised 18-tool MCP · sorted by total replay profit</caption>
-          <thead><tr><th scope="col">Setup</th><th scope="col">Copied</th><th scope="col">Invested</th><th scope="col">P&amp;L</th><th scope="col">ROI</th></tr></thead>
-          <tbody>
-            <tr data-arm="codex-sdk+GPT-6-Luna-Medium" data-copied="1" data-invested="1.0" data-pnl="0.05925789182204172" data-roi="5.925789182204172" data-currency="USD" data-cost="1.78250226" data-low="1.78250226" data-high="4.27224325"><th scope="row">Codex SDK + Luna <small><a href="https://github.com/realTaki/memebench/tree/main/benchmarks/copy_trading/codex-sdk+GPT-6-Luna-Medium/v8-paper-seed42-200">Report</a></small></th><td>1 (0.5%)</td><td>$1.00</td><td class="up">+$0.06</td><td class="up">+5.93%</td></tr>
-            <tr data-arm="pi-agent-session+GPT-6-Luna-Medium" data-copied="3" data-invested="3.0" data-pnl="-0.22653491143880775" data-roi="-7.551163714626925" data-currency="USD" data-cost="1.04570648" data-low="1.04570648" data-high="2.52005573"><th scope="row">Pi + Luna <small><a href="https://github.com/realTaki/memebench/tree/main/benchmarks/copy_trading/pi-agent-session+GPT-6-Luna-Medium/v8-paper-seed42-200">Report</a></small></th><td>3 (1.5%)</td><td>$3.00</td><td class="down">−$0.23</td><td class="down">−7.55%</td></tr>
-            <tr data-arm="simple-agent+GPT-6-Luna-Medium" data-copied="11" data-invested="29.13669386791215" data-pnl="-5.9961833486818055" data-roi="-20.579491193698274" data-currency="USD" data-cost="0.82064602" data-low="0.82064602" data-high="1.96520842"><th scope="row">Simple + Luna <small><a href="https://github.com/realTaki/memebench/tree/main/benchmarks/copy_trading/simple-agent+GPT-6-Luna-Medium/v8-paper-seed42-200">Report</a></small></th><td>11 (5.5%)</td><td>$29.14</td><td class="down">−$6.00</td><td class="down">−20.58%</td></tr>
-          </tbody>
-        </table>
+      <div class="scorecard">
+        <div id="pager" hidden>
+          <h2 id="rank"></h2>
+          <button type="button" aria-label="Previous agent">←</button>
+          <button type="button" aria-label="Next agent">→</button>
         </div>
-        <p class="note">Totals use unrounded values. A return on one trade has a much smaller base. <a href="progress/index.html#q2">Experiment and evidence →</a></p>
-      </details>
+        <div id="runs" aria-live="polite" aria-atomic="true">
+          <article data-cases="200" data-arm="codex-sdk+GPT-6-Luna-Medium" data-copied="1" data-invested="1.0" data-pnl="0.05925789182204172" data-roi="5.925789182204172" data-currency="USD" data-cost="1.78250226" data-low="1.78250226" data-high="4.27224325">
+            <h3>Codex SDK</h3>
+            <p>GPT-6 Luna · Medium</p>
+            <dl>
+              <div class="primary-stat positive"><dt>Realized P&amp;L</dt><dd>+$0.06</dd></div>
+              <div class="primary-stat positive"><dt>ROI</dt><dd>+5.93%</dd></div>
+              <div><dt>Copies</dt><dd>1 (0.5%)</dd></div>
+              <div><dt>Capital</dt><dd>$1.00</dd></div>
+              <div><dt>API cost / task</dt><dd>0.89¢–2.14¢</dd></div>
+            </dl>
+            <p class="cost-explainer">Average per decision in US cents at API list prices. The estimate spans a range because logs omit some cache writes and request lengths.</p>
+            <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading/codex-sdk+GPT-6-Luna-Medium/v8-paper-seed42-200/report.md">View report <span aria-hidden="true">↗</span><span class="sr"> for Codex SDK + GPT-6 Luna</span></a>
+          </article>
+          <article data-cases="200" data-arm="pi-agent-session+GPT-6-Luna-Medium" data-copied="3" data-invested="3.0" data-pnl="-0.22653491143880775" data-roi="-7.551163714626925" data-currency="USD" data-cost="1.04570648" data-low="1.04570648" data-high="2.52005573">
+            <h3>Pi</h3>
+            <p>GPT-6 Luna · Medium</p>
+            <dl>
+              <div class="primary-stat negative"><dt>Realized P&amp;L</dt><dd>−$0.23</dd></div>
+              <div class="primary-stat negative"><dt>ROI</dt><dd>−7.55%</dd></div>
+              <div><dt>Copies</dt><dd>3 (1.5%)</dd></div>
+              <div><dt>Capital</dt><dd>$3.00</dd></div>
+              <div><dt>API cost / task</dt><dd>0.52¢–1.26¢</dd></div>
+            </dl>
+            <p class="cost-explainer">Average per decision in US cents at API list prices. The estimate spans a range because logs omit some cache writes and request lengths.</p>
+            <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading/pi-agent-session+GPT-6-Luna-Medium/v8-paper-seed42-200/report.md">View report <span aria-hidden="true">↗</span><span class="sr"> for Pi + GPT-6 Luna</span></a>
+          </article>
+          <article data-cases="200" data-arm="simple-agent+GPT-6-Luna-Medium" data-copied="11" data-invested="29.13669386791215" data-pnl="-5.9961833486818055" data-roi="-20.579491193698274" data-currency="USD" data-cost="0.82064602" data-low="0.82064602" data-high="1.96520842">
+            <h3>Simple</h3>
+            <p>GPT-6 Luna · Medium</p>
+            <dl>
+              <div class="primary-stat negative"><dt>Realized P&amp;L</dt><dd>−$6.00</dd></div>
+              <div class="primary-stat negative"><dt>ROI</dt><dd>−20.58%</dd></div>
+              <div><dt>Copies</dt><dd>11 (5.5%)</dd></div>
+              <div><dt>Capital</dt><dd>$29.14</dd></div>
+              <div><dt>API cost / task</dt><dd>0.41¢–0.98¢</dd></div>
+            </dl>
+            <p class="cost-explainer">Average per decision in US cents at API list prices. The estimate spans a range because logs omit some cache writes and request lengths.</p>
+            <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading/simple-agent+GPT-6-Luna-Medium/v8-paper-seed42-200/report.md">View report <span aria-hidden="true">↗</span><span class="sr"> for Simple + GPT-6 Luna</span></a>
+          </article>
+        </div>
+      </div>
     </section>
-    <div class="next">
-      <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/README.md#official-ranking">Benchmark code and release notes</a>.
-      <a href="progress/index.html#experiments">Explore the experiments →</a>
-    </div>
+    <section class="method" aria-labelledby="method-heading">
+      <h2 id="method-heading">How the replay works</h2>
+      <p>Each copy starts with $1. When the wallet adds to its position or sells, the replay follows in proportion at the recorded prices. The benchmark places no live orders.</p>
+      <p>Capital counts every buy. ROI is realized profit or loss divided by that capital. We report the estimated cost of running the agent separately.</p>
+      <nav aria-label="Benchmark details"><a href="progress/index.html#scoring">Scoring rules</a><a href="progress/index.html#q2">Compare harnesses</a><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/README.md#official-ranking">Reproduce the results ↗</a></nav>
+    </section>
   </main>
   <footer class="column">
     <span><a href="https://orcid.org/0009-0004-6441-9203">Taki Wang</a> &amp; <a href="https://github.com/realTaki/memebench/graphs/contributors">contributors</a> · <time datetime="2026-12-11">11 Dec 2026</time></span>
