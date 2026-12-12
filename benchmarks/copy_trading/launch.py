@@ -158,11 +158,31 @@ def main():
     from tasks.copy_trading.mcp.meter import prepare_meter, read_meter
     from tasks.copy_trading.queue import task_queue, sealed_batch01_queue
     dataset = args.dataset.resolve()
+    from tasks.copy_trading.mcp._data._history_layout import dataset_directory
+    from tasks.copy_trading.release import COHORTS, MountError, ranked, verify_cohort, verify_files
+    current = not args.sealed_batch01 and ranked(args.seed, args.count, args.paper_only)
+    proof = None
+    if current:
+        try:
+            verify_files(dataset_directory(dataset))
+        except MountError as exc:
+            p.error(str(exc))
+    else:
+        print("Exploratory or archival queue: outside the ranked paper cohorts.", file=sys.stderr)
     task = CopyTrading.from_dataset(dataset)
     if args.sealed_batch01:
         if args.seed!=42 or not args.paper_only:
             p.error("the sealed Batch01 roster requires --seed 42 --paper-only")
         rows=sealed_batch01_queue(task,args.sealed_batch01,offset=args.offset,count=args.count)
+    elif current:
+        rows = task_queue(task, seed=args.seed, count=args.count, paper_only=True)
+        try:
+            proof = verify_cohort(task, rows, args.count)
+        except MountError as exc:
+            p.error(str(exc))
+        print(f"Release check: {proof['protocol']}, {COHORTS[args.count][0]}/{args.count} "
+              "identity pairs available.", file=sys.stderr, flush=True)
+        rows = rows[args.offset:]
     else:
         rows=task_queue(task,seed=args.seed,count=args.count,offset=args.offset,paper_only=args.paper_only)
     arm = json.loads((args.arm_dir / "config.json").read_text())
@@ -211,6 +231,8 @@ def main():
         if args.tool_argument_protocol != "fail-fast-v1":
             out["tool_argument_protocol"] = args.tool_argument_protocol
         if not args.preview:
+            if proof:
+                out["release"] = proof
             with tempfile.TemporaryDirectory(prefix="memebench-case-") as tmp:
                 config = Path(tmp) / "mcp.json"
                 row_group, row_offset, _ = task.evaluation.issued[row["sample_id"]]

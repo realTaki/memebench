@@ -6,8 +6,11 @@ the exact saved Notebook version and its output before accepting the result.
 This follows [NMMS's execution-evidence workflow](https://github.com/realTaki/native-model-memory-safety/blob/main/EVIDENCE.md),
 with MEMEBench's aggregate-only publication policy.
 
-**Data access:** [MemeBench V8](https://www.kaggle.com/datasets/takiwang/meme-bench?datasetVersionNumber=8)
-is public. Attach the exact numbered version in Kaggle. Keep unpublished
+**Data compatibility:** This checkout targets [takiwang/meme-bench](https://www.kaggle.com/datasets/takiwang/meme-bench)
+version **9** and `launch-identity-v1`. Check the numbered input before
+spending any budget. If it is unavailable, use synthetic smoke only. Version
+8 results belong to their original code and dataset; the queue alone cannot
+establish that the agent had access to issuance names and symbols. Keep unpublished
 notebooks and detailed execution evidence private until their cells, output
 and artifacts are reviewed. The repository's synthetic example is an
 unscored setup check, not a benchmark result.
@@ -16,7 +19,9 @@ unscored setup check, not a benchmark result.
 
 Open an [evaluation proposal](https://github.com/realTaki/memebench/issues/new?template=evaluation.md)
 or join an existing one. Specify the model, harness, question, expected cost and
-sample count before running. A small common subset is enough to start.
+sample count before running. Use seed 42, paper-only and
+200 cases for the main comparison. The 500-case extension is separate.
+Other pilots are exploratory. See the [preflight](tasks/copy_trading/README.md#release-check).
 
 Pin these in a publishable run configuration at a full Git commit:
 

@@ -6,7 +6,7 @@ MEMEBench asks whether a source wallet's observed first buy will close profitabl
 - **Original format:** [paper-style roles and tools](tasks/copy_trading_original/README.md). Input reconstruction does not establish original-paper case membership, labels, or splits. See [the provenance requirements](docs/author-paper-samples.md).
 - **Contribute a run:** Start with a small common blind subset and a pinned protocol. A full sweep is optional. See [CONTRIBUTING.md](CONTRIBUTING.md) and the [comparison contract](docs/benchmark-comparison.md).
 
-**Data access:** [Kaggle V8](https://www.kaggle.com/datasets/takiwang/meme-bench?datasetVersionNumber=8) is public. Pin version 8 when reproducing or contributing a run. See [citation guidance and data-release gates](docs/data-release.md).
+**Data access:** New contributions target [Kaggle](https://www.kaggle.com/datasets/takiwang/meme-bench) version **9** with [verified issuance identities](tasks/copy_trading/README.md#release-check). If that version is unavailable, use the synthetic example below. Version 8 is for archival reproductions at their original commit. See [citation guidance and data-release gates](docs/data-release.md).
 
 ## Quickstart: no dataset or account
 
@@ -19,14 +19,14 @@ This [synthetic example](tasks/copy_trading/agent/README.md#try-one-case-offline
 
 ## Run with authorized benchmark data
 
-On Kaggle, [import the Kaggle Kit](kaggle-kit/) to preview a mounted V8 queue, run one Simple arm and export an aggregate result.
+On Kaggle, [import the Kaggle Kit](kaggle-kit/) to preview the mounted paper queue, run one Simple arm and export an aggregate result.
 
 For a local download from the code checkout:
 
 ```sh
 python3 -m pip install 'kaggle>=2.2.5' pyarrow
-python3 tasks/download_datasets.py --version 8 --dry-run
-python3 tasks/download_datasets.py --version 8
+python3 tasks/download_datasets.py --version 9 --dry-run
+python3 tasks/download_datasets.py --version 9
 ```
 
 The script downloads the canonical files from [`takiwang/meme-bench`](https://www.kaggle.com/datasets/takiwang/meme-bench) into this checkout's `datasets/`. If Kaggle asks for authentication, [configure the Kaggle CLI](https://github.com/Kaggle/kaggle-cli#authentication) first. Specify `--version N` to pin a release for a reproducible run, or `--dest /path/to/data` to keep data elsewhere. The dry run checks the version's file list without transferring the dataset. Older Kaggle versions do not contain the canonical tables and are rejected before the large download. Existing local data is not overwritten. Allow the disk space reported by the dry run.

@@ -9,7 +9,7 @@ Only the settings cell needs editing.
 | Mode | Settings | Outcome |
 | --- | --- | --- |
 | `smoke` (default) | Leave the defaults, then Run All. | One invented case through the scripted reference agent. No dataset, key, model request or score. |
-| `preview` | Pin the source and V8 mount below. Choose the arm and agreed count. | Validate the dataset and print a queue fingerprint, with no inference. |
+| `preview` | Pin the source and the numbered input below. Choose the arm and agreed count. | Validate the dataset and print a queue fingerprint, with no inference. |
 | `live` | Keep preview settings; enable a Secret and set `ALLOW_LIVE = True`. | Use your own API budget; export one scored `results.json`. |
 
 ## Mount and preview
@@ -18,15 +18,20 @@ Only the settings cell needs editing.
    into `COMMIT`. Use a revision containing the Kit. Only the synthetic smoke
    can resolve the current `main` automatically. The checkout and Python
    environment live under a private temporary directory.
-2. Use **Add Input** to attach [takiwang/meme-bench, version 8](https://www.kaggle.com/datasets/takiwang/meme-bench?datasetVersionNumber=8).
-   Check the numbered version in Kaggle and set `DATASET` to the actual
-   read-only mount. The path and schema alone do not establish provenance.
-   V8 is public. Reviewers still need access to the exact saved Notebook run.
+2. Use **Add Input** to select version **9** of [takiwang/meme-bench](https://www.kaggle.com/datasets/takiwang/meme-bench).
+   If that exact release is unavailable, stay in smoke mode. Version 8 is
+   archival: it lacks the verified launch identity fields. Set `DATASET` to
+   the actual read-only mount and keep the saved execution accessible to reviewers.
 3. Set `MODE = "preview"` and run the notebook. Compare the printed commit,
    settings and queue SHA-256 with the agreed run. The Kit calls the selected
    [benchmark launcher](../benchmarks/copy_trading/) with seed 42, paper-only,
    Medium, 300 seconds per case and the original default specialist protocol.
-   Use the agreed size (default 200). Label shorter pilots separately.
+   Use 200 for the main comparison or 500 for a separate extended run.
+   The [release check](../tasks/copy_trading/release.py) hashes the token and
+   launch files, checks remaining data headers or footers, and verifies the
+   order and point-in-time metadata returned for every case. Expect 198/200
+   or 497/500 available name/symbol pairs. All cases remain in the queue.
+   Live runs repeat the check before retrieving the API key.
 
 ## Execute and submit
 
@@ -62,7 +67,7 @@ Use a clean checkout and pass the agreed source SHA. For example:
 
 ```sh
 python kaggle-kit/run.py --mode preview --commit "$COMMIT" \
-  --dataset "$DATASET" --dataset-version 8 --count 200 \
+  --dataset "$DATASET" --dataset-version 9 --count 200 \
   --arm simple-agent+GPT-6-Luna-Medium --auth subscription_oauth
 ```
 

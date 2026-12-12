@@ -2,11 +2,10 @@
 
 ## Official ranking
 
-The [current 200-case leaderboard](https://realtaki.github.io/memebench/#current-ranking)
-lists reviewed, matched results for the revised MCP toolset (V8 paper cohort,
-seed 42). The first three rows reuse the same verified Luna runs reported in
-[Q2](../experiments/Q2-harness-comparison/); they are not new replications.
-The [archived pilot](#batch01-archive) and longer cohorts remain separate.
+The [leaderboard](https://realtaki.github.io/memebench/#current-ranking) compares
+matched 200-case runs. New submissions use the [launch-identity release](../tasks/copy_trading/README.md#release-check).
+The previous V8 Luna comparison, [archived pilot](#batch01-archive) and
+500-case extension are separate cohorts or evidence protocols.
 
 ## Run a configuration
 
@@ -14,8 +13,8 @@ Each configuration has one directory with a `config.json` and a `run.sh` entry p
 
 ```sh
 arm=benchmarks/copy_trading/simple-agent+GPT-6-Luna-Medium
-"$arm/run.sh" --dataset . --seed 42 --count 10 --paper-only --preview
-"$arm/run.sh" --dataset . --seed 42 --count 10 --paper-only --adapter /path/to/my-agent
+"$arm/run.sh" --dataset . --seed 42 --count 200 --paper-only --case-timeout 300 --preview
+"$arm/run.sh" --dataset . --seed 42 --count 200 --paper-only --case-timeout 300 --adapter /path/to/my-agent
 ```
 
 Run these commands from the repository root using a Python environment with the [task dependencies](../tasks/copy_trading/) installed. Set `PYTHON` to select that interpreter. For third-party agents, use Node.js 22.19+ and run `npm ci --prefix benchmarks/copy_trading`.
