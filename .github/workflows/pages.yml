@@ -25,6 +25,22 @@ jobs:
             test "$(realpath "site/$path")" = "$PWD/site/$path"
             install -D "site/$path" "_site/$path"
           done
+          python3 - <<'PY_ASSET_REVISIONS'
+          import hashlib
+          import re
+          from pathlib import Path
+
+          root = Path("_site")
+          homepage = root / "index.html"
+          html = homepage.read_text()
+          for asset in ("assets/site.css", "assets/leaderboard.js"):
+              rev = hashlib.sha256((root / asset).read_bytes()).hexdigest()[:12]
+              pattern = chr(34) + re.escape(asset) + r'(?:\?v=[a-f0-9]+)?' + chr(34)
+              html, count = re.subn(pattern, lambda _: f'{chr(34)}{asset}?v={rev}{chr(34)}', html)
+              if count != 1:
+                  raise SystemExit(f"Expected one local homepage reference to {asset}")
+          homepage.write_text(html)
+          PY_ASSET_REVISIONS
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site

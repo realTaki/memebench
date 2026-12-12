@@ -245,7 +245,8 @@ path.up, path.down { stroke: currentColor; }
 .leaderboard .intro { margin: clamp(1.6rem, 5vw, 3rem) 0 1.9rem; }
 .intro h1 { font-size: clamp(2.1rem, 5.5vw, 3.65rem); line-height: 1.04; letter-spacing: -.04em; }
 .intro p { max-width: 48rem; line-height: 1.5; font-size: clamp(1rem,2vw,1.14rem); color: var(--quiet); margin: .8rem 0 0; }
-#current-ranking { margin-top: 0; border-block: 1px solid var(--rule); padding-block: 1.45rem; font-variant-numeric: tabular-nums; }
+#current-ranking { --chart-layout: 2; margin-top: 0; border-block: 1px solid var(--rule); padding-block: 1.45rem; font-variant-numeric: tabular-nums; }
+#current-ranking:not(.enhanced) #comparison { display: none; }
 #current-ranking.enhanced {
   display: grid;
   grid-template-columns: minmax(0,1fr) minmax(18rem,30%);
