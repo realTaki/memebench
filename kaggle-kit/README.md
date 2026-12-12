@@ -21,7 +21,7 @@ Only the settings cell needs editing.
 2. Use **Add Input** to attach [takiwang/meme-bench, version 8](https://www.kaggle.com/datasets/takiwang/meme-bench?datasetVersionNumber=8).
    Check the numbered version in Kaggle and set `DATASET` to the actual
    read-only mount. The path and schema alone do not establish provenance.
-   V8 currently requires access for both contributors and reviewers.
+   V8 is public. Reviewers still need access to the exact saved Notebook run.
 3. Set `MODE = "preview"` and run the notebook. Compare the printed commit,
    settings and queue SHA-256 with the agreed run. The Kit calls the selected
    [benchmark launcher](../benchmarks/copy_trading/) with seed 42, paper-only,
