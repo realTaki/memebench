@@ -22,6 +22,10 @@ def role_registry(role, tools):
     return {name: specs[name] for name in names}
 
 
+class EvidenceWithheld(Exception):
+    """An evaluator intentionally withheld the whole page, including its size."""
+
+
 class EvidenceTimeout(Exception):
     """An explicitly timed-out MCP request returned no tool evidence."""
 
