@@ -11,21 +11,16 @@ from policy import ARMS, mask_page
 from tasks.copy_trading import CopyTrading
 from tasks.copy_trading.mcp._data._history_layout import dataset_directory
 from tasks.copy_trading.queue import task_queue
+from tasks.copy_trading.release import COHORTS, TOKENS, verify_files
 
 ROOT = Path(__file__).resolve().parents[2]
-# SHA-256 of the ordered V8 sample IDs, one per line including the last LF.
-COHORT = "8a0d4213a4d455ad7e883f902b3101816e953be36357193aa5abe0f64161cf51"
-
-TOKENS = "c07c32663d56c9b7b1b97f609dde406eaf2c4a79c2816c3f6404566fc86dea8c"
-METADATA = "7f21346eb107f878bf6c9359d63d9355015cf958261f5d4166b00cec4238ad4b"
+VISIBLE, COHORT, METADATA = COHORTS[200]
 
 
 def identity_rows(dataset, mints):
     """Evaluator only: require a unique issuance record for each sampled mint."""
     root = dataset_directory(dataset)
-    with (root / "tokens/tokens.parquet").open("rb") as stream:
-        if hashlib.sha256(stream.read()).hexdigest() != TOKENS:
-            raise SystemExit("Expected the pinned Q1 issuance overlay; see Q1 README.")
+    verify_files(root)
 
     def selected(name, fields):
         table = pq.read_table(root / name / f"{name}.parquet",
@@ -51,7 +46,7 @@ def check(dataset):
     rows = task_queue(task, seed=42, count=200, paper_only=True)
     ids = "".join(r["sample_id"] + "\n" for r in rows)
     if len(rows) != 200 or hashlib.sha256(ids.encode()).hexdigest() != COHORT:
-        raise SystemExit("Q1 requires the original ordered V8 paper cohort.")
+        raise SystemExit("Q1 requires the pinned ordered paper cohort.")
     mints = {row["token_address"] for row in rows}
     catalog = identity_rows(dataset, mints)
     digest = hashlib.sha256()
@@ -81,7 +76,7 @@ def check(dataset):
     coverage = {"cases": len(rows), "both": len(rows) - len(missing),
                 "mints": len(mints), "mints_with_both": len(visible),
                 "missing_by_reason": dict(Counter(missing.values()))}
-    if coverage["both"] != 198 or digest.hexdigest() != METADATA:
+    if coverage["both"] != VISIBLE or digest.hexdigest() != METADATA:
         raise SystemExit("Q1 requires the pinned 198/200 visible pairs and matching metadata pages.")
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     receipt = {"code_commit": commit, "metadata_sha256": digest.hexdigest(), "tokens_sha256": TOKENS}

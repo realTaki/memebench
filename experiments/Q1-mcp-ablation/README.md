@@ -1,6 +1,6 @@
 # Q1: Which MCP information changes copy-trading decisions?
 
-Run **Simple + GPT-6 Luna (Medium)** on the same 200 V8 paper cases (seed
+Run **Simple + GPT-6 Luna (Medium)** on the same 200 paper cases (seed
 42). All five arms use the same prompts, 18 tool schemas, subscription
 OAuth, 300-second deadline and call limits. The mask acts on validated
 tool pages before the model sees them and before evidence citations are
@@ -24,11 +24,12 @@ can still provide indirect clues. Tool use is the agent's choice.
 ## Reproduce
 
 Use the [Simple runner's prerequisites and Pi login](../../benchmarks/copy_trading/simple-agent+GPT-6-Luna-Medium/agent/README.md).
-Mount V8 with the verified issuance overlay in place of `tokens/tokens.parquet`
-(SHA-256 `c07c32663d56c9b7b1b97f609dde406eaf2c4a79c2816c3f6404566fc86dea8c`).
-The original catalog alone cannot reproduce this comparison. All other
-tables are unchanged. The overlay covers this cohort, not the entire
-benchmark. Use a clean, pinned checkout and a new private log directory.
+Use the [pinned public input](../../tasks/copy_trading/README.md#release-check)
+once the exact version is available. It covers the 500-case paper cohort;
+the first 200 cases have the same metadata fingerprint as the original
+200-case issuance overlay. Keep each execution on its exact source commit
+and dataset. Score earlier runs with their original checkout and overlay.
+Use a clean, pinned checkout and a new private log directory.
 
 ```sh
 cd experiments/Q1-mcp-ablation

@@ -2,7 +2,7 @@
 
 Compare GPT-6 Luna, GPT-6.2 Sol and GPT-6.3 Astra, all at Medium.
 Keep the Simple agent, revised task prompts and the full set of 18 point-in-time
-MCP tools fixed. Use the same V8 paper-only queue, seed 42, 200 cases, a
+MCP tools fixed. Use the same [pinned](../../tasks/copy_trading/README.md#release-check) paper-only queue, seed 42, 200 cases, a
 300-second case budget and the same personal subscription OAuth login.
 No web search. Q1 changes the evidence; Q3 leaves it intact.
 
@@ -23,10 +23,10 @@ relationship between model capability and trading behavior.
 cd experiments/Q3-model-comparison
 umask 077
 mkdir -p log
-./astra/run.sh /path/to/v8 --preview
-./luna/run.sh /path/to/v8 > log/luna.jsonl 2> log/luna.stderr
+./astra/run.sh /path/to/mounted-data --preview
+./luna/run.sh /path/to/mounted-data > log/luna.jsonl 2> log/luna.stderr
 # Repeat for sol and astra with the same dataset and environment.
-python score.py /path/to/v8 log > results.local.json
+python score.py /path/to/mounted-data log > results.local.json
 ```
 
 Use the [Simple runner's prerequisites and Pi OAuth login](../../benchmarks/copy_trading/simple-agent+GPT-6-Luna-Medium/agent/README.md).
