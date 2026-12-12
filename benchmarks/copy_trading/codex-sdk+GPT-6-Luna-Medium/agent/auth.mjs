@@ -34,9 +34,10 @@ export function assertSubscription(env, cwd) {
 
 export function publicAuth(auth) { return {mode:auth.mode==='oauth'?'subscription_oauth':'api_key',provider:auth.provider}; }
 export function safeError(error, source) {
-  const message=String(error?.message || 'Codex failed');
-  const key=source.MEMEBENCH_CODEX_AUTH==='api-key'?source.CODEX_API_KEY:undefined;
-  return key?message.split(key).join('[REDACTED]'):message;
+  let message=String(error?.message || 'Codex failed');
+  for(const key of [source.STEP5_API_KEY,source.CODEX_API_KEY,source.OPENAI_API_KEY])
+    if(key) message=message.split(key).join('[REDACTED]');
+  return message;
 }
 export function withoutKeys(env) {
   const copy={...env};delete copy.CODEX_API_KEY;delete copy.OPENAI_API_KEY;delete copy.STEP5_API_KEY;return copy;
