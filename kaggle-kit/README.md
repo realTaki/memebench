@@ -1,11 +1,11 @@
 # Kaggle Kit · Copy trading
 
-[Download the V9 release notebook](https://raw.githubusercontent.com/realTaki/memebench/406b05a24ecc8d2b9195367ba0785448ca3239d9/kaggle-kit/MemeBench.ipynb)
+[Download the V9 release notebook](https://raw.githubusercontent.com/realTaki/memebench/d73c187c5fdc1df6af82c47dc811229f5da5c779/kaggle-kit/MemeBench.ipynb)
 and import it into a fresh **private** Kaggle notebook. Use a CPU session
 with Internet enabled for Git, dependency installation and the provider.
 The answering agent receives only its assigned observations and MCP tools.
 Only the settings cell needs editing. For this template, set `COMMIT` to
-`406b05a24ecc8d2b9195367ba0785448ca3239d9` and attach
+`d73c187c5fdc1df6af82c47dc811229f5da5c779` and attach
 [dataset version 9](https://www.kaggle.com/datasets/takiwang/meme-bench?datasetVersionNumber=9).
 If your evaluation issue specifies a different commit, download the notebook
 from that same commit instead. Do not mix a notebook from `main` with a
@@ -16,6 +16,8 @@ pinned runner from another revision.
 | `smoke` (default) | Leave the defaults, then Run All. | One invented case through the scripted reference agent. No dataset, key, model request or score. |
 | `preview` | Pin the source and the numbered input below. Choose the arm and agreed count. | Validate the dataset and print a queue fingerprint, with no inference. |
 | `live` | Keep preview settings; enable a Secret and set `ALLOW_LIVE = True`. | Use your own API budget; export one scored `results.json`. |
+
+The current protocol uses a 300-second case deadline and no specialist turn or tool-call quotas. Do not submit earlier count-limited runs as current results.
 
 ## Mount and preview
 
