@@ -1,0 +1,41 @@
+{
+  "code_commit": "077cc43273d842373c1b977b5d48dfd864adcfef",
+  "configuration": {
+    "path": "benchmarks/copy_trading/pi-agent-session+GPT-6.3-Astra-Medium/config.json",
+    "sha256": "613e2a28d6c5e86a651e7aa73b3b9a26961b6ff1cc664faa1806f2dede2f88d9"
+  },
+  "dataset": {
+    "ref": "takiwang/meme-bench",
+    "version": 9
+  },
+  "metrics": {
+    "followed_cases": 59,
+    "gross_buy_usd": 131.3556078819732,
+    "realized_pnl_usd": 27.612302444410577,
+    "return_pct": 21.021030536603377,
+    "scored_cases": 200
+  },
+  "protocol": {
+    "point_in_time_tools": true,
+    "prediction": "follow-bool-v1",
+    "scoring": "wallet-coin-replay-gross-buy-v1",
+    "web_search": false
+  },
+  "queue": {
+    "count": 200,
+    "paper_only": true,
+    "seed": 42
+  },
+  "schema_version": "memebench.copy_trading.contribution.v1",
+  "system": {
+    "auth_mode": "subscription_oauth",
+    "harness": "pi-agent-session",
+    "harness_version": "1.8.0",
+    "provider": "openai",
+    "reasoning_effort": "medium",
+    "requested_model": "gpt-6.3-astra",
+    "returned_model": null,
+    "server_revision": null
+  },
+  "task": "copy_trading"
+}
