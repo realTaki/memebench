@@ -4,7 +4,7 @@
   "harness": "simple-agent",
   "model": "gpt-6-luna",
   "reasoning_effort": "medium",
-  "dataset_version": 8,
+  "dataset_version": 9,
   "seed": 42,
   "count": 200,
   "paper_only": true,
