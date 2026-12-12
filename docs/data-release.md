@@ -1,8 +1,9 @@
 # MEMEBench public data release checklist
 
-**Status: the existing Kaggle dataset is public.** Use the pinned
+**Status: the existing Kaggle dataset is public.** The
 [V8 release](https://www.kaggle.com/datasets/takiwang/meme-bench?datasetVersionNumber=8)
-for current reproductions. The owner confirmed permission for the original
+is archival. For new contributions check the [release contract](../tasks/copy_trading/README.md#release-check)
+against the exact numbered input in Kaggle. The owner confirmed permission for the original
 fields and historical versions before changing the dataset-level visibility.
 The existing Kaggle license setting is unchanged. The code license does not
 license the dataset. The checklist below applies to subsequent releases and

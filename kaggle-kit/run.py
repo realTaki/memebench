@@ -110,14 +110,15 @@ def execute(args):
         shutil.rmtree(tmp)
         print("Offline synthetic MCP smoke passed. No model called; no score exported.")
         return
-    require(args.dataset and args.dataset_version == 8,
-            "Attach the authorized V8 dataset and set --dataset and --dataset-version 8.")
+    from tasks.copy_trading.release import COHORTS, DATASET, PROTOCOL, VERSION
+    require(args.dataset and args.dataset_version == VERSION,
+            f"Attach {DATASET} V{VERSION} and set --dataset-version {VERSION}. V8 is archival.")
+    require(args.count in COHORTS, "Use the agreed 200- or 500-case paper cohort.")
     from mount import MountError, resolve_mount
     try:
         dataset = resolve_mount(args.dataset, local=not Path("/kaggle/input").is_dir())
     except MountError as e:
         raise KitError(str(e)) from None
-    require(1 <= args.count <= 10_000, "Count must be 1–10000.")
     model, key = ARMS[args.arm]
     config_path = Path("benchmarks/copy_trading") / args.arm / "config.json"
     config = (ROOT / config_path).read_bytes()
@@ -131,7 +132,8 @@ def execute(args):
     rows = preview.read_text().splitlines()
     require(len(rows) == args.count, "The mounted dataset did not supply the requested queue size.")
     queue_sha = hashlib.sha256(preview.read_bytes()).hexdigest()
-    print(f"Commit {args.commit}; declared MemeBench V8; arm {args.arm}; "
+    print(f"Commit {args.commit}; declared MemeBench V{VERSION}; {PROTOCOL}; "
+          f"{COHORTS[args.count][0]}/{args.count} identity pairs available; arm {args.arm}; "
           f"seed 42; paper only; {len(rows)} cases; 300s/case; queue SHA-256 {queue_sha}.", flush=True)
     if args.mode == "preview":
         shutil.rmtree(tmp)
@@ -153,7 +155,7 @@ def execute(args):
     metadata = {
         "schema_version":"memebench.copy_trading.contribution.v1",
         "task":"copy_trading", "code_commit":args.commit,
-        "dataset":{"ref":"takiwang/meme-bench", "version":8},
+        "dataset":{"ref":DATASET, "version":VERSION},
         "queue":{"seed":42, "count":args.count, "paper_only":True},
         "system":{"provider":provider, "requested_model":model, "returned_model":None,
                   "server_revision":None, "harness":"simple-agent", "harness_version":args.commit,

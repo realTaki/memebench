@@ -1,4 +1,4 @@
-"""Trusted evaluator: convert one full private V8 ledger to public aggregates."""
+"""Trusted evaluator: convert one full private ledger to public aggregates."""
 import argparse
 from collections import defaultdict
 import hashlib
@@ -67,6 +67,17 @@ def evaluate(data, decisions, meta):
             "Wrong prediction, scoring or evidence protocol")
     require(1 <= q["count"] <= 10_000, "Invalid queue size")
     check_configuration(meta)
+    from .release import DATASET, VERSION, MountError, ranked, receipt, verify_files
+    from .mcp._data._history_layout import dataset_directory
+    proof = None
+    if ranked(q["seed"], q["count"], q["paper_only"]):
+        require(meta["dataset"] == {"ref": DATASET, "version": VERSION},
+                "This cohort requires the current dataset; rescore archives at their original commit")
+        try:
+            verify_files(dataset_directory(data))
+        except MountError as exc:
+            raise ScoreError(str(exc)) from None
+        proof = receipt(meta["code_commit"], q["count"])
     ev = Evaluation.from_dataset(data)
     require(ev.x is ev.y and set(FIELDS) <= set(ev.x.schema_arrow.names),
             "Economic scoring requires a canonical replay-ready dataset")
@@ -77,6 +88,8 @@ def evaluate(data, decisions, meta):
         require(isinstance(decision, dict) and type(decision.get("item")) is int and
                 decision["item"] == ordinal and decision.get("sample_id") == item["sample_id"],
                 f"Ledger does not match the pinned queue at item {ordinal}")
+        require(decision.get("release") == proof,
+                f"Item {ordinal} belongs to another release, count or checkout")
         status, follow = decision.get("status"), decision.get("follow")
         require((status == "answered" and type(follow) is bool) or
                 (status == "timeout" and follow is False),

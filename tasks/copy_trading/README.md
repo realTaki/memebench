@@ -11,6 +11,28 @@ The benchmark reports an evaluator-side trade-by-trade replay on the original Wa
 
 This same-price, zero-delay, no-additional-fee simulation is distinct from the source-wallet outcome label and from a live execution model. The Boolean reference runner still produces classification predictions; the economic replay is scored separately. Frozen accuracy results remain historical comparisons. See [the public scoring description](https://realtaki.github.io/memebench/progress/index.html#scoring).
 
+## Release check
+
+For new benchmark submissions, select `takiwang/meme-bench` version **9**
+and the agreed commit. Version 8 has the same sample order but lacks
+the issuance proof required by `launch-identity-v1`. Use the old checkout
+for its historical results. If the target release is unavailable, run
+the [offline example](../../README.md#quickstart-no-dataset-or-account).
+
+Use the [benchmark launcher](../../benchmarks/README.md#run-a-configuration)
+with `--seed 42 --paper-only --count 200 --case-timeout 300 --preview` first.
+The [release pins](release.py) cover the full ordered queue and the actual
+point-in-time metadata pages, even when resuming at an offset. Expect
+198/200 readable name/symbol pairs or 497/500 in the separate extended
+run. These counts measure availability, not tool use. Only the 402 mints
+in the 500-case queue have verified issuance coverage. Retain the remaining
+cases where the issuance text has no visible characters.
+
+Keep the launcher's private rows intact for scoring. Each row binds the
+release, count, source commit and data fingerprints; preview rows remain
+unscored. A different seed, filter or count is exploratory. No early
+`--stop-offset` changes the declared cohort or scoring denominator.
+
 ## Draw the task queue
 
 From the repository root with the Kaggle dataset installed, print one blind task per line, in run order:
