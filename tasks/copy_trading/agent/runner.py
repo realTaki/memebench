@@ -489,8 +489,14 @@ async def _run_role(*, role, system, user, tools, model, effort, auth_mode, send
                 tool_timeout = True
                 parts = [{"type": "input_text", "text":
                           "MCP did not return this page after a tool timeout. Do not infer a value from missing evidence."}]
-            except Exception:
-                tool_trace("tool_result",status="host_execution_error",failure=True)
+            except Exception as exc:
+                # Preserve only the MCP client's allowlisted diagnostic fields.
+                # Never serialize exception text, traceback, arguments or raw metadata.
+                # This is operator-only telemetry; failure and model behavior stay exact.
+                from .mcp_client import tool_failure_diagnostics
+                diagnostics = tool_failure_diagnostics(exc)
+                tool_trace("tool_result",status="host_execution_error",failure=True,
+                           **({"tool_diagnostics": diagnostics} if diagnostics else {}))
                 raise
             if delegated:
                 before = len(ledger)
