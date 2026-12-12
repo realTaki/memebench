@@ -44,3 +44,15 @@ The adapter reports aggregate token counts with request coverage. At the 13-minu
 The first command prints sample IDs. The second makes live model requests. For longer queues, keep the selection, seed and count fixed and set `--offset N` to skip the first N items.
 
 **Historical scope.** The [Batch01 archive](../../README.md#batch01-archive) preserves the earlier Pi run. Batch01 gave each Pi session four additional tools (read, write, edit, bash) inside a separate Linux sandbox. The portable entry point keeps Pi's native read/write/edit with private per-session, memory-backed text files (relative names; 16 files, 128 KiB each). It excludes shell, web fetch/search, host files, extensions and skills. The self-test checks read/edit/write, path rejection and cross-session isolation. It keeps the coordinator/specialists, bound MCP data and medium reasoning. Use reruns as new measurements, not an exact reproduction of the archived scores.
+
+
+### MCP relay scheduling
+
+For the OpenAI-backed Pi runs, Coin, Wallet and Timing now have independent
+relay queues. Calls within one role still execute in order; responses are
+matched to the originating role and request. The role-scoped MCP sessions,
+data cutoff, prompts and 300-second case deadline are unchanged.
+Set `MEMEBENCH_PI_MCP_RELAY=serial` to reproduce the shared queue used by
+earlier runs. Step-5 retains its serial relay and failure handling.
+Record the relay mode alongside the commit when comparing runs under the
+same deadline; parallel relay is not a guarantee of higher throughput.

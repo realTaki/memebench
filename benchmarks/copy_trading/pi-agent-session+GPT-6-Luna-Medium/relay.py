@@ -27,17 +27,15 @@ def emit(obj):
     print(json.dumps(obj, allow_nan=False), flush=True)
 
 
-async def serve(handles, *, fail_fast=False, recover_chart=False):
+async def serve(handles, *, fail_fast=False, recover_chart=False, parallel=False):
     specs = {r: delegated_specs(role_registry(r, h)) for r, h in handles.items()}
     emit({"parent": PARENT_POLICY, "roles": {r: {"system": h.observation["system"],
           "user": delegated_observation(r, h.observation["user"]), "tools": list(specs[r].values())}
           for r, h in handles.items()}})
     ledgers = {r: {} for r in handles}
     chart_retry_used = False
-    while line := await anyio.to_thread.run_sync(sys.stdin.readline):
-        if len(line) > 8192:
-            raise ValueError("Oversized call")
-        m = json.loads(line)
+    async def dispatch(m):
+        nonlocal chart_retry_used
         role, name = m["role"], m["name"]
         tool_started = time.monotonic()
         try:
@@ -71,12 +69,12 @@ async def serve(handles, *, fail_fast=False, recover_chart=False):
                 chart_retry_used = True
                 emit({"relay_error": {"kind": "tool_error", "role": role, "tool": name,
                                      "recoverable": True, "chart_category": candidate["chart_category"]}})
-                continue
+                return True
             # One typed terminal transport record, not evidence and not a model-facing page.
             emit({"relay_error": {"kind": "evidence_timeout" if isinstance(error, EvidenceTimeout) else "tool_error",
                                  "role": role if role in ROLE_TOOLS else "unknown",
                                  "tool": name if name in ROLE_TOOLS.get(role, ()) else "unknown"}})
-            return
+            return False
         ledger = ledgers[role]
         before = len(ledger)
         parts = evidence_choices(name, parts, ledger)
@@ -84,7 +82,38 @@ async def serve(handles, *, fail_fast=False, recover_chart=False):
             key = "e" + str(before + 1)
             ledger[key] = {"tool": name, "field": "page_unavailable", "value": True}
             parts.append({"type": "input_text", "text": "Evidence citations: " + json.dumps({key: ledger[key]})})
-        emit(parts)
+        emit({"id": m["id"], "role": role, "parts": parts} if parallel else parts)
+        return True
+
+    def parse(line):
+        if len(line) > 8192:
+            raise ValueError("Oversized call")
+        return json.loads(line)
+
+    if not parallel:
+        while line := await anyio.to_thread.run_sync(sys.stdin.readline):
+            if not await dispatch(parse(line)):
+                return
+        return
+
+    busy = set()
+    last_id = 0
+
+    async def one(m):
+        try:
+            await dispatch(m)
+        finally:
+            busy.remove(m["role"])
+
+    async with anyio.create_task_group() as tasks:
+        while line := await anyio.to_thread.run_sync(sys.stdin.readline, abandon_on_cancel=True):
+            m = parse(line)
+            role, request_id = m["role"], m["id"]
+            if role not in handles or role in busy or type(request_id) is not int or request_id <= last_id:
+                raise ValueError("Invalid parallel relay request")
+            last_id = request_id
+            busy.add(role)
+            tasks.start_soon(one, m)
 
 
 def main():
@@ -94,6 +123,11 @@ def main():
     recover_chart=args[:1]==["--recover-chart"]
     if recover_chart:
         assert fail_fast, "chart recovery requires the Step-5 fail-fast relay"
+        args=args[1:]
+    parallel=args[:1]==["--parallel"]
+    if parallel:
+        if fail_fast:
+            raise ValueError("Parallel relay is not available for Step-5")
         args=args[1:]
     with tempfile.TemporaryDirectory(prefix="memebench-pi-relay-") as tmp:
         if args == ["--self-test"]:
@@ -109,7 +143,7 @@ def main():
             raise ValueError("Expected owner-provided MCP config")
         try:
             with_roles(config, tuple(ROLE_TOOLS), ROLE_TOOLS,
-                       lambda handles: serve(handles,fail_fast=fail_fast,recover_chart=recover_chart))
+                       lambda handles: serve(handles,fail_fast=fail_fast,recover_chart=recover_chart,parallel=parallel))
         except Exception as error:
             if not fail_fast:
                 # Transport/task-group failures can arise outside a tool call.
