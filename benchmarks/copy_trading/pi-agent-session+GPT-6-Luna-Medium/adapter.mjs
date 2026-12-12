@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict';
 import {createLocalTrace} from './local-trace.mjs';
-import {emitScratchDiagnostic, scratchHint, toolHint, providerHint} from './diagnostics.mjs';
+import {emitScratchDiagnostic, scratchHint, toolHint, providerHint, createProviderDiagnostic, failureLayer} from './diagnostics.mjs';
 import {spawn} from 'node:child_process';
 import {mkdtemp, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -191,8 +191,11 @@ async function main() {
   }
   // Scalar-only diagnostics. Keep the first cause before Pi wraps it as a tool error.
   const roleStages=new Map(), roleStats=new Map(), specialistFailures=new Map(), toolFailureKinds=[];
+  const roleProviders=new Map();
   function failureInfo(role,error) {
     return {role,stage:roleStages.get(role)??'unknown',stats:roleStats.get(role)??{},
+      layer:failureLayer(roleStages.get(role),roleStats.get(role)),
+      provider:roleProviders.get(role)?.snapshot()??null,
       kind:['AssertionError','SyntaxError','TypeError','Error'].includes(error?.name)?error.name:'OtherError',
       code:error?.code==='ERR_ASSERTION'?'ERR_ASSERTION':null};
   }
@@ -304,6 +307,8 @@ async function main() {
         if(timedOut)throw Error('Case deadline reached');
         if(test) return mock(m,role,t);
         ++started;let counted=false;
+        const providerDiagnostic=createProviderDiagnostic(t+1,opts.signal);
+        roleProviders.set(role,providerDiagnostic);
         // Alias only Pi's generated, model-visible directory section. Sessions and tool roots stay private.
         let wireCtx=ctx;
         if(relativeDisplay){
@@ -317,8 +322,13 @@ async function main() {
             assert.equal(String(url),'https://api.openai.com/v1/responses','Unexpected OpenAI request destination');
             return fetch(url,{...options,redirect:'error'});
           }}:{}),
-          ...(step5?{onResponse:async(resp,...rest)=>{ httpStatus=resp?.status; await opts.onResponse?.(resp,...rest); }}:{}),
+          onResponse:async(resp,...rest)=>{
+            providerDiagnostic.response(resp);trace.provider(role,providerDiagnostic.snapshot());
+            if(step5)httpStatus=resp?.status;
+            await opts.onResponse?.(resp,...rest);
+          },
           onProviderStreamEvent:async(event,...rest)=>{
+            if(providerDiagnostic.event(event))trace.provider(role,providerDiagnostic.snapshot());
             await opts.onProviderStreamEvent?.(event,...rest);
             if(counted||!['response.completed','response.done'].includes(event?.type))return;
             const u=event.response?.usage; const c=u?.input_tokens_details?.cached_tokens;
@@ -360,6 +370,7 @@ async function main() {
       roleStages.set(role,'prompt');phase='prompt';await s.prompt(prompt,{expandPromptTemplates:false});
       roleStages.set(role,'assistant-role');phase='completed-prompt';
       const m=s.messages.at(-1);trace.assistant(role,m);
+      if(roleProviders.has(role))trace.provider(role,roleProviders.get(role).snapshot());
       roleStats.set(role,{stop_reason:['stop','length','toolUse','error','aborted'].includes(m?.stopReason)?m.stopReason:'other',...(m?.stopReason==='error'?{provider_hint:providerHint(m?.errorMessage)}:{})});
       if(step5&&m?.role!=='assistant') providerFault='missing-assistant-'+(m?.role??'none');
       assert.equal(m?.role,'assistant');roleStages.set(role,'stop-reason');assert.equal(m.stopReason,'stop','Pi returned no completed decision');

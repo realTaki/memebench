@@ -4,12 +4,12 @@ const usageFields=['requests','metered_requests','input_tokens','cached_input_to
 import fs from 'node:fs';
 import path from 'node:path';
 import {createHash, createHmac, randomBytes} from 'node:crypto';
-import {toolHint, providerHint} from './diagnostics.mjs';
+import {toolHint, providerHint, providerFacts} from './diagnostics.mjs';
 const ROLES=['main','coin','wallet','timing'];
 const KEYS=new Set(['path','offset','limit','content','edits','oldText','newText','start','end','start_time','end_time','start_timestamp','end_timestamp','window','window_days','days','interval','timeframe','token','token_address','wallet','wallet_address','address','coin','amount','quantity','count','top_k','period','format']);
 const NUMBER_KEYS=new Set(['offset','limit','window','window_days','days','count','top_k','period','start_time','end_time','start_timestamp','end_timestamp','amount','quantity']);
 const KINDS=['scratch_missing','scratch_path_rejected','scratch_offset_out_of_range','hint_schema_validation','hint_arguments_decode','unclassified'];
-const NONE={event(){},scratch(){},assistant(){},report(){},parent(){},relay(){},usage(){},finish(){},close(){}};
+const NONE={event(){},scratch(){},assistant(){},provider(){},report(){},parent(){},relay(){},usage(){},finish(){},close(){}};
 function safe(fn,fallback){try{return fn();}catch{return fallback;}}
 export function createLocalTrace(spec) {
   if(!spec)return NONE;
@@ -92,6 +92,7 @@ export function createLocalTrace(spec) {
     parent:guarded(out=>emit('parent_decision',{prediction:typeof out?.prediction==='boolean'?out.prediction:null})),
     assistant:guarded((role,m)=>emit('assistant_end',{role:roleOf(role),stop_reason:['stop','length','toolUse','error','aborted'].includes(m?.stopReason)?m.stopReason:'other',provider_hint:m?.stopReason==='error'?providerHint(m?.errorMessage):null,
       text_chars:Array.isArray(m?.content)?m.content.filter(x=>x?.type==='text'&&typeof x.text==='string').reduce((n,x)=>n+x.text.length,0):null})),
+    provider:guarded((role,facts)=>emit('provider_status',{role:roleOf(role),...providerFacts(facts)})),
     report:guarded((role,out)=>emit('validated_report',{role:roleOf(role),result:typeof out?.result==='boolean'?out.result:null,evidence_count:Array.isArray(out?.evidence)?out.evidence.length:null,citation_status:['partial','unverified'].includes(out?.citation_status)?out.citation_status:'verified'})),
     usage:guarded((role,usage)=>{const u={};for(const k of usageFields)u[k]=Number.isSafeInteger(usage?.[k])&&usage[k]>=0?usage[k]:null;emit('usage',{role:roleOf(role),usage:u});}),
     finish:guarded((state,follow,usage,recovery)=>{
