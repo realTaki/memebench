@@ -28,7 +28,7 @@ with open(os.path.join(sys.argv[1], "native-probe"), "w") as f: f.write("ok")
 os.unlink(os.path.join(sys.argv[1], "native-probe"))
 assert os.readlink("/proc/self/ns/net") != sys.argv[2]
 assert all(not os.access(path, os.R_OK) for path in sys.argv[3:])
-${env.CODEX_API_KEY ? 'import glob\nassert all(not os.access(path, os.R_OK) for path in glob.glob("/proc/[0-9]*/environ") if path != "/proc/%s/environ" % os.getpid())' : ''}
+${env.CODEX_API_KEY || env.STEP5_API_KEY ? 'import glob\nassert all(not os.access(path, os.R_OK) for path in glob.glob("/proc/[0-9]*/environ") if path != "/proc/%s/environ" % os.getpid())' : ''}
 `,cwd,readlinkSync("/proc/self/ns/net"),...hidden];
   await new Promise((res,rej)=>{
     const p=spawn(bin,argv,{env:withoutKeys(env),signal,stdio:'ignore'});p.on('error',rej);
@@ -55,7 +55,7 @@ export function makeLauncher(Codex, {env, hidden, signal, root, provider=null, a
       ...(authMode==='oauth'?['cli_auth_credentials_store="file"']:[]),
       ...(authMode==='api-key'?['model_provider="openai"','forced_login_method="api"','cli_auth_credentials_store="file"']:[]),
       ...(provider?['model_provider="memebench_step5"','model_providers.memebench_step5='+toml(provider)]:[]),
-      mcpOverride(role,authMode==='api-key'?{...spec,env_vars:[],env:{...spec.env,CODEX_API_KEY:'',OPENAI_API_KEY:''}}:spec)];
+      mcpOverride(role,authMode==='oauth'?spec:{...spec,env_vars:[],env:{...spec.env,CODEX_API_KEY:'',OPENAI_API_KEY:'',STEP5_API_KEY:''}})];
     // Pass safety-critical CLI flags explicitly, even on SDK releases that discard
     // unknown constructor fields. The wrapper and MCP config are outside native scratch.
     const quote=v=>"'" + v.split("'").join("'"+String.fromCharCode(34)+"'"+String.fromCharCode(34)+"'") + "'";
