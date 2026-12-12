@@ -91,6 +91,10 @@ async function main() {
   assert.ok(Number.isSafeInteger(caseSeconds) && caseSeconds>0 && caseSeconds*1000<=2147483647,'Invalid case deadline');
   const trace=createLocalTrace(job.local_trace);
   const step5=arm.model==='step-5';
+  const relayMode=step5?'serial':(process.env.MEMEBENCH_PI_MCP_RELAY??'parallel');
+  assert.ok(['serial','parallel'].includes(relayMode),'MEMEBENCH_PI_MCP_RELAY must be serial or parallel');
+  const parallelRelay=relayMode==='parallel';
+  if(!test && !step5)console.error('Pi MCP relay: '+relayMode+'-v1');
   // An installed API key alone never changes a subscription run into a paid API run.
   const authChoice=step5?'api-key':(process.env.MEMEBENCH_PI_AUTH_MODE??'oauth');
   assert.ok(['oauth','api-key'].includes(authChoice),'MEMEBENCH_PI_AUTH_MODE must be oauth or api-key');
@@ -124,13 +128,51 @@ async function main() {
   const childEnv={...process.env};
   for(const name of Object.keys(childEnv))
     if(/(?:API_KEY|ACCESS_TOKEN|AUTH_TOKEN|SECRET|PASSWORD)$/i.test(name))delete childEnv[name];
-  const child=spawn(process.env.PYTHON || 'python3',[path.join(here,'relay.py'),...(step5?['--fail-fast']:[]),...(recoverStep5?['--recover-chart']:[]),test?'--self-test':job.mcp_config],
+  const child=spawn(process.env.PYTHON || 'python3',[path.join(here,'relay.py'),...(step5?['--fail-fast']:[]),...(recoverStep5?['--recover-chart']:[]),...(parallelRelay?['--parallel']:[]),test?'--self-test':job.mcp_config],
     {cwd:path.resolve(here,'../../..'),env:childEnv,stdio:['pipe','pipe','inherit']});
   const completion = new Promise(resolve=>{child.on('error',()=>resolve(-1));child.on('close',resolve);});
   child.stdin.on('error',()=>{});
   const lines=createInterface({input:child.stdout})[Symbol.asyncIterator]();
   async function receive(){const v=await lines.next(); if(v.done) throw Error('role MCP relay stopped');return JSON.parse(v.value);}
   let chain=Promise.resolve(), sawToolError=false, relayFailure=null;
+  const roleChains=new Map(), pendingRelay=new Map();
+  let relaySequence=0, relayClosed=false;
+  function closeParallelRelay(){
+    relayClosed=true;
+    for(const waiter of pendingRelay.values())waiter.reject(Error('role MCP relay stopped'));
+    pendingRelay.clear();
+  }
+  async function readParallelReplies(){
+    try {
+      while(true){
+        const reply=await receive(), waiter=pendingRelay.get(reply?.id);
+        if(!waiter || waiter.role!==reply.role || !Array.isArray(reply.parts))
+          throw Error('invalid parallel MCP relay response');
+        pendingRelay.delete(reply.id);
+        waiter.resolve(reply.parts);
+      }
+    } catch {
+      closeParallelRelay();
+      child.kill();
+    }
+  }
+  function parallelCall(role,name,args) {
+    const previous=roleChains.get(role)??Promise.resolve();
+    const result=previous.then(async()=>{
+      if(relayClosed)throw Error('role MCP relay stopped');
+      const id=++relaySequence;
+      trace.relay(role,name,'dispatched');
+      const parts=await new Promise((resolve,reject)=>{
+        pendingRelay.set(id,{role,resolve,reject});
+        child.stdin.write(JSON.stringify({id,role,name,args})+'\n',error=>{
+          if(error){closeParallelRelay();child.kill();}
+        });
+      });
+      return parts;
+    });
+    roleChains.set(role,result);
+    return result;
+  }
   const failedTools=new Map();
   // Opt-in new acceptance treatment. Default scoring is byte-for-byte unchanged.
   const canonicalReports=process.env.MEMEBENCH_PI_CANONICAL_REPORTS==='1';
@@ -165,7 +207,10 @@ async function main() {
   }
   function call(role,name,args,callId) {
     trace.relay(role,name,'queued');
-    // Preserve the legacy Luna relay/error path; fail-fast is the Step-5 treatment.
+    if(parallelRelay) return parallelCall(role,name,args).then(parts=>{
+      trace.relay(role,name,'received');return parts;
+    },error=>{trace.relay(role,name,'error');throw error;});
+    // Serial mode reproduces historical runs; Step-5 retains its fail-fast treatment.
     if(!step5) {
       const result=chain.then(async()=>{try {trace.relay(role,name,'dispatched');child.stdin.write(JSON.stringify({role,name,args})+'\n');const parts=await receive();trace.relay(role,name,'received');return parts;} catch(error){trace.relay(role,name,'error');throw error;}});
       chain=result; return result;
@@ -229,6 +274,7 @@ async function main() {
   },Math.max(0,caseSeconds*1000-(performance.now()-caseStarted)));
   try {
     const inventory=await receive();
+    if(parallelRelay)void readParallelReplies();
     if(test) await checkScratch(scratch);
     async function session(role,tools) {
       const modelRuntime=await ModelRuntime.create({modelsPath:null,modelsStorePath:path.join(scratch,'catalog'),

@@ -206,6 +206,12 @@ def main():
             if not args.chart_diagnostics:
                 p.error("Step-5 Pi recovery requires --chart-diagnostics")
             recovery_protocol = "pi-step5-recovery-v1"
+    pi_relay = None
+    if not args.preview and arm["harness"] == "pi-agent-session":
+        pi_relay = "serial" if arm["model"] == "step-5" else os.environ.get("MEMEBENCH_PI_MCP_RELAY", "parallel")
+        if pi_relay not in {"serial", "parallel"}:
+            p.error("MEMEBENCH_PI_MCP_RELAY must be serial or parallel")
+        pi_relay += "-v1"
     trace_dir = None
     if args.local_trace and not args.preview:
         if arm["harness"] not in TRACE_DIRECTORIES:
@@ -220,7 +226,8 @@ def main():
                                       "model": arm["model"], "effort": arm["reasoning_effort"],
                                       "seed": args.seed, "count": args.count, "offset": args.offset,
                                       "stop_offset": end, "paper_only": args.paper_only,
-                                      "case_timeout_seconds": args.case_timeout})
+                                      "case_timeout_seconds": args.case_timeout,
+                                      **({"mcp_relay": pi_relay} if pi_relay else {})})
     errors = 0
     for item, row in enumerate(islice(rows, end - args.offset), start=args.offset + 1):
         out = {"item": item, "sample_id": row["sample_id"]}
@@ -231,6 +238,8 @@ def main():
         if args.tool_argument_protocol != "fail-fast-v1":
             out["tool_argument_protocol"] = args.tool_argument_protocol
         if not args.preview:
+            if pi_relay:
+                out["mcp_relay"] = pi_relay
             if proof:
                 out["release"] = proof
             with tempfile.TemporaryDirectory(prefix="memebench-case-") as tmp:
