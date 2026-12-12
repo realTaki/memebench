@@ -1,11 +1,12 @@
 # MEMEBench public data release checklist
 
-**Status: the existing Kaggle dataset remains private.** Use the pinned V8
-release for current reproductions. The code license does not apply to data.
-Prepare an exact publishable manifest and review the historical payloads before
-a separate decision to change dataset visibility. Do not create a second
-public dataset or change the visibility of the existing one without owner
-approval. This is a review checklist, not permission to publish.
+**Status: the existing Kaggle dataset is public.** Use the pinned
+[V8 release](https://www.kaggle.com/datasets/takiwang/meme-bench?datasetVersionNumber=8)
+for current reproductions. The owner confirmed permission for the original
+fields and historical versions before changing the dataset-level visibility.
+The existing Kaggle license setting is unchanged. The code license does not
+license the dataset. The checklist below applies to subsequent releases and
+does not grant downstream rights.
 
 ## Provenance and release decisions
 

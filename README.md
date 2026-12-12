@@ -6,7 +6,7 @@ MEMEBench asks whether a source wallet's observed first buy will close profitabl
 - **Original format:** [paper-style roles and tools](tasks/copy_trading_original/README.md). Input reconstruction does not establish original-paper case membership, labels, or splits. See [the provenance requirements](docs/author-paper-samples.md).
 - **Contribute a run:** Start with a small common blind subset and a pinned protocol. A full sweep is optional. See [CONTRIBUTING.md](CONTRIBUTING.md) and the [comparison contract](docs/benchmark-comparison.md).
 
-**Data access:** [Kaggle V8](https://www.kaggle.com/datasets/takiwang/meme-bench?datasetVersionNumber=8) is private and requires authorized access. A public benchmark notebook or a code release does not grant access to this dataset. See [citation guidance and data-release gates](docs/data-release.md).
+**Data access:** [Kaggle V8](https://www.kaggle.com/datasets/takiwang/meme-bench?datasetVersionNumber=8) is public. Pin version 8 when reproducing or contributing a run. See [citation guidance and data-release gates](docs/data-release.md).
 
 ## Quickstart: no dataset or account
 
@@ -79,4 +79,4 @@ The paper-reproduction labels are model predictions based on the [CopyTrading pa
 
 ## License and citation
 
-Original repository code is licensed under [Apache 2.0](LICENSE). Vendored material retains its own notices and license terms. The license does not grant access to the private dataset or license the underlying data. If you use MEMEBench, cite [Taki Wang and the MEMEBench Contributors](CITATION.cff), give the code revision, and identify the exact dataset version when reporting data-based results.
+Original repository code is licensed under [Apache 2.0](LICENSE). Vendored material retains its own notices and license terms. The license does not license the underlying data. If you use MEMEBench, cite [Taki Wang and the MEMEBench Contributors](CITATION.cff), give the code revision, and identify the exact dataset version when reporting data-based results.

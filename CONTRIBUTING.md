@@ -7,11 +7,10 @@ This follows [NMMS's execution-evidence workflow](https://github.com/realTaki/na
 with MEMEBench's aggregate-only publication policy.
 
 **Data access:** [MemeBench V8](https://www.kaggle.com/datasets/takiwang/meme-bench?datasetVersionNumber=8)
-is currently private. Public contributions using the real data require authorized
-access; broader participation follows the dataset release. Publishing a notebook
-does not grant access to its private inputs. Until release, coordinate evidence
-access with maintainers and keep the run private. The repository's synthetic
-example is an unscored setup check, not a benchmark result.
+is public. Attach the exact numbered version in Kaggle. Keep unpublished
+notebooks and detailed execution evidence private until their cells, output
+and artifacts are reviewed. The repository's synthetic example is an
+unscored setup check, not a benchmark result.
 
 ## 1. Agree on the comparison
 
