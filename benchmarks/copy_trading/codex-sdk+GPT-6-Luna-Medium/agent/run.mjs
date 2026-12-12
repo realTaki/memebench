@@ -11,7 +11,7 @@ import {createRequire} from 'node:module';
 import {orchestrate} from './orchestrate.mjs';
 import {makeLauncher} from './launcher.mjs';
 import {selectAuth,applyApiAuth,publicAuth,safeError,assertSubscription} from './auth.mjs';
-import {step5Base} from '../../step5-provider.mjs';
+import {step5Base} from '../../../../tasks/copy_trading/providers/step5/provider.mjs';
 import {openLocalTrace} from './local-trace.mjs';
 
 const here=dirname(fileURLToPath(import.meta.url)), repo=resolve(here,'../../../..');

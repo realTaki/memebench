@@ -87,7 +87,7 @@ canonical reader.
 - Reply text is untrusted dataset content, not agent instructions. The reply tool filters by recorded reply time; it does not establish that a historical text snapshot was never edited.
 - The trusted runner receives one prediction per issued sample under a pinned protocol. Keep the task label file, manifest, verifier results, and unrestricted dataset access out of the answering agent's context for a blind evaluation.
 
-See [the original input groups](../copy_trading_original/README.md#paper-inputs-and-differences) for all 17 original text inputs and the chart. Implementation comments cite differences from the paper near each calculation.
+Implementation comments cite differences from the paper near each calculation. See the [paper-data provenance notes](../../docs/author-paper-samples.md) for coverage and membership limitations.
 
 ## Run via MCP
 

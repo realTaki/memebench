@@ -8,7 +8,7 @@ Install the [task dependencies](../../../tasks/copy_trading/) and the shared
 locked Node dependencies:
 
 ```sh
-npm ci --prefix benchmarks/copy_trading
+npm ci
 arm=benchmarks/copy_trading/codex-sdk+GPT-6.2-Sol-Medium
 "$arm/run.sh" --dataset /path/to/dataset --seed 42 --count 200 --paper-only --preview
 "$arm/run.sh" --dataset /path/to/dataset --seed 42 --count 200 --paper-only

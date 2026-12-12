@@ -9,7 +9,7 @@ Install the repository Python dependencies and the pinned Node dependencies as d
 From the repository root:
 
 ```sh
-npm ci --prefix benchmarks/copy_trading
+npm ci
 export PYTHON="$(command -v python)"
 arm='benchmarks/copy_trading/pi-agent-session+GPT-6.2-Sol-Medium'
 node benchmarks/copy_trading/pi-agent-session+GPT-6-Luna-Medium/adapter.mjs --self-test gpt-6.2-sol

@@ -4,10 +4,10 @@ import {fileURLToPath} from 'node:url';
 import {dirname, join, resolve} from 'node:path';
 import {mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
-import {probeSandbox} from './codex-sdk+GPT-6-Luna-Medium/agent/launcher.mjs';
+import {probeSandbox} from '../../../../benchmarks/copy_trading/codex-sdk+GPT-6-Luna-Medium/agent/launcher.mjs';
 
-const root = fileURLToPath(new URL('../../', import.meta.url));
-const base = join(root, 'benchmarks/copy_trading');
+const root = fileURLToPath(new URL('../../../../', import.meta.url));
+const base = root;
 const req = createRequire(join(base, 'package.json'));
 const pkg = file => JSON.parse(readFileSync(file, 'utf8'));
 const deps = pkg(join(base, 'package.json')).dependencies;

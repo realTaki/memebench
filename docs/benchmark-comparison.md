@@ -3,8 +3,7 @@
 The modern MEMEBench reference app is for a participant who does not bring a
 harness. Hermes or a different agent runtime can replace this answer-producing
 layer; neither the baseline nor an external agent owns the sample selection or
-the evaluator. The original-paper app is a separate experiment with separate
-input and cohort requirements.
+the evaluator.
 
 ## Freeze a run before comparing agents
 
@@ -38,12 +37,10 @@ starts one MCP service per role with the same opaque run binding:
 
 ```sh
 python -B -m tasks.copy_trading.mcp --dataset /trusted/data --seed 42 --role coin --run-binding "$RUN_BINDING"
-python -B -m tasks.copy_trading_original.mcp --fixture /trusted/case.json --reviewed-manifest /trusted/review.json --paper-split test --role coin --run-binding "$RUN_BINDING"
 ```
 
-The modern launch selects an observed case from the pinned dataset and seed.
-The original launch additionally requires independently reviewed paper membership
-and split. Replace `coin` with the other role names for that same case. Only the
+The launch selects an observed case from the pinned dataset and seed. Replace
+`coin` with the other role names for that same case. Only the
 private supervisor maps the opaque binding to the case; it is neither a case ID
 nor authentication. Install the pinned [MCP SDK dependency](../tasks/copy_trading/agent/requirements-mcp.txt)
 for the services and clients.

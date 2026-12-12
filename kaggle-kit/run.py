@@ -140,7 +140,7 @@ def execute(args):
           f"seed 42; paper only; {len(rows)} cases; 300s/case; queue SHA-256 {queue_sha}.", flush=True)
     if harness != "simple-agent" and (args.mode == "live" or args.check_runtime):
         require(shutil.which("node", path=env.get("PATH")), "Install pinned Node dependencies.")
-        stage(f"{harness} runtime and isolation", ["node", "benchmarks/copy_trading/step5-runtime.mjs",
+        stage(f"{harness} runtime and isolation", ["node", "tasks/copy_trading/providers/step5/runtime.mjs",
                                                   harness, str(dataset)], env, tmp)
         print(f"{harness} runtime preflight passed.", flush=True)
     if args.mode == "preview":

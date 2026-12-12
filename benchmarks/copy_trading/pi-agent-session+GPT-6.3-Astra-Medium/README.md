@@ -9,7 +9,7 @@ Install the repository Python dependencies and the pinned Node dependencies as d
 From the repository root:
 
 ```sh
-npm ci --prefix benchmarks/copy_trading
+npm ci
 export MEMEBENCH_PI_AUTH_MODE=oauth
 export PYTHON="$(command -v python)"
 arm='benchmarks/copy_trading/pi-agent-session+GPT-6.3-Astra-Medium'

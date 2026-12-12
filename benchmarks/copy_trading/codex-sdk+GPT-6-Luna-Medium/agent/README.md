@@ -6,7 +6,7 @@ MEMEBench owns the adapter; inference uses the upstream [OpenAI Codex SDK](https
 
 ### Run
 
-Use Linux and Node.js 22.19+, and install the shared locked dependencies with `npm ci --prefix benchmarks/copy_trading`. The lockfile pins the official Codex SDK and bundled CLI to 0.174.0. Set `PYTHON` if your task/MCP dependencies are in a separate Python environment. The adapter uses your existing ChatGPT Codex login (or your selected `CODEX_HOME`); use `npm exec --prefix benchmarks/copy_trading -- codex login` if needed. To use a different native CLI, set `MEMEBENCH_CODEX_BIN` and record the version for comparisons.
+Use Linux and Node.js 22.19+, and install the shared locked dependencies with `npm ci`. The lockfile pins the official Codex SDK and bundled CLI to 0.174.0. Set `PYTHON` if your task/MCP dependencies are in a separate Python environment. The adapter uses your existing ChatGPT Codex login (or your selected `CODEX_HOME`); use `npm exec --prefix benchmarks/copy_trading -- codex login` if needed. To use a different native CLI, set `MEMEBENCH_CODEX_BIN` and record the version for comparisons.
 
 ```sh
 arm=benchmarks/copy_trading/codex-sdk+GPT-6-Luna-Medium

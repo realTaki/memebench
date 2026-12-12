@@ -3,7 +3,6 @@
 MEMEBench asks whether a source wallet's observed first buy will close profitably. Coin, Wallet, and Timing roles receive only evidence available at that decision through role-bound MCP tools. A separate evaluator holds the outcomes. The evaluator reports cumulative historical replay investment, profit/loss and ROI. These are research metrics, not live trading results or recommendations.
 
 - **Modern MEMEBench:** [task and reference agent](tasks/copy_trading/README.md). Use the built-in agent or bring a model or MCP-compatible harness.
-- **Original format:** [paper-style roles and tools](tasks/copy_trading_original/README.md). Input reconstruction does not establish original-paper case membership, labels, or splits. See [the provenance requirements](docs/author-paper-samples.md).
 - **Contribute a run:** Start with a small common blind subset and a pinned protocol. A full sweep is optional. See [CONTRIBUTING.md](CONTRIBUTING.md) and the [comparison contract](docs/benchmark-comparison.md).
 
 **Data access:** New contributions target [Kaggle](https://www.kaggle.com/datasets/takiwang/meme-bench) version **9** with [verified issuance identities](tasks/copy_trading/README.md#release-check). If that version is unavailable, use the synthetic example below. Version 8 is for archival reproductions at their original commit. See [citation guidance and data-release gates](docs/data-release.md).
@@ -57,13 +56,12 @@ Use the dataset directory in the chosen task's trusted MCP launcher, or pass the
 | `datasets/transfers/transfers.parquet` | Transfers ordered on disk by token, block timestamp, and transfer ID. The query tool also handles older exports. |
 | `datasets/tasks/copy_trading/copy_trading.parquet` | One task table ordered globally by first-buy time and sample ID; includes the paper-cohort flag and evaluator-only outcome columns. |
 | `tasks/copy_trading/` | [Modern task](tasks/copy_trading/README.md): three roles with bounded MEMEBench query tools. |
-| `tasks/copy_trading_original/` | [Original-format task](tasks/copy_trading_original/README.md): the paper's three roles, paper-format input fields, and a separate bound tool. |
 
 Trading keeps 13 projected source fields, including the USD value of each swap leg. The two original verification flags are not included in the projected trades; they remain in Kaggle version 1. Wallet and token trade history return `dex` as an observed venue signal. The duplicate `onchain_uri` was removed from token metadata; `uri` is retained. The private curated reply table retains usernames but omits profile images. Launch cohort tags are retained; the launch-level Boolean is derived from the tags. Retained launch, reply and transfer fields keep their original values. For a direct local scan read only `datasets/trading/trading.parquet`. Do not combine it with any historical copies. On unchanged Kaggle V6 use its original trading shards and `datasets/trading_by_wallet/` instead; the reader also recognizes the former split `by_coin/` + `by_wallet/` layout when no canonical artifacts are present. Incomplete canonical data or mismatched indexes raise an error rather than silently falling back.
 
 ## Run the task
 
-Choose the [modern task](tasks/copy_trading/README.md) to give the agent sample-bound query tools, or the [original-paper task](tasks/copy_trading_original/README.md) to give it the paper's pre-shaped inputs via one role-specific tool. Both use the same canonical dataset, with task-local trusted evaluators. Register only the chosen task's tools, and keep labels and unrestricted history out of the model session.
+Use the [Copy Trading task](tasks/copy_trading/README.md) with its sample-bound MCP tools and separate trusted evaluator. Keep labels and unrestricted history out of the model session. For the original paper's sample provenance, see the [paper-data notes](docs/author-paper-samples.md).
 
 Code and dataset artifacts are distributed separately. See [licensing and attribution](LICENSING.md). The optional label recipes live only beside the Kaggle replies table; download them with `--with-recipes` if present. The downloader does not execute them. Do not add private data, processing scripts, internal tests, or run artifacts to Git.
 

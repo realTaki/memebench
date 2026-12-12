@@ -14,7 +14,7 @@ Node.js 22.19 or newer:
 
 ```sh
 python -m pip install -r tasks/copy_trading/agent/requirements-mcp.txt pyarrow
-npm ci --prefix benchmarks/copy_trading
+npm ci
 npm exec --prefix benchmarks/copy_trading -- pi
 ```
 

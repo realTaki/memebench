@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 from urllib import error, parse, request
 
-sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
+sys.path.insert(0,str(Path(__file__).resolve().parents[3]))
 from tasks.copy_trading.agent import transport
 from tasks.copy_trading.agent.auth import NoRedirect, Stop
 from tasks.copy_trading.agent.contract import ROLE_TOOLS

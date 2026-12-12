@@ -10,7 +10,7 @@ Install the [task environment](../../../tasks/copy_trading/) and, from the
 repository root on native Linux, run:
 
 ```sh
-npm ci --prefix benchmarks/copy_trading
+npm ci
 npm install --ignore-scripts --prefix "$HOME/.local/lib/codex-cli/0.177.3" @openai/codex@0.177.3
 arm=benchmarks/copy_trading/codex-sdk+GPT-6.3-Astra-Medium
 node "$arm/cli.mjs"

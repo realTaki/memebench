@@ -5,7 +5,7 @@ The agent is [adapter.mjs](adapter.mjs). It creates four real Pi SDK sessions: a
 From the repository root, using the project's Python environment and Node.js 22.19+:
 
 ```sh
-npm ci --prefix benchmarks/copy_trading
+npm ci
 arm='benchmarks/copy_trading/pi-agent-session+GPT-6-Luna-Medium'
 python -m pip install -r tasks/copy_trading/agent/requirements-mcp.txt
 PYTHON="$(command -v python)" node "$arm/adapter.mjs" --self-test

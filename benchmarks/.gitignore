@@ -2,9 +2,6 @@
 !/.gitignore
 !/README.md
 !/copy_trading/
-!/copy_trading/launch.py
-!/copy_trading/package.json
-!/copy_trading/package-lock.json
 !/copy_trading/codex-sdk+GPT-6-Luna-Medium/
 !/copy_trading/codex-sdk+GPT-6-Luna-Medium/run.sh
 !/copy_trading/codex-sdk+GPT-6-Luna-Medium/config.json
@@ -44,10 +41,6 @@
 !/copy_trading/pi-agent-session+GPT-6-Luna-Medium/README.md
 !/copy_trading/pi-agent-session+GPT-6-Luna-Medium/adapter.mjs
 !/copy_trading/pi-agent-session+GPT-6-Luna-Medium/relay.py
-!/copy_trading/step5-provider.mjs
-!/copy_trading/step5-runtime.mjs
-!/copy_trading/step5-simple.py
-!/copy_trading/step5-simple.sh
 !/copy_trading/simple-agent+Step-5-Medium/
 !/copy_trading/simple-agent+Step-5-Medium/run.sh
 !/copy_trading/simple-agent+Step-5-Medium/config.json
@@ -83,7 +76,6 @@
 !/copy_trading/agy+Gemini-4-Neon-Medium/README.md
 
 # Shared local Step-5 setup validation and participant instructions.
-!/copy_trading/step5-preflight.py
 !/copy_trading/simple-agent+Step-5-Medium/README.md
 
 # Reviewed per-case scalar results and reports.
@@ -96,3 +88,6 @@
 !/copy_trading/codex-sdk+GPT-6-Luna-Medium/v8-paper-seed42-200/
 !/copy_trading/codex-sdk+GPT-6-Luna-Medium/v8-paper-seed42-200/results.jsonl
 !/copy_trading/codex-sdk+GPT-6-Luna-Medium/v8-paper-seed42-200/report.md
+
+!/copy_trading/simple-agent+Step-5-Medium/adapter.py
+!/copy_trading/simple-agent+Step-5-Medium/run-adapter.sh

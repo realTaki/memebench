@@ -9,7 +9,7 @@ The previous V8 Luna comparison, [archived pilot](#batch01-archive) and
 
 ## Run a configuration
 
-Each configuration has one directory with a `config.json` and a `run.sh` entry point. The [Copy Trading task](../tasks/copy_trading/) defines the queue; `copy_trading/launch.py` is the shared launcher for this task.
+Each configuration has one directory with a `config.json` and a `run.sh` entry point. The [Copy Trading task](../tasks/copy_trading/) defines the queue; `tasks/copy_trading/runtime/launch.py` is the shared launcher for this task.
 
 ```sh
 arm=benchmarks/copy_trading/simple-agent+GPT-6-Luna-Medium
@@ -17,7 +17,7 @@ arm=benchmarks/copy_trading/simple-agent+GPT-6-Luna-Medium
 "$arm/run.sh" --dataset . --seed 42 --count 200 --paper-only --case-timeout 300 --adapter /path/to/my-agent
 ```
 
-Run these commands from the repository root using a Python environment with the [task dependencies](../tasks/copy_trading/) installed. Set `PYTHON` to select that interpreter. For third-party agents, use Node.js 22.19+ and run `npm ci --prefix benchmarks/copy_trading`.
+Run these commands from the repository root using a Python environment with the [task dependencies](../tasks/copy_trading/) installed. Set `PYTHON` to select that interpreter. For third-party agents, use Node.js 22.19+ and run `npm ci`.
 
 The same dataset version, seed, count and filters produce the same queue. `--offset 4` resumes at the fifth case. To split a 200-case run between two workers, give both the same seed and count, use `--offset 0 --stop-offset 100` and `--offset 100 --stop-offset 200`, and write to separate output files. Preview mode lists the selected cases. For a live run, redirect per-case output to `decisions.jsonl` in the arm directory; Git ignores this file. Each row distinguishes an answer, a timeout or an execution error. A timeout sets `follow=false` and contributes zero investment and zero P&L in the replay. Keep execution errors separate.
 
