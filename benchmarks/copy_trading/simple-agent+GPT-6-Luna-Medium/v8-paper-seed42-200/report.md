@@ -22,6 +22,7 @@ P90 uses nearest rank. Unknown values are excluded, not counted as zero. Timeout
 - Input: 7,641,808; cached: 11,392; uncached: 7,630,416; output: 114,981; cache hit: 0.15%.
 - Cost coverage: 200/200 selected attempts.
 - API-equivalent base: USD 0.8206; reference range: USD 0.8206 to 1.9652.
+- Base cost per task (200 measured): USD 0.004103 mean, 0.003781 median, 0.005404 P90.
 - [Provider list rates](https://developers.openai.com/api/docs/models/gpt-6-luna), checked 2026-12-12; standard tier.
 
 The base uses short-context rates without cache-write premiums. The range allows for those premiums and unknown long requests. These are list-price estimates for selected attempts, not actual bills or the cost of discarded attempts and restarts. Reasoning, when reported, is already included in output tokens.
