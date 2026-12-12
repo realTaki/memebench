@@ -59,7 +59,9 @@ to prompts, schemas or acceptance rules in separately identified runs.
 
 For Simple Luna and Step-5, start with the [Kaggle Kit](kaggle-kit/). It handles
 checkout, private queue preview, API-key execution and scoring. For those arms,
-edit only the settings cell and follow the evidence checklist below.
+edit only the settings cell and follow the evidence checklist below. Download
+the outer notebook from the same full commit used in its `COMMIT` setting.
+The Kit links to a matching template and numbered dataset for the V9 release.
 
 1. Check out the full agreed commit and install its pinned dependencies. Attach
    the exact authorized dataset version. Show these identities and the safe run
@@ -159,7 +161,10 @@ predictions with a different attempt's measurements.
 
 Reviewers check the pinned notebook code actually calls the declared harness
 and evaluator, uses the declared dataset/configuration, and creates the result
-from that execution rather than copying a previously prepared result. Trace
+from that execution rather than copying a previously prepared result. For the
+Kit, compare every non-settings cell's source and order in the numbered
+notebook against the template at the declared commit, ignoring execution
+counters and outputs. Check settings against the approved proposal. Trace
 metrics back to the saved aggregate output and inspect cutoff/isolation and
 failure-accounting behavior. Review contributor code before running it; use
 reviewer-controlled credentials only in a trusted environment, never in a PR
