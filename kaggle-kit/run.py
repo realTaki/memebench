@@ -159,7 +159,7 @@ def execute(args):
     provider_env = dict(env)
     provider = authorize(args, model, key, provider_env)
     ledger = tmp / "decisions.jsonl"
-    stage("Inference", cmd, provider_env, tmp, ledger)
+    stage("Inference", cmd + (["--local-trace"] if args.local_trace else []), provider_env, tmp, ledger)
     del provider_env
     metadata = {
         "schema_version":"memebench.copy_trading.contribution.v1",
@@ -199,6 +199,7 @@ def main():
     p.add_argument("--secret-name")
     p.add_argument("--step5-base-url")
     p.add_argument("--check-runtime", action="store_true", help="Check installed Pi or Codex runtime during preview")
+    p.add_argument("--local-trace", action="store_true", help="Keep private diagnostics in the checkout; use only in a private notebook")
     p.add_argument("--allow-live", action="store_true")
     p.add_argument("--output", type=Path, default=Path("/kaggle/working/results.json"))
     try:

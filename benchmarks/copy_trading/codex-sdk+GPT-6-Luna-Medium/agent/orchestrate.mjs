@@ -1,3 +1,4 @@
+import {commandAudit} from './local-trace.mjs';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:net';
 import {mkdir, chmod} from 'node:fs/promises';
@@ -53,6 +54,7 @@ async function turn(thread,prompt,role,caseSignal,record,onNative,trace){
     if(item.type==='agent_message'){
       text=item.text;trace?.({event:'answer',role,text});
     }
+    if(item.type==='command_execution'&&trace)trace({...commandAudit(item),role});
     if(item.type==='command_execution'||item.type==='file_change')onNative(role,item.type);
     if(item.type==='web_search')throw Error('unexpected web search');
     if(item.type!=='mcp_tool_call')continue;
