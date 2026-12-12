@@ -40,8 +40,8 @@ the exception text or private input. The same role must subsequently obtain a
 successful chart PNG and cite real chart evidence in its accepted report.
 Missing diagnostics, cutoff violations, renderer failures, unknown errors,
 any second chart failure, a text-only substitute or an unverified chart citation
-retains terminal failure. A denied request still counts against the existing
-MCP call budget. No request arguments are silently changed.
+retains terminal failure. The case deadline still applies. No request arguments
+are silently changed.
 
 This repairs deterministic synthetic failure paths, not the unknown exact cause
 of the historical Step-5 #84 failure: its original arguments were not retained.

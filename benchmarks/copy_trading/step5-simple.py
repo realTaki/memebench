@@ -91,7 +91,8 @@ def main():
                 item.setdefault("namespace",groups[item["name"]])
         return output
     async def decide(h):
-        return await run_parent(h,model="step-5",effort="medium",auth_mode="api-key",send=send,specialist_protocol=specialist_protocol)
+        return await run_parent(h,model="step-5",effort="medium",auth_mode="api-key",send=send,specialist_protocol=specialist_protocol,
+                                case_timeout_seconds=job.get("case_timeout_seconds",300))
     try:
         result=with_roles(Path(job["mcp_config"]),tuple(ROLE_TOOLS),ROLE_TOOLS,decide)
         answer=dict(follow=result["prediction"],usage=meter)

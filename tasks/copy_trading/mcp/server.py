@@ -14,7 +14,6 @@ from ..agent.contract import bind_role_tools
 from .chart_diagnostics import chart_error_category
 
 OBSERVATION_URI = "memebench://case/observation"
-MAX_CALLS = 24
 MAX_PAGE_BYTES = 3_300_000
 _DENIED = {"sample_id", "label", "labels", "profitable", "outcome", "net_swap_cashflow_usd",
            "is_paper_sample", "paper_split", "case_hash", "paper_row_key", "correct", "real_label"}
@@ -76,7 +75,6 @@ def create_server(task, sample, role, *, allow_reply_text=False, run_binding=Non
         observation["run_binding"]=run_binding
     observation=json.dumps(observation,ensure_ascii=False)
     server=Server("memebench-modern")
-    calls=0
     # Share one case reader/cache per server; let independent servers run in parallel.
     tool_limiter = anyio.CapacityLimiter(1)
 
@@ -96,14 +94,10 @@ def create_server(task, sample, role, *, allow_reply_text=False, run_binding=Non
 
     @server.call_tool(validate_input=False)
     async def call_tool(name, arguments):
-        nonlocal calls
         if record_call is not None:
             record_call(name if name in validators else None)
-        if calls>=MAX_CALLS:
-            return deny("call_budget")
         if name not in validators:
             return deny("tool_registry")
-        calls+=1
         phase="request_size"
         try:
             if len(json.dumps(arguments).encode())>4096:

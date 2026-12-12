@@ -104,7 +104,7 @@ export function mcpSpec({role,python,pyPath,socket,rolesConfig,binding,home,dead
 }
 // Launcher consumes an owner's already-reserved case and an isolated launcher factory.
 // Its own journal is exclusive and append-only; the outer scheduler owns recovery.
-export async function orchestrate({inventory,binding,work,socket,receiptJournal,row,treatment,deadlineMs,launchRole,preflight,canonical,onNative=()=>{},trace}){
+export async function orchestrate({inventory,binding,work,socket,receiptJournal,row,treatment,deadlineMs,caseTimeoutSeconds=300,launchRole,preflight,canonical,onNative=()=>{},trace}){
   assert.ok(Number.isSafeInteger(deadlineMs)&&deadlineMs>0);assert.match(row.sample_id,/^[a-f0-9]{32}$/);
   const layout=treatment.model==='step-5'&&process.env.MEMEBENCH_CODEX_STEP5_PROMPT_LAYOUT===staticLayout;
   const started=performance.now();
@@ -155,7 +155,7 @@ export async function orchestrate({inventory,binding,work,socket,receiptJournal,
     record({role:'parent',state:'parent_launch'});
     let parent;try{parent=await launchRole('parent',spec,threadOptions(treatment,join(work,'parent')),ac.signal);}
     catch{throw new Fault('parent_launch_failed');}
-    const result=await turn(parent,inventory.parent_policy.replace('Delegate to the Coin, Wallet and Timing specialists exactly once each. Only those tools are\navailable.','Call delegate_specialists exactly once to run the Coin, Wallet and Timing specialists concurrently.')+'\nThe function delegate_specialists is in the mcp__specialists namespace. Call it before returning a final prediction.','parent',ac.signal,tally,onNative,trace);
+    const result=await turn(parent,inventory.parent_policy.replace('Delegate to the Coin, Wallet and Timing specialists exactly once each. Only those tools are\navailable.','Call delegate_specialists exactly once to run the Coin, Wallet and Timing specialists concurrently.')+`\nYou have up to ${caseTimeoutSeconds} seconds total for this case, including specialist work. Manage that time yourself and return your decision before the deadline. The function delegate_specialists is in the mcp__specialists namespace. Call it before returning a final prediction.`,'parent',ac.signal,tally,onNative,trace);
     const statuses=await calls;
     assert.equal(statuses?.length,3);assert.ok(statuses.every(x=>x.status==='fulfilled'));
     assert.equal(requested,4);assert.equal(metered,4);

@@ -133,7 +133,7 @@ def main():
     p.add_argument("--stop-offset", type=int, help="Stop after this item in the same queue (default: count)")
     p.add_argument("--paper-only", action="store_true")
     p.add_argument("--sealed-batch01",type=Path,help="Use a trusted local copy of the exact historical Batch01 roster")
-    p.add_argument("--case-timeout", type=int, default=600, help="Seconds allowed for one item (default: 600)")
+    p.add_argument("--case-timeout", type=int, default=300, help="Seconds allowed for one item (default: 300)")
     p.add_argument("--tool-argument-protocol", choices=("fail-fast-v1", "retry-once-v1", "strict-retry-once-v1"),
                    default="fail-fast-v1", help="Versioned Simple OAuth argument repair (default: fail-fast-v1)")
     p.add_argument("--local-trace", action="store_true", help="Keep private per-case traces in ignored processing/runtime")

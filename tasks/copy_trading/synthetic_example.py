@@ -66,7 +66,7 @@ def scripted_provider(body, *, prediction_protocol=BINARY_V1):
     """An offline model substitute; its illustrative rules are not benchmark policy."""
     results = [item["output"] for item in body["input"] if item.get("type") == "function_call_output"]
     outcome3 = prediction_protocol == OUTCOME3_V2
-    if body["instructions"] in (PARENT_POLICY, PARENT_OUTCOME3_POLICY):
+    if body["instructions"].startswith((PARENT_POLICY, PARENT_OUTCOME3_POLICY)):
         if not results:
             return [item for role in SIGNALS for item in call(PARENT_NS, f"ask_{role}")]
         reports = {r["role"]: r for r in map(json.loads, results)}

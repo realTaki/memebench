@@ -368,7 +368,7 @@ async function main() {
         const all=await Promise.allSettled(roles.map(r=>workers[r]()));
         for (const x of all) if(x.status==='rejected')throw x.reason;
         return {content:[{type:'text',text:JSON.stringify(canonicalReports?Object.fromEntries(roles.map(role=>[role,reports.get(role)])):Object.fromEntries(reports))}],details:{}};}}]);
-    const out=await answer('main',parent,inventory.parent+'\nUse delegate_specialists to consult all three together. Assess this bound case using your specialists.',['prediction']);
+    const out=await answer('main',parent,inventory.parent+`\nYou have up to ${job.case_timeout_seconds ?? 300} seconds total for this case, including specialist work. Manage that time yourself and return your decision before the deadline. Use delegate_specialists to consult all three together. Assess this bound case using your specialists.`,['prediction']);
     trace.parent(out);roleStages.set('main','prediction-type');assert.equal(typeof out.prediction,'boolean');roleStages.set('main','reports-count');assert.equal(reports.size,3);roleStages.set('main','tool-errors');assert.equal(sawToolError,false);
     if(recoverScratchRead && scratchRecovery) {
       roleStages.set('main','scratch-recovery');

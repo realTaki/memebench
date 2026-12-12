@@ -77,7 +77,7 @@ To perform inference, use the same command without `--preview`:
 
 ```sh
 "$arm/run.sh" --dataset /path/to/dataset --seed 42 --count 200 --paper-only \
-  --case-timeout 600 > "$arm/decisions.jsonl"
+  --case-timeout 300 > "$arm/decisions.jsonl"
 ```
 
 `PYTHON` defaults to `python3`; `NODE` defaults to `node`. Python and Node resolve
