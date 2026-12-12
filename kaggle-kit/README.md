@@ -55,6 +55,14 @@ installed runtime without opening Secrets. Codex must be able to create a
 separate network namespace and hide the dataset, private files and other
 process environments from its agent. A failed sandbox check blocks that arm;
 use a compatible Linux host and keep the other notebooks independent.
+The private Kaggle CPU smoke passed dataset/queue validation, the 200-case
+mock run and a transport fixture for Simple and Pi. On the tested Kaggle CPU
+runtime, Codex passed the mock run but its native bubblewrap namespace
+preflight failed. Do not grant a Secret or start Codex on a host that fails
+this check. On a compatible Linux host, rerun `--mode preview --check-runtime`
+before using any key. These checks did not call Step-5 or produce benchmark
+scores.
+
 The trusted runner needs outbound access to the provider. The agent gets
 no web search, personal plugins or direct access to the dataset.
 Simple Step-5 uses Python alone. Where needed, setup verifies the [Node.js 22.22.1 archive](https://nodejs.org/en/blog/release/v22.22.1)
