@@ -89,6 +89,9 @@ def error_diagnostic(exc, checkpoint):
         arg_reason = getattr(leaf, "tool_argument_diagnostic", None)
         if type(arg_reason) is str and arg_reason in {'string_type_or_size', 'unsupported_schema_type', 'timezone_missing', 'integer_type_or_bounds', 'non_object_or_unknown_key', 'malformed_json', 'invalid_encoding_or_size', 'duplicate_key', 'missing_required_field', 'malformed_timestamp'}:
             detail["tool_argument_reason"] = arg_reason
+        arg_shape = getattr(leaf, "tool_argument_shape", None)
+        if type(arg_shape) is str and arg_shape in {"non_object", "unknown_key"}:
+            detail["tool_argument_shape"] = arg_shape
         shape = getattr(leaf, "json_shape_diagnostic", None)
         if type(shape) is str and shape in SHAPES:
             detail["json_shape"] = shape
