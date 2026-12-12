@@ -23,7 +23,7 @@ The same dataset version, seed, count and filters produce the same queue. `--off
 
 **Local evidence.** With a bundled adapter, pass `--local-trace` to create a private run directory and per-case index under the Git-ignored `processing/runtime`. The index records starts, answers, timeouts and errors, so a case can still be located if the adapter exits early. Keep detailed events local and publish aggregate results. Preview mode creates no logs.
 
-**Adapters.** Point `--adapter` at a configured local program that handles one case at a time. The launcher runs it from the repository root and writes `{"harness":"…","model":"…","effort":"medium","mcp_config":"…"}` to its standard input. The program writes `{"follow":true}` or `{"follow":false}` to standard output. The MCP configuration supplies separate coin, wallet and timing endpoints for the current case; the controller gives each role only its own observations and tools. [Pi](copy_trading/pi-agent-session%2BGPT-6-Luna-Medium/) and [Codex SDK](copy_trading/codex-sdk%2BGPT-6-Luna-Medium/agent/) include adapters and setup instructions. [Simple Luna/Sol](copy_trading/simple-agent+GPT-6-Luna-Medium/agent/) includes a Pi Codex OAuth transport adapter. All three can be started with the selected arm's `run.sh`. Configure your own model access for live inference. These instructions apply to new runs; the historical batches used separately deployed controllers.
+**Adapters.** Point `--adapter` at a configured local program that handles one case at a time. The launcher runs it from the repository root and writes `{"harness":"…","model":"…","effort":"medium","mcp_config":"…"}` to its standard input. The program writes `{"follow":true}` or `{"follow":false}` to standard output. The MCP configuration supplies separate coin, wallet and timing endpoints for the current case; the controller gives each role only its own observations and tools. [Pi](copy_trading/pi-agent-session%2BGPT-6-Luna-Medium/) and [Codex](copy_trading/codex-sdk%2BGPT-6-Luna-Medium/agent/) include adapters and setup instructions. [Simple Luna/Sol](copy_trading/simple-agent+GPT-6-Luna-Medium/agent/) includes a Pi Codex OAuth transport adapter. All three can be started with the selected arm's `run.sh`. Configure your own model access for live inference. These instructions apply to new runs; the historical batches used separately deployed controllers.
 
 ### Per-case scalar results
 
@@ -41,11 +41,11 @@ receipt may have null measurements; do not paste in another run's timings.
 
 ### Step-5 comparison arms
 
-The Simple, Pi and Codex SDK Step-5 arms use `step-5`, reasoning effort `medium`,
+The Simple, Pi and Codex Step-5 arms use `step-5`, reasoning effort `medium`,
 and an explicit HTTPS Responses base URL. Export `STEP5_API_KEY`,
 `STEP5_BASE_URL` and `STEP5_MODEL=step-5` from the operator's private configuration.
 Simple uses an API-key transport, Pi uses its native Responses provider, and
-Codex SDK uses an isolated custom Responses model provider. No fallback to
+The Codex harness runs through the Codex SDK and uses an isolated custom Responses model provider. No fallback to
 OpenAI credentials occurs in these arms.
 
 ```sh
@@ -55,7 +55,7 @@ arm=benchmarks/copy_trading/simple-agent+Step-5-Medium
 ```
 
 The same command without `--preview` is a one-case live smoke. The output keeps
-usage local, distinct from benchmark accuracy. Codex SDK counts metered SDK
+usage local, distinct from benchmark accuracy. Codex counts metered SDK
 turns; those are not individual HTTP requests. The Simple and Pi counters
 report adapter calls and separately identify calls with provider token counts.
 Explicitly report any horizon, tool, harness-version or prompt differences
@@ -101,21 +101,21 @@ For a local chart failure investigation, add `--chart-diagnostics` to the run co
 
 Use the selected arm's run script and verify `--preview` privately before
 running. Reviewers should retain the exact arm, model, effort, auth mode,
-seed, dataset version and source commit. A Codex SDK arm that delegates to
+seed, dataset version and source commit. A Codex arm that delegates to
 three isolated specialists is a different *harness configuration* from a
 single interactive Codex session, even if both run the same Codex CLI model.
 
 - [AGY + Gemini 4 Neon](copy_trading/agy+Gemini-4-Neon-Medium/README.md):
   choose explicit Gemini Developer API (`GEMINI_API_KEY`) or a dedicated
   official Google subscription login. Default is queue preview only.
-- [Step-5 in Simple, Pi or Codex SDK](copy_trading/simple-agent+Step-5-Medium/README.md):
+- [Step-5 in Simple, Pi or Codex](copy_trading/simple-agent+Step-5-Medium/README.md):
   use `STEP5_API_KEY`, `STEP5_BASE_URL` and the pinned `STEP5_MODEL`.
 - [Simple](copy_trading/simple-agent+GPT-6-Luna-Medium/agent/README.md) and
   [Pi](copy_trading/pi-agent-session+GPT-6-Luna-Medium/README.md) default to
   Codex subscription OAuth. For paid OpenAI API access, provide
   `OPENAI_API_KEY` and explicitly select `MEMEBENCH_SIMPLE_AUTH=api-key`
   (Simple) or `MEMEBENCH_PI_AUTH_MODE=api-key` (Pi).
-- [Codex SDK](copy_trading/codex-sdk+GPT-6-Luna-Medium/agent/README.md):
+- [Codex](copy_trading/codex-sdk+GPT-6-Luna-Medium/agent/README.md):
   defaults to the verified official ChatGPT login in the selected Codex
   Home. To use paid OpenAI API instead, explicitly set
   `MEMEBENCH_CODEX_AUTH=api-key` and provide `CODEX_API_KEY`.
@@ -133,7 +133,7 @@ These four reports used an earlier MCP toolset. The frozen
 [protocol notes](https://github.com/realTaki/memebench/blob/347f93044ab69fb06123f1b8f361a8901429fd77/benchmarks/README.md)
 describe the original roster and scoring. A new seeded run uses a different cohort.
 
-- [Codex SDK · Luna](https://github.com/realTaki/memebench/blob/347f93044ab69fb06123f1b8f361a8901429fd77/benchmarks/copy_trading/codex-sdk%2BGPT-6-Luna-Medium/result.json)
+- [Codex · Luna](https://github.com/realTaki/memebench/blob/347f93044ab69fb06123f1b8f361a8901429fd77/benchmarks/copy_trading/codex-sdk%2BGPT-6-Luna-Medium/result.json)
 - [Pi · Luna](https://github.com/realTaki/memebench/blob/347f93044ab69fb06123f1b8f361a8901429fd77/benchmarks/copy_trading/pi-agent-session%2BGPT-6-Luna-Medium/result.json)
 - [Simple · Luna](https://github.com/realTaki/memebench/blob/347f93044ab69fb06123f1b8f361a8901429fd77/benchmarks/copy_trading/simple-agent%2BGPT-6-Luna-Medium/result.json)
 - [Simple · Sol](https://github.com/realTaki/memebench/blob/347f93044ab69fb06123f1b8f361a8901429fd77/benchmarks/copy_trading/simple-agent%2BGPT-6.2-Sol-Medium/result.json)

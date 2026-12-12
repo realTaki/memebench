@@ -61,7 +61,7 @@
     <section id="q2">
       <div class="scope"><b>Q2 · Harness</b><span>Reviewed results</span></div>
       <h2>Same model. Different trades?</h2>
-      <p>Changing the software around GPT-6 Luna shifted its follow rate by <strong>5 percentage points</strong> between Simple and Codex SDK.</p>
+      <p>Changing the software around GPT-6 Luna shifted its follow rate by <strong>5 percentage points</strong> between Simple and Codex.</p>
       <figure id="decisions" class="chart">
         <fieldset>
           <legend class="sr">Metric for 200 matched cases in experiment Q2</legend>
@@ -100,7 +100,7 @@
                 <small>1.5% follow rate</small>
               </div>
               <div class="waffle">
-                <b>Codex SDK</b>
+                <b>Codex</b>
                 <p><strong>1</strong> <span>/ 200</span></p>
                 <svg viewBox="0 0 240 120" width="240" height="120" aria-hidden="true">
                   <defs>
@@ -136,7 +136,7 @@
                 <b class="down">−$0.23</b>
               </div>
               <div class="bar">
-                <b>Codex SDK</b>
+                <b>Codex</b>
                 <svg viewBox="0 0 330 24" preserveAspectRatio="none" aria-hidden="true">
                   <path d="M15 0V24 M115 0V24 M215 0V24" stroke="#ccc" stroke-dasharray="3,3"/>
                   <path d="M315 0V24" stroke="#788881"/>
@@ -152,7 +152,7 @@
             <p class="key">Cumulative replay profit or loss in USD.</p>
           </div>
         </fieldset>
-        <figcaption>Each dot represents one case, grouped by decision. Only Codex SDK showed a gain, on <strong>a single copied position</strong>. That is too little to establish an advantage.</figcaption>
+        <figcaption>Each dot represents one case, grouped by decision. Only Codex showed a gain, on <strong>a single copied position</strong>. That is too little to establish an advantage.</figcaption>
       </figure>
       <table class="dense">
         <caption>Realized returns · 200 positions per harness</caption>
@@ -160,14 +160,14 @@
         <tbody>
           <tr><th scope="row">Simple</th><td>5.5%</td><td>$29.14</td><td class="down">−$6.00</td><td class="down">−20.58%</td></tr>
           <tr><th scope="row">Pi</th><td>1.5%</td><td>$3.00</td><td class="down">−$0.23</td><td class="down">−7.55%</td></tr>
-          <tr><th scope="row">Codex SDK</th><td>0.5%</td><td>$1.00</td><td class="up">+$0.06</td><td class="up">+5.93%</td></tr>
+          <tr><th scope="row">Codex</th><td>0.5%</td><td>$1.00</td><td class="up">+$0.06</td><td class="up">+5.93%</td></tr>
         </tbody>
       </table>
       <p class="note">ROI uses unrounded amounts. <a href="https://github.com/realTaki/memebench/blob/347f93044ab69fb06123f1b8f361a8901429fd77/experiments/Q2-harness-comparison/results.json">Reviewed aggregates</a> · <a href="https://github.com/realTaki/memebench/blob/347f93044ab69fb06123f1b8f361a8901429fd77/experiments/Q2-harness-comparison/README.md">Q2 protocol</a></p>
       <details>
         <summary>Why did 11 copied positions cost $29.14?</summary>
         <p>Each starts at $1. Further buys can increase the investment. See the <a href="#scoring">worked replay</a>.</p>
-        <p>Each harness sets its own local instructions and coordinates the model and tools. Two Codex SDK execution errors were repaired under the same protocol before scoring. The aggregate counts give follow rates, not the number of individual decisions that changed.</p>
+        <p>Each harness sets its own local instructions and coordinates the model and tools. Two Codex execution errors were repaired under the same protocol before scoring. The aggregate counts give follow rates, not the number of individual decisions that changed.</p>
       </details>
     </section>
     <section id="q3">
@@ -236,7 +236,7 @@
     <section id="replay">
       <div class="scope"><b>Batch 01 · Historical pilot</b><span>Earlier toolset</span></div>
       <h2>Profit and return rank agents differently</h2>
-      <p>Simple + Sol earned the most dollars. Codex SDK + Luna earned the most per dollar invested.</p>
+      <p>Simple + Sol earned the most dollars. Codex + Luna earned the most per dollar invested.</p>
       <table class="dense ledger">
         <caption>Replay · 498 of 500 positions · Sorted by realized profit</caption>
         <thead><tr><th scope="col">Setup</th><th scope="col">Copied</th><th scope="col">Invested</th><th scope="col">Profit</th><th scope="col">ROI</th></tr></thead>
@@ -252,7 +252,7 @@
               <td>$475.33</td><td>+$33.03</td><td>6.95%</td>
             </tr>
             <tr>
-              <th scope="row"><a href="https://github.com/realTaki/memebench/blob/347f93044ab69fb06123f1b8f361a8901429fd77/benchmarks/copy_trading/codex-sdk%2BGPT-6-Luna-Medium/result.json">Codex SDK + Luna</a></th>
+              <th scope="row"><a href="https://github.com/realTaki/memebench/blob/347f93044ab69fb06123f1b8f361a8901429fd77/benchmarks/copy_trading/codex-sdk%2BGPT-6-Luna-Medium/result.json">Codex + Luna</a></th>
               <td><a href="https://github.com/realTaki/memebench/blob/067dfb243893a0d7a1adfae54512793087773dbe/benchmarks/copy_trading/codex-sdk%2BGPT-6-Luna-Medium/result.json#L12">95</a></td>
               <td>$190.92</td><td>+$26.00</td><td>13.62%</td>
             </tr>
@@ -292,7 +292,7 @@
               <td class="down">−1</td>
             </tr>
             <tr>
-              <th scope="row">Codex SDK + Luna</th>
+              <th scope="row">Codex + Luna</th>
               <td>283</td><td>57.9%</td>
               <td class="delta"><svg viewBox="0 0 120 20" preserveAspectRatio="none" aria-hidden="true"><path d="M25 0V20" stroke="#61776e"/><path d="M25 10H5" class="down" stroke-width="10"/></svg></td>
               <td class="down">−2</td>
