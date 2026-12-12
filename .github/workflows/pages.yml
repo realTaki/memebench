@@ -16,11 +16,11 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - name: Stage only the four public files
+      - name: Stage only the public page assets
         run: |
           set -eu
           mkdir -p _site
-          for path in index.html progress/index.html papers/index.html assets/site.css; do
+          for path in index.html progress/index.html papers/index.html assets/site.css assets/leaderboard.js; do
             test -f "site/$path"
             test "$(realpath "site/$path")" = "$PWD/site/$path"
             install -D "site/$path" "_site/$path"
