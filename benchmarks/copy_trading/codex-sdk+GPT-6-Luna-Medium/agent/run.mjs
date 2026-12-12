@@ -24,6 +24,29 @@ function inventory(canonical,binding,signal) {
     p.on('error',fail);p.on('close',code=>{try{assert.equal(code,0,'MCP preflight failed');ok(JSON.parse(data));}catch(e){fail(e);}});
   });
 }
+// A metered SDK turn can include several provider requests; its input
+// total is an upper bound on any one of those requests, not its actual size.
+function summarizeTurns(entries) {
+  const requested=entries.filter(x=>x.state==='turn_requested').length;
+  const turns=entries.filter(x=>x.state==='turn_metered').map(x=>x.usage);
+  const usage={requests:requested,metered_requests:turns.length};
+  if(turns.length){
+    const sum=k=>turns.reduce((n,t)=>n+t[k],0);
+    for(const k of ['input_tokens','cached_input_tokens','output_tokens']) usage[k]=sum(k);
+    usage.total_tokens=usage.input_tokens+usage.output_tokens;
+    if(requested===turns.length){
+      usage.max_input_tokens_per_metered_unit=Math.max(...turns.map(t=>t.input_tokens));
+      if(turns.every(t=>Number.isSafeInteger(t.cache_write_input_tokens)&&t.cache_write_input_tokens>=0&&
+                       t.cache_write_input_tokens<=t.input_tokens-t.cached_input_tokens))
+        usage.cache_write_tokens=sum('cache_write_input_tokens');
+      if(turns.every(t=>Number.isSafeInteger(t.reasoning_output_tokens)&&t.reasoning_output_tokens>=0&&
+                       t.reasoning_output_tokens<=t.output_tokens))
+        usage.reasoning_tokens=sum('reasoning_output_tokens');
+    }
+  }
+  return {usage,timeout:entries.some(x=>x.state==='incomplete'&&x.reason==='case_deadline')};
+}
+
 async function main() {
   const job=JSON.parse(readFileSync(0,'utf8'));
   assert.equal(job.harness,'codex-sdk');assert.ok(['gpt-6-luna','gpt-6.2-sol','step-5'].includes(job.model));assert.equal(job.effort,'medium');
@@ -78,12 +101,7 @@ async function main() {
     const summarize=()=>{
       if(!existsSync(journal))return {usage:undefined,timeout:false};
       const entries=readFileSync(journal,'utf8').trim().split('\n').filter(Boolean).map(JSON.parse);
-      const metered=entries.filter(x=>x.state==='turn_metered');
-      const sum=k=>metered.reduce((n,x)=>n+(x.usage[k]??0),0);
-      return {timeout:entries.some(x=>x.state==='incomplete'&&x.reason==='case_deadline'),
-        usage:{input_tokens:sum('input_tokens'),cached_input_tokens:sum('cached_input_tokens'),
-          output_tokens:sum('output_tokens'),reasoning_tokens:sum('reasoning_output_tokens'),
-          total_tokens:sum('input_tokens')+sum('output_tokens'),requests:metered.length}};
+      return summarizeTurns(entries);
     };
     try{
     const p=await orchestrate({binding,work,socket:join(root,'delegate.sock'),receiptJournal:journal,

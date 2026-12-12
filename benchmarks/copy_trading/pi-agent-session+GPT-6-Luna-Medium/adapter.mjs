@@ -198,7 +198,27 @@ async function main() {
   }
   let httpStatus, providerFault, phase="inventory";
   let timedOut=false, started=0, metered=0, input=0, cached=0, output=0;
+  // Keep optional totals only if every metered request reported that counter.
+  const details={};
+  function recordDetails(u,c) {
+    const valid=v=>Number.isSafeInteger(v)&&v>=0;
+    const add=(key,value,ok)=>{
+      if(ok&&(metered===1||Object.hasOwn(details,key))) details[key]=(details[key]??0)+value;
+      else delete details[key];
+    };
+    const d=u.input_tokens_details, w=d.cache_write_tokens, ttl=d.cache_write_tokens_details;
+    const a=ttl?.ttl_30m_tokens, b=ttl?.ttl_12h_tokens;
+    const known=valid(w)&&w<=u.input_tokens-c;
+    const split=known&&valid(a)&&valid(b)&&a+b===w;
+    add('cache_write_tokens',w,known);
+    add('cache_write_30m_tokens',a,split);
+    add('cache_write_12h_tokens',b,split);
+    const r=u.output_tokens_details?.reasoning_tokens;
+    add('reasoning_tokens',r,valid(r)&&r<=u.output_tokens);
+    details.max_input_tokens_per_metered_unit=Math.max(details.max_input_tokens_per_metered_unit??0,u.input_tokens);
+  }
   const usage=()=>({requests:started,metered_requests:metered,input_tokens:metered?input:null,
+    ...(started===metered?details:{}),
     cached_input_tokens:metered?cached:null,output_tokens:metered?output:null,total_tokens:metered?input+output:null});
   const timer=setTimeout(()=>{timedOut=true;child.kill(); for(const s of sessions) void s.abort();},780000);
   try {
@@ -240,7 +260,7 @@ async function main() {
             const u=event.response?.usage; const c=u?.input_tokens_details?.cached_tokens;
             if(![u?.input_tokens,u?.output_tokens,c].every(v=>Number.isSafeInteger(v)&&v>=0))return;
             if(c>u.input_tokens)return;
-            counted=true;++metered;input+=u.input_tokens;cached+=c;output+=u.output_tokens;trace.usage(role,usage());},
+            counted=true;++metered;input+=u.input_tokens;cached+=c;output+=u.output_tokens;recordDetails(u,c);trace.usage(role,usage());},
 
           onPayload:async(p,model)=>{phase='payload';const body=await opts.onPayload?.(p,model)??p;
             assert.equal(body.model,arm.model);assert.equal(body.reasoning?.effort,arm.effort);

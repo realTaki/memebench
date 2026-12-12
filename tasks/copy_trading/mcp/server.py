@@ -55,7 +55,8 @@ def deny(phase, kind="rejected", chart_category=None):
                                 _meta={"memebench_tool_error": diagnostic})
 
 
-def create_server(task, sample, role, *, allow_reply_text=False, run_binding=None, chart_diagnostics=False):
+def create_server(task, sample, role, *, allow_reply_text=False, run_binding=None, chart_diagnostics=False,
+                  record_call=None):
     """Bind a trusted issued sample with existing task/role policy, not client input."""
     def capture(*,system,user,tools):
         return system,safe_observation(user),bind_role_tools(role,tools,allow_reply_text=allow_reply_text)
@@ -96,6 +97,8 @@ def create_server(task, sample, role, *, allow_reply_text=False, run_binding=Non
     @server.call_tool(validate_input=False)
     async def call_tool(name, arguments):
         nonlocal calls
+        if record_call is not None:
+            record_call(name if name in validators else None)
         if calls>=MAX_CALLS:
             return deny("call_budget")
         if name not in validators:

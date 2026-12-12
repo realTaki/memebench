@@ -1,3 +1,5 @@
+const usageFields=['requests','metered_requests','input_tokens','cached_input_tokens','output_tokens','total_tokens',
+  'reasoning_tokens','cache_write_tokens','cache_write_30m_tokens','cache_write_12h_tokens','max_input_tokens_per_metered_unit'];
 // Opt-in, local-only scalar trace. Never serializes model text, tool output or auth.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -91,9 +93,9 @@ export function createLocalTrace(spec) {
     assistant:guarded((role,m)=>emit('assistant_end',{role:roleOf(role),stop_reason:['stop','length','toolUse','error','aborted'].includes(m?.stopReason)?m.stopReason:'other',provider_hint:m?.stopReason==='error'?providerHint(m?.errorMessage):null,
       text_chars:Array.isArray(m?.content)?m.content.filter(x=>x?.type==='text'&&typeof x.text==='string').reduce((n,x)=>n+x.text.length,0):null})),
     report:guarded((role,out)=>emit('validated_report',{role:roleOf(role),result:typeof out?.result==='boolean'?out.result:null,evidence_count:Array.isArray(out?.evidence)?out.evidence.length:null,citation_status:['partial','unverified'].includes(out?.citation_status)?out.citation_status:'verified'})),
-    usage:guarded((role,usage)=>{const u={};for(const k of ['requests','metered_requests','input_tokens','cached_input_tokens','output_tokens','total_tokens'])u[k]=Number.isSafeInteger(usage?.[k])&&usage[k]>=0?usage[k]:null;emit('usage',{role:roleOf(role),usage:u});}),
+    usage:guarded((role,usage)=>{const u={};for(const k of usageFields)u[k]=Number.isSafeInteger(usage?.[k])&&usage[k]>=0?usage[k]:null;emit('usage',{role:roleOf(role),usage:u});}),
     finish:guarded((state,follow,usage,recovery)=>{
-      const u={};for(const k of ['requests','metered_requests','input_tokens','cached_input_tokens','output_tokens','total_tokens'])u[k]=Number.isSafeInteger(usage?.[k])&&usage[k]>=0?usage[k]:null;
+      const u={};for(const k of usageFields)u[k]=Number.isSafeInteger(usage?.[k])&&usage[k]>=0?usage[k]:null;
       emit('finish',{state:['decided','error','timeout'].includes(state)?state:'error',follow:typeof follow==='boolean'?follow:null,usage:u,first_tool_error:errors[0]??null,tool_errors:errors,
         recovery:recovery?{role:roleOf(recovery.role),kind:KINDS.includes(recovery.kind)?recovery.kind:'unclassified',recovered:recovery.recovered===true}:null,truncated},true);
     }),

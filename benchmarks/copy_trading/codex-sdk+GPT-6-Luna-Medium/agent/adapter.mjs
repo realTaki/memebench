@@ -15,5 +15,5 @@ export function validateInventory(inventory,binding){
 export function meter(usage){
   for(const k of ['input_tokens','cached_input_tokens','output_tokens'])assert.ok(Number.isSafeInteger(usage[k])&&usage[k]>=0,'invalid '+k);
   assert.ok(usage.cached_input_tokens<=usage.input_tokens);
-  return Object.fromEntries(['input_tokens','cached_input_tokens','output_tokens','cache_write_input_tokens','reasoning_output_tokens'].filter(k=>k in usage).map(k=>{assert.ok(Number.isSafeInteger(usage[k])&&usage[k]>=0);return [k,usage[k]];}));
+  return Object.fromEntries(['input_tokens','cached_input_tokens','output_tokens','cache_write_input_tokens','reasoning_output_tokens'].filter(k=>usage[k]!=null).map(k=>{assert.ok(Number.isSafeInteger(usage[k])&&usage[k]>=0);return [k,usage[k]];}));
 }

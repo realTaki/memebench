@@ -55,7 +55,7 @@ def check_configuration(meta):
             "Configuration hash does not match the pinned commit")
 
 
-def aggregate(data, decisions, meta):
+def evaluate(data, decisions, meta):
     require(set(meta).isdisjoint({"metrics"}), "Input metadata must not contain metrics")
     validator = Draft202012Validator(SCHEMA)
     sample = {**meta, "metrics": {"scored_cases": 1, "followed_cases": 0, "gross_buy_usd": 0,
@@ -85,13 +85,14 @@ def aggregate(data, decisions, meta):
             require(decision["auth_mode"] == meta["system"]["auth_mode"],
                     f"Authentication mode mismatch at item {ordinal}")
         group, offset, _ = ev.issued[item["sample_id"]]
-        ranges[group].append((offset, item["sample_id"], follow))
+        ranges[group].append((offset, item["sample_id"], follow, ordinal))
 
     buys, values = [], []
+    replay = [None] * len(roster)
     for group, members in ranges.items():
         table = ev.x.read_row_group(group, columns=list(FIELDS))
         rows = table.take([t[0] for t in members]).to_pylist()
-        for (_, sid, follow), row in zip(members, rows):
+        for (_, sid, follow, ordinal), row in zip(members, rows):
             require(row["sample_id"].hex() == sid and row["replay_status"] == "reconciled",
                     "A queue item is not replayable under the pinned scoring rule")
             first = row["first_trade"]["amount_usd"]
@@ -101,6 +102,12 @@ def aggregate(data, decisions, meta):
                     and first > 0 and gross >= first * (1 - 1e-8) and sell >= 0
                     and math.isclose(sell - gross, pnl, rel_tol=1e-8, abs_tol=1e-7),
                     "Invalid replay economics")
+            replay[ordinal-1] = {
+                "invested_usd": gross / first if follow else 0.0,
+                "pnl_usd": pnl / first if follow else 0.0,
+                "if_follow_invested_usd": gross / first,
+                "if_follow_pnl_usd": pnl / first,
+            }
             if follow:
                 buys.append(gross / first)
                 values.append(pnl / first)
@@ -110,7 +117,11 @@ def aggregate(data, decisions, meta):
         "gross_buy_usd": invest, "realized_pnl_usd": pnl,
         "return_pct": 100 * pnl / invest if invest else None}}
     require(validator.is_valid(out), "Generated result violates the publication schema")
-    return out
+    return out, replay
+
+
+def aggregate(data, decisions, meta):
+    return evaluate(data, decisions, meta)[0]
 
 
 def main():
@@ -119,6 +130,10 @@ def main():
     p.add_argument("--ledger", type=Path, required=True, help="Private normalized JSONL with one outcome per queue item")
     p.add_argument("--metadata", type=Path, required=True, help="Matching results.schema.json fields except metrics")
     p.add_argument("--output", type=Path, default=Path("results.json"))
+    p.add_argument("--case-results-output", type=Path,
+                   help="Optional JSONL, one result per example without sample IDs")
+    p.add_argument("--report-output", type=Path,
+                   help="Optional Markdown report with latency, cost, tool counts and coverage")
     a = p.parse_args()
     try:
         with a.metadata.open("rb") as f:
@@ -131,10 +146,25 @@ def main():
                 require(len(line) <= 65_536 and len(rows) < 10_000, "Ledger exceeds the receipt limits")
                 if line.strip():
                     rows.append(load_json(line))
-        result = aggregate(a.dataset, rows, meta)
-        encoded = json.dumps(result, indent=2, sort_keys=True, allow_nan=False) + "\n"
-        with a.output.open("x", encoding="utf-8") as f:
-            f.write(encoded)
+        result, replay = evaluate(a.dataset, rows, meta)
+        outputs = {a.output: json.dumps(result, indent=2, sort_keys=True, allow_nan=False) + "\n"}
+        names = [x for x in (a.output, a.case_results_output, a.report_output) if x is not None]
+        require(len({p.resolve() for p in names}) == len(names), "Use distinct result and report files")
+        require(all(p.parent.is_dir() and not p.exists() and not p.is_symlink() for p in names),
+                "Result output unavailable or already exists")
+        if a.case_results_output or a.report_output:
+            from .run_metrics import build_report, render_markdown
+            rates = json.loads((HERE / "api_reference_rates.json").read_text())
+            details = build_report(result, rows, replay, rates)
+            if a.case_results_output:
+                outputs[a.case_results_output] = "".join(
+                    json.dumps(row, separators=(",", ":"), sort_keys=True, allow_nan=False) + "\n"
+                    for row in details["cases"])
+            if a.report_output:
+                outputs[a.report_output] = render_markdown(result, details)
+        for path, encoded in outputs.items():
+            with path.open("x", encoding="utf-8") as f:
+                f.write(encoded)
     except (ValueError, OSError, KeyError, TypeError, subprocess.CalledProcessError) as exc:
         # Error with fixed categories; report no metadata, sample fields, tokens or model output.
         if isinstance(exc, ScoreError):

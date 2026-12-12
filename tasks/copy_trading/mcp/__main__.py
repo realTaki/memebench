@@ -35,6 +35,7 @@ def main():
     p.add_argument("--allow-raw-replies", action="store_true")
     p.add_argument("--run-binding", help="Opaque supervisor nonce to correlate the three role connections")
     p.add_argument("--chart-diagnostics", action="store_true", help="Include safe chart failure categories in trusted MCP metadata")
+    p.add_argument("--call-meter", type=Path, help=argparse.SUPPRESS)
     args = p.parse_args()
     direct_coords = (args.row_group, args.row_offset, args.sample_id)
     if any(x is not None for x in direct_coords):
@@ -62,7 +63,12 @@ def main():
         sample = sealed_batch01_queue(task, args.sealed_batch01, offset=args.item - 1, count=args.item)[0]
     else:
         sample = task_queue(task, seed=args.seed, count=args.count, paper_only=args.paper_only)[args.item - 1]
+    record_call = None
+    if args.call_meter and args.run_binding:
+        from .meter import recorder
+        record_call = recorder(args.call_meter, args.run_binding, args.role)
     server = create_server(task, sample, args.role, allow_reply_text=args.allow_raw_replies,
+                           record_call=record_call,
                            run_binding=args.run_binding, chart_diagnostics=args.chart_diagnostics)
 
     async def serve():
