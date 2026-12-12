@@ -1,6 +1,9 @@
 // The published reports stay readable when scripting is unavailable.
 (() => {
   const section = document.querySelector("#current-ranking");
+  // Older cached pages use a table and selects. Leave their static results intact.
+  if (section?.dataset.chart !== "2" ||
+      getComputedStyle(section).getPropertyValue("--chart-layout").trim() !== "2") return;
   const figure = section.querySelector("#comparison");
   const svg = figure.querySelector("svg");
   const pager = section.querySelector("#pager");
@@ -169,10 +172,24 @@
     if (focus) points.find(p => p.entry === focus.entry)?.group.focus({preventScroll: true});
   }
 
-  figure.hidden = false;
-  section.classList.add("enhanced");
+  function update() {
+    try {
+      render();
+    } catch (error) {
+      // The report links and full scores must survive a failed chart render.
+      window.removeEventListener("resize", update);
+      figure.hidden = pager.hidden = true;
+      section.classList.remove("enhanced");
+      for (const run of runs) run.hidden = false;
+      console.error("Leaderboard chart unavailable", error);
+    }
+  }
+
+  if (!pager || !runs.length) return;
   pager.querySelectorAll("button").forEach((btn, i) => btn.addEventListener("click", () => cycle(i ? 1 : -1)));
-  figure.addEventListener("change", render);
-  window.addEventListener("resize", render);
-  render();
+  figure.addEventListener("change", update);
+  window.addEventListener("resize", update);
+  section.classList.add("enhanced");
+  figure.hidden = false;
+  update();
 })();
