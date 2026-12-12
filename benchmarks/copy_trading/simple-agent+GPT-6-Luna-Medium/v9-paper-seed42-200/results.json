@@ -1,0 +1,41 @@
+{
+  "schema_version": "memebench.copy_trading.contribution.v1",
+  "task": "copy_trading",
+  "code_commit": "d73c187c5fdc1df6af82c47dc811229f5da5c779",
+  "dataset": {
+    "ref": "takiwang/meme-bench",
+    "version": 9
+  },
+  "queue": {
+    "seed": 42,
+    "count": 200,
+    "paper_only": true
+  },
+  "configuration": {
+    "path": "benchmarks/copy_trading/simple-agent+GPT-6-Luna-Medium/config.json",
+    "sha256": "cb3a9dd444c32c49ca08d2794b0d3a46d96402d585c3f9acd04cabce82046583"
+  },
+  "system": {
+    "provider": "openai-codex",
+    "requested_model": "gpt-6-luna",
+    "returned_model": null,
+    "server_revision": null,
+    "harness": "simple-agent",
+    "harness_version": "d73c187c5fdc1df6af82c47dc811229f5da5c779",
+    "reasoning_effort": "medium",
+    "auth_mode": "subscription_oauth"
+  },
+  "protocol": {
+    "prediction": "follow-bool-v1",
+    "scoring": "wallet-coin-replay-gross-buy-v1",
+    "web_search": false,
+    "point_in_time_tools": true
+  },
+  "metrics": {
+    "scored_cases": 200,
+    "followed_cases": 18,
+    "gross_buy_usd": 53.10457539473229,
+    "realized_pnl_usd": 2.155057382800413,
+    "return_pct": 4.0581388077799865
+  }
+}

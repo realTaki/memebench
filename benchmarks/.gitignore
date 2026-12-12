@@ -91,3 +91,10 @@
 
 !/copy_trading/simple-agent+Step-5-Medium/adapter.py
 !/copy_trading/simple-agent+Step-5-Medium/run-adapter.sh
+
+# Validated 200-case Simple Luna public result.
+!/copy_trading/simple-agent+GPT-6-Luna-Medium/v9-paper-seed42-200/
+!/copy_trading/simple-agent+GPT-6-Luna-Medium/v9-paper-seed42-200/provenance.json
+!/copy_trading/simple-agent+GPT-6-Luna-Medium/v9-paper-seed42-200/report.md
+!/copy_trading/simple-agent+GPT-6-Luna-Medium/v9-paper-seed42-200/results.json
+!/copy_trading/simple-agent+GPT-6-Luna-Medium/v9-paper-seed42-200/results.jsonl

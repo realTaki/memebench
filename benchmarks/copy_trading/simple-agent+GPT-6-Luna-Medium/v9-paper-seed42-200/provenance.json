@@ -1,0 +1,16 @@
+{
+  "evaluator_commit": "d73c187c5fdc1df6af82c47dc811229f5da5c779",
+  "source_queue_count": 200,
+  "scored_prefix_count": 200,
+  "source_segments": [
+    {
+      "first_case": 1,
+      "last_case": 200,
+      "commit": "d73c187c5fdc1df6af82c47dc811229f5da5c779"
+    }
+  ],
+  "same_protocol_replacements": [
+    51
+  ],
+  "source": "Q1 full-tool control"
+}
