@@ -11,7 +11,7 @@ from .auth import Stop
 from .prompts import delegated_observation
 from .specialist_protocol import LEGACY_JSON_V1, NATURAL_ANALYSIS_V1, SPECIALIST_PROTOCOLS, analysis_report, LEGACY_JSON_REPAIR_V1, valid_progress_messages
 
-from .contract import EvidenceBoundaryError, EvidenceTimeout, ROLE_TOOLS, project_page, role_registry
+from .contract import EvidenceBoundaryError, EvidenceTimeout, EvidenceWithheld, ROLE_TOOLS, project_page, role_registry
 
 NAME = "simple_agent"
 NS = "memebench"
@@ -179,6 +179,11 @@ async def tool_output(call, specs, tools, *, delegated=False, strict=False, trac
     # pagination, and the fixed sample. Validation/read failures are sanitized.
     try:
         raw = project_page(name,await tools.call(name,**args),allow_reply_text=tools.observation["allow_reply_text"])
+    except EvidenceWithheld:
+        # A deliberately hidden page is not evidence of zero observations.
+        trace_emit(trace, "tool_result", status="withheld")
+        return result([{"type": "input_text", "text":
+                        "Evidence unavailable. Do not infer a value or row count."}], False)
     except EvidenceBoundaryError as e:
         trace_emit(trace, "tool_result", status="evidence_boundary_rejected", failure=True)
         raise Stop(str(e)) from None

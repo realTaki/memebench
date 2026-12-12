@@ -2,15 +2,17 @@
 import argparse
 import hashlib
 import json
+import math
 from pathlib import Path
-import subprocess
 import sys
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT))
 from policy import ARMS
-from tasks.copy_trading.score_run import aggregate, SCHEMA_VERSION, PREDICTION, SCORING, load_json
+from audit import check
+from paired import paired_summary
+from tasks.copy_trading.score_run import evaluate, SCHEMA_VERSION, PREDICTION, SCORING, load_json
 
 
 def main():
@@ -21,7 +23,8 @@ def main():
     args = p.parse_args()
     if "full" not in args.arms or len(set(args.arms)) != len(args.arms):
         p.error("include one full control and use each arm at most once")
-    commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    receipt, coverage, missing, mints = check(args.dataset)
+    commit = receipt["code_commit"]
     config = HERE / "policy.py"
     meta = {
         "schema_version": SCHEMA_VERSION, "task": "copy_trading", "code_commit": commit,
@@ -36,18 +39,32 @@ def main():
         "protocol": {"prediction": PREDICTION, "scoring": SCORING,
                      "web_search": False, "point_in_time_tools": True},
     }
-    result, votes = {}, {}
+    result, votes, sensitivity = {}, {}, {}
     for arm in args.arms:
         with (args.log_dir / f"{arm}.jsonl").open() as file:
             decisions = [load_json(line) for line in file]
-        m = aggregate(args.dataset, decisions, meta)["metrics"]
+        if any(row.get("q1") != {"arm": arm, **receipt} for row in decisions):
+            p.error(f"{arm}: wrong arm, code or metadata; start a fresh matched run")
+        scored, replay = evaluate(args.dataset, decisions, meta)
+        m = scored["metrics"]
         m["follow_rate_pct"] = 100 * m["followed_cases"] / m["scored_cases"]
         result[arm] = m
         votes[arm] = [r["follow"] for r in decisions]
+        if arm in ("full", "no-name-symbol"):
+            keep = [i for i in range(len(replay)) if i + 1 not in missing]
+            invested = math.fsum(replay[i]["invested_usd"] for i in keep)
+            pnl = math.fsum(replay[i]["pnl_usd"] for i in keep)
+            n = sum(votes[arm][i] for i in keep)
+            sensitivity[arm] = {
+                "scored_cases": len(keep), "followed_cases": n,
+                "follow_rate_pct": 100 * n / len(keep), "gross_buy_usd": invested,
+                "realized_pnl_usd": pnl, "return_pct": 100 * pnl / invested if invested else None,
+            }
     control = result["full"]
     for arm, m in result.items():
         if arm == "full":
             continue
+        m["uncertainty"] = paired_summary(mints, votes["full"], votes[arm], replay)
         m["paired_flips"] = {
             "follow_to_skip": sum(a and not b for a, b in zip(votes["full"], votes[arm])),
             "skip_to_follow": sum(not a and b for a, b in zip(votes["full"], votes[arm])),
@@ -56,7 +73,10 @@ def main():
             k: (m[k] - control[k]) if None not in (m[k], control[k]) else None
             for k in ("follow_rate_pct", "gross_buy_usd", "realized_pnl_usd", "return_pct")
         }
-    print(json.dumps({"experiment": "Q1-mcp-ablation", "metadata": meta, "arms": result},
+    print(json.dumps({"experiment": "Q1-mcp-ablation", "metadata": meta,
+                      "metadata_sha256": receipt["metadata_sha256"], "tokens_sha256": receipt["tokens_sha256"],
+                      "availability": coverage, "arms": result,
+                      "visible_pair_sensitivity": sensitivity if "no-name-symbol" in args.arms else None},
                      indent=2, allow_nan=False))
 
 if __name__ == "__main__":
