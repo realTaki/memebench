@@ -12,7 +12,7 @@
   const captions = {
     copied: "Copies count the buys the agent chose to follow out of 200.",
     invested: "Capital includes the first $1 and every additional buy in the replay.",
-    cost: "Each dot shows the average API cost per task in US cents. The line extends from the base estimate to the upper estimate."
+    cost: "Each dot shows the average API cost per task in US cents. The selected point shows its cost range, when available. The frontier uses base estimates."
   };
   let selected = runs[0];
   let points = [];
@@ -78,11 +78,12 @@
     const {group, px, py, name, summary} = p;
     const label = shape(group, "g", {});
     const title = shape(label, "text", {class: "name", y: 15}, name);
-    const values = shape(label, "text", {y: 32}, summary);
-    const w = Math.max(title.getComputedTextLength(), values.getComputedTextLength());
-    const h = 38;
+    const compact = width < 500;
+    const values = compact ? null : shape(label, "text", {y: 32}, summary);
+    const w = Math.max(title.getComputedTextLength(), values?.getComputedTextLength() || 0);
+    const h = compact ? 21 : 38;
     const start = Math.max(left, Math.min(px + 16, width - w - 4));
-    for (const dy of [-19, -54, 15, -72, 36, 58, -95]) {
+    for (const dy of [-19, -40, 15, -54, 36, -72, 58, -95, 80, -118, 104]) {
       for (const x of [px + 16, px - 16 - w, start]) {
         const y = py + dy;
         if (x < left || x + w > width - 1 || y < 0 || y + h > bottom + 8) continue;
@@ -102,6 +103,12 @@
     label.remove();
   }
 
+  function onFrontier(point, candidates) {
+    return !candidates.some(other =>
+      other.a <= point.a && other.b >= point.b &&
+      (other.a < point.a || other.b > point.b));
+  }
+
   function render() {
     const x = axis("x"), y = axis("y");
     const omitted = [];
@@ -111,7 +118,9 @@
     svg.setAttribute("aria-label", metric[y] + " by " + metric[x] + ". Select an agent to see its report.");
     for (const entry of runs) {
       const d = entry.dataset;
-      const name = entry.querySelector("h3").textContent;
+      const harness = entry.querySelector("h3").textContent;
+      const model = entry.querySelector("h3 + p")?.textContent.split(" · ")[0];
+      const name = model ? harness + " · " + model.replace(/^GPT-/, "") : harness;
       const n = number(d.cases);
       const centsPerTask = value => value !== null && n > 0 ? 100 * value / n : null;
       const a = x === "cost" ? centsPerTask(number(d.cost)) : number(d[x]);
@@ -131,6 +140,7 @@
     figure.querySelector("#measure").textContent = captions[x] + " Select a point for details.";
     svg.classList.toggle("empty", !points.length);
     pager.hidden = points.length < 2;
+    figure.querySelector("#frontier-key").hidden = !points.length;
     if (!points.length) {
       for (const run of runs) run.hidden = false;
       return;
@@ -148,15 +158,26 @@
       shape(svg, "text", {x: left - 8, y: py + 4, "text-anchor": "end"}, label);
     });
 
+    const frontier = points.filter(p => onFrontier(p, points)).sort((a, b) => a.a - b.a);
+    const frontierSet = new Set(frontier);
+    const coordinates = [...new Set(frontier.map(p => X(p.a) + "," + Y(p.b)))];
+    if (coordinates.length > 1) {
+      shape(svg, "polyline", {class: "frontier-line", points: coordinates.join(" "), "aria-hidden": "true"});
+    }
+
     const occupied = [];
     for (const p of points) {
       const group = shape(svg, "g", {class: "point", role: "button", tabindex: "0",
-        "aria-label": p.name + ", " + metric[x] + " " + format(x, p.a) + ", " + metric[y] + " " + format(y, p.b)});
+        "aria-label": p.name + ", " + metric[x] + " " + format(x, p.a) + ", " + metric[y] + " " + format(y, p.b) +
+          (frontierSet.has(p) ? ", on the Pareto frontier." : "")});
       const px = X(p.a), py = Y(p.b);
       Object.assign(p, {group, px, py});
       if (p.range) shape(group, "line", {class: "interval", x1: X(p.low), x2: X(p.high), y1: py, y2: py});
-      occupied.push({left: px - 13, right: (p.range ? X(p.high) : px) + 13, top: py - 13, bottom: py + 13});
+      occupied.push({left: px - 13, right: px + 13, top: py - 13, bottom: py + 13});
       shape(group, "circle", {class: "hit", cx: px, cy: py, r: 17});
+      if (frontierSet.has(p)) {
+        shape(group, "circle", {class: "frontier-ring", cx: px, cy: py, r: 14, "aria-hidden": "true"});
+      }
       shape(group, "circle", {class: "halo", cx: px, cy: py, r: 11});
       shape(group, "circle", {class: "dot", cx: px, cy: py, r: 7});
       group.addEventListener("click", () => choose(p.entry));
@@ -167,7 +188,7 @@
         }
       });
     }
-    for (const p of points) annotate(p, occupied, left, width, bottom);
+    for (const p of frontier) annotate(p, occupied, left, width, bottom);
     choose(points.find(p => p.entry === selected)?.entry || points[0].entry);
     if (focus) points.find(p => p.entry === focus.entry)?.group.focus({preventScroll: true});
   }

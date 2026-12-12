@@ -286,8 +286,14 @@ path.up, path.down { stroke: currentColor; }
 #comparison .guide { stroke: #dce6e2; }
 #comparison .zero { stroke: #748e86; stroke-dasharray: 5 3; }
 #comparison svg.empty { display: none; }
+#comparison .frontier-line, #comparison .frontier-ring { fill: none; stroke: #216451; pointer-events: none; }
+#comparison .frontier-line { stroke-width: 2; stroke-dasharray: 5 4; stroke-linecap: round; }
+#comparison .frontier-ring { stroke-width: 1.5; }
+#comparison .frontier-key:not([hidden]) { display: block; margin-top: .36rem; }
+#comparison .frontier-key::before { content: ""; display: inline-block; width: 1.45rem; margin-right: .4rem; border-top: 2px dashed #216451; vertical-align: .22em; }
 #comparison .connector { stroke: currentColor; stroke-width: 1; }
-#comparison .interval { stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; }
+#comparison .interval { stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; visibility: hidden; }
+#comparison .point[aria-pressed="true"] .interval { visibility: visible; }
 #comparison .point { cursor: pointer; color: var(--green); }
 #comparison .point:nth-of-type(3n+2) { color: #375ca3; }
 #comparison .point:nth-of-type(3n) { color: #a24a1b; }
