@@ -2,9 +2,11 @@
 
 ## Official ranking
 
-No scores have been published for the current MCP toolset yet. The
-[paper experiments](../experiments/) and [archived pilot](#batch01-archive)
-are separate comparisons.
+The [current 200-case leaderboard](https://realtaki.github.io/memebench/#current-ranking)
+lists reviewed, matched results for the revised MCP toolset (V8 paper cohort,
+seed 42). The first three rows reuse the same verified Luna runs reported in
+[Q2](../experiments/Q2-harness-comparison/); they are not new replications.
+The [archived pilot](#batch01-archive) and longer cohorts remain separate.
 
 ## Run a configuration
 

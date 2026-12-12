@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Four AI agents, 498 replayable memecoin positions. Compare the number of positions each agent copied with its total realized profit in the first MEMEBench pilot.">
+  <meta name="description" content="Compare reviewed AI copy-trading results on a shared 200-case MEMEBench cohort, with the historical pilot shown separately.">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Copy trading leaderboard · MEMEBench</title>
@@ -20,6 +20,22 @@
       <h1>Copy trading leaderboard</h1>
       <p>A wallet buys a memecoin for the first time. Should an AI agent follow?</p>
     </header>
+    <section id="current-ranking" aria-labelledby="current-heading">
+      <div class="scope"><b>Current toolset</b><span>200 matched cases</span></div>
+      <h2 id="current-heading">Copy trading · V8 paper cohort</h2>
+      <div class="rank-scroll" role="region" aria-label="Current leaderboard table" tabindex="0">
+      <table>
+        <caption>Seed 42 · revised 18-tool MCP · sorted by total replay profit</caption>
+        <thead><tr><th scope="col">Setup</th><th scope="col">Copied</th><th scope="col">Invested</th><th scope="col">P&amp;L</th><th scope="col">ROI</th></tr></thead>
+        <tbody>
+          <tr data-arm="codex-sdk+GPT-6-Luna-Medium"><th scope="row">Codex SDK + Luna</th><td>1 (0.5%)</td><td>$1.00</td><td class="up">+$0.06</td><td class="up">+5.93%</td></tr>
+          <tr data-arm="pi-agent-session+GPT-6-Luna-Medium"><th scope="row">Pi + Luna</th><td>3 (1.5%)</td><td>$3.00</td><td class="down">−$0.23</td><td class="down">−7.55%</td></tr>
+          <tr data-arm="simple-agent+GPT-6-Luna-Medium"><th scope="row">Simple + Luna</th><td>11 (5.5%)</td><td>$29.14</td><td class="down">−$6.00</td><td class="down">−20.58%</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="note">All listed Luna runs used Medium reasoning. Totals use unrounded values; ROI on one trade has a much smaller base. Only configurations with all 200 cases scoreable are included. <a href="progress/index.html#q2">Experiment and evidence →</a></p>
+    </section>
     <figure id="ranking">
       <div class="scope">
         <b>Batch 01 · Historical pilot</b>
@@ -73,7 +89,7 @@
       <figcaption>Numbers rank total profit. Select a point to compare. <a href="progress/index.html#replay">Full results and scoring →</a></figcaption>
     </figure>
     <div class="next">
-      <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/README.md#official-ranking">Official ranking</a> for the new toolset is pending.
+      <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/README.md#official-ranking">Benchmark code and release notes</a>.
       <a href="progress/index.html#experiments">Explore the experiments →</a>
     </div>
   </main>
