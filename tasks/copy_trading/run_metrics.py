@@ -164,6 +164,7 @@ def build_report(scored, decisions, replay, price_cards):
             "tokens":totals,
             "input_cache_hit_pct":round(100*totals["cached_input"]/totals["input"], 6) if totals["input"] else None,
             "api_cost_cases":len(measured),
+            "api_base_per_task":_distribution([r["api_equivalent_base"] for r in measured]),
             "api_cost_currency":rate["currency"] if rate else None,
             "api_cost_base":total("api_equivalent_base"),
             "api_cost_low":total("api_equivalent_low"),
@@ -171,6 +172,13 @@ def build_report(scored, decisions, replay, price_cards):
         },
         "cases":rows,
     }
+
+
+def cost_per_task_line(d, currency):
+    if not d["cases"]:
+        return "- API-equivalent cost per task: unavailable."
+    return (f"- Base cost per task ({d['cases']} measured): {currency} "
+            f"{d['mean']:,.6f} mean, {d['median']:,.6f} median, {d['p90']:,.6f} P90.")
 
 
 def render_markdown(scored, report):
@@ -222,6 +230,7 @@ def render_markdown(scored, report):
         cur = price["currency"]
         f.extend([f"- API-equivalent base: {cur} {value(s['api_cost_base'],4)}; "
                   f"reference range: {cur} {value(s['api_cost_low'],4)} to {value(s['api_cost_high'],4)}.",
+                  cost_per_task_line(s["api_base_per_task"], cur),
                   f"- [Provider list rates]({price['source']}), checked {price['observed_on']}; "
                   f"{plain(price['tier'])} tier."])
     else:
