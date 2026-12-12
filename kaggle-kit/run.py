@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the official Simple MEMEBench entry from a pinned Kaggle checkout."""
+"""Run the official MEMEBench entry from a pinned Kaggle checkout."""
 import argparse
 import hashlib
 import json
@@ -18,6 +18,8 @@ sys.path.insert(0, str(ROOT))
 ARMS = {
     "simple-agent+GPT-6-Luna-Medium": ("gpt-6-luna", "OPENAI_API_KEY"),
     "simple-agent+Step-5-Medium": ("step-5", "STEP5_API_KEY"),
+    "pi-agent-session+Step-5-Medium": ("step-5", "STEP5_API_KEY"),
+    "codex-sdk+Step-5-Medium": ("step-5", "STEP5_API_KEY"),
 }
 SAFE_ENV = ("PATH", "HOME", "LANG", "LC_ALL", "SSL_CERT_FILE", "SSL_CERT_DIR")
 
@@ -123,7 +125,8 @@ def execute(args):
     config_path = Path("benchmarks/copy_trading") / args.arm / "config.json"
     config = (ROOT / config_path).read_bytes()
     specification = json.loads(config)
-    require(specification == {"harness":"simple-agent", "model":model, "reasoning_effort":"medium"},
+    harness = args.arm.split("+", 1)[0]
+    require(specification == {"harness":harness, "model":model, "reasoning_effort":"medium"},
             "The pinned arm does not match the Kit configuration.")
     cmd = [str(ROOT / config_path.parent / "run.sh"), "--dataset", str(dataset),
            "--seed", "42", "--paper-only", "--count", str(args.count), "--case-timeout", "300"]
@@ -135,6 +138,11 @@ def execute(args):
     print(f"Commit {args.commit}; declared MemeBench V{VERSION}; {PROTOCOL}; "
           f"{COHORTS[args.count][0]}/{args.count} identity pairs available; arm {args.arm}; "
           f"seed 42; paper only; {len(rows)} cases; 300s/case; queue SHA-256 {queue_sha}.", flush=True)
+    if harness != "simple-agent" and (args.mode == "live" or args.check_runtime):
+        require(shutil.which("node", path=env.get("PATH")), "Install pinned Node dependencies.")
+        stage(f"{harness} runtime and isolation", ["node", "benchmarks/copy_trading/step5-runtime.mjs",
+                                                  harness, str(dataset)], env, tmp)
+        print(f"{harness} runtime preflight passed.", flush=True)
     if args.mode == "preview":
         shutil.rmtree(tmp)
         print("Mount and queue preview passed. No model called; no score exported.")
@@ -146,7 +154,8 @@ def execute(args):
     if Path("/kaggle/input").is_dir():
         require(output == Path("/kaggle/working/results.json"),
                 "The Kaggle export is /kaggle/working/results.json.")
-    require(shutil.which("node", path=env.get("PATH")), "Install the pinned Node dependencies first.")
+    if model != "step-5":
+        require(shutil.which("node", path=env.get("PATH")), "Install the pinned Node dependencies first.")
     provider_env = dict(env)
     provider = authorize(args, model, key, provider_env)
     ledger = tmp / "decisions.jsonl"
@@ -158,7 +167,7 @@ def execute(args):
         "dataset":{"ref":DATASET, "version":VERSION},
         "queue":{"seed":42, "count":args.count, "paper_only":True},
         "system":{"provider":provider, "requested_model":model, "returned_model":None,
-                  "server_revision":None, "harness":"simple-agent", "harness_version":args.commit,
+                  "server_revision":None, "harness":harness, "harness_version":args.commit,
                   "reasoning_effort":"medium", "auth_mode":args.auth},
         "configuration":{"path":config_path.as_posix(), "sha256":hashlib.sha256(config).hexdigest()},
         "protocol":{"prediction":"follow-bool-v1", "scoring":"wallet-coin-replay-gross-buy-v1",
@@ -189,6 +198,7 @@ def main():
     p.add_argument("--auth", choices=("api_key", "subscription_oauth"), default="api_key")
     p.add_argument("--secret-name")
     p.add_argument("--step5-base-url")
+    p.add_argument("--check-runtime", action="store_true", help="Check installed Pi or Codex runtime during preview")
     p.add_argument("--allow-live", action="store_true")
     p.add_argument("--output", type=Path, default=Path("/kaggle/working/results.json"))
     try:

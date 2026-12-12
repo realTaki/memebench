@@ -42,8 +42,17 @@ the key in Kaggle's secret manager only.
 | --- | --- | --- |
 | `simple-agent+GPT-6-Luna-Medium` | `OPENAI_API_KEY` | Official OpenAI Responses endpoint. Confirm access to the exact model. |
 | `simple-agent+Step-5-Medium` | `STEP5_API_KEY` | Set `STEP5_BASE_URL` to the trusted issuer's HTTPS base, omitting the final `/responses`. Agree on the endpoint with reviewers first. |
+| `pi-agent-session+Step-5-Medium` | `STEP5_API_KEY` | Same trusted Step-5 base. Pi scratch files are in memory. |
+| `codex-sdk+Step-5-Medium` | `STEP5_API_KEY` | Same trusted Step-5 base. Requires native Linux sandbox support. |
 
-Live setup verifies the [Node.js 22.22.1 archive](https://nodejs.org/en/blog/release/v22.22.1)
+Use one private CPU notebook per arm. Pi and Codex preview also check the
+installed runtime without opening Secrets. Codex must be able to create a
+separate network namespace and hide the dataset, private files and other
+process environments from its agent. A failed sandbox check blocks that arm;
+use a compatible Linux host and keep the other notebooks independent.
+The trusted runner needs outbound access to the provider. The agent gets
+no web search, personal plugins or direct access to the dataset.
+Simple Step-5 uses Python alone. Where needed, setup verifies the [Node.js 22.22.1 archive](https://nodejs.org/en/blog/release/v22.22.1)
 and runs `npm ci` from the repository lockfile. Select `live` and opt in only
 after checking your provider budget. Each new execution can incur charges.
 Use **Save & Run All** and wait for the numbered version to finish. A timeout
