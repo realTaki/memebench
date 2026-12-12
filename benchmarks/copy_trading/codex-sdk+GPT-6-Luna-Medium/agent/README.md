@@ -73,3 +73,21 @@ References: [official non-interactive authentication](https://developers.openai.
 and [official configuration reference](https://developers.openai.com/codex/config-reference/).
 These paths have offline/mock coverage; a paid API or subscription call is a
 separate run and has not been performed by the authentication setup.
+
+### Completed-turn deadline boundary
+
+The launcher owns one monotonic deadline for setup, specialist work, and the
+parent decision. A valid final frame is accepted only after its SDK
+`turn.completed` event is observed strictly before that deadline and the
+original specialist and final-decision contracts pass. A parseable partial
+answer is not terminal evidence.
+
+The trusted adapter atomically seals a private, owner-only, attempt-bound
+completion receipt. The outer process may preserve that completed decision
+when CLI cleanup hangs or exits nonzero afterward; these cleanup faults are
+reported separately. Missing, stale, malformed, or late receipts are not
+accepted. The outer process still kills the complete process group at its
+deadline. `elapsed_seconds` remains total observed wall time, including cleanup;
+the receipt's private monotonic timestamp identifies actual terminal receipt.
+The scoring schema, prompts, MCP queries, and specialist report contract are
+unchanged by this lifecycle fix.

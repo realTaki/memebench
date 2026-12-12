@@ -9,6 +9,7 @@ import {fileURLToPath} from 'node:url';
 import {randomBytes} from 'node:crypto';
 import {createRequire} from 'node:module';
 import {orchestrate} from './orchestrate.mjs';
+import {completionContext,sealCompletion} from './completion-receipt.mjs';
 import {makeLauncher} from './launcher.mjs';
 import {selectAuth,applyApiAuth,publicAuth,safeError,assertSubscription} from './auth.mjs';
 import {step5Base} from '../../../../tasks/copy_trading/providers/step5/provider.mjs';
@@ -73,6 +74,7 @@ async function main() {
     : realpathSync(process.env.MEMEBENCH_CODEX_BIN ||
     join(dirname(nativePkg()), 'vendor', target + '-unknown-linux-musl', 'bin', 'codex'));
   const {Codex}=await import('@openai/codex-sdk');
+  const completion=completionContext(job,tmpdir());
   const root=mkdtempSync(join(tmpdir(),'memebench-sdk-'));
   let localTrace;
   try{
@@ -87,7 +89,7 @@ async function main() {
     applyApiAuth(auth,env,root,process.env);
     if(auth.mode==='oauth')assertSubscription(env,root);
     localTrace?.write({event:'authentication',auth:authMetadata,auth_mode:authMetadata.mode});
-    const canonical={python,pyPath:repo,rolesConfig,home};
+    const canonical={python,pyPath:repo,rolesConfig,home,...(completion?{caseDeadlineNs:completion.deadline_ns}:{})};
     const nestedDataset=join(dataset,'datasets');
     const dataRoot=existsSync(nestedDataset)?realpathSync(nestedDataset):dataset;
     // Mounting the npm binary can make ancestor directory entries visible.
@@ -98,6 +100,7 @@ async function main() {
       join(env.CODEX_HOME,'auth.json'),join(env.CODEX_HOME,'config.toml'),join(env.HOME,'.ssh'),
       ...(step5?[join(repo,'.env.step5'),join(dataset,'.env.step5')]:[])];
     if(localTrace)hidden.push(localTrace.path);
+    if(completion)hidden.push(completion.path);
     const journal=join(root,'meter.jsonl');
     const budget=Number.isSafeInteger(job.case_timeout_seconds) && job.case_timeout_seconds>0 ? job.case_timeout_seconds : 300;
     const summarize=()=>{
@@ -110,7 +113,8 @@ async function main() {
       row:{sample_id:randomBytes(16).toString('hex')},treatment:{model:job.model,effort:job.effort},
       // launch.py enforces the whole-case timeout, including setup and cleanup.
       // Do not shorten the model's window to reserve time for writing usage.
-      deadlineMs:budget*1000,
+      deadlineMs:budget*1000,caseDeadlineNs:completion?.deadline_ns,
+      onParentCompleted:(result,completedNs)=>sealCompletion(completion,completedNs,{follow:result.prediction,usage:summarize().usage,auth:authMetadata,auth_mode:authMetadata.mode}),
       preflight:signal=>inventory(canonical,binding,signal),canonical,trace:localTrace?.write,caseTimeoutSeconds:budget,
       launchRole:(role,spec,opts,signal)=>makeLauncher(Codex,{env,hidden,signal,root,provider,authMode:auth.mode})(role,spec,opts)});
     // Legacy binary comparator: predict positive source cash flow => paper follow.

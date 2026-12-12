@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import secrets
 import signal
+import stat
 import subprocess
 import sys
 import tempfile
@@ -15,17 +16,57 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 
 
+def _completed_decision(receipt, attempt, started, deadline, job):
+    """Accept only this owner's complete, pre-deadline terminal record."""
+    try:
+        fd = os.open(receipt, os.O_RDONLY | os.O_NOFOLLOW)
+        with os.fdopen(fd) as handle:
+            meta = os.fstat(handle.fileno())
+            if not stat.S_ISREG(meta.st_mode) or meta.st_uid != os.getuid() or meta.st_mode & 0o077 or meta.st_size > 1_000_000:
+                return None
+            def unique_object(pairs):
+                out = {}
+                for key, value in pairs:
+                    if key in out:
+                        raise ValueError("duplicate completion key")
+                    out[key] = value
+                return out
+            row = json.load(handle, object_pairs_hook=unique_object)
+        if set(row) != {"version", "attempt", "deadline_ns", "completed_ns", "source", "decision"}:
+            return None
+        if type(row["version"]) is not int or row["version"] != 1 or row["attempt"] != attempt or row["deadline_ns"] != str(deadline) or row["source"] != "sdk_turn_completed":
+            return None
+        if not isinstance(row["completed_ns"], str) or not row["completed_ns"].isdigit() or len(row["completed_ns"]) > 24:
+            return None
+        completed = int(row["completed_ns"])
+        if not started <= completed < deadline or completed > time.monotonic_ns():
+            return None
+        decision = row["decision"]
+        if not isinstance(decision, dict) or type(decision.get("follow")) is not bool or set(decision) - {"follow", "usage", "auth", "auth_mode"}:
+            return None
+        result = adapter_result(json.dumps(decision, allow_nan=False), 0, job)
+        return result if result.get("status") == "answered" else None
+    except (OSError, ValueError, TypeError, KeyError):
+        return None
+
+
 def run_case(adapter, job, timeout, *, case_tmp=None):
-    """Return one case status; a timeout is an economic skip, not a model vote."""
-    # The parent owns scratch cleanup even when the adapter dies before its
-    # finally block. Trace paths are separate and must survive this cleanup.
+    """Time decisions by a completed event, retaining owner-bounded process cleanup."""
     env = {**os.environ, "TMPDIR": str(case_tmp)} if case_tmp is not None else None
     started = time.monotonic_ns()
+    deadline = started + int(timeout * 1_000_000_000)
+    receipt = attempt = None
+    outgoing = job
+    if case_tmp is not None and adapter == ROOT / "benchmarks/copy_trading/codex-sdk+GPT-6-Luna-Medium/agent/run.mjs":
+        receipt = Path(case_tmp) / ("codex-completion-" + secrets.token_hex(16) + ".json")
+        attempt = secrets.token_hex(32)
+        outgoing = {**job, "_owner_completion": {"path": str(receipt), "attempt": attempt, "deadline_ns": str(deadline)}}
+    expired = False
     with subprocess.Popen([str(adapter)], cwd=ROOT, stdin=subprocess.PIPE,
                           stdout=subprocess.PIPE, text=True, env=env,
                           start_new_session=True) as proc:
         try:
-            stdout, _ = proc.communicate(json.dumps(job), timeout=timeout)
+            stdout, _ = proc.communicate(json.dumps(outgoing), timeout=max(0, (deadline - time.monotonic_ns()) / 1_000_000_000))
         except (subprocess.TimeoutExpired, KeyboardInterrupt) as exc:
             try:
                 os.killpg(proc.pid, signal.SIGKILL)
@@ -34,10 +75,19 @@ def run_case(adapter, job, timeout, *, case_tmp=None):
             proc.communicate()
             if isinstance(exc, KeyboardInterrupt):
                 raise
-            return {"status": "timeout", "follow": False,
-                    "elapsed_seconds": (time.monotonic_ns() - started) / 1_000_000_000}
+            expired, stdout = True, ""
     elapsed = (time.monotonic_ns() - started) / 1_000_000_000
-    return {**adapter_result(stdout, proc.returncode, job), "elapsed_seconds": elapsed}
+    completed = _completed_decision(receipt, attempt, started, deadline, job) if receipt else None
+    if completed is not None:
+        if expired or proc.returncode:
+            print("Codex completed turn preserved: cleanup=" + ("owner_deadline_kill" if expired else "post_completion_nonzero"), file=sys.stderr)
+        return {**completed, "elapsed_seconds": elapsed}
+    if expired:
+        return {"status": "timeout", "follow": False, "elapsed_seconds": elapsed}
+    result = adapter_result(stdout, proc.returncode, job)
+    if receipt and result.get("status") == "answered":
+        result = {"status": "error", "follow": None, "reason": "missing_or_invalid_completion_receipt"}
+    return {**result, "elapsed_seconds": elapsed}
 
 
 def copy_usage(result, decision):

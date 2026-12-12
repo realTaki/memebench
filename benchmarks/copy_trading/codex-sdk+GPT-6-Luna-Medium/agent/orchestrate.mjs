@@ -29,7 +29,7 @@ function pickEvidence(ledger, ids){
   const valid=[...new Set(ids.filter(id=>typeof id==='string'&&ledger.has(id)))];
   return {evidence:valid.map(id=>ledger.get(id)),citation_status:valid.length===0?'unverified':valid.length===ids.length?'verified':'partial'};
 }
-async function turn(thread,prompt,role,caseSignal,record,onNative,trace){
+async function turn(thread,prompt,role,caseSignal,record,onNative,trace,checkDeadline=()=>{},onCompleted=()=>{}){
   // SDK iteration may close its child before the case-level cleanup runs.
   // Detach a finished turn so a later case abort cannot reach that stale child
   // after the SDK has removed its error listeners. Active turns still receive
@@ -39,16 +39,36 @@ async function turn(thread,prompt,role,caseSignal,record,onNative,trace){
   if(caseSignal.aborted)abort();
   else caseSignal.addEventListener('abort',abort,{once:true});
   try {
-  let usage,text;const delegations=new Set();
+  let usage,text,completed=false,terminalResult;const delegations=new Set();
   trace?.({event:"question",role,text:prompt});
   let events;try{({events}=await thread.runStreamed(prompt,{signal}));}catch{throw new Fault('sdk_turn_init_failed');}
   const ledger=new Map();let called=0;
+  const finalize=()=>{
+  if(role==='parent')check(delegations.size===1,'parent_missing_delegations');
+  check(text&&text.length<=8192,'missing_final_frame');
+  let out;try{out=JSON.parse(text);}catch{throw new Fault('invalid_final_json');}
+  if(role==='parent'){
+    assert.deepEqual(Object.keys(out),['prediction']);assert.equal(typeof out.prediction,'boolean');
+    return out;
+  }
+  assert.ok(called,'missing specialist MCP observation');assert.deepEqual(Object.keys(out).sort(),['evidence','result']);
+  assert.equal(typeof out.result,'boolean');return {role,result:out.result,...pickEvidence(ledger,out.evidence)};
+  };
   record({role,state:'turn_requested'});
   try{for await(const e of events){
     if(e.type==='turn.failed')throw new Fault('sdk_turn_failed');
     if(e.type==='error'){record({role,state:'sdk_diagnostic',reason:'sdk_error_event'});continue;}
     if(e.type==='item.completed'&&e.item.type==='error'){record({role,state:'sdk_diagnostic',reason:'sdk_error_item'});continue;}
-    if(e.type==='turn.completed'){assert.equal(usage,undefined);usage=meter(e.usage);record({role,state:'turn_metered',usage});}
+    if(e.type==='turn.completed'){
+      // A completed turn is authoritative; waiting for CLI stdout/exit is cleanup,
+      // not additional model decision time. Explicitly reject completion at/after cutoff.
+      const completedNs=checkDeadline();assert.equal(usage,undefined);usage=meter(e.usage);
+      record({role,state:'turn_metered',usage});
+      terminalResult=finalize();
+      onCompleted(terminalResult,completedNs);
+      completed=true;record({role,state:'turn_completion_observed'});
+      break;
+    }
     if(e.type!=='item.completed')continue;
     const item=e.item;
     if(item.type==='agent_message'){
@@ -82,17 +102,16 @@ async function turn(thread,prompt,role,caseSignal,record,onNative,trace){
         const old=ledger.get(id);if(old)assert.deepEqual(old,fact);else ledger.set(id,fact);
       }
     }
-  }}catch(e){throw new Fault(codeOf(e,'sdk_event_stream_failed'));}
-  signal.throwIfAborted();check(usage,'missing_turn_meter');
-  if(role==='parent')check(delegations.size===1,'parent_missing_delegations');
-  check(text&&text.length<=8192,'missing_final_frame');
-  let out;try{out=JSON.parse(text);}catch{throw new Fault('invalid_final_json');}
-  if(role==='parent'){
-    assert.deepEqual(Object.keys(out),['prediction']);assert.equal(typeof out.prediction,'boolean');
-    return out;
+  }}catch(e){
+    if(!completed)throw new Fault(codeOf(e,'sdk_event_stream_failed'));
+    // The SDK closes/kills its child in iterator.return(); post-terminal cleanup
+    // failure is recorded separately and does not invent or change model content.
+    record({role,state:'sdk_cleanup_fault',reason:'post_completion_stream_cleanup_failed'});
   }
-  assert.ok(called,'missing specialist MCP observation');assert.deepEqual(Object.keys(out).sort(),['evidence','result']);
-  assert.equal(typeof out.result,'boolean');return {role,result:out.result,...pickEvidence(ledger,out.evidence)};
+  if(!completed)signal.throwIfAborted();
+  check(completed,'missing_turn_completion');check(usage,'missing_turn_meter');
+  record({role,state:'turn_transport_closed',exit_status:'not_observed_after_completion'});
+  return terminalResult;
   } finally {caseSignal.removeEventListener('abort',abort);}
 }
 export function mcpSpec({role,python,pyPath,socket,rolesConfig,binding,home,deadlineMs,caseDeadlineNs}){
@@ -104,15 +123,16 @@ export function mcpSpec({role,python,pyPath,socket,rolesConfig,binding,home,dead
 }
 // Launcher consumes an owner's already-reserved case and an isolated launcher factory.
 // Its own journal is exclusive and append-only; the outer scheduler owns recovery.
-export async function orchestrate({inventory,binding,work,socket,receiptJournal,row,treatment,deadlineMs,caseTimeoutSeconds=300,launchRole,preflight,canonical,onNative=()=>{},trace}){
+export async function orchestrate({inventory,binding,work,socket,receiptJournal,row,treatment,deadlineMs,caseTimeoutSeconds=300,launchRole,preflight,canonical,onNative=()=>{},trace,caseDeadlineNs,onParentCompleted=()=>{},nowNs=()=>process.hrtime.bigint()}){
   assert.ok(Number.isSafeInteger(deadlineMs)&&deadlineMs>0);assert.match(row.sample_id,/^[a-f0-9]{32}$/);
   const layout=treatment.model==='step-5'&&process.env.MEMEBENCH_CODEX_STEP5_PROMPT_LAYOUT===staticLayout;
-  const started=performance.now();
-  const ac=new AbortController();const alarm=setTimeout(()=>ac.abort(Error('case deadline')),deadlineMs);
+  const started=performance.now(),deadlineAt=caseDeadlineNs?BigInt(caseDeadlineNs):nowNs()+BigInt(deadlineMs)*1000000n;
+  const ac=new AbortController();const alarm=setTimeout(()=>ac.abort(Error('case deadline')),Math.max(0,Number(deadlineAt-nowNs())/1e6));
+  const checkDeadline=()=>{const observed=nowNs();if(observed>=deadlineAt&&!ac.signal.aborted)ac.abort(Error('case deadline'));ac.signal.throwIfAborted();return observed;};
   const fd=openSync(receiptJournal,'ax',0o600);
   const record=x=>{writeSync(fd,JSON.stringify({...row,...x})+'\n');fsyncSync(fd);};
   if(layout)record({state:'specialist_prompt_layout',version:staticLayout});
-  let requested=0,metered=0,done=false,calls,failure;
+  let requested=0,metered=0,done=false,calls,failure,reportsReady=false;
   const tally=(x)=>{requested+=Number(x.state==='turn_requested');metered+=Number(x.state==='turn_metered');record(x);};
   const clients=new Set();
   const server=createServer(sock=>{
@@ -133,18 +153,20 @@ export async function orchestrate({inventory,binding,work,socket,receiptJournal,
           let thread;
           try{thread=await launchRole(specialist,spec,threadOptions(treatment,join(work,specialist)),ac.signal);}
           catch{record({role:specialist,state:'specialist_fault',reason:'specialist_launch_failed'});throw new Fault('specialist_launch_failed');}
-          try{return await turn(thread,specialistPrompt(h,layout),specialist,ac.signal,tally,onNative,trace);}
+          try{return await turn(thread,specialistPrompt(h,layout),specialist,ac.signal,tally,onNative,trace,checkDeadline);}
           catch(e){record({role:specialist,state:'specialist_fault',reason:codeOf(e,'specialist_turn_invalid')});throw e;}
         }));
         const statuses=await calls;
         const bad=statuses.find(x=>x.status==='rejected');if(bad)throw bad.reason;
         const reports=statuses.map(x=>x.value);
+        reportsReady=true;
         trace?.({event:'reports',role:'parent',reports});
         sock.end(JSON.stringify(reports)+'\n');
       }catch(e){record({state:'parent_broker_fault',reason:codeOf(e,'specialist_unavailable')});sock.end();}
     });
   });
   try {
+    checkDeadline();
     if(preflight){try{inventory=await preflight(ac.signal);}catch{throw new Fault('canonical_mcp_preflight_failed');}}
     validateInventory(inventory,binding);
     for(const role of [...roles,'parent'])await mkdir(join(work,role),{mode:0o700});
@@ -155,7 +177,10 @@ export async function orchestrate({inventory,binding,work,socket,receiptJournal,
     record({role:'parent',state:'parent_launch'});
     let parent;try{parent=await launchRole('parent',spec,threadOptions(treatment,join(work,'parent')),ac.signal);}
     catch{throw new Fault('parent_launch_failed');}
-    const result=await turn(parent,inventory.parent_policy.replace('Delegate to the Coin, Wallet and Timing specialists exactly once each. Only those tools are\navailable.','Call delegate_specialists exactly once to run the Coin, Wallet and Timing specialists concurrently.')+`\nYou have up to ${caseTimeoutSeconds} seconds total for this case, including specialist work. Manage that time yourself and return your decision before the deadline. The function delegate_specialists is in the mcp__specialists namespace. Call it before returning a final prediction.`,'parent',ac.signal,tally,onNative,trace);
+    const result=await turn(parent,inventory.parent_policy.replace('Delegate to the Coin, Wallet and Timing specialists exactly once each. Only those tools are\navailable.','Call delegate_specialists exactly once to run the Coin, Wallet and Timing specialists concurrently.')+`\nYou have up to ${caseTimeoutSeconds} seconds total for this case, including specialist work. Manage that time yourself and return your decision before the deadline. The function delegate_specialists is in the mcp__specialists namespace. Call it before returning a final prediction.`,'parent',ac.signal,tally,onNative,trace,checkDeadline,(result,completedNs)=>{
+      check(reportsReady&&requested===4&&metered===4,'incomplete_parent_dependencies');
+      onParentCompleted(result,completedNs);
+    });
     const statuses=await calls;
     assert.equal(statuses?.length,3);assert.ok(statuses.every(x=>x.status==='fulfilled'));
     assert.equal(requested,4);assert.equal(metered,4);
