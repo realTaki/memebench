@@ -25,6 +25,16 @@ The same dataset version, seed, count and filters produce the same queue. `--off
 
 **Adapters.** Point `--adapter` at a configured local program that handles one case at a time. The launcher runs it from the repository root and writes `{"harness":"…","model":"…","effort":"medium","mcp_config":"…"}` to its standard input. The program writes `{"follow":true}` or `{"follow":false}` to standard output. The MCP configuration supplies separate coin, wallet and timing endpoints for the current case; the controller gives each role only its own observations and tools. [Pi](copy_trading/pi-agent-session%2BGPT-6-Luna-Medium/) and [Codex](copy_trading/codex-sdk%2BGPT-6-Luna-Medium/agent/) include adapters and setup instructions. [Simple Luna/Sol](copy_trading/simple-agent+GPT-6-Luna-Medium/agent/) includes a Pi Codex OAuth transport adapter. All three can be started with the selected arm's `run.sh`. Configure your own model access for live inference. These instructions apply to new runs; the historical batches used separately deployed controllers.
 
+### Infrastructure recovery
+
+Keep genuine 300-second decision timeouts as scored no-follow outcomes. If
+the runner or a tool fails outside the agent's control, fix the fault before
+retrying the same issued case under the same model, prompt, tools and deadline.
+Use the first successful repeat in the official 200-case result, preserving
+the original attempt privately and recording each replacement in provenance.
+Refresh the published result and ranking together. Keep a changed protocol
+in its own cohort.
+
 ### Per-case scalar results
 
 The optional scorer outputs `results.jsonl` (one row per scored example)
