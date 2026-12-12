@@ -58,7 +58,10 @@ after checking your provider budget. Each new execution can incur charges.
 Use **Save & Run All** and wait for the numbered version to finish. A timeout
 counts as a skip. An unresolved execution error blocks scoring. Check the
 failed stage's log under the session's `private` directory before retrying;
-raw logs are temporary and must stay out of saved output.
+raw logs are temporary and must stay out of saved output. For a private Codex run, set
+`PRIVATE_TRACE = True` to retain local command audit indicators and exit
+status. These are review signals, not proof of access. Command text and
+output are not included in the command audit.
 
 The trusted [scorer](../tasks/copy_trading/score_run.py) checks the full ordered
 ledger, then exports **only** `/kaggle/working/results.json`. Inspect saved

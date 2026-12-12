@@ -10,6 +10,18 @@ const redact=text=>text.slice(0,MAX_TEXT)
   .replace(/(\bbearer\s+)[^\s"',;}]+/gi,'$1[REDACTED]')
   .replace(/(\b(?:(?:api[_ -]?key|access[_ -]?token|refresh[_ -]?token|authorization)\s*["']?\s*[:=]\s*["']?))[^\s"',;}]+/gi,'$1[REDACTED]');
 
+// Command text/output stay in memory. These indicators flag review candidates,
+// not proof that a credential was accessed.
+export function commandAudit(item) {
+  const command = typeof item.command === 'string' ? item.command : '';
+  const indicators = [];
+  if (/\b(?:STEP5_API_KEY|OPENAI_API_KEY|CODEX_API_KEY)\b/.test(command)) indicators.push('provider_key_reference');
+  if (/\b(?:printenv|environ|getenv)\b|(?:^|[;|&\s])env(?:$|[;|&\s])/.test(command)) indicators.push('environment_inspection');
+  if (/\.env\b|auth\.json\b|UserSecretsClient|kaggle_secrets/.test(command)) indicators.push('credential_store_reference');
+  return {event:'command_audit', indicators, status:['completed','failed','in_progress'].includes(item.status)?item.status:null,
+    exit_code:Number.isSafeInteger(item.exit_code)?item.exit_code:null};
+}
+
 export function openLocalTrace(repo,job){
   const {path,item,sample_id}=job.local_trace;
   const base=join(repo,'processing','runtime','sdk-local-traces');
