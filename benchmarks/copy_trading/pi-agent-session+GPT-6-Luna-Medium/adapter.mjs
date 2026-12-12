@@ -13,12 +13,13 @@ import {createAgentSession, createReadToolDefinition, createWriteToolDefinition,
 import {InMemoryCredentialStore, createAssistantMessageEventStream} from '@earendil-works/pi-ai';
 
 const roles = ['coin','wallet','timing'];
+const ASTRA_63='gpt-6.3-astra';
 const arm = {model:'gpt-6-luna',effort:'medium',harness:'pi-agent-session'};
 const here = path.dirname(fileURLToPath(import.meta.url));
 const test = [3,4].includes(process.argv.length) && process.argv[2] === '--self-test';
 assert.ok(test || process.argv.length === 2);
 if(test && process.argv.length === 4) {
-  assert.ok(['gpt-6-luna','gpt-6.2-sol'].includes(process.argv[3]),'unsupported self-test model');
+  assert.ok(['gpt-6-luna','gpt-6.2-sol',ASTRA_63].includes(process.argv[3]),'unsupported self-test model');
   arm.model=process.argv[3];
 }
 const zeroArgs = {type:'object',properties:{},additionalProperties:false};
@@ -82,15 +83,18 @@ async function main() {
   else {
     let input = ''; for await (const chunk of process.stdin) {input += chunk; assert.ok(input.length <= 32768);}
     job=JSON.parse(input);
-    if (['step-5','gpt-6.2-sol'].includes(job.model)) arm.model=job.model;
+    if (['step-5','gpt-6.2-sol',ASTRA_63].includes(job.model)) arm.model=job.model;
     for (const [k,v] of Object.entries(arm)) assert.equal(job[k],v,'unexpected arm '+k);
     assert.ok(typeof job.mcp_config==='string' && path.isAbsolute(job.mcp_config));
   }
+  const caseSeconds=job.case_timeout_seconds??300;
+  assert.ok(Number.isSafeInteger(caseSeconds) && caseSeconds>0 && caseSeconds*1000<=2147483647,'Invalid case deadline');
   const trace=createLocalTrace(job.local_trace);
   const step5=arm.model==='step-5';
   // An installed API key alone never changes a subscription run into a paid API run.
   const authChoice=step5?'api-key':(process.env.MEMEBENCH_PI_AUTH_MODE??'oauth');
   assert.ok(['oauth','api-key'].includes(authChoice),'MEMEBENCH_PI_AUTH_MODE must be oauth or api-key');
+  if(arm.model===ASTRA_63)assert.equal(authChoice,'oauth','GPT-6.3 Astra requires Pi Codex OAuth');
   const openaiKey=!step5 && authChoice==='api-key';
   const authMode=authChoice==='api-key'?'api_key':'subscription_oauth';
   const provider=step5?'memebench-step5':openaiKey?'openai':'openai-codex';
@@ -220,7 +224,9 @@ async function main() {
   const usage=()=>({requests:started,metered_requests:metered,input_tokens:metered?input:null,
     ...(started===metered?details:{}),
     cached_input_tokens:metered?cached:null,output_tokens:metered?output:null,total_tokens:metered?input+output:null});
-  const timer=setTimeout(()=>{timedOut=true;child.kill(); for(const s of sessions) void s.abort();},780000);
+  const timer=setTimeout(()=>{
+    timedOut=true;child.kill();for(const s of sessions)void s.abort().catch(()=>{});
+  },Math.max(0,caseSeconds*1000-(performance.now()-caseStarted)));
   try {
     const inventory=await receive();
     if(test) await checkScratch(scratch);
@@ -229,7 +235,19 @@ async function main() {
         refreshOnCreate:!test&&!step5&&!openaiKey,allowModelNetwork:false,...(credentials?{credentials}:{})});
       if(openaiKey)await modelRuntime.setRuntimeApiKey('openai',apiKey);
       if(step5)modelRuntime.registerProvider(provider,{baseUrl:base,api:'openai-responses',apiKey:'STEP5_API_KEY',models:[{id:arm.model,name:'Step 5',reasoning:true,input:['text','image'],contextWindow:256000,maxTokens:4096,cost:{input:0,output:0,cacheRead:0,cacheWrite:0}}]});
-      const model=modelRuntime.getModel(provider,arm.model);
+      let model=modelRuntime.getModel(provider,arm.model);
+      if(arm.model===ASTRA_63) {
+        // The pinned Pi catalog predates 6.3. Inherit transport metadata only, never the old model ID.
+        if(!model) {
+          const descriptor=modelRuntime.getModel(provider,'gpt-6.2-astra');
+          assert.ok(descriptor,'Pi lacks the Astra transport descriptor');
+          model={...descriptor,id:ASTRA_63,name:'GPT-6.3 Astra'};
+        }
+        assert.ok(model.id===ASTRA_63 && model.provider==='openai-codex' && model.api==='openai-codex-responses' &&
+          model.baseUrl==='https://chatgpt.com/backend-api' && model.reasoning && model.thinkingLevelMap?.medium==='medium',
+          'Expected the Codex Astra Medium transport');
+        if(!test)assert.ok(modelRuntime.isUsingOAuth(provider),'Pi requires an openai-codex OAuth login');
+      }
       assert.ok(model,'Pi catalog lacks '+provider+'/'+arm.model+'; use an entitled catalog/account');
       if(test) modelRuntime.hasConfiguredAuth=()=>true;
       const actual=modelRuntime.streamSimple.bind(modelRuntime);
@@ -237,7 +255,7 @@ async function main() {
         if(relayFailure)throw Error('Role MCP relay terminal failure');
         const t=turns.get(role)??0; turns.set(role,t+1);
         assert.equal(m.id,arm.model); assert.equal(m.provider,provider);
-        if(t>=64) throw Error('Pi case turn limit reached');
+        if(timedOut)throw Error('Case deadline reached');
         if(test) return mock(m,role,t);
         ++started;let counted=false;
         // Alias only Pi's generated, model-visible directory section. Sessions and tool roots stay private.
@@ -368,7 +386,7 @@ async function main() {
         const all=await Promise.allSettled(roles.map(r=>workers[r]()));
         for (const x of all) if(x.status==='rejected')throw x.reason;
         return {content:[{type:'text',text:JSON.stringify(canonicalReports?Object.fromEntries(roles.map(role=>[role,reports.get(role)])):Object.fromEntries(reports))}],details:{}};}}]);
-    const out=await answer('main',parent,inventory.parent+`\nYou have up to ${job.case_timeout_seconds ?? 300} seconds total for this case, including specialist work. Manage that time yourself and return your decision before the deadline. Use delegate_specialists to consult all three together. Assess this bound case using your specialists.`,['prediction']);
+    const out=await answer('main',parent,inventory.parent+`\nYou have up to ${caseSeconds} seconds total for this case, including specialist work. Manage that time yourself and return your decision before the deadline. Use delegate_specialists to consult all three together. Assess this bound case using your specialists.`,['prediction']);
     trace.parent(out);roleStages.set('main','prediction-type');assert.equal(typeof out.prediction,'boolean');roleStages.set('main','reports-count');assert.equal(reports.size,3);roleStages.set('main','tool-errors');assert.equal(sawToolError,false);
     if(recoverScratchRead && scratchRecovery) {
       roleStages.set('main','scratch-recovery');
@@ -386,11 +404,12 @@ async function main() {
     }
     if(test){assert.deepEqual(Object.fromEntries(turns),{main:2,coin:2,wallet:2,timing:2});
       for(const r of roles)assert.equal(reports.get(r).evidence.length,1);}
+    if(timedOut)throw Error('Case deadline reached');
     trace.finish('decided',out.prediction,usage(),scratchRecovery);
     console.log(JSON.stringify(test?{follow:out.prediction,auth_mode:authMode,sessions:4,verified_specialists:3,scratch_tools:3,model_requests:0}:{status:'decided',auth_mode:authMode,follow:out.prediction,usage:usage(),...(recoverStep5?{recovery_protocol:recoveryProtocol}: {})}));
   } catch(error) {
     trace.finish(timedOut?'timeout':'error',timedOut?false:null,usage(),scratchRecovery);
-    if(relayFailure) {
+    if(!timedOut && relayFailure) {
       console.log(JSON.stringify({status:'error',auth_mode:authMode,follow:null,
         reason:relayFailure.kind,elapsed_ms:relayFailure.case_elapsed_ms,usage:usage(),...(recoverStep5?{recovery_protocol:recoveryProtocol}: {})}));return;
     }
