@@ -63,6 +63,10 @@
 !/copy_trading/pi-agent-session+GPT-6.2-Sol-Medium/run.sh
 !/copy_trading/pi-agent-session+GPT-6.2-Sol-Medium/config.json
 !/copy_trading/pi-agent-session+GPT-6.2-Sol-Medium/README.md
+!/copy_trading/pi-agent-session+GPT-6.3-Astra-Medium/
+!/copy_trading/pi-agent-session+GPT-6.3-Astra-Medium/run.sh
+!/copy_trading/pi-agent-session+GPT-6.3-Astra-Medium/config.json
+!/copy_trading/pi-agent-session+GPT-6.3-Astra-Medium/README.md
 
 # AGY API participant arm (generated results and logs stay local).
 !/copy_trading/agy+Gemini-4-Neon-Medium/
