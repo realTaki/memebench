@@ -20,10 +20,14 @@ P90 uses nearest rank. Unknown values are excluded, not counted as zero. Timeout
 
 - Token coverage: 200/200 selected attempts. Known partial metering remains in the per-case record and is excluded from quote totals.
 - Input: 9,609,241; cached: 95,232; uncached: 9,514,009; output: 122,671; cache hit: 0.99%.
-- Cost coverage: 0/200 selected attempts.
-- No pinned rate for this exact provider and model; cost is unavailable.
+- Cost coverage: 200/200 selected attempts.
+- API-equivalent base: USD 1.0137; reference range: USD 1.0137 to 1.0137.
+- Base cost per task (200 measured): USD 0.005068 mean, 0.004354 median, 0.007038 P90.
+- [Provider list rates](https://developers.openai.com/api/docs/models/gpt-6-luna), checked 2026-12-12; standard tier.
 
 The base uses short-context rates without cache-write premiums. The range allows for those premiums and unknown long requests. These are list-price estimates for selected attempts, not actual bills or the cost of discarded attempts and restarts. Reasoning, when reported, is already included in output tokens.
+
+For the Codex subscription run, the reference rate is the corresponding public GPT-6 Luna API list rate.
 
 ## Execution provenance
 
