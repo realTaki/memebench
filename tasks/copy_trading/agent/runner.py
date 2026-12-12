@@ -205,7 +205,13 @@ async def tool_output(call, specs, tools, *, delegated=False, strict=False, trac
         # Never silently truncate or alter the native page.
         trace_emit(trace, "tool_result", status="oversize", failure=True)
         return result([{"type":"input_text","text":"Page exceeds the pilot evidence budget. Retry with a smaller limit."}], False)
-    trace_emit(trace, "tool_result", status="page_received")
+    # Record only presence on the actual model-bound page. An empty offset
+    # or a rejected oversized page must never count as identity exposure.
+    identity = {}
+    if name == "token_metadata":
+        identity = {key + "_visible": any(bool(r.get(key)) for r in page["rows"])
+                    for key in ("name", "symbol")}
+    trace_emit(trace, "tool_result", status="page_received", **identity)
     return result([{"type":"input_text","text":text},*images], True)
 
 
