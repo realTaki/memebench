@@ -35,14 +35,10 @@ def mask_page(arm, name, raw, *, allow_reply_text=False):
     if name in WITHHELD.get(arm, ()):
         raise EvidenceWithheld
     if arm == "no-name-symbol" and name == "token_metadata":
-        # Preserve the canonical null representation and every non-identity
-        # field. A page consisting solely of an identity must disappear too:
-        # the runner cites row counts even when it cannot cite free text.
-        rows = [{k: None if k in IDENTITY else v for k, v in row.items()}
-                for row in page["rows"]]
-        if rows and not any(v is not None for row in rows for v in row.values()):
-            return {"rows": [], "count": 0, "next_offset": None}
-        return dict(page, rows=rows)
+        # Keep identity-only rows too: pagination and the rows_returned
+        # citation must be identical to the control, even for a tied launch.
+        return dict(page, rows=[{k: None if k in IDENTITY else v for k, v in row.items()}
+                                for row in page["rows"]])
     if arm == "no-basic-metadata" and name == "token_candlestick_chart":
         # Overview windows start at launch; fixed windows are caller-specified.
         return dict(page, rows=[row if row.get("window_minutes") is not None else
