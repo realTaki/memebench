@@ -67,8 +67,9 @@ def check(dataset):
             projected = mask_page(arm, "token_metadata", page)
             exposed = [(r.get("name"), r.get("symbol")) for r in projected["rows"]]
             if arm == "no-name-symbol":
-                if any(x != (None, None) for x in exposed):
-                    raise SystemExit("Identity leaked into the masked arm.")
+                expected = dict(page, rows=[dict(r, name=None, symbol=None) for r in page["rows"]])
+                if projected != expected:
+                    raise SystemExit("Identity mask changed fields or pagination beyond name and symbol.")
             elif exposed != observed:
                 raise SystemExit("Unexpected identity difference across arms.")
         if all(pair) and observed == [pair]:

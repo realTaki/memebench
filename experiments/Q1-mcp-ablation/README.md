@@ -16,8 +16,8 @@ the coin specialist is the direct recipient of identity text.
 | `no-basic-metadata` | Direct launch/graduation facts, creator/pool identifiers, structural flags and direct launch anchors in early-buy, bundle and overview chart metadata. Keep name and symbol, chart pixels and caller-specified fixed windows. |
 
 Whole-page masks report unavailable evidence, not a measured zero. Identity
-fields use nulls; if only the identity was visible, the original empty
-metadata page is restored. The intervention is on **supplied evidence**:
+fields use nulls; row counts, pagination and citation choices are unchanged
+even for identity-only rows. The intervention is on **supplied evidence**:
 addresses, trade history, chart shape and independent detector outputs
 can still provide indirect clues. Tool use is the agent's choice.
 
