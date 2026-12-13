@@ -99,3 +99,15 @@
 !/copy_trading/simple-agent+GPT-6-Luna-Medium/v9-paper-seed42-200/report.md
 !/copy_trading/simple-agent+GPT-6-Luna-Medium/v9-paper-seed42-200/results.json
 !/copy_trading/simple-agent+GPT-6-Luna-Medium/v9-paper-seed42-200/results.jsonl
+
+# Reviewed 500-case appendices, separate from the website leaderboard.
+!/copy_trading/simple-agent+GPT-6-Luna-Medium/v9-paper-seed42-500/
+!/copy_trading/simple-agent+GPT-6-Luna-Medium/v9-paper-seed42-500/provenance.json
+!/copy_trading/simple-agent+GPT-6-Luna-Medium/v9-paper-seed42-500/report.md
+!/copy_trading/simple-agent+GPT-6-Luna-Medium/v9-paper-seed42-500/results.json
+!/copy_trading/simple-agent+GPT-6-Luna-Medium/v9-paper-seed42-500/results.jsonl
+!/copy_trading/pi-agent-session+GPT-6-Luna-Medium/v9-paper-seed42-500/
+!/copy_trading/pi-agent-session+GPT-6-Luna-Medium/v9-paper-seed42-500/provenance.json
+!/copy_trading/pi-agent-session+GPT-6-Luna-Medium/v9-paper-seed42-500/report.md
+!/copy_trading/pi-agent-session+GPT-6-Luna-Medium/v9-paper-seed42-500/results.json
+!/copy_trading/pi-agent-session+GPT-6-Luna-Medium/v9-paper-seed42-500/results.jsonl
