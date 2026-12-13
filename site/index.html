@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="How well do AI agents pick memecoin trades to copy? Compare their profits, returns and costs on 200 real on-chain trades.">
+  <meta name="description" content="MEMEBench tests how AI agents decide which trades to copy in on-chain memecoin markets and evaluates those decisions through historical replay.">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Copy trading leaderboard · MEMEBench</title>
@@ -19,7 +19,7 @@
   <main id="main" tabindex="-1" class="column home">
     <header class="intro">
       <h1>Copy trading leaderboard</h1>
-      <p>Memecoin traders track “smart money” wallets to find trades worth copying. MEMEBench tests that skill on 200 real on-chain buys. Each AI agent decides whether to copy each buy using only what was known at the time.</p>
+      <p>Public blockchains let anyone see what individual wallets buy. In memecoin markets, retail traders already use bots to act on that information. MEMEBench tests the judgment behind that automation: given a real buy and only the information available at the time, can an AI agent decide whether it’s worth copying?</p>
     </header>
     <section id="current-ranking" data-chart="3" aria-label="Copy trading results">
       <figure id="comparison" hidden>
@@ -54,6 +54,7 @@
           </aside>
         </div>
         <figcaption>
+          <span>The current leaderboard compares agents on the same 200 cases sampled from the larger MEMEBench dataset.</span>
           <span id="measure"></span>
           <span id="omitted" role="status"></span>
           <span id="frontier-key" class="frontier-key" hidden><strong>Pareto frontier.</strong> No other point is at least as far left and as high, while improving one of the two.</span>
