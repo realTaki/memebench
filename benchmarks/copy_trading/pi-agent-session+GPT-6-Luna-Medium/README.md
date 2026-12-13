@@ -58,3 +58,9 @@ Set `MEMEBENCH_PI_MCP_RELAY=serial` to reproduce the shared queue used by
 earlier runs. Step-5 retains its serial relay and failure handling.
 Record the relay mode alongside the commit when comparing runs under the
 same deadline; parallel relay is not a guarantee of higher throughput.
+
+### Step-5 Responses
+
+The Step-5 coordinator and specialists use the same Pi adapter. Requests omit
+an explicit output-token ceiling. Provider limits and the case deadline still
+apply.

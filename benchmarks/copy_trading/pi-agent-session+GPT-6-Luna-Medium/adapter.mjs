@@ -284,7 +284,8 @@ async function main() {
       const modelRuntime=await ModelRuntime.create({modelsPath:null,modelsStorePath:path.join(scratch,'catalog'),
         refreshOnCreate:!test&&!step5&&!openaiKey,allowModelNetwork:false,...(credentials?{credentials}:{})});
       if(openaiKey)await modelRuntime.setRuntimeApiKey('openai',apiKey);
-      if(step5)modelRuntime.registerProvider(provider,{baseUrl:base,api:'openai-responses',apiKey:'STEP5_API_KEY',models:[{id:arm.model,name:'Step 5',reasoning:true,input:['text','image'],contextWindow:256000,maxTokens:4096,cost:{input:0,output:0,cacheRead:0,cacheWrite:0}}]});
+      // Pi otherwise maps the catalog token count to an API output ceiling.
+      if(step5)modelRuntime.registerProvider(provider,{baseUrl:base,api:'openai-responses',apiKey:'STEP5_API_KEY',models:[{id:arm.model,name:'Step 5',reasoning:true,input:['text','image'],contextWindow:256000,compat:{supportsMaxOutputTokens:false},cost:{input:0,output:0,cacheRead:0,cacheWrite:0}}]});
       let model=modelRuntime.getModel(provider,arm.model);
       if([ASTRA_63,TERRA_61].includes(arm.model)) {
         // The pinned Pi catalog predates 6.3. Inherit transport metadata only, never the old model ID.
@@ -339,7 +340,9 @@ async function main() {
 
           onPayload:async(p,model)=>{phase='payload';const body=await opts.onPayload?.(p,model)??p;
             assert.equal(body.model,arm.model);assert.equal(body.reasoning?.effort,arm.effort);
-            assert.equal(body.store,false);phase='payload-validated';return body;}});
+            assert.equal(body.store,false);
+            if(step5)assert.ok(!Object.hasOwn(body,'max_output_tokens'),'Step-5 output cap in Pi request');
+            phase='payload-validated';return body;}});
       };
       const settingsManager=SettingsManager.inMemory();
       settingsManager.setCompactionEnabled(false);settingsManager.setRetryEnabled(false);settingsManager.setCacheWarmingMode('off');
