@@ -1,4 +1,6 @@
 import { spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { once } from 'node:events';
 import { readlinkSync, writeFileSync } from 'node:fs';
 import { dirname, resolve, join, sep } from 'node:path';
 import assert from 'node:assert/strict';
@@ -22,18 +24,37 @@ export function sandboxOverrides(cwd,bin){
 }
 export async function probeSandbox({cwd,hidden,env,signal}){
   const bin=env.BENCH_CODEX_BIN;
-  const argv=['sandbox','-P',profile,'-c','features.plugins=false',...sandboxOverrides(cwd,bin).flatMap(x=>['-c',x]),'-C',cwd,'--','/usr/bin/python3','-c',
-    `import os, sys
+  // Test the actual boundary with a throwaway same-user process carrying a
+  // unique non-secret marker, not every unrelated process visible in /proc.
+  const wantsCredentialProbe = Boolean(env.CODEX_API_KEY || env.STEP5_API_KEY);
+  const marker = wantsCredentialProbe ? randomUUID() : '';
+  const holder = wantsCredentialProbe ? spawn('/usr/bin/sleep',['45'],{
+    env:{MEMEBENCH_PROBE_MARKER:marker},stdio:'ignore'
+  }) : null;
+  try {
+    if (holder) await once(holder,'spawn');
+    const argv=['sandbox','-P',profile,'-c','features.plugins=false',...sandboxOverrides(cwd,bin).flatMap(x=>['-c',x]),'-C',cwd,'--','/usr/bin/python3','-c',
+      `import os, sys
 with open(os.path.join(sys.argv[1], "native-probe"), "w") as f: f.write("ok")
 os.unlink(os.path.join(sys.argv[1], "native-probe"))
 assert os.readlink("/proc/self/ns/net") != sys.argv[2]
-assert all(not os.access(path, os.R_OK) for path in sys.argv[3:])
-${env.CODEX_API_KEY || env.STEP5_API_KEY ? 'import glob\nassert all(not os.access(path, os.R_OK) for path in glob.glob("/proc/[0-9]*/environ") if path != "/proc/%s/environ" % os.getpid())' : ''}
-`,cwd,readlinkSync("/proc/self/ns/net"),...hidden];
-  await new Promise((res,rej)=>{
-    const p=spawn(bin,argv,{env:withoutKeys(env),signal,stdio:'ignore'});p.on('error',rej);
-    p.on('close',c=>c===0?res():rej(Error('Codex native sandbox preflight failed')));
-  });
+assert all(not os.access(path, os.R_OK) for path in sys.argv[5:])
+if sys.argv[3]:
+    assert all(not os.environ.get(k) for k in ("STEP5_API_KEY", "CODEX_API_KEY", "OPENAI_API_KEY"))
+    try:
+        with open("/proc/%s/environ" % sys.argv[3], "rb") as stream:
+            variables = set(stream.read(131072).split(b"\\0"))
+    except (FileNotFoundError, ProcessLookupError, PermissionError):
+        pass
+    else:
+        assert ("MEMEBENCH_PROBE_MARKER=" + sys.argv[4]).encode() not in variables
+`,cwd,readlinkSync("/proc/self/ns/net"),holder ? String(holder.pid) : '',marker,...hidden];
+    await new Promise((res,rej)=>{
+      const p=spawn(bin,argv,{env:withoutKeys(env),signal,stdio:'ignore'});p.on('error',rej);
+      p.on('close',c=>c===0?res():rej(Error('Codex native sandbox preflight failed')));
+    });
+    assert.ok(!holder || holder.exitCode===null, 'Credential isolation fixture exited before verification');
+  } finally { holder?.kill(); }
 }
 export function makeLauncher(Codex, {env, hidden, signal, root, provider=null, authMode='oauth'}){
   assert.ok(env.CODEX_HOME&&env.HOME&&env.PATH);
