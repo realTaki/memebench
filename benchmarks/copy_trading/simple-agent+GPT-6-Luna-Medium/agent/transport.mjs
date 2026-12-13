@@ -34,8 +34,7 @@ const menus = {
 export function validateBody(body, variant, role, mode="oauth") {
   if (!["oauth","api-key"].includes(mode)) throw Error("Unknown Simple auth mode");
   if (variant!=="simple_agent" || typeof role!=="string" || !Object.hasOwn(menus,role)) throw Error("Role not authorized");
-  const keys = ["model","reasoning","instructions","stream","store","include","tool_choice","tools","input",...(mode==="api-key"?["max_output_tokens"]:[])];
-  if (mode==="api-key" && body?.max_output_tokens!==4096) throw Error("API output cap required");
+  const keys = ["model","reasoning","instructions","stream","store","include","tool_choice","tools","input"];
   if (!body || typeof body!=="object" || Object.keys(body).some(k=>!keys.includes(k)) ||
     !SIMPLE_MODELS.includes(body.model) || ([ASTRA_63,TERRA_61].includes(body.model) && mode!=="oauth") || body.reasoning?.effort!=="medium" || Object.keys(body.reasoning).length!==1 ||
     body.store!==false || body.stream!==true || typeof body.instructions!=="string" ||
