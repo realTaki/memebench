@@ -1,0 +1,39 @@
+{
+  "execution_commit": "254d84b086ede29d741b97cef599230d58b0b24d",
+  "source_hashes": {
+    "codex-sdk.000.jsonl": "0c203a5f3ac8c58db8b999ec9915e4722617b3203cc27f9c40b1a1a4301aa67c",
+    "codex-sdk.001.jsonl": "13e9156e9d2860613e850d568c6291582448c459fbc16ca46fb1424be8802d49",
+    "codex-sdk.025.jsonl": "1b01e2084982288353e8d0364ebfa594cae57f33493f3cdd455d16887c9adfd7",
+    "codex-sdk.050.jsonl": "919f2c5edf857f17f27226fce68c63dc76ba90cd65c7e376fcd238f62ae738eb",
+    "codex-sdk.075.jsonl": "97d1c3f173c3abdb8f53dbb2a71c4b396980980a258d20b44a5bdb38d1f11849",
+    "codex-sdk.100.jsonl": "e562c7024d83f58692a93ebe53e4e227a9faab6048558c1512d49f10344a2084",
+    "codex-sdk.125.jsonl": "d04d146b7047856c18c24cbd90b78164f3fe16be8247c6213a6b56a2532c4f52",
+    "codex-sdk.150.jsonl": "d98d6cfe7e37b2cb1aa630947a212813fc65c782caee5da06d44533b534beda3",
+    "codex-sdk.175.jsonl": "9329890f075e3fdcc3602b88b4aa0cc2e2ca43da47c73fdb301d7bb473687662"
+  },
+  "scoring_commit": "254d84b086ede29d741b97cef599230d58b0b24d",
+  "api_rate_reference": {
+    "currency": "USD",
+    "long_context_multiplier": {
+      "input": 2,
+      "output": 1.5
+    },
+    "max_input_per_request": 272000,
+    "model": "gpt-6.1-terra",
+    "observed_on": "2026-12-13",
+    "per_million": {
+      "cache_write": {
+        "12h": 2.5,
+        "30m": 1.25
+      },
+      "cached_input": 0.05,
+      "output": 5.0,
+      "uncached_input": 1.0
+    },
+    "source": "https://developers.openai.com/api/docs/models/gpt-6.1-terra",
+    "tier": "standard"
+  },
+  "answer_count": 200,
+  "timeout_count": 0,
+  "execution_error_count": 0
+}

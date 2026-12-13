@@ -119,3 +119,17 @@
 !/copy_trading/pi-agent-session+GPT-6.1-Terra-Medium/v9-paper-seed42-200/results.json
 !/copy_trading/pi-agent-session+GPT-6.1-Terra-Medium/v9-paper-seed42-200/provenance.json
 !/copy_trading/pi-agent-session+GPT-6.1-Terra-Medium/
+
+!/copy_trading/simple-agent+GPT-6.1-Terra-Medium/
+!/copy_trading/simple-agent+GPT-6.1-Terra-Medium/v9-paper-seed42-200/
+!/copy_trading/simple-agent+GPT-6.1-Terra-Medium/v9-paper-seed42-200/report.md
+!/copy_trading/simple-agent+GPT-6.1-Terra-Medium/v9-paper-seed42-200/results.jsonl
+!/copy_trading/simple-agent+GPT-6.1-Terra-Medium/v9-paper-seed42-200/results.json
+!/copy_trading/simple-agent+GPT-6.1-Terra-Medium/v9-paper-seed42-200/provenance.json
+
+!/copy_trading/codex-sdk+GPT-6.1-Terra-Medium/
+!/copy_trading/codex-sdk+GPT-6.1-Terra-Medium/v9-paper-seed42-200/
+!/copy_trading/codex-sdk+GPT-6.1-Terra-Medium/v9-paper-seed42-200/report.md
+!/copy_trading/codex-sdk+GPT-6.1-Terra-Medium/v9-paper-seed42-200/results.jsonl
+!/copy_trading/codex-sdk+GPT-6.1-Terra-Medium/v9-paper-seed42-200/results.json
+!/copy_trading/codex-sdk+GPT-6.1-Terra-Medium/v9-paper-seed42-200/provenance.json
