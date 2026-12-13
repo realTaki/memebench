@@ -1,0 +1,126 @@
+{
+  "evaluator_commit": "077cc43273d842373c1b977b5d48dfd864adcfef",
+  "source_queue_count": 200,
+  "source_segments": [
+    {
+      "first_case": 1,
+      "last_case": 25,
+      "commit": "d73c187c5fdc1df6af82c47dc811229f5da5c779"
+    },
+    {
+      "first_case": 26,
+      "last_case": 200,
+      "commit": "077cc43273d842373c1b977b5d48dfd864adcfef"
+    }
+  ],
+  "same_protocol_replacements": [
+    {
+      "case": 46,
+      "original_status": "error",
+      "selected_status": "answered",
+      "commit": "077cc43273d842373c1b977b5d48dfd864adcfef"
+    },
+    {
+      "case": 56,
+      "original_status": "error",
+      "selected_status": "answered",
+      "commit": "077cc43273d842373c1b977b5d48dfd864adcfef"
+    },
+    {
+      "case": 67,
+      "original_status": "error",
+      "selected_status": "answered",
+      "commit": "077cc43273d842373c1b977b5d48dfd864adcfef"
+    },
+    {
+      "case": 74,
+      "original_status": "error",
+      "selected_status": "answered",
+      "commit": "077cc43273d842373c1b977b5d48dfd864adcfef"
+    },
+    {
+      "case": 77,
+      "original_status": "error",
+      "selected_status": "answered",
+      "commit": "f6e27de18647976ccbdb47a45655997748122183"
+    },
+    {
+      "case": 79,
+      "original_status": "error",
+      "selected_status": "answered",
+      "commit": "f6e27de18647976ccbdb47a45655997748122183"
+    },
+    {
+      "case": 80,
+      "original_status": "error",
+      "selected_status": "answered",
+      "commit": "f6e27de18647976ccbdb47a45655997748122183"
+    },
+    {
+      "case": 83,
+      "original_status": "error",
+      "selected_status": "answered",
+      "commit": "f6e27de18647976ccbdb47a45655997748122183"
+    },
+    {
+      "case": 86,
+      "original_status": "error",
+      "selected_status": "answered",
+      "commit": "f6e27de18647976ccbdb47a45655997748122183"
+    },
+    {
+      "case": 87,
+      "original_status": "error",
+      "selected_status": "answered",
+      "commit": "f6e27de18647976ccbdb47a45655997748122183"
+    },
+    {
+      "case": 92,
+      "original_status": "error",
+      "selected_status": "answered",
+      "commit": "f6e27de18647976ccbdb47a45655997748122183"
+    },
+    {
+      "case": 95,
+      "original_status": "error",
+      "selected_status": "answered",
+      "commit": "f6e27de18647976ccbdb47a45655997748122183"
+    },
+    {
+      "case": 97,
+      "original_status": "error",
+      "selected_status": "answered",
+      "commit": "f6e27de18647976ccbdb47a45655997748122183"
+    },
+    {
+      "case": 99,
+      "original_status": "error",
+      "selected_status": "answered",
+      "commit": "f6e27de18647976ccbdb47a45655997748122183"
+    },
+    {
+      "case": 100,
+      "original_status": "error",
+      "selected_status": "answered",
+      "commit": "f6e27de18647976ccbdb47a45655997748122183"
+    },
+    {
+      "case": 101,
+      "original_status": "error",
+      "selected_status": "answered",
+      "commit": "f6e27de18647976ccbdb47a45655997748122183"
+    },
+    {
+      "case": 102,
+      "original_status": "error",
+      "selected_status": "answered",
+      "commit": "f6e27de18647976ccbdb47a45655997748122183"
+    },
+    {
+      "case": 103,
+      "original_status": "error",
+      "selected_status": "answered",
+      "commit": "f6e27de18647976ccbdb47a45655997748122183"
+    }
+  ]
+}
