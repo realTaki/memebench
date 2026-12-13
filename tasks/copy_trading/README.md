@@ -147,6 +147,13 @@ compare and aggregate it separately from frozen runs. See the
 [Simple OAuth participant instructions](../../benchmarks/copy_trading/simple-agent+GPT-6-Luna-Medium/agent/README.md)
 for wire and evidence semantics.
 
+### Simple Agent output budget
+
+The Simple Agent does not send a harness-specific per-response output-token
+cap on either the coordinator or specialist request. Provider limits still
+apply. The case deadline, input and final-frame byte validation, metering, and
+batch budget are separate from provider generation limits.
+
 ### Step-5 specialist formatting recovery (opt-in)
 
 Simple Step-5 supports `--specialist-protocol legacy_json_repair_v1`.

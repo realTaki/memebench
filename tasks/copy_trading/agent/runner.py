@@ -330,9 +330,6 @@ async def _run_role(*, role, system, user, tools, model, effort, auth_mode, send
     context = [{"role":"user","content":user}]
     base = {"model":model,"reasoning":{"effort":effort},"instructions":system+"\n"+policy,
             "tools":wire_tools(specs, strict=tool_argument_protocol == TOOL_ARGUMENT_STRICT_RETRY_ONCE),"store":False,"stream":True,"include":["reasoning.encrypted_content"]}
-    # Paid Responses supports an upstream output-token cap. Direct OAuth preview
-    # does not; local payload limits and the case deadline still apply.
-    if auth_mode=="api-key": base["max_output_tokens"] = 4096
     trace_emit(trace, "role_start", role=role)
     calls = requests = executed_calls = rejected_chart_arguments = 0
     argument_repaired = correction_pending = False
@@ -646,7 +643,6 @@ async def run_parent(handles, *, model, effort, auth_mode, send, prediction_prot
                 "tools": [{"type": "function", "name": n, "description": "Consult the " + r + " analyst",
                    "parameters": {"type": "object", "properties": {}, "required": [], "additionalProperties": False},
                    "strict": True} for n, r in pending.items()]}]
-        if auth_mode == "api-key": base["max_output_tokens"] = 4096
         if len(json.dumps(base, allow_nan=False).encode()) > MAX_REQUEST_BYTES:
             raise Stop("Parent input exceeds budget")
         output = send(base)
