@@ -125,6 +125,10 @@ async function main() {
       const terminal=summarize();
       localTrace?.write({event:'decision',status:terminal.timeout?'timeout':'error',follow:terminal.timeout?false:null});
       if(!terminal.timeout){
+        if(['invalid_final_output','missing_specialist_analysis'].includes(e.code)){
+          process.stdout.write(JSON.stringify({status:'error',follow:null,reason:e.code,
+            usage:terminal.usage,auth:authMetadata,auth_mode:authMetadata.mode})+'\n');return;
+        }
         if(!step5)throw e;
         console.error('Codex SDK Step 5 case stopped: '+e.message);
         process.stdout.write(JSON.stringify({status:'error',follow:null,usage:terminal.usage,auth:authMetadata,auth_mode:authMetadata.mode})+'\n');return;

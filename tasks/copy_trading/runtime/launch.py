@@ -122,6 +122,21 @@ def copy_usage(result, decision):
             result["usage"] = clean
 
 
+def metered_model_failure(decision):
+    """Distinguish a completed, unscorable answer from an operational failure."""
+    if (decision.get("reason") not in ("invalid_final_output", "missing_specialist_analysis")
+            or "follow" not in decision or decision["follow"] is not None):
+        return False
+    u = decision.get("usage")
+    keys = ("requests", "metered_requests", "input_tokens", "cached_input_tokens",
+            "output_tokens", "total_tokens")
+    if not isinstance(u, dict) or not all(type(u.get(k)) is int and u[k] >= 0 for k in keys):
+        return False
+    return (u["requests"] == u["metered_requests"] > 0
+            and u["cached_input_tokens"] <= u["input_tokens"]
+            and u["total_tokens"] == u["input_tokens"] + u["output_tokens"])
+
+
 def adapter_result(stdout, exit_code, job):
     error = {"status": "error", "follow": None}
     if exit_code != 0:
@@ -154,6 +169,8 @@ def adapter_result(stdout, exit_code, job):
         result = {"status": "timeout", "follow": False}
     elif status == "error":
         result = {"status": "error", "follow": None}
+        if metered_model_failure(decision):
+            result["reason"] = decision["reason"]
     else:
         result = {"status": "answered", "follow": decision["follow"]}
     if "auth_mode" in decision:
@@ -321,10 +338,13 @@ def main():
                     transcript = trace_dir / f"{item:05}.jsonl"
                     append_trace_index(trace_dir, {"event": "case_finished", **out, "trace":
                                           transcript.name if transcript.is_file() else None})
-                errors = errors + 1 if out["status"] == "error" else 0
+                # Keep errors/null in the ledger. Completed but unscorable model
+                # responses are case-local, not a failed service or a missing bill.
+                incident = out["status"] == "error" and not metered_model_failure(out)
+                errors = errors + 1 if incident else 0
         print(json.dumps(out, separators=(",", ":")), flush=True)
         if errors >= 3:
-            sys.exit("Stopped after three consecutive adapter errors; inspect local logs before resuming.")
+            sys.exit("Stopped after three consecutive operational or unclassified adapter errors; inspect local logs before resuming.")
 
 
 if __name__ == "__main__":

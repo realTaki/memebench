@@ -49,11 +49,12 @@ async function turn(thread,prompt,role,caseSignal,record,onNative,trace,checkDea
   trace?.({event:"question",role,text:prompt});
   let events;try{({events}=await thread.runStreamed(prompt,{signal}));}catch{throw new Fault('sdk_turn_init_failed');}
   const finalize=()=>{
-    check(typeof text==='string' && text.trim(),'missing_final_frame');
+    check(typeof text==='string','missing_final_frame');
+    check(text.trim(), role==='parent'?'invalid_final_output':'missing_specialist_analysis');
     // Analyst replies are model text, never evidence certified by the host.
     if(role!=='parent')return {role,analysis:text};
-    let out;try{out=JSON.parse(text);}catch{throw new Fault('invalid_final_json');}
-    assert.deepEqual(Object.keys(out),['prediction']);assert.equal(typeof out.prediction,'boolean');
+    let out;try{out=JSON.parse(text);}catch{throw new Fault('invalid_final_output');}
+    check(out && Object.keys(out).length===1 && typeof out.prediction==='boolean','invalid_final_output');
     return out;
   };
   record({role,state:'turn_requested'});
@@ -76,6 +77,8 @@ async function turn(thread,prompt,role,caseSignal,record,onNative,trace,checkDea
     if(item.type==='agent_message'){
       text=item.text;trace?.({event:'answer',role,text});
     }
+    // Progress preceding a tool is not a terminal analyst response.
+    if(['mcp_tool_call','command_execution','file_change'].includes(item.type))text=undefined;
     if(item.type==='command_execution'&&trace)trace({...commandAudit(item),role});
     if(item.type==='command_execution'||item.type==='file_change')onNative(role,item.type);
     check(item.type!=='web_search','forbidden_web_search');

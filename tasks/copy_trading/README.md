@@ -171,3 +171,12 @@ apply; a large page may occupy a substantial fraction of the context.
 
 To reproduce a historical run, use its pinned checkout. The former Step-5
 report-repair switches and single-correction modes are not part of this protocol.
+
+### Unscorable answers and batch errors
+
+A fully metered, completed but malformed coordinator decision or empty analyst
+message is an error with no vote. The launcher records it and continues the
+queue. Three consecutive operational or unclassified adapter failures still
+stop dispatch for investigation. A nonzero adapter exit or missing usage does
+not qualify as a metered model failure. A timeout retains its separate scoring
+rule. No failed attempt is silently replaced or dropped.
