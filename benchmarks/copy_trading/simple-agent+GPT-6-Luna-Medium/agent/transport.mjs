@@ -22,7 +22,8 @@ export function apiKey(env=process.env) {
 }
 
 const ASTRA_63 = "gpt-6.3-astra";
-const SIMPLE_MODELS = ["gpt-6-luna","gpt-6.2-sol","gpt-6.2-astra",ASTRA_63];
+const TERRA_61 = "gpt-6.1-terra";
+const SIMPLE_MODELS = ["gpt-6-luna",TERRA_61,"gpt-6.2-sol","gpt-6.2-astra",ASTRA_63];
 
 const menus = {
  parent:["ask_coin","ask_wallet","ask_timing"],
@@ -36,7 +37,7 @@ export function validateBody(body, variant, role, mode="oauth") {
   const keys = ["model","reasoning","instructions","stream","store","include","tool_choice","tools","input",...(mode==="api-key"?["max_output_tokens"]:[])];
   if (mode==="api-key" && body?.max_output_tokens!==4096) throw Error("API output cap required");
   if (!body || typeof body!=="object" || Object.keys(body).some(k=>!keys.includes(k)) ||
-    !SIMPLE_MODELS.includes(body.model) || (body.model===ASTRA_63 && mode!=="oauth") || body.reasoning?.effort!=="medium" || Object.keys(body.reasoning).length!==1 ||
+    !SIMPLE_MODELS.includes(body.model) || ([ASTRA_63,TERRA_61].includes(body.model) && mode!=="oauth") || body.reasoning?.effort!=="medium" || Object.keys(body.reasoning).length!==1 ||
     body.store!==false || body.stream!==true || typeof body.instructions!=="string" ||
     !Array.isArray(body.input) || body.input.length<1 ||
     !Array.isArray(body.include) || body.include.length!==1 || body.include[0]!=="reasoning.encrypted_content" ||

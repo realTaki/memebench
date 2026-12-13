@@ -14,12 +14,13 @@ import {InMemoryCredentialStore, createAssistantMessageEventStream} from '@earen
 
 const roles = ['coin','wallet','timing'];
 const ASTRA_63='gpt-6.3-astra';
+const TERRA_61='gpt-6.1-terra';
 const arm = {model:'gpt-6-luna',effort:'medium',harness:'pi-agent-session'};
 const here = path.dirname(fileURLToPath(import.meta.url));
 const test = [3,4].includes(process.argv.length) && process.argv[2] === '--self-test';
 assert.ok(test || process.argv.length === 2);
 if(test && process.argv.length === 4) {
-  assert.ok(['gpt-6-luna','gpt-6.2-sol',ASTRA_63].includes(process.argv[3]),'unsupported self-test model');
+  assert.ok(['gpt-6-luna','gpt-6.2-sol',ASTRA_63,TERRA_61].includes(process.argv[3]),'unsupported self-test model');
   arm.model=process.argv[3];
 }
 const zeroArgs = {type:'object',properties:{},additionalProperties:false};
@@ -83,7 +84,7 @@ async function main() {
   else {
     let input = ''; for await (const chunk of process.stdin) {input += chunk; assert.ok(input.length <= 32768);}
     job=JSON.parse(input);
-    if (['step-5','gpt-6.2-sol',ASTRA_63].includes(job.model)) arm.model=job.model;
+    if (['step-5','gpt-6.2-sol',ASTRA_63,TERRA_61].includes(job.model)) arm.model=job.model;
     for (const [k,v] of Object.entries(arm)) assert.equal(job[k],v,'unexpected arm '+k);
     assert.ok(typeof job.mcp_config==='string' && path.isAbsolute(job.mcp_config));
   }
@@ -98,7 +99,7 @@ async function main() {
   // An installed API key alone never changes a subscription run into a paid API run.
   const authChoice=step5?'api-key':(process.env.MEMEBENCH_PI_AUTH_MODE??'oauth');
   assert.ok(['oauth','api-key'].includes(authChoice),'MEMEBENCH_PI_AUTH_MODE must be oauth or api-key');
-  if(arm.model===ASTRA_63)assert.equal(authChoice,'oauth','GPT-6.3 Astra requires Pi Codex OAuth');
+  if([ASTRA_63,TERRA_61].includes(arm.model))assert.equal(authChoice,'oauth','This model requires Pi Codex OAuth');
   const openaiKey=!step5 && authChoice==='api-key';
   const authMode=authChoice==='api-key'?'api_key':'subscription_oauth';
   const provider=step5?'memebench-step5':openaiKey?'openai':'openai-codex';
@@ -285,16 +286,16 @@ async function main() {
       if(openaiKey)await modelRuntime.setRuntimeApiKey('openai',apiKey);
       if(step5)modelRuntime.registerProvider(provider,{baseUrl:base,api:'openai-responses',apiKey:'STEP5_API_KEY',models:[{id:arm.model,name:'Step 5',reasoning:true,input:['text','image'],contextWindow:256000,maxTokens:4096,cost:{input:0,output:0,cacheRead:0,cacheWrite:0}}]});
       let model=modelRuntime.getModel(provider,arm.model);
-      if(arm.model===ASTRA_63) {
+      if([ASTRA_63,TERRA_61].includes(arm.model)) {
         // The pinned Pi catalog predates 6.3. Inherit transport metadata only, never the old model ID.
         if(!model) {
-          const descriptor=modelRuntime.getModel(provider,'gpt-6.2-astra');
+          const descriptor=modelRuntime.getModel(provider,arm.model===ASTRA_63?'gpt-6.2-astra':'gpt-6.2-sol');
           assert.ok(descriptor,'Pi lacks the Astra transport descriptor');
-          model={...descriptor,id:ASTRA_63,name:'GPT-6.3 Astra'};
+          model={...descriptor,id:arm.model,name:arm.model};
         }
-        assert.ok(model.id===ASTRA_63 && model.provider==='openai-codex' && model.api==='openai-codex-responses' &&
+        assert.ok(model.id===arm.model && model.provider==='openai-codex' && model.api==='openai-codex-responses' &&
           model.baseUrl==='https://chatgpt.com/backend-api' && model.reasoning && model.thinkingLevelMap?.medium==='medium',
-          'Expected the Codex Astra Medium transport');
+          'Expected the exact Codex Medium transport');
         if(!test)assert.ok(modelRuntime.isUsingOAuth(provider),'Pi requires an openai-codex OAuth login');
       }
       assert.ok(model,'Pi catalog lacks '+provider+'/'+arm.model+'; use an entitled catalog/account');

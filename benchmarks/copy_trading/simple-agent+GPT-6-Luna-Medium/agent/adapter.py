@@ -19,8 +19,8 @@ from tasks.copy_trading.agent.json_diagnostics import SHAPES
 from tasks.copy_trading.agent.local_trace import LocalTrace, emit as trace_emit
 
 # Explicit model and effort allowlist, scoped to this adapter process.
-MODELS=("gpt-6-luna","gpt-6.2-sol","gpt-6.2-astra","gpt-6.3-astra")
-transport.MODEL_EFFORTS={**transport.MODEL_EFFORTS,**{model:transport.MODEL_EFFORTS[model] | {"medium"} for model in ("gpt-6.2-sol","gpt-6.2-astra")}, "gpt-6.3-astra": {"medium"}}
+MODELS=("gpt-6-luna","gpt-6.1-terra","gpt-6.2-sol","gpt-6.2-astra","gpt-6.3-astra")
+transport.MODEL_EFFORTS={**transport.MODEL_EFFORTS,**{model:transport.MODEL_EFFORTS[model] | {"medium"} for model in ("gpt-6.2-sol","gpt-6.2-astra")}, "gpt-6.3-astra": {"medium"}, "gpt-6.1-terra": {"medium"}}
 
 class CaseTimeout(Stop):
     """Keep case deadlines identifiable through MCP context cleanup."""
@@ -182,8 +182,8 @@ def main(*, wrap_handles=None):
     key=os.environ.get("OPENAI_API_KEY") if mode == "api-key" else None
     if mode == "api-key" and (not key or not key.startswith("sk-") or len(key)<=3 or any(c.isspace() for c in key)):
         raise Stop("API-key mode requires OPENAI_API_KEY")
-    if job["model"]=="gpt-6.3-astra" and mode!="oauth":
-        raise Stop("This Astra 6.3 arm requires Codex subscription OAuth")
+    if job["model"] in ("gpt-6.3-astra","gpt-6.1-terra") and mode!="oauth":
+        raise Stop("This model requires Codex subscription OAuth")
     auth_result={"auth_mode": "api_key" if mode == "api-key" else "subscription_oauth"}
     # Keep the explicitly selected key only in the trusted provider subprocess.
     # Evidence MCP inherits the scrubbed environment, never this credential.

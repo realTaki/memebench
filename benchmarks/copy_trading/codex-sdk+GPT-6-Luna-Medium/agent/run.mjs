@@ -50,8 +50,9 @@ function summarizeTurns(entries) {
 
 async function main() {
   const job=JSON.parse(readFileSync(0,'utf8'));
-  assert.equal(job.harness,'codex-sdk');assert.ok(['gpt-6-luna','gpt-6.2-sol','gpt-6.3-astra','step-5'].includes(job.model));assert.equal(job.effort,'medium');
+  assert.equal(job.harness,'codex-sdk');assert.ok(['gpt-6-luna','gpt-6.1-terra','gpt-6.2-sol','gpt-6.3-astra','step-5'].includes(job.model));assert.equal(job.effort,'medium');
   const auth=selectAuth(job.model,process.env);
+  if(job.model==='gpt-6.1-terra')assert.equal(auth.mode,'oauth','Terra requires Codex OAuth');
   const authMetadata=publicAuth(auth);
   const rolesConfig=realpathSync(job.mcp_config);
   const specs=JSON.parse(readFileSync(rolesConfig,'utf8')).roles;
