@@ -7,8 +7,8 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Copy trading leaderboard · MEMEBench</title>
-  <link rel="stylesheet" href="assets/site.css?v=7ade02a42fd4">
-  <script src="assets/leaderboard.js?v=56dcdb3802a7" defer></script>
+  <link rel="stylesheet" href="assets/site.css?v=99fc9a8ca804">
+  <script src="assets/leaderboard.js?v=065f56c46d29" defer></script>
 </head>
 <body class="leaderboard">
   <a class="skip" href="#main">Skip to content</a>
@@ -21,15 +21,17 @@
       <h1>Copy trading leaderboard</h1>
       <p>Memecoin traders track “smart money” wallets to find trades worth copying. MEMEBench tests that skill on 200 real on-chain buys. Each AI agent decides whether to copy each buy using only what was known at the time.</p>
     </header>
-    <section id="current-ranking" data-chart="2" aria-label="Copy trading results">
+    <section id="current-ranking" data-chart="3" aria-label="Copy trading results">
       <figure id="comparison" hidden>
-        <div class="color-controls">
-          <ul id="color-legend" aria-label="Point colors"></ul>
-          <fieldset>
-            <legend class="sr">Color by</legend>
-            <label><input class="sr" type="radio" name="color" value="model" checked><span>By model</span></label>
-            <label><input class="sr" type="radio" name="color" value="harness"><span>By harness</span></label>
-          </fieldset>
+        <div class="series-legend">
+          <div class="legend-group">
+            <span id="model-legend-label" class="legend-label">Model color</span>
+            <ul id="model-legend" aria-labelledby="model-legend-label"></ul>
+          </div>
+          <div class="legend-group">
+            <span id="harness-legend-label" class="legend-label">Harness shape</span>
+            <ul id="harness-legend" aria-labelledby="harness-legend-label"></ul>
+          </div>
         </div>
         <div class="axis-controls">
           <fieldset>

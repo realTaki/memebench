@@ -2,10 +2,10 @@
 (() => {
   const section = document.querySelector("#current-ranking");
   // Older cached pages use a table and selects. Leave their static results intact.
-  if (section?.dataset.chart !== "2" ||
-      getComputedStyle(section).getPropertyValue("--chart-layout").trim() !== "2") return;
+  if (section?.dataset.chart !== "3" ||
+      getComputedStyle(section).getPropertyValue("--chart-layout").trim() !== "3") return;
   const figure = section.querySelector("#comparison");
-  const svg = figure.querySelector("svg");
+  const svg = figure.querySelector(".chart-plot > svg");
   const popover = figure.querySelector("#point-details");
   const plot = figure.querySelector(".chart-plot");
   const detail = popover?.querySelector(".detail-content");
@@ -17,15 +17,23 @@
     invested: "Capital includes the first $1 and every additional buy in the replay.",
     cost: "Each dot shows the average API cost per task in US cents. The selected point shows its cost range, when available. The frontier uses base estimates."
   };
-  const colorLegend = figure.querySelector("#color-legend");
-  const colorMode = () => figure.querySelector('input[name="color"]:checked')?.value || "model";
-  const labels = entry => ({
-    model: entry.querySelector("h3 + p")?.textContent.split(" · ")[0] || "Unknown model",
-    harness: entry.querySelector("h3").textContent.trim()
-  });
-  const colors = Object.fromEntries(["model", "harness"].map(mode => [
-    mode, new Map([...new Set(runs.map(entry => labels(entry)[mode]))].sort().map((value, i) => [value, i % 7]))
-  ]));
+  const modelLegend = figure.querySelector("#model-legend");
+  const harnessLegend = figure.querySelector("#harness-legend");
+  const labels = entry => {
+    const harness = entry.querySelector("h3").textContent.trim();
+    return {
+      model: entry.querySelector("h3 + p")?.textContent.split(" · ")[0] || "Unknown model",
+      harness: harness === "Simple" ? "Simple Agent" : harness
+    };
+  };
+  // Keep each published model's color as new results arrive or axes change.
+  const modelColors = new Map([
+    ["GPT-6.3 Astra", 0], ["GPT-6 Luna", 1], ["GPT-6.2 Sol", 2], ["GPT-6.1 Terra", 3],
+    ["Step-5", 4]
+  ]);
+  const harnessShapes = new Map([["Simple Agent", "circle"], ["Pi", "square"], ["Codex", "triangle"]]);
+  const modelColor = model => modelColors.get(model.replace(/‑/g, "-")) ?? 6;
+  const harnessShape = harness => harnessShapes.get(harness) ?? "diamond";
   let selected = null;
   let pinned = false;
   let hideTimer;
@@ -96,6 +104,35 @@
     return node;
   }
 
+  function marker(parent, kind, cx, cy, size, attrs) {
+    switch (kind) {
+      case "circle":
+        return shape(parent, "circle", {...attrs, cx, cy, r: size});
+      case "square":
+        return shape(parent, "rect", {...attrs, x: cx - size, y: cy - size,
+          width: 2 * size, height: 2 * size, rx: size / 5});
+      case "triangle":
+        return shape(parent, "polygon", {...attrs, points:
+          [[cx, cy - 1.35 * size], [cx - 1.16 * size, cy + .68 * size],
+            [cx + 1.16 * size, cy + .68 * size]].map(p => p.join(",")).join(" ")});
+      default:
+        return shape(parent, "polygon", {...attrs, points:
+          [[cx, cy - size], [cx - size, cy], [cx, cy + size], [cx + size, cy]].map(p => p.join(",")).join(" ")});
+    }
+  }
+
+  function renderLegend(list, values, type) {
+    list.replaceChildren();
+    for (const value of [...new Set(values)].sort()) {
+      const item = document.createElement("li");
+      const key = shape(item, "svg", {viewBox: "0 0 20 20", "aria-hidden": "true", focusable: "false"});
+      if (type === "model") item.dataset.ink = modelColor(value);
+      marker(key, type === "model" ? "circle" : harnessShape(value), 10, 10, 6, {class: "swatch"});
+      item.append(document.createTextNode(value));
+      list.append(item);
+    }
+  }
+
   // Keep zero visible, including for an all-loss or a flat cohort.
   function scale(values, ticks, start, end, metric, draw) {
     const min = Math.min(0, ...values);
@@ -151,7 +188,7 @@
   }
 
   function render() {
-    const x = axis("x"), y = axis("y"), mode = colorMode();
+    const x = axis("x"), y = axis("y");
     const omitted = [];
     const focus = points.find(p => p.group === document.activeElement);
     if (!pinned) clearDetails();
@@ -162,7 +199,6 @@
       const d = entry.dataset;
       const {model, harness} = labels(entry);
       const name = harness + " · " + model.replace(/^GPT-/, "");
-      const category = mode === "model" ? model : harness;
       const n = number(d.cases);
       const centsPerTask = value => value !== null && n > 0 ? 100 * value / n : null;
       const a = x === "cost" ? centsPerTask(number(d.cost)) : number(d[x]);
@@ -174,18 +210,12 @@
       const low = centsPerTask(number(d.low)), high = centsPerTask(number(d.high));
       const range = x === "cost" && low !== null && high !== null && low >= 0 && low <= a && high >= a && high > low;
       const summary = format(x, a) + " · " + (b > 0 ? "+" : "") + format(y, b);
-      points.push({entry, name, category, a, b, low, high, range, summary});
+      points.push({entry, name, model, harness, a, b, low, high, range, summary});
     }
     points.sort((u, v) => v.b - u.b);
-    if (colorLegend) {
-      colorLegend.replaceChildren();
-      for (const category of [...new Set(points.map(p => p.category))].sort()) {
-        const item = document.createElement("li");
-        item.dataset.ink = colors[mode].get(category);
-        item.textContent = category;
-        colorLegend.append(item);
-      }
-    }
+    renderLegend(modelLegend, points.map(p => p.model), "model");
+    renderLegend(harnessLegend, points.map(p => p.harness), "harness");
+    modelLegend.parentElement.hidden = harnessLegend.parentElement.hidden = !points.length;
     figure.querySelector("#omitted").textContent = omitted.length
       ? " Missing comparable " + metric[x] + " or " + metric[y] + ": " + omitted.join(", ") + "." : "";
     figure.querySelector("#measure").textContent = captions[x] + " Hover or select a point for details.";
@@ -218,7 +248,7 @@
 
     const occupied = [];
     for (const p of points) {
-      const group = shape(svg, "g", {class: "point", "data-ink": colors[mode].get(p.category), role: "button", tabindex: "0", "aria-pressed": "false", "aria-expanded": "false", "aria-controls": "point-details",
+      const group = shape(svg, "g", {class: "point", "data-ink": modelColor(p.model), "data-marker": harnessShape(p.harness), role: "button", tabindex: "0", "aria-pressed": "false", "aria-expanded": "false", "aria-controls": "point-details",
         "aria-label": p.name + ", " + metric[x] + " " + format(x, p.a) + ", " + metric[y] + " " + format(y, p.b) +
           (frontierSet.has(p) ? ", on the Pareto frontier." : "")});
       const px = X(p.a), py = Y(p.b);
@@ -229,8 +259,8 @@
       if (frontierSet.has(p)) {
         shape(group, "circle", {class: "frontier-ring", cx: px, cy: py, r: 14, "aria-hidden": "true"});
       }
-      shape(group, "circle", {class: "halo", cx: px, cy: py, r: 11});
-      shape(group, "circle", {class: "dot", cx: px, cy: py, r: 7});
+      marker(group, harnessShape(p.harness), px, py, 9, {class: "halo", "aria-hidden": "true"});
+      marker(group, harnessShape(p.harness), px, py, 7, {class: "dot", "aria-hidden": "true"});
       group.addEventListener("pointerenter", e => {
         if (e.pointerType !== "touch" && !pinned) showDetails(p);
       });
@@ -270,7 +300,7 @@
     }
   }
 
-  if (!plot || !detail || !closeButton || !runs.length) return;
+  if (!plot || !svg || !detail || !closeButton || !modelLegend || !harnessLegend || !runs.length) return;
   popover.addEventListener("pointerenter", () => clearTimeout(hideTimer));
   popover.addEventListener("pointerleave", hoverEnd);
   closeButton.addEventListener("click", () => clearDetails(true));

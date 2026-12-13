@@ -245,7 +245,7 @@ path.up, path.down { stroke: currentColor; }
 .leaderboard .intro { margin: clamp(1.6rem, 5vw, 3rem) 0 1.9rem; }
 .intro h1 { font-size: clamp(2.1rem, 5.5vw, 3.65rem); line-height: 1.04; letter-spacing: -.04em; }
 .intro p { max-width: 48rem; line-height: 1.5; font-size: clamp(1rem,2vw,1.14rem); color: var(--quiet); margin: .8rem 0 0; }
-#current-ranking { --chart-layout: 2; margin-top: 0; border-block: 1px solid var(--rule); padding-block: 1.45rem; font-variant-numeric: tabular-nums; }
+#current-ranking { --chart-layout: 3; margin-top: 0; border-block: 1px solid var(--rule); padding-block: 1.45rem; font-variant-numeric: tabular-nums; }
 #current-ranking:not(.enhanced) #comparison { display: none; }
 #current-ranking.enhanced {
   display: grid;
@@ -257,7 +257,7 @@ path.up, path.down { stroke: currentColor; }
 #comparison:not([hidden]) {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  grid-template-areas: "color color" "vertical plot" ". horizontal" "note note";
+  grid-template-areas: "legend legend" "vertical plot" ". horizontal" "note note";
   align-items: center;
   column-gap: .5rem;
   min-width: 0;
@@ -282,33 +282,28 @@ path.up, path.down { stroke: currentColor; }
 .axis-controls input:not(:checked) + span:hover { background: var(--rule); }
 .axis-controls :checked + span { background: var(--ink); color: white; }
 .axis-controls :focus-visible + span { outline: 2px solid var(--green); outline-offset: 3px; }
-#comparison .color-controls {
-  grid-area: color; display: flex; align-items: center; justify-content: space-between;
-  flex-wrap: wrap-reverse; column-gap: .65rem; row-gap: .25rem; margin-bottom: .4rem;
+#comparison .series-legend {
+  grid-area: legend; display: flex; flex-wrap: wrap; align-items: baseline;
+  gap: .35rem 1.25rem; margin-bottom: .5rem;
 }
-.color-controls fieldset {
-  display: flex; align-items: center; gap: .125rem; margin-left: auto;
-  padding: .15rem; background: var(--faint); border-radius: .65rem;
+.series-legend .legend-group:not([hidden]) {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .55rem;
 }
-.color-controls label span {
-  display: grid; align-items: center; padding-inline: .56rem; min-height: 44px;
-  font-weight: 600; font-size: .82rem; border-radius: .5rem; cursor: pointer;
+.series-legend .legend-label {
+  color: var(--quiet); font-size: .78rem; font-weight: 700;
 }
-.color-controls :checked + span { background: var(--ink); color: white; }
-.color-controls :focus-visible + span { outline: 2px solid var(--green); outline-offset: 2px; }
-#color-legend {
-  display: flex; flex-wrap: wrap; align-items: center; column-gap: .75rem; row-gap: .2rem;
+.series-legend ul {
+  display: flex; flex-wrap: wrap; column-gap: .65rem; row-gap: .15rem;
   list-style: none; padding: 0; margin: 0; font-size: .78rem;
 }
-#color-legend li::before {
-  content: ""; display: inline-block; width: .64rem; height: .64rem;
-  border-radius: 50%; margin-right: .3rem; background: var(--point-ink, var(--quiet));
-}
+.series-legend li { display: flex; align-items: center; gap: .18rem; white-space: nowrap; }
+.series-legend svg { width: 1rem; height: 1rem; flex: none; }
+.series-legend .swatch { fill: var(--point-ink, var(--ink)); }
 #comparison .chart-plot { grid-area: plot; position: relative; min-width: 0; }
-#comparison svg { width: 100%; height: 21.5rem; display: block; font-size: 13px; fill: var(--quiet); }
+#comparison .chart-plot > svg { width: 100%; height: 21.5rem; display: block; font-size: 13px; fill: var(--quiet); }
 #comparison .guide { stroke: #dce6e2; }
 #comparison .zero { stroke: #748e86; stroke-dasharray: 5 3; }
-#comparison svg.empty { display: none; }
+#comparison .chart-plot > svg.empty { display: none; }
 #comparison .frontier-line, #comparison .frontier-ring { fill: none; stroke: #216451; pointer-events: none; }
 #comparison .frontier-line { stroke-width: 2; stroke-dasharray: 5 4; stroke-linecap: round; }
 #comparison .frontier-ring { stroke-width: 1.5; }
@@ -376,7 +371,7 @@ path.up, path.down { stroke: currentColor; }
 }
 @media (max-width: 820px) {
   #current-ranking.enhanced { grid-template-columns: minmax(0,1fr); gap: 1rem; }
-  #comparison svg { height: 18.5rem; }
+  #comparison .chart-plot > svg { height: 18.5rem; }
   .scorecard { padding: .8rem 1rem 1rem; }
 }
 @media (max-width: 525px) {
