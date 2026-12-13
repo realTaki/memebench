@@ -143,6 +143,15 @@ ROLE_PROMPTS = {
 }
 
 
+# The paper templates above remain available for historical reproduction.
+# A live analyst should not assume that a chart or comment text was supplied.
+MODERN_SYSTEM = {
+    role: (f"You are the {role} analyst. Assess the source wallet's final USD swap cash flow "
+           "for this coin using only decision-time evidence.")
+    for role in ROLE_PROMPTS
+}
+
+
 # Modern mode renders only observable fields before handing the role to its MCP-backed runner.
 import json
 from collections.abc import Mapping

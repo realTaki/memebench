@@ -11,6 +11,7 @@ from mcp.shared.exceptions import McpError
 from pydantic import AnyUrl
 
 from ..agent.contract import bind_role_tools
+from ..agent.prompts import MODERN_SYSTEM, ROLE_PROMPTS
 from .chart_diagnostics import CHART_ARGUMENT_HINTS, chart_error_category
 from ._data._history import _cutoff_ticks
 
@@ -73,6 +74,8 @@ def create_server(task, sample, role, *, allow_reply_text=False, run_binding=Non
                   record_call=None):
     """Bind a trusted issued sample with existing task/role policy, not client input."""
     def capture(*,system,user,tools):
+        if system == ROLE_PROMPTS[role].SYSTEM:
+            system = MODERN_SYSTEM[role]
         return system,safe_observation(user),bind_role_tools(role,tools,allow_reply_text=allow_reply_text)
     system,user,tools=task.run_with_tool(capture,sample,role=role)
     specs = {s["name"]:s for s in tools.tool_schemas}
