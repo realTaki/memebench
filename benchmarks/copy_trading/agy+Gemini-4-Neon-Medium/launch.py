@@ -28,7 +28,7 @@ def main():
     end = a.count if a.stop_offset is None else a.stop_offset
     if not 0 <= a.offset <= end <= a.count <= 10_000 or a.count < 1 or not 30 <= a.case_timeout <= 900:
         p.error("Invalid queue bounds or case timeout (30–900 seconds)")
-    cmd = [sys.executable, str(ARM.parent / "launch.py"), str(ARM),
+    cmd = [sys.executable, str(ARM.parents[2] / "tasks/copy_trading/runtime/launch.py"), str(ARM),
            "--dataset", str(a.dataset.resolve()), "--seed", str(a.seed),
            "--count", str(a.count), "--offset", str(a.offset), "--stop-offset", str(end),
            "--case-timeout", str(a.case_timeout), "--paper-only"]
