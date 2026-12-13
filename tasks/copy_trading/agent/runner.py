@@ -144,8 +144,6 @@ def decode_args(raw, schema, *, strict=False):
                 try:
                     offset = datetime.fromisoformat(val.replace("Z","+00:00")).utcoffset()
                 except ValueError:
-                    if not strict:
-                        raise
                     raise _tool_argument_error("Malformed tool timestamp", "malformed_timestamp") from None
                 if offset is None:
                     raise _tool_argument_error("Tool timestamp needs a timezone", "timezone_missing")
@@ -419,6 +417,7 @@ async def _run_role(*, role, system, user, tools, model, effort, auth_mode, send
                                        call_choice=call_choice)
         # Validate whole model call batch before any dispatch.
         ids=list(seen)
+        chart_preflight_errors = {}
         for call in pending:
             cid=call.get("call_id")
             if not isinstance(cid,str) or not 1<=len(cid)<=256 or cid in ids:
@@ -432,9 +431,19 @@ async def _run_role(*, role, system, user, tools, model, effort, auth_mode, send
                 try:
                     decode_args(call.get("arguments"), specs[call["name"]]["input_schema"])
                 except (Stop, ValueError) as exc:
-                    trace_emit(trace, "tool_arguments_rejected", role=role, tool=call["name"], failure=True,
-                               reason=getattr(exc,"tool_argument_diagnostic","malformed_timestamp"), retry=False)
-                    raise
+                    reason = getattr(exc, "tool_argument_diagnostic", "malformed_timestamp")
+                    chart_category = {
+                        "integer_type_or_bounds": "parameter_value",
+                        "string_type_or_size": "cutoff",
+                        "timezone_missing": "cutoff",
+                        "malformed_timestamp": "cutoff",
+                    }.get(reason)
+                    if call["name"] == "token_candlestick_chart" and chart_category is not None:
+                        chart_preflight_errors[cid] = chart_category
+                    else:
+                        trace_emit(trace, "tool_arguments_rejected", role=role, tool=call["name"],
+                                   failure=True, reason=reason, retry=False)
+                        raise
         # Validate identities for the complete batch before considering a recoverable
         # argument failure. Unauthorized tools and duplicate IDs always stop the case.
         argument_errors = []
@@ -485,11 +494,17 @@ async def _run_role(*, role, system, user, tools, model, effort, auth_mode, send
             try:
                 if tool_timeout:
                     tool_trace("tool_result",status="suppressed_after_timeout",failure=False)
-                else:
-                    tool_trace("tool_dispatch")
-                if tool_timeout:
                     raise EvidenceTimeout
-                if tool_argument_protocol == TOOL_ARGUMENT_STRICT_RETRY_ONCE:
+                category = chart_preflight_errors.get(call["call_id"])
+                if category is None:
+                    tool_trace("tool_dispatch")
+                if category is not None:
+                    from ..mcp.chart_diagnostics import CHART_ARGUMENT_HINTS
+                    tool_trace("tool_result", status="chart_argument_rejected", failure=True, chart_category=category)
+                    parts = _ToolParts([{"type": "input_text", "text": CHART_ARGUMENT_HINTS[category]}],
+                                       page_received=False, argument_rejected=True)
+                    page_received = False
+                elif tool_argument_protocol == TOOL_ARGUMENT_STRICT_RETRY_ONCE:
                     parts = await tool_output(call, specs, tools, delegated=delegated, strict=True, trace=tool_trace if trace is not None else None)
                     page_received = isinstance(parts, _ToolParts) and parts.page_received
                 else:
