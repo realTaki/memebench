@@ -55,3 +55,6 @@ text, command-line arguments and notebook outputs; share the small benchmark
 results rather than environment dumps or private logs.
 
 The Step-5 Responses adapter uses a portable projection of the candlestick input schema. It omits conditional-presence and timestamp-pattern keywords only from the provider request; argument descriptions, scalar bounds, canonical MCP validation, and the decision-time cutoff remain in force. This projection does not depend on provider-side enforcement of those keywords.
+
+[Integer argument feedback](../../../tasks/copy_trading/README.md#simple-agent-integer-arguments)
+uses the same Simple Agent loop as GPT OAuth.

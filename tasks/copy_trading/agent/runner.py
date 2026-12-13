@@ -134,7 +134,10 @@ def decode_args(raw, schema, *, strict=False):
         prop = props[name]
         if prop["type"]=="integer":
             if type(val) is not int or not prop.get("minimum",val)<=val<=prop.get("maximum",val):
-                raise _tool_argument_error("Tool integer outside installed schema", "integer_type_or_bounds")
+                exc = _tool_argument_error("Tool integer outside installed schema", "integer_type_or_bounds")
+                # Never echo untrusted values. Only reveal the already-installed schema.
+                exc.integer_field = name
+                raise exc
         elif prop["type"]=="string":
             if not isinstance(val,str) or len(val)>128:
                 raise _tool_argument_error("Invalid tool string", "string_type_or_size")
@@ -331,7 +334,7 @@ async def _run_role(*, role, system, user, tools, model, effort, auth_mode, send
     base = {"model":model,"reasoning":{"effort":effort},"instructions":system+"\n"+policy,
             "tools":wire_tools(specs, strict=tool_argument_protocol == TOOL_ARGUMENT_STRICT_RETRY_ONCE),"store":False,"stream":True,"include":["reasoning.encrypted_content"]}
     trace_emit(trace, "role_start", role=role)
-    calls = requests = executed_calls = rejected_chart_arguments = 0
+    calls = requests = executed_calls = rejected_argument_calls = 0
     argument_repaired = correction_pending = False
     correction_tool = None
     seen = set()
@@ -354,7 +357,7 @@ async def _run_role(*, role, system, user, tools, model, effort, auth_mode, send
         if not pending:
             if correction_pending:
                 raise Stop("Tool argument correction required before final decision")
-            if calls == rejected_chart_arguments or (tool_argument_protocol != TOOL_ARGUMENT_FAIL_FAST and not executed_calls):
+            if calls == rejected_argument_calls or (tool_argument_protocol != TOOL_ARGUMENT_FAIL_FAST and not executed_calls):
                 raise Stop("No modern evidence tool was called")
             if len(json.dumps(output).encode())>MAX_FINAL_BYTES:
                 raise Stop("Final role reply exceeds the pilot budget")
@@ -415,6 +418,7 @@ async def _run_role(*, role, system, user, tools, model, effort, auth_mode, send
         # Validate whole model call batch before any dispatch.
         ids=list(seen)
         chart_preflight_errors = {}
+        integer_failures = {}
         for call in pending:
             cid=call.get("call_id")
             if not isinstance(cid,str) or not 1<=len(cid)<=256 or cid in ids:
@@ -437,6 +441,12 @@ async def _run_role(*, role, system, user, tools, model, effort, auth_mode, send
                     }.get(reason)
                     if call["name"] == "token_candlestick_chart" and chart_category is not None:
                         chart_preflight_errors[cid] = chart_category
+                    elif reason == "integer_type_or_bounds":
+                        field = exc.integer_field
+                        prop = specs[call["name"]]["input_schema"]["properties"][field]
+                        integer_failures[cid] = {"code": reason, "field": field,
+                                                 "expected": {k: prop[k] for k in ("type", "minimum", "maximum")
+                                                              if k in prop}}
                     else:
                         trace_emit(trace, "tool_arguments_rejected", role=role, tool=call["name"],
                                    failure=True, reason=reason, retry=False)
@@ -489,13 +499,21 @@ async def _run_role(*, role, system, user, tools, model, effort, auth_mode, send
                 trace_emit(trace,event,role=role,tool=call["name"],request=requests,**fields)
             suppressed = tool_timeout
             try:
-                if tool_timeout:
+                category = chart_preflight_errors.get(call["call_id"])
+                invalid_integer = integer_failures.get(call["call_id"])
+                if tool_timeout and invalid_integer is None:
                     tool_trace("tool_result",status="suppressed_after_timeout",failure=False)
                     raise EvidenceTimeout
-                category = chart_preflight_errors.get(call["call_id"])
-                if category is None:
+                if category is None and invalid_integer is None:
                     tool_trace("tool_dispatch")
-                if category is not None:
+                if invalid_integer is not None:
+                    tool_trace("tool_arguments_rejected", failure=True, reason=invalid_integer["code"],
+                               field=invalid_integer["field"])
+                    parts = _ToolParts([{"type": "input_text", "text": json.dumps(
+                        {"error": invalid_integer, "executed": False}, separators=(",", ":"))}],
+                        page_received=False, argument_rejected=True)
+                    page_received = False
+                elif category is not None:
                     from ..mcp.chart_diagnostics import CHART_ARGUMENT_HINTS
                     tool_trace("tool_result", status="chart_argument_rejected", failure=True, chart_category=category)
                     parts = _ToolParts([{"type": "input_text", "text": CHART_ARGUMENT_HINTS[category]}],
@@ -530,7 +548,7 @@ async def _run_role(*, role, system, user, tools, model, effort, auth_mode, send
                 raise
             rejected_arguments = isinstance(parts, _ToolParts) and parts.argument_rejected
             if rejected_arguments:
-                rejected_chart_arguments += 1
+                rejected_argument_calls += 1
             if delegated and not rejected_arguments:
                 before = len(ledger)
                 parts = evidence_choices(call["name"], parts, ledger)

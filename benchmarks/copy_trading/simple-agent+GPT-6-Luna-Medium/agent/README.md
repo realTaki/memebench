@@ -98,7 +98,8 @@ ignored by Git. See the [Batch01 archive](../../../README.md#batch01-archive) fo
 
 ### Optional argument repair protocol
 
-The default `fail-fast-v1` behavior is unchanged. For a separately labelled run,
+The default `fail-fast-v1` path includes [shared integer argument feedback](../../../../tasks/copy_trading/README.md#simple-agent-integer-arguments).
+For a separately labelled run,
 pass `--tool-argument-protocol retry-once-v1` through the arm's `run.sh`.
 This lets each specialist correct one rejected argument batch. The host returns
 a fixed error code, executes none of that batch, and charges every rejected

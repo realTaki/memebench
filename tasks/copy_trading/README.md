@@ -136,6 +136,21 @@ Portfolio totals for resolved open rounds stay in `wallet_rolling_returns.open_r
 
 Trusted operators may add `--chart-diagnostics` to an MCP server command to include payload-free chart failure categories in error metadata. Categories distinguish parameter dependencies, parameter values, cutoff checks, size limits, renderer invariants, and unclassified failures. The default MCP response is unchanged; this option preserves chart bytes, tool errors, and agent stopping behavior. No request values, image contents, or exception text are added to diagnostics.
 
+### Simple Agent integer arguments
+
+The default Simple loop uses the same local validation for GPT OAuth, GPT API
+keys and Step-5 API keys. If an integer has the wrong type or falls outside
+the declared bounds, the specialist receives a tool error naming the field
+and its installed constraints. The host does not coerce the value, invoke the
+rejected tool, or issue an evidence citation for it. Valid siblings still run.
+The model can correct the request within the existing case deadline. Charts
+retain their dedicated error hints. Identity, role, and cutoff checks remain
+mandatory.
+
+To reproduce the prior default, check out `40255ee`. Valid requests and
+initial prompts are unchanged. A rejected integer now changes the subsequent
+conversation; keep these repaired attempts identifiable by commit.
+
 ### Simple OAuth argument protocol
 
 The Simple OAuth benchmark launcher defaults to `fail-fast-v1`. Separate runs
