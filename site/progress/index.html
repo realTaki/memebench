@@ -7,7 +7,7 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Copy trading experiments · MEMEBench</title>
-  <link rel="stylesheet" href="../assets/site.css">
+  <link rel="stylesheet" href="../assets/site.css?v=d008befa7128">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -30,6 +30,95 @@
       <div class="scope"><b>Q1 · Evidence</b><span>5 runs × 200 cases</span></div>
       <h2>Which clues change the decision?</h2>
       <p>With all available evidence, Simple + GPT-6 Luna copied 18 trades. Without financial summaries and charts, it copied <strong>just 2</strong>, even though it could still inspect raw trades.</p>
+      <p>Hiding names and symbols barely changed the total, from 18 to 17. But <strong>21 decisions changed</strong>: the agent dropped 11 trades and picked up 10 others.</p>
+      <figure id="changes">
+        <table>
+          <caption>All evidence: 18 of 200 followed (9%)</caption>
+          <thead><tr><th scope="col">Hidden</th><th scope="col">Follow rate</th><th scope="col">Decisions changed</th></tr></thead>
+          <tbody>
+            <tr>
+              <th scope="row">Name &amp; symbol</th>
+              <td>
+                <div class="parts"><b>8.5%</b> <span>−0.5 pp</span></div>
+                <svg viewBox="0 0 160 18" preserveAspectRatio="none" aria-hidden="true">
+                  <rect y="4" width="85" height="10"/>
+                  <path class="separator" d="M90 0V18" stroke-width="4"/>
+                  <path class="base" d="M90 0V18"/>
+                </svg>
+              </td>
+              <td>
+                <div class="parts"><b>21</b> = <span class="lost">11<span class="sr"> follow to skip</span></span> + <span class="added">10<span class="sr"> skip to follow</span></span></div>
+                <svg viewBox="0 0 320 18" preserveAspectRatio="none" aria-hidden="true">
+                  <rect class="lost" y="4" width="110" height="10"/>
+                  <rect class="added" x="110" y="4" width="100" height="10"/>
+                  <path class="separator" d="M110 4V14" stroke-width="1.5"/>
+                </svg>
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">Reply data</th>
+              <td>
+                <div class="parts"><b>14%</b> <span>+5 pp</span></div>
+                <svg viewBox="0 0 160 18" preserveAspectRatio="none" aria-hidden="true">
+                  <rect y="4" width="140" height="10"/>
+                  <path class="separator" d="M90 0V18" stroke-width="4"/>
+                  <path class="base" d="M90 0V18"/>
+                </svg>
+              </td>
+              <td>
+                <div class="parts"><b>32</b> = <span class="lost">11<span class="sr"> follow to skip</span></span> + <span class="added">21<span class="sr"> skip to follow</span></span></div>
+                <svg viewBox="0 0 320 18" preserveAspectRatio="none" aria-hidden="true">
+                  <rect class="lost" y="4" width="110" height="10"/>
+                  <rect class="added" x="110" y="4" width="210" height="10"/>
+                  <path class="separator" d="M110 4V14" stroke-width="1.5"/>
+                </svg>
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">Derived finance</th>
+              <td>
+                <div class="parts"><b>1%</b> <span>−8 pp</span></div>
+                <svg viewBox="0 0 160 18" preserveAspectRatio="none" aria-hidden="true">
+                  <rect y="4" width="10" height="10"/>
+                  <path class="separator" d="M90 0V18" stroke-width="4"/>
+                  <path class="base" d="M90 0V18"/>
+                </svg>
+              </td>
+              <td>
+                <div class="parts"><b>20</b> = <span class="lost">18<span class="sr"> follow to skip</span></span> + <span class="added">2<span class="sr"> skip to follow</span></span></div>
+                <svg viewBox="0 0 320 18" preserveAspectRatio="none" aria-hidden="true">
+                  <rect class="lost" y="4" width="180" height="10"/>
+                  <rect class="added" x="180" y="4" width="20" height="10"/>
+                  <path class="separator" d="M180 4V14" stroke-width="1.5"/>
+                </svg>
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">Basic metadata</th>
+              <td>
+                <div class="parts"><b>6.5%</b> <span>−2.5 pp</span></div>
+                <svg viewBox="0 0 160 18" preserveAspectRatio="none" aria-hidden="true">
+                  <rect y="4" width="65" height="10"/>
+                  <path class="separator" d="M90 0V18" stroke-width="4"/>
+                  <path class="base" d="M90 0V18"/>
+                </svg>
+              </td>
+              <td>
+                <div class="parts"><b>27</b> = <span class="lost">16<span class="sr"> follow to skip</span></span> + <span class="added">11<span class="sr"> skip to follow</span></span></div>
+                <svg viewBox="0 0 320 18" preserveAspectRatio="none" aria-hidden="true">
+                  <rect class="lost" y="4" width="160" height="10"/>
+                  <rect class="added" x="160" y="4" width="110" height="10"/>
+                  <path class="separator" d="M160 4V14" stroke-width="1.5"/>
+                </svg>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <figcaption>
+          <span>Tick: 9% with all evidence. Rate change in percentage points (pp).</span>
+          <span><span class="key-item lost">Follow → skip</span><span class="key-item added">Skip → follow</span></span>
+        </figcaption>
+      </figure>
       <table class="dense">
         <caption>One category hidden at a time · Simple + GPT-6 Luna</caption>
         <thead><tr><th scope="col">Hidden</th><th scope="col">Followed</th><th scope="col">Invested</th><th scope="col">P&amp;L</th><th scope="col">ROI</th></tr></thead>
@@ -42,7 +131,6 @@
         </tbody>
       </table>
       <p class="note"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q1-mcp-ablation/results.json">Q1 results</a> · <a href="https://github.com/realTaki/memebench/blob/d73c187c5fdc1df6af82c47dc811229f5da5c779/experiments/Q1-mcp-ablation/README.md">Protocol</a></p>
-      <p>Hiding names and symbols barely changed the total, from 18 to 17. But <strong>21 decisions changed</strong>: the agent dropped 11 trades and picked up 10 others.</p>
       <details>
         <summary>What exactly did we hide?</summary>
         <dl>

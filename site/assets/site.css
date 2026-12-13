@@ -124,6 +124,33 @@ code { font-size: .9em; }
 #agent:focus-visible ~ .selectors [for="agent"], #scorer:focus-visible ~ .selectors [for="scorer"] { outline: 2px solid var(--green); outline-offset: 2px; }
 #follow:checked ~ .second-view, #dollars:checked ~ .first-view, #agent:checked ~ .second-view, #scorer:checked ~ .first-view,
 #scorer:checked ~ .timeline .private-label, #agent:checked ~ .timeline .scored-label { display: none; }
+/* Q1: fixed scales of 0–16% followed and 0–32 decisions changed. */
+#changes { font-variant-numeric: tabular-nums; }
+#changes table { table-layout: fixed; margin: 0; }
+#changes th, #changes td { text-align: left; vertical-align: middle; }
+#changes th:first-child { width: 24%; }
+#changes th:nth-child(2), #changes td:nth-child(2) { width: 37%; padding-right: 4%; }
+#changes td { padding-block: .72rem; }
+#changes svg { display: block; width: 100%; height: 1.15rem; margin-top: .2rem; fill: var(--ink); }
+#changes .separator { stroke: var(--paper); vector-effect: non-scaling-stroke; }
+#changes .base { stroke: var(--ink); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+#changes .lost { color: var(--rust); fill: var(--rust); }
+#changes .added { color: var(--green); fill: var(--green); }
+#changes figcaption, #changes .parts { display: flex; align-items: baseline; flex-wrap: wrap; }
+#changes figcaption { justify-content: space-between; gap: .3rem .8rem; margin-top: .6rem; }
+#changes .parts { gap: 0 .42em; color: var(--quiet); }
+#changes .parts b { color: var(--ink); }
+#changes .parts span:not(.sr) { font-size: .93em; }
+#changes .key-item::before { content: ""; display: inline-block; width: .65em; height: .65em; margin-right: .35em; background: currentColor; }
+#changes .key-item + .key-item { margin-left: 1em; }
+@media (max-width: 525px) {
+  #changes table { font-size: clamp(.81rem, 3.66vw, .94rem); }
+  #changes th:first-child { width: 27%; }
+  #changes th:nth-child(2), #changes td:nth-child(2) { width: 35%; padding-right: 3%; }
+  #changes .parts { column-gap: .28em; }
+  #changes figcaption { font-size: .84rem; }
+}
+
 .series-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 5.8%; padding: 1.28rem .25rem .8rem; }
 .waffle { font-variant-numeric: tabular-nums; }
 .waffle > b { display: block; font-size: 1.02rem; line-height: 1.35; }
