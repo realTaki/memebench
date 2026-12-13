@@ -64,3 +64,6 @@ same deadline; parallel relay is not a guarantee of higher throughput.
 The Step-5 coordinator and specialists use the same Pi adapter. Requests omit
 an explicit output-token ceiling. Provider limits and the case deadline still
 apply.
+
+Invalid candlestick parameters return a correction hint, not an
+observation or citable evidence. An actual unavailable page remains distinct.

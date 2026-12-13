@@ -150,7 +150,7 @@ async function main() {
         if(!waiter || waiter.role!==reply.role || !Array.isArray(reply.parts))
           throw Error('invalid parallel MCP relay response');
         pendingRelay.delete(reply.id);
-        waiter.resolve(reply.parts);
+        waiter.resolve(reply.argument_rejected===true?reply:reply.parts);
       }
     } catch {
       closeParallelRelay();
@@ -387,7 +387,12 @@ async function main() {
       const s=await session(role,obs.tools.map(spec=>({name:spec.name,label:spec.name,description:spec.description,
         parameters:spec.input_schema,async execute(_id,args){
           assert.ok(!reportRepairs.has(role),'Report format correction is tool-free');
-          const parts=await call(role,spec.name,args,_id);
+          const reply=await call(role,spec.name,args,_id);
+          // A correctable request rejection is feedback, not a page or a fact.
+          const rejected=reply?.argument_rejected===true;
+          const parts=rejected?reply.parts:reply;
+          if(rejected)assert.ok(spec.name==='token_candlestick_chart' && role==='coin' &&
+            parts.length===1 && parts[0].type==='input_text' && !parts[0].text.startsWith('Evidence citations: '));
           const issued=[];
           for(const p of parts) if(p.type==='input_text' && p.text.startsWith('Evidence citations: '))
             for(const [id,f] of Object.entries(JSON.parse(p.text.slice('Evidence citations: '.length)))) {
@@ -399,7 +404,7 @@ async function main() {
             const freshIds=issued.filter(([id,f])=>f.tool==='token_candlestick_chart' && f.field!=='page_unavailable').map(([id])=>id);
             if(freshIds.length) {chartRecovery.recovered=true;chartRecovery.citationIds=freshIds;}
           }
-          ++calls;
+          if(!rejected)++calls;
           return {content:parts.map(p=>{if(p.type==='input_text')return {type:'text',text:p.text};
               assert.equal(p.type,'input_image');assert.ok(p.image_url.startsWith('data:image/png;base64,'));
               return {type:'image',mimeType:'image/png',data:p.image_url.split(',')[1]};}),details:{}};

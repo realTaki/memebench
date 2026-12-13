@@ -75,6 +75,13 @@ async def serve(handles, *, fail_fast=False, recover_chart=False, parallel=False
                                  "role": role if role in ROLE_TOOLS else "unknown",
                                  "tool": name if name in ROLE_TOOLS.get(role, ()) else "unknown"}})
             return False
+        if getattr(parts, "argument_rejected", False):
+            # Keep an invalid request distinct from a page that was unavailable.
+            feedback = {"argument_rejected": True, "parts": parts}
+            if parallel:
+                feedback.update(id=m["id"], role=role)
+            emit(feedback)
+            return True
         ledger = ledgers[role]
         before = len(ledger)
         parts = evidence_choices(name, parts, ledger)
