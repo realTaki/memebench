@@ -10,6 +10,9 @@ if its citation list is longer or missing. Only distinct IDs from that role's
 ledger are projected, in citation order. Unknown or duplicate citations
 mark a partially verified report; without a matching ID it is unverified.
 The parent still needs all three reports and a valid final prediction.
+Because this can change the reports the parent model sees, identify new runs
+as a separate protocol (`codex-tolerant-citations-v1`) and reproduce published
+results at their original pinned execution commits.
 
 ### Run
 
