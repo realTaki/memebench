@@ -14,6 +14,7 @@ export function scratchHint(error) {
 }
 export function toolHint(result) {
   try {
+    if(result?.details?.argument_rejected===true)return 'argument_rejected';
     if(!Array.isArray(result?.content))return 'unclassified';
     for(const part of result.content.slice(0,4)) {
       if(part?.type!=='text')continue;
@@ -78,8 +79,6 @@ export function createProviderDiagnostic(requestIndex,signal) {
 // A location classifier, not a claim that the provider or model caused the fault.
 export function failureLayer(stage,stats) {
   if(stage==='stop-reason'&&['error','aborted','length'].includes(stats?.stop_reason))return 'provider_completion';
-  if(stage==='reports-count')return 'specialist_report_guard';
-  if(['output-length','json-parse','output-keys','result-type','tool-and-evidence-shape','evidence-map'].includes(stage))return 'report_contract';
-  if(stage==='tool-errors')return 'tool_error_guard';
+  if(['analysis','json-parse','output-keys','prediction-type'].includes(stage))return 'report_contract';
   return 'unclassified';
 }

@@ -55,7 +55,7 @@ export function createLocalTrace(spec) {
     if(st.uid!==process.getuid?.())throw Error();
     if((st.mode&0o777)!==0o700)throw Error();
     fd=fs.openSync(spec.path,fs.constants.O_WRONLY|fs.constants.O_CREAT|fs.constants.O_EXCL|fs.constants.O_NOFOLLOW,0o600);
-    emit('begin',{protocol:'pi-local-trace-v1',item:Number.isSafeInteger(spec.item)?spec.item:null,
+    emit('begin',{protocol:'pi-local-trace-v2',item:Number.isSafeInteger(spec.item)?spec.item:null,
       sample_id:typeof spec.sample_id==='string'||Number.isSafeInteger(spec.sample_id)?{sha256:createHash('sha256').update(String(spec.sample_id)).digest('hex'),length:String(spec.sample_id).length}:null});
   }catch {if(fd!==undefined)safe(()=>fs.closeSync(fd));console.error('Pi local trace unavailable');return NONE;}
   function guarded(fn){return (...args)=>safe(()=>fn(...args));}
@@ -93,12 +93,12 @@ export function createLocalTrace(spec) {
     assistant:guarded((role,m)=>emit('assistant_end',{role:roleOf(role),stop_reason:['stop','length','toolUse','error','aborted'].includes(m?.stopReason)?m.stopReason:'other',provider_hint:m?.stopReason==='error'?providerHint(m?.errorMessage):null,
       text_chars:Array.isArray(m?.content)?m.content.filter(x=>x?.type==='text'&&typeof x.text==='string').reduce((n,x)=>n+x.text.length,0):null})),
     provider:guarded((role,facts)=>emit('provider_status',{role:roleOf(role),...providerFacts(facts)})),
-    report:guarded((role,out)=>emit('validated_report',{role:roleOf(role),result:typeof out?.result==='boolean'?out.result:null,evidence_count:Array.isArray(out?.evidence)?out.evidence.length:null,citation_status:['partial','unverified'].includes(out?.citation_status)?out.citation_status:'verified'})),
+    report:guarded((role,out)=>emit('specialist_analysis',{role:roleOf(role),text_chars:out.analysis.length})),
     usage:guarded((role,usage)=>{const u={};for(const k of usageFields)u[k]=Number.isSafeInteger(usage?.[k])&&usage[k]>=0?usage[k]:null;emit('usage',{role:roleOf(role),usage:u});}),
-    finish:guarded((state,follow,usage,recovery)=>{
+    finish:guarded((state,follow,usage)=>{
       const u={};for(const k of usageFields)u[k]=Number.isSafeInteger(usage?.[k])&&usage[k]>=0?usage[k]:null;
       emit('finish',{state:['decided','error','timeout'].includes(state)?state:'error',follow:typeof follow==='boolean'?follow:null,usage:u,first_tool_error:errors[0]??null,tool_errors:errors,
-        recovery:recovery?{role:roleOf(recovery.role),kind:KINDS.includes(recovery.kind)?recovery.kind:'unclassified',recovered:recovery.recovered===true}:null,truncated},true);
+        truncated},true);
     }),
     close:guarded(()=>{if(!closed){fs.closeSync(fd);closed=true;}}),
   };

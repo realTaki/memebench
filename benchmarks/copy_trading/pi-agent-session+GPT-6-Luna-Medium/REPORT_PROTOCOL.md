@@ -1,22 +1,16 @@
-# Specialist citations
+# Specialist analysis
 
-In `optional-delegation-v1`, consultations and data calls are optional.
-An analyst can return a Boolean judgment with an empty evidence array.
-Only distinct facts issued to that session are sent to the coordinator.
-Unknown IDs are dropped; if none match, the report is marked unverified.
-Use the original execution commits for historical mandatory-delegation runs.
+The coordinator may decide on its own, use the case tools directly, or request
+one or more analysts. A role may be consulted again. Each consultation runs
+in a fresh Pi session, with access to the same observation window and MCP
+catalog. All work shares one case deadline (300 seconds by default).
 
-## Canonical report treatment (opt in)
+The coordinator receives a list of `{role, analysis}` objects in request
+order. The adapter supplies the role and forwards the analyst's completed,
+nonempty text. It does not extract votes, invent citations or certify claims.
+The coordinator decides which analysis to trust and whether to check details.
+Only its final `{"prediction": true}` or `{"prediction": false}` is scored.
 
-Set `MEMEBENCH_PI_CANONICAL_REPORTS=1` for new attempts tagged
-`pi-canonical-reports-v1`. Default behavior retains the legacy report ordering
-and handling of duplicate IDs. The opt-in treatment serializes reports in fixed
-coin/wallet/timing order, and deduplicates repeated valid evidence IDs without
-incorrectly labeling them partial. Unknown IDs remain partial and empty evidence
-remains unverified.
-
-This may affect model input ordering and scratch-recovery acceptance; retain a
-separate treatment tag and historical attempts. It does not repair past results.
-
-The selected protocol is emitted as a fixed stderr line. For durable trace runs,
-store this protocol in the private launcher receipt alongside the attempt path.
+Neither specialist text nor raw tool responses belong in result rows. To
+reproduce an earlier vote-and-citation run, use its recorded source revision.
+Do not combine those attempts with the current protocol.

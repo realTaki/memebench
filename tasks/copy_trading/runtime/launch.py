@@ -269,7 +269,7 @@ def main():
         p.error("strict tool arguments require a GPT Simple Agent arm")
     pi_relay = None
     if not args.preview and arm["harness"] == "pi-agent-session":
-        pi_relay = "serial" if arm["model"] == "step-5" else os.environ.get("MEMEBENCH_PI_MCP_RELAY", "parallel")
+        pi_relay = os.environ.get("MEMEBENCH_PI_MCP_RELAY", "parallel")
         if pi_relay not in {"serial", "parallel"}:
             p.error("MEMEBENCH_PI_MCP_RELAY must be serial or parallel")
         pi_relay += "-v1"

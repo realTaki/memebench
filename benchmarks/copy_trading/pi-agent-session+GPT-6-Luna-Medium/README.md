@@ -6,7 +6,7 @@ list of selected analysts. Each requested analyst runs in a fresh Pi SDK
 session. Analysts requested together run concurrently. [relay.py](relay.py)
 binds the tools to the same case and decision time for all sessions.
 
-See [specialist citations](REPORT_PROTOCOL.md) for the report protocol and historical reproduction boundary.
+See [specialist analysis](REPORT_PROTOCOL.md) for the report protocol and historical reproduction boundary.
 
 From the repository root, using the project's Python environment and Node.js 22.19+:
 
@@ -17,7 +17,7 @@ python -m pip install -r tasks/copy_trading/agent/requirements-mcp.txt
 PYTHON="$(command -v python)" node "$arm/adapter.mjs" --self-test
 ```
 
-The self-test uses Pi's real session and tool loop against the repository's synthetic MCP case; only the provider stream is scripted. It requires neither credentials nor a dataset. Expected: four sessions, three verified specialists and zero model requests.
+The self-test uses Pi's real session and tool loop against the repository's synthetic MCP case; only the provider stream is scripted. It requires neither credentials nor a dataset. Expected: four sessions, three consulted specialists and zero model requests.
 
 For a real run, install the project's dataset dependencies, supply the Copy Trading dataset and use your own **Pi** login for the `openai-codex` provider (via Pi's `/login`). The account must have access to `gpt-6-luna`; the adapter requires that exact model in the installed Pi catalog. Set `PYTHON` to the same interpreter used for the MCP and dataset packages.
 
@@ -49,19 +49,21 @@ The adapter reports aggregate token counts with request coverage. At the default
 
 The first command prints sample IDs. The second makes live model requests. For longer queues, keep the selection, seed and count fixed and set `--offset N` to skip the first N items.
 
-**Historical scope.** The [Batch01 archive](../../README.md#batch01-archive) preserves the earlier Pi run. Batch01 gave each Pi session four additional tools (read, write, edit, bash) inside a separate Linux sandbox. The portable entry point keeps Pi's native read/write/edit with private per-session, memory-backed text files (relative names; 16 files, 128 KiB each). It excludes shell, web fetch/search, host files, extensions and skills. The self-test checks read/edit/write, path rejection and cross-session isolation. It keeps the coordinator/specialists, bound MCP data and medium reasoning. Use reruns as new measurements, not an exact reproduction of the archived scores.
+**Historical scope.** The [Batch01 archive](../../README.md#batch01-archive) preserves the earlier Pi run. Batch01 gave each Pi session four additional tools (read, write, edit, bash) inside a separate Linux sandbox. The portable entry point keeps Pi's native read/write/edit with private per-session, memory-backed text files (relative names only). It excludes shell, web fetch/search, host files, extensions and skills. The self-test checks read/edit/write, path rejection and cross-session isolation. It keeps the coordinator/specialists, bound MCP data and medium reasoning. Use reruns as new measurements, not an exact reproduction of the archived scores.
 
 
 ### MCP relay scheduling
 
-For the OpenAI-backed Pi runs, Coin, Wallet and Timing now have independent
-relay queues. Calls within one role still execute in order; responses are
-matched to the originating role and request. The role-scoped MCP sessions,
-data cutoff, prompts and 300-second case deadline are unchanged.
-Set `MEMEBENCH_PI_MCP_RELAY=serial` to reproduce the shared queue used by
-earlier runs. Step-5 retains its serial relay and failure handling.
-Record the relay mode alongside the commit when comparing runs under the
-same deadline; parallel relay is not a guarantee of higher throughput.
+All Pi arms, including Step-5, default to independent Coin, Wallet and
+Timing relay queues. Each role has its own case-bound MCP reader. Calls on
+the same role remain ordered, including repeated consultations, and replies
+are matched to the originating request and role. This permits concurrent
+reads without sharing a mutable reader across analysts.
+
+Set `MEMEBENCH_PI_MCP_RELAY=serial` to queue MCP calls across all roles.
+Earlier Step-5 attempts used this schedule. Changing the schedule can change
+which calls finish before the case deadline. Record the relay mode and
+source revision and keep runs under different schedules separate.
 
 ### Step-5 Responses
 
@@ -69,5 +71,5 @@ The Step-5 coordinator and specialists use the same Pi adapter. Requests omit
 an explicit output-token ceiling. Provider limits and the case deadline still
 apply.
 
-Invalid candlestick parameters return a correction hint, not an
-observation or citable evidence. An actual unavailable page remains distinct.
+Invalid parameters return correction feedback rather than evidence. See
+[error handling](RECOVERY.md) for the distinction between input errors and operational failures.

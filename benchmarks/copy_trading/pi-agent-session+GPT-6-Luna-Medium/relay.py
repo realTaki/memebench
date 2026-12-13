@@ -12,7 +12,7 @@ import anyio
 from tasks.copy_trading.agent.contract import ROLE_TOOLS, role_registry, EvidenceTimeout
 from tasks.copy_trading.agent.mcp_client import with_roles, tool_failure_diagnostics
 from tasks.copy_trading.agent.prompts import case_observation, delegated_observation
-from tasks.copy_trading.agent.runner import NS, PARENT_POLICY, delegated_specs, evidence_choices, tool_output
+from tasks.copy_trading.agent.runner import NS, PARENT_POLICY, delegated_specs, tool_output
 
 
 def failure_kinds(error):
@@ -27,7 +27,7 @@ def emit(obj):
     print(json.dumps(obj, allow_nan=False), flush=True)
 
 
-async def serve(handles, *, fail_fast=False, recover_chart=False, parallel=False):
+async def serve(handles, *, parallel=False):
     specs = {r: delegated_specs(role_registry(r, h)) for r, h in handles.items()}
     emit({"parent": PARENT_POLICY + case_observation(handles["coin"].observation["user"]), "roles": {r: {"system": h.observation["system"],
           "user": delegated_observation(r, h.observation["user"]), "tools": list(specs[r].values())}
@@ -35,75 +35,42 @@ async def serve(handles, *, fail_fast=False, recover_chart=False, parallel=False
     # Parent calls use an existing bound data source, not a specialist session.
     handles = {**handles, "main": handles["coin"]}
     specs["main"] = specs["coin"]
-    ledgers = {r: {} for r in handles}
-    chart_retry_used = False
     async def dispatch(m):
-        nonlocal chart_retry_used
         role, name = m["role"], m["name"]
+        if role not in specs or name not in specs[role]:
+            raise ValueError("Invalid relay binding")
+        envelope = {"id": m["id"], "role": role}
         tool_started = time.monotonic()
         try:
             parts = await tool_output({"namespace": NS, "name": name, "arguments": json.dumps(m["args"])},
                                       specs[role], handles[role], delegated=True)
         except Exception as error:
-            if not fail_fast:
-                # OAuth keeps its original re-raise/cleanup path; diagnostics stay
-                # on stderr and never enter evidence or the model-facing stream.
-                kinds = failure_kinds(error)
-                print("Pi OAuth relay diagnostic: " + json.dumps({
-                    "role": role if role in specs else "unknown",
-                    "tool": name if name in specs.get(role, {}) else "unknown",
-                    "stage": "tool_output", "kinds": kinds,
-                    "tool_elapsed_ms": round((time.monotonic() - tool_started) * 1000),
-                    "tool_diagnostics": tool_failure_diagnostics(error),
-                }, sort_keys=True), file=sys.stderr, flush=True)
-                raise
-            # Operator-only fixed enums; keep relay/model-facing bytes unchanged.
+            kinds = failure_kinds(error)
             diagnostics = tool_failure_diagnostics(error)
-            if diagnostics:
-                print("Pi MCP tool diagnostic: " + json.dumps(diagnostics, sort_keys=True), file=sys.stderr)
-            # Only pre-read parameter/size failures are retryable, and only once
-            # under a separately tagged protocol. Cutoff/renderer/unknown errors
-            # retain the original terminal behavior.
-            candidate = diagnostics[0] if len(diagnostics) == 1 else {}
-            if (recover_chart and not chart_retry_used and name == "token_candlestick_chart"
-                    and candidate.get("tool") == name
-                    and candidate.get("phase") == "execute" and candidate.get("kind") == "ValueError"
-                    and candidate.get("chart_category") in {"parameter_dependency", "parameter_value", "size"}):
-                chart_retry_used = True
-                emit({"relay_error": {"kind": "tool_error", "role": role, "tool": name,
-                                     "recoverable": True, "chart_category": candidate["chart_category"]}})
-                return True
-            # One typed terminal transport record, not evidence and not a model-facing page.
-            emit({"relay_error": {"kind": "evidence_timeout" if isinstance(error, EvidenceTimeout) else "tool_error",
-                                 "role": role if role in specs else "unknown",
-                                 "tool": name if name in specs.get(role, {}) else "unknown"}})
+            print("Pi MCP diagnostic: " + json.dumps({
+                "role": role, "tool": name, "kinds": kinds,
+                "tool_elapsed_ms": round((time.monotonic() - tool_started) * 1000),
+                "tool_diagnostics": diagnostics,
+            }, sort_keys=True), file=sys.stderr, flush=True)
+            # Diagnostics are operator-only. An exception from the trusted
+            # relay is a failed case, not a correctable model request.
+            if "evidence_timeout" in kinds:
+                category = "evidence_timeout"
+            elif {"broken_resource", "end_of_stream"}.intersection(kinds):
+                category = "transport_closed"
+            elif any(d["phase"] == "output_policy" for d in diagnostics):
+                category = "output_policy"
+            else:
+                category = "tool_error"
+            emit({**envelope, "relay_error": category})
             return False
-        if getattr(parts, "argument_rejected", False):
-            # Keep an invalid request distinct from a page that was unavailable.
-            feedback = {"argument_rejected": True, "parts": parts}
-            if parallel:
-                feedback.update(id=m["id"], role=role)
-            emit(feedback)
-            return True
-        if role != "main":
-            ledger = ledgers[role]
-            before = len(ledger)
-            parts = evidence_choices(name, parts, ledger)
-            if len(ledger) == before:
-                key = "e" + str(before + 1)
-                ledger[key] = {"tool": name, "field": "page_unavailable", "value": True}
-                parts.append({"type": "input_text", "text": "Evidence citations: " + json.dumps({key: ledger[key]})})
-        emit({"id": m["id"], "role": role, "parts": parts} if parallel else parts)
+        emit({**envelope, "parts": parts,
+              "argument_rejected": getattr(parts, "argument_rejected", False)})
         return True
-
-    def parse(line):
-        if len(line) > 8192:
-            raise ValueError("Oversized call")
-        return json.loads(line)
 
     if not parallel:
         while line := await anyio.to_thread.run_sync(sys.stdin.readline):
-            if not await dispatch(parse(line)):
+            if not await dispatch(json.loads(line)):
                 return
         return
 
@@ -118,7 +85,7 @@ async def serve(handles, *, fail_fast=False, recover_chart=False, parallel=False
 
     async with anyio.create_task_group() as tasks:
         while line := await anyio.to_thread.run_sync(sys.stdin.readline, abandon_on_cancel=True):
-            m = parse(line)
+            m = json.loads(line)
             role, request_id = m["role"], m["id"]
             if role not in handles or role in busy or type(request_id) is not int or request_id <= last_id:
                 raise ValueError("Invalid parallel relay request")
@@ -129,16 +96,8 @@ async def serve(handles, *, fail_fast=False, recover_chart=False, parallel=False
 
 def main():
     args=sys.argv[1:]
-    fail_fast=args[:1]==["--fail-fast"]
-    if fail_fast: args=args[1:]
-    recover_chart=args[:1]==["--recover-chart"]
-    if recover_chart:
-        assert fail_fast, "chart recovery requires the Step-5 fail-fast relay"
-        args=args[1:]
     parallel=args[:1]==["--parallel"]
     if parallel:
-        if fail_fast:
-            raise ValueError("Parallel relay is not available for Step-5")
         args=args[1:]
     with tempfile.TemporaryDirectory(prefix="memebench-pi-relay-") as tmp:
         if args == ["--self-test"]:
@@ -154,15 +113,12 @@ def main():
             raise ValueError("Expected owner-provided MCP config")
         try:
             with_roles(config, tuple(ROLE_TOOLS), ROLE_TOOLS,
-                       lambda handles: serve(handles,fail_fast=fail_fast,recover_chart=recover_chart,parallel=parallel))
+                       lambda handles: serve(handles, parallel=parallel))
         except Exception as error:
-            if not fail_fast:
-                # Transport/task-group failures can arise outside a tool call.
-                # Do not attribute those to the last tool or specialist.
-                print("Pi OAuth lifecycle diagnostic: " + json.dumps({
-                    "stage": "relay_lifecycle", "kinds": failure_kinds(error),
-                }, sort_keys=True), file=sys.stderr, flush=True)
-            raise
+            print("Pi relay lifecycle diagnostic: " + json.dumps({
+                "stage": "relay_lifecycle", "kinds": failure_kinds(error),
+            }, sort_keys=True), file=sys.stderr, flush=True)
+            raise SystemExit(1) from None
 
 
 if __name__ == "__main__":
