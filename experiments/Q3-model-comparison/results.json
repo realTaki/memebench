@@ -1,0 +1,297 @@
+{
+  "experiment": "Q3-model-comparison",
+  "comparison": "original_three_model_cohort",
+  "dataset": {
+    "ref": "takiwang/meme-bench",
+    "version": 9
+  },
+  "queue": {
+    "seed": 42,
+    "paper_only": true,
+    "count": 200
+  },
+  "harness": "simple-agent",
+  "reasoning_effort": "medium",
+  "case_timeout_seconds": 300,
+  "arms": {
+    "Luna": {
+      "cases": 200,
+      "followed_cases": 18,
+      "follow_rate_pct": 9.0,
+      "invested_usd": 53.10457539473229,
+      "pnl_usd": 2.155057382800413,
+      "roi_pct": 4.0581388077799865
+    },
+    "Sol": {
+      "cases": 200,
+      "followed_cases": 27,
+      "follow_rate_pct": 13.5,
+      "invested_usd": 62.64977706144129,
+      "pnl_usd": 0.6260716038699836,
+      "roi_pct": 0.9993197633504564
+    },
+    "Astra": {
+      "cases": 200,
+      "followed_cases": 42,
+      "follow_rate_pct": 21.0,
+      "invested_usd": 95.3217462346142,
+      "pnl_usd": 20.92285738679822,
+      "roi_pct": 21.94972103773787
+    }
+  },
+  "paired_comparisons": {
+    "Sol minus Luna": {
+      "delta": {
+        "follow_rate_pct": 4.5,
+        "invested_usd": 9.545201666709005,
+        "pnl_usd": -1.5289857789304293,
+        "roi_pct": -3.05881904442953
+      },
+      "paired_flips": {
+        "follow_to_skip": 9,
+        "skip_to_follow": 18
+      },
+      "uncertainty": {
+        "unit": "mint",
+        "clusters": 183,
+        "seed": 42,
+        "paired_draws": 10000,
+        "follow_rate_pp": {
+          "valid_draws": 10000,
+          "percentile_95": [
+            -0.5128205128205128,
+            9.743589743589741
+          ],
+          "leave_one_valid": 183,
+          "leave_one_range": [
+            3.5353535353535355,
+            5.0761421319796955
+          ],
+          "leave_one_sign_reversals": 0
+        },
+        "gross_buy_usd": {
+          "valid_draws": 10000,
+          "percentile_95": [
+            -5.122924401681215,
+            24.45066030644769
+          ],
+          "leave_one_valid": 183,
+          "leave_one_range": [
+            5.942891450782044,
+            12.482338669067502
+          ],
+          "leave_one_sign_reversals": 0
+        },
+        "realized_pnl_usd": {
+          "valid_draws": 10000,
+          "percentile_95": [
+            -9.252219696236757,
+            5.21081954930106
+          ],
+          "leave_one_valid": 183,
+          "leave_one_range": [
+            -2.8384407163004726,
+            0.8839090832178568
+          ],
+          "leave_one_sign_reversals": 2
+        },
+        "roi_pp": {
+          "valid_draws": 10000,
+          "percentile_95": [
+            -24.932325789721606,
+            11.342253993166747
+          ],
+          "leave_one_valid": 183,
+          "leave_one_range": [
+            -5.143610908111556,
+            1.4856838340907856
+          ],
+          "leave_one_sign_reversals": 1
+        }
+      }
+    },
+    "Astra minus Luna": {
+      "delta": {
+        "follow_rate_pct": 12.0,
+        "invested_usd": 42.21717083988191,
+        "pnl_usd": 18.767800003997806,
+        "roi_pct": 17.891582229957883
+      },
+      "paired_flips": {
+        "follow_to_skip": 10,
+        "skip_to_follow": 34
+      },
+      "uncertainty": {
+        "unit": "mint",
+        "clusters": 183,
+        "seed": 42,
+        "paired_draws": 10000,
+        "follow_rate_pp": {
+          "valid_draws": 10000,
+          "percentile_95": [
+            5.583051325437112,
+            18.446601941747574
+          ],
+          "leave_one_valid": 183,
+          "leave_one_range": [
+            11.11111111111111,
+            12.690355329949238
+          ],
+          "leave_one_sign_reversals": 0
+        },
+        "gross_buy_usd": {
+          "valid_draws": 10000,
+          "percentile_95": [
+            12.391651172196934,
+            84.82087505032506
+          ],
+          "leave_one_valid": 183,
+          "leave_one_range": [
+            24.992137477176314,
+            45.65185052000446
+          ],
+          "leave_one_sign_reversals": 0
+        },
+        "realized_pnl_usd": {
+          "valid_draws": 10000,
+          "percentile_95": [
+            -10.482766778642056,
+            53.44917103328457
+          ],
+          "leave_one_valid": 183,
+          "leave_one_range": [
+            6.144925641625224,
+            25.35436091748825
+          ],
+          "leave_one_sign_reversals": 0
+        },
+        "roi_pp": {
+          "valid_draws": 10000,
+          "percentile_95": [
+            -14.885821947148415,
+            74.06178992544345
+          ],
+          "leave_one_valid": 183,
+          "leave_one_range": [
+            4.708936364523025,
+            30.954061652808342
+          ],
+          "leave_one_sign_reversals": 0
+        }
+      }
+    },
+    "Astra minus Sol": {
+      "delta": {
+        "follow_rate_pct": 7.5,
+        "invested_usd": 32.671969173172904,
+        "pnl_usd": 20.296785782928236,
+        "roi_pct": 20.950401274387414
+      },
+      "paired_flips": {
+        "follow_to_skip": 2,
+        "skip_to_follow": 17
+      },
+      "uncertainty": {
+        "unit": "mint",
+        "clusters": 183,
+        "seed": 42,
+        "paired_draws": 10000,
+        "follow_rate_pp": {
+          "valid_draws": 10000,
+          "percentile_95": [
+            3.482587064676617,
+            11.6751269035533
+          ],
+          "leave_one_valid": 183,
+          "leave_one_range": [
+            7.035175879396985,
+            8.040201005025125
+          ],
+          "leave_one_sign_reversals": 0
+        },
+        "gross_buy_usd": {
+          "valid_draws": 10000,
+          "percentile_95": [
+            9.243230588638728,
+            71.07082307818548
+          ],
+          "leave_one_valid": 183,
+          "leave_one_range": [
+            16.36062064211671,
+            33.841175048414975
+          ],
+          "leave_one_sign_reversals": 0
+        },
+        "realized_pnl_usd": {
+          "valid_draws": 10000,
+          "percentile_95": [
+            -7.406335176648616,
+            54.527218502473715
+          ],
+          "leave_one_valid": 183,
+          "leave_one_range": [
+            7.681594766178419,
+            26.958647453601856
+          ],
+          "leave_one_sign_reversals": 0
+        },
+        "roi_pp": {
+          "valid_draws": 10000,
+          "percentile_95": [
+            -7.7257222707753215,
+            77.97643926885709
+          ],
+          "leave_one_valid": 183,
+          "leave_one_range": [
+            7.767755408952555,
+            34.09279127686485
+          ],
+          "leave_one_sign_reversals": 0
+        }
+      }
+    }
+  },
+  "post_hoc_sensitivity": {
+    "Sol minus Luna": {
+      "top_positive_delta": [
+        1.295262733788541,
+        1.0061710255656773
+      ],
+      "net_pnl_delta_excluding_top_two_positive": -3.830419538284647
+    },
+    "Astra minus Luna": {
+      "top_positive_delta": [
+        12.65359899058071,
+        6.588519177038354
+      ],
+      "net_pnl_delta_excluding_top_two_positive": -0.474318163621259
+    },
+    "Astra minus Sol": {
+      "top_positive_delta": [
+        12.65359899058071,
+        6.588519177038354
+      ],
+      "net_pnl_delta_excluding_top_two_positive": 1.054667615309171
+    }
+  },
+  "source_artifacts": {
+    "Luna": {
+      "results": "benchmarks/copy_trading/simple-agent+GPT-6-Luna-Medium/v9-paper-seed42-200/results.json",
+      "provenance": "benchmarks/copy_trading/simple-agent+GPT-6-Luna-Medium/v9-paper-seed42-200/provenance.json"
+    },
+    "Sol": {
+      "results": "benchmarks/copy_trading/simple-agent+GPT-6.2-Sol-Medium/v9-paper-seed42-200/results.json",
+      "provenance": "benchmarks/copy_trading/simple-agent+GPT-6.2-Sol-Medium/v9-paper-seed42-200/provenance.json"
+    },
+    "Astra": {
+      "results": "benchmarks/copy_trading/simple-agent+GPT-6.3-Astra-Medium/v9-paper-seed42-200/results.json",
+      "provenance": "benchmarks/copy_trading/simple-agent+GPT-6.3-Astra-Medium/v9-paper-seed42-200/provenance.json"
+    }
+  },
+  "notes": [
+    "Three model configurations in the same fixed task and Simple harness; separate execution windows.",
+    "183 mint clusters, 10,000 paired bootstrap draws, seed 42; unadjusted intervals measure case-mix uncertainty, not repeated-run variance.",
+    "Same-protocol execution-error replacements: 1 Luna, 18 Sol, 4 Astra. All selected results answered.",
+    "Terra was added later and is not included in these results."
+  ]
+}

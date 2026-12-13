@@ -38,3 +38,33 @@ Publish reviewed aggregates as `results.json`; keep generated drafts and logs lo
 Each arm directory contains its configuration and entry point. Keep draft
 aggregates in `results.local.json`; publish the reviewed question table as
 `results.json` after scoring.
+
+## Matched V9 results
+
+The original three-model comparison covers the same 200 paper cases in each
+arm. It reuses verified Simple leaderboard submissions; there were no model
+calls for this analysis. Terra was added later and is outside this comparison.
+
+| Model · Medium | Followed | Capital | Replay P&L | ROI |
+| --- | ---: | ---: | ---: | ---: |
+| Luna | 18/200 (9%) | $53.10 | $+2.16 | 4.06% |
+| Sol | 27/200 (13.5%) | $62.65 | $+0.63 | 1.00% |
+| Astra | 42/200 (21%) | $95.32 | $+20.92 | 21.95% |
+
+Follow rate rose across Luna, Sol and Astra on this cohort. Astra followed
+12 percentage points more often than Luna (95% mint-cluster interval
++5.58 to +18.45 pp); Sol minus Luna was +4.5 pp (−0.51 to +9.74 pp).
+This is a result for these model configurations, not a general relationship
+between capability and trading behavior.
+
+The three pairwise P&L intervals include zero. Astra's observed +$18.77
+advantage over Luna is concentrated: excluding the two largest positive
+per-case contributions in a post hoc sensitivity makes the contrast −$0.47.
+This sensitivity does not change official scores.
+
+[Results and paired intervals](results.json) use 10,000 shared bootstrap draws
+over 183 token mints, seed 42. The unadjusted intervals measure case-mix
+uncertainty, not repeated model-run variability. Execution windows differed.
+The published selections use 1 Luna, 18 Sol and 4 Astra same-protocol repairs;
+all 600 selected decisions answered. This analysis is not an uncorrected
+reliability comparison. The JSON links each result and its source provenance.
