@@ -5,9 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Three controlled comparisons of evidence, harnesses and models. See how agents chose trades and how those decisions paid off in replay.">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Copy trading experiments · MEMEBench</title>
-  <link rel="stylesheet" href="../assets/site.css?v=d008befa7128">
+  <link rel="stylesheet" href="../assets/site.css?v=b4df12523ae2">
+  <script src="../assets/case-plots.js?v=717b6e8696bd" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -145,7 +146,7 @@
     <section id="q2">
       <div class="scope"><b>Q2 · Harness</b><span>3 runs × 200 cases</span></div>
       <h2>Same model. Different trades?</h2>
-      <p>GPT-6 Luna copied 9% of buys with Simple, 2% with Pi and 3% with Codex. The same model followed <strong>7 percentage points</strong> less often with Pi than with Simple.</p>
+      <p>The three harnesses agreed on 174 of 200 buys, but <strong>every agreement was a skip</strong>. Of the 26 buys GPT-6 Luna copied with at least one harness, 24 were picked by just one.</p>
       <figure id="decisions" class="chart">
         <fieldset>
           <legend class="sr">Metric for 200 matched cases in experiment Q2</legend>
@@ -155,49 +156,88 @@
             <label for="follow">Follow decisions</label>
             <label for="dollars">Realized P&amp;L</label>
           </div>
-          <div class="first-view">
+          <div class="first-view case-plots">
+            <p class="case-guide">Same buys, same positions, 20 per row. <span class="explore">Tap or hover to compare a case.</span></p>
             <div class="series-grid">
               <div class="waffle">
                 <b>Simple</b>
                 <p><strong>18</strong> <span>/ 200</span></p>
-                <svg viewBox="0 0 240 120" width="240" height="120" aria-hidden="true">
+                <svg viewBox="0 0 240 120" width="240" height="120" role="img" aria-label="Simple copied cases 20, 27, 36, 47, 74, 76, 90, 100, 107, 118, 122, 125, 130, 139, 148, 160, 169, 195.">
                   <defs>
-                    <pattern id="other0" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="3.9" fill="#d1dbd7"/></pattern>
-                    <pattern id="follow0" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="5.1" fill="#087356"/></pattern>
+                    <pattern id="skips0" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="3.3" fill="#cbd8d3"/></pattern>
                   </defs>
-                  <rect width="240" height="120" fill="url(#other0)"/>
-                  <rect width="216" height="12" fill="url(#follow0)"/>
+                  <rect width="240" height="120" fill="url(#skips0)"/>
+                  <circle data-case="20" cx="234" cy="6" r="5.1"/>
+                  <circle data-case="27" cx="78" cy="18" r="5.1"/>
+                  <circle data-case="36" cx="186" cy="18" r="5.1"/>
+                  <circle data-case="47" cx="78" cy="30" r="5.1"/>
+                  <circle data-case="74" cx="162" cy="42" r="5.1"/>
+                  <circle data-case="76" cx="186" cy="42" r="5.1"/>
+                  <circle data-case="90" cx="114" cy="54" r="5.1"/>
+                  <circle data-case="100" cx="234" cy="54" r="5.1"/>
+                  <path data-case="107" d="M78 60l6 6-6 6-6-6Z" class="shared"/>
+                  <circle data-case="118" cx="210" cy="66" r="5.1"/>
+                  <circle data-case="122" cx="18" cy="78" r="5.1"/>
+                  <circle data-case="125" cx="54" cy="78" r="5.1"/>
+                  <circle data-case="130" cx="114" cy="78" r="5.1"/>
+                  <circle data-case="139" cx="222" cy="78" r="5.1"/>
+                  <circle data-case="148" cx="90" cy="90" r="5.1"/>
+                  <circle data-case="160" cx="234" cy="90" r="5.1"/>
+                  <circle data-case="169" cx="102" cy="102" r="5.1"/>
+                  <circle data-case="195" cx="174" cy="114" r="5.1"/>
+                  <g class="cursor"><circle r="7.8"/></g>
                 </svg>
                 <small>9% follow rate</small>
               </div>
               <div class="waffle">
                 <b>Pi</b>
                 <p><strong>4</strong> <span>/ 200</span></p>
-                <svg viewBox="0 0 240 120" width="240" height="120" aria-hidden="true">
+                <svg viewBox="0 0 240 120" width="240" height="120" role="img" aria-label="Pi copied cases 69, 95, 111, 155.">
                   <defs>
-                    <pattern id="other1" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="3.9" fill="#d1dbd7"/></pattern>
-                    <pattern id="follow1" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="5.1" fill="#087356"/></pattern>
+                    <pattern id="skips1" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="3.3" fill="#cbd8d3"/></pattern>
                   </defs>
-                  <rect width="240" height="120" fill="url(#other1)"/>
-                  <rect width="48" height="12" fill="url(#follow1)"/>
+                  <rect width="240" height="120" fill="url(#skips1)"/>
+                  <circle data-case="69" cx="102" cy="42" r="5.1"/>
+                  <circle data-case="95" cx="174" cy="54" r="5.1"/>
+                  <circle data-case="111" cx="126" cy="66" r="5.1"/>
+                  <path data-case="155" d="M174 84l6 6-6 6-6-6Z" class="shared"/>
+                  <g class="cursor"><circle r="7.8"/></g>
                 </svg>
                 <small>2% follow rate</small>
               </div>
               <div class="waffle">
                 <b>Codex</b>
                 <p><strong>6</strong> <span>/ 200</span></p>
-                <svg viewBox="0 0 240 120" width="240" height="120" aria-hidden="true">
+                <svg viewBox="0 0 240 120" width="240" height="120" role="img" aria-label="Codex copied cases 64, 92, 107, 109, 155, 156.">
                   <defs>
-                    <pattern id="other2" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="3.9" fill="#d1dbd7"/></pattern>
-                    <pattern id="follow2" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="5.1" fill="#087356"/></pattern>
+                    <pattern id="skips2" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="3.3" fill="#cbd8d3"/></pattern>
                   </defs>
-                  <rect width="240" height="120" fill="url(#other2)"/>
-                  <rect width="72" height="12" fill="url(#follow2)"/>
+                  <rect width="240" height="120" fill="url(#skips2)"/>
+                  <circle data-case="64" cx="42" cy="42" r="5.1"/>
+                  <circle data-case="92" cx="138" cy="54" r="5.1"/>
+                  <path data-case="107" d="M78 60l6 6-6 6-6-6Z" class="shared"/>
+                  <circle data-case="109" cx="102" cy="66" r="5.1"/>
+                  <path data-case="155" d="M174 84l6 6-6 6-6-6Z" class="shared"/>
+                  <circle data-case="156" cx="186" cy="90" r="5.1"/>
+                  <g class="cursor"><circle r="7.8"/></g>
                 </svg>
                 <small>3% follow rate</small>
               </div>
             </div>
-            <p class="key"><span class="yes">Follow</span><span class="no">No follow</span></p>
+            <p class="key"><span class="yes">Solo copy</span><span class="pair">Shared copy</span><span>Skipped</span></p>
+            <div class="case-controls" hidden>
+              <div class="case-readout">
+                <label for="case-number">Case</label>
+                <input id="case-number" type="number" min="1" max="200" value="107" required inputmode="numeric" aria-label="Case number from 1 to 200">
+                <output for="case-number" aria-label="Copied by">Simple + Codex</output>
+              </div>
+              <div class="case-picks">
+                Shared
+                <button type="button" value="107">#107</button>
+                <button type="button" value="155">#155</button>
+              </div>
+            </div>
+            <p class="case-note">Only two buys were shared: <strong>#107</strong> by Simple and Codex, and <strong>#155</strong> by Pi and Codex. No buy was copied by all three.</p>
           </div>
           <div class="second-view">
             <div class="bars">
@@ -236,7 +276,7 @@
             <p class="key">Cumulative replay profit or loss in USD.</p>
           </div>
         </fieldset>
-        <figcaption>Each dot represents a decision, grouped by outcome. Pi copied the fewest trades but had the highest ROI. With only four trades, its return is particularly sensitive to the sample.</figcaption>
+        <figcaption>Pi copied the fewest trades but had the highest ROI. With only four trades, its return is particularly sensitive to the sample.</figcaption>
       </figure>
       <table class="dense">
         <caption>Same model · GPT-6 Luna</caption>
@@ -250,6 +290,7 @@
       <p class="note"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q2-harness-comparison/results.json">Q2 results</a> · <a href="https://github.com/realTaki/memebench/blob/c512e66f9df64874afd84dea1fd128a69c8680dd/experiments/Q2-harness-comparison/README.md">Protocol</a></p>
       <details>
         <summary>What changes with the harness?</summary>
+        <p>The plots use the public case numbers in the <a href="https://github.com/realTaki/memebench/blob/4b666287f3ee53ca7dab74587279a34d1996ffbc/benchmarks/copy_trading/simple-agent+GPT-6-Luna-Medium/v9-paper-seed42-200/results.jsonl">Simple</a>, <a href="https://github.com/realTaki/memebench/blob/4b666287f3ee53ca7dab74587279a34d1996ffbc/benchmarks/copy_trading/pi-agent-session+GPT-6-Luna-Medium/v9-paper-seed42-200/results.jsonl">Pi</a> and <a href="https://github.com/realTaki/memebench/blob/4b666287f3ee53ca7dab74587279a34d1996ffbc/benchmarks/copy_trading/codex-sdk+GPT-6-Luna-Medium/v9-paper-seed42-200/results.jsonl">Codex</a> results. All 600 selected decisions were answered. A gray dot is a skip, not a missing answer.</p>
         <p>The harness sets local instructions and coordinates the model and its tools. Task instructions and available evidence were fixed. The differences in follow rates were clearer than the differences in returns: all three paired intervals for P&amp;L and ROI include zero.</p>
         <p>Each copied position starts at $1. Further buys can increase the investment. See the <a href="#scoring">worked replay</a>.</p>
       </details>
@@ -257,7 +298,150 @@
     <section id="q3">
       <div class="scope"><b>Q3 · Model</b><span>3 runs × 200 cases</span></div>
       <h2>Would another model copy the same trades?</h2>
-      <p>With the Simple harness and all evidence available, GPT-6.3 Astra copied <strong>42 trades</strong>, more than twice as many as GPT-6 Luna. GPT-6.2 Sol fell between them.</p>
+      <p>With Simple Agent fixed, GPT-6.3 Astra copied <strong>25 of GPT-6.2 Sol’s 27 picks</strong> and added 17 more. GPT-6 Luna and Astra shared just eight picks.</p>
+      <figure class="case-plots" aria-label="Copy decisions by model">
+        <p class="case-guide">Same buys, same positions, 20 per row. <span class="explore">Tap or hover to compare a case.</span></p>
+        <div class="series-grid">
+          <div class="waffle">
+            <b>Luna</b>
+            <p><strong>18</strong> <span>/ 200</span></p>
+            <svg viewBox="0 0 240 120" width="240" height="120" role="img" aria-label="Luna copied cases 20, 27, 36, 47, 74, 76, 90, 100, 107, 118, 122, 125, 130, 139, 148, 160, 169, 195.">
+              <defs>
+                <pattern id="skips3" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="3.3" fill="#cbd8d3"/></pattern>
+              </defs>
+              <rect width="240" height="120" fill="url(#skips3)"/>
+              <circle data-case="20" cx="234" cy="6" r="5.1"/>
+              <rect data-case="27" x="73" y="13" width="10" height="10" class="triple"/>
+              <circle data-case="36" cx="186" cy="18" r="5.1"/>
+              <circle data-case="47" cx="78" cy="30" r="5.1"/>
+              <circle data-case="74" cx="162" cy="42" r="5.1"/>
+              <rect data-case="76" x="181" y="37" width="10" height="10" class="triple"/>
+              <path data-case="90" d="M114 48l6 6-6 6-6-6Z" class="shared"/>
+              <circle data-case="100" cx="234" cy="54" r="5.1"/>
+              <rect data-case="107" x="73" y="61" width="10" height="10" class="triple"/>
+              <circle data-case="118" cx="210" cy="66" r="5.1"/>
+              <circle data-case="122" cx="18" cy="78" r="5.1"/>
+              <rect data-case="125" x="49" y="73" width="10" height="10" class="triple"/>
+              <rect data-case="130" x="109" y="73" width="10" height="10" class="triple"/>
+              <rect data-case="139" x="217" y="73" width="10" height="10" class="triple"/>
+              <rect data-case="148" x="85" y="85" width="10" height="10" class="triple"/>
+              <circle data-case="160" cx="234" cy="90" r="5.1"/>
+              <rect data-case="169" x="97" y="97" width="10" height="10" class="triple"/>
+              <circle data-case="195" cx="174" cy="114" r="5.1"/>
+              <g class="cursor"><circle r="7.8"/></g>
+            </svg>
+            <small>9% follow rate</small>
+          </div>
+          <div class="waffle">
+            <b>Sol</b>
+            <p><strong>27</strong> <span>/ 200</span></p>
+            <svg viewBox="0 0 240 120" width="240" height="120" role="img" aria-label="Sol copied cases 4, 27, 28, 30, 38, 43, 50, 57, 60, 76, 90, 95, 103, 107, 110, 111, 117, 125, 130, 134, 139, 148, 155, 158, 168, 169, 185.">
+              <defs>
+                <pattern id="skips4" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="3.3" fill="#cbd8d3"/></pattern>
+              </defs>
+              <rect width="240" height="120" fill="url(#skips4)"/>
+              <path data-case="4" d="M42 0l6 6-6 6-6-6Z" class="shared"/>
+              <rect data-case="27" x="73" y="13" width="10" height="10" class="triple"/>
+              <path data-case="28" d="M90 12l6 6-6 6-6-6Z" class="shared"/>
+              <path data-case="30" d="M114 12l6 6-6 6-6-6Z" class="shared"/>
+              <path data-case="38" d="M210 12l6 6-6 6-6-6Z" class="shared"/>
+              <path data-case="43" d="M30 24l6 6-6 6-6-6Z" class="shared"/>
+              <path data-case="50" d="M114 24l6 6-6 6-6-6Z" class="shared"/>
+              <path data-case="57" d="M198 24l6 6-6 6-6-6Z" class="shared"/>
+              <path data-case="60" d="M234 24l6 6-6 6-6-6Z" class="shared"/>
+              <rect data-case="76" x="181" y="37" width="10" height="10" class="triple"/>
+              <path data-case="90" d="M114 48l6 6-6 6-6-6Z" class="shared"/>
+              <path data-case="95" d="M174 48l6 6-6 6-6-6Z" class="shared"/>
+              <path data-case="103" d="M30 60l6 6-6 6-6-6Z" class="shared"/>
+              <rect data-case="107" x="73" y="61" width="10" height="10" class="triple"/>
+              <path data-case="110" d="M114 60l6 6-6 6-6-6Z" class="shared"/>
+              <path data-case="111" d="M126 60l6 6-6 6-6-6Z" class="shared"/>
+              <path data-case="117" d="M198 60l6 6-6 6-6-6Z" class="shared"/>
+              <rect data-case="125" x="49" y="73" width="10" height="10" class="triple"/>
+              <rect data-case="130" x="109" y="73" width="10" height="10" class="triple"/>
+              <path data-case="134" d="M162 72l6 6-6 6-6-6Z" class="shared"/>
+              <rect data-case="139" x="217" y="73" width="10" height="10" class="triple"/>
+              <rect data-case="148" x="85" y="85" width="10" height="10" class="triple"/>
+              <path data-case="155" d="M174 84l6 6-6 6-6-6Z" class="shared"/>
+              <path data-case="158" d="M210 84l6 6-6 6-6-6Z" class="shared"/>
+              <circle data-case="168" cx="90" cy="102" r="5.1"/>
+              <rect data-case="169" x="97" y="97" width="10" height="10" class="triple"/>
+              <path data-case="185" d="M54 108l6 6-6 6-6-6Z" class="shared"/>
+              <g class="cursor"><circle r="7.8"/></g>
+            </svg>
+            <small>13.5% follow rate</small>
+          </div>
+          <div class="waffle">
+            <b>Astra</b>
+            <p><strong>42</strong> <span>/ 200</span></p>
+            <svg viewBox="0 0 240 120" width="240" height="120" role="img" aria-label="Astra copied cases 4, 27, 28, 30, 38, 40, 43, 50, 57, 60, 64, 73, 75, 76, 77, 87, 92, 95, 99, 103, 107, 110, 111, 117, 120, 121, 123, 125, 130, 131, 134, 139, 140, 148, 149, 155, 158, 165, 169, 172, 185, 186.">
+              <defs>
+                <pattern id="skips5" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="3.3" fill="#cbd8d3"/></pattern>
+              </defs>
+              <rect width="240" height="120" fill="url(#skips5)"/>
+              <path data-case="4" d="M42 0l6 6-6 6-6-6Z" class="shared"/>
+              <rect data-case="27" x="73" y="13" width="10" height="10" class="triple"/>
+              <path data-case="28" d="M90 12l6 6-6 6-6-6Z" class="shared"/>
+              <path data-case="30" d="M114 12l6 6-6 6-6-6Z" class="shared"/>
+              <path data-case="38" d="M210 12l6 6-6 6-6-6Z" class="shared"/>
+              <circle data-case="40" cx="234" cy="18" r="5.1"/>
+              <path data-case="43" d="M30 24l6 6-6 6-6-6Z" class="shared"/>
+              <path data-case="50" d="M114 24l6 6-6 6-6-6Z" class="shared"/>
+              <path data-case="57" d="M198 24l6 6-6 6-6-6Z" class="shared"/>
+              <path data-case="60" d="M234 24l6 6-6 6-6-6Z" class="shared"/>
+              <circle data-case="64" cx="42" cy="42" r="5.1"/>
+              <circle data-case="73" cx="150" cy="42" r="5.1"/>
+              <circle data-case="75" cx="174" cy="42" r="5.1"/>
+              <rect data-case="76" x="181" y="37" width="10" height="10" class="triple"/>
+              <circle data-case="77" cx="198" cy="42" r="5.1"/>
+              <circle data-case="87" cx="78" cy="54" r="5.1"/>
+              <circle data-case="92" cx="138" cy="54" r="5.1"/>
+              <path data-case="95" d="M174 48l6 6-6 6-6-6Z" class="shared"/>
+              <circle data-case="99" cx="222" cy="54" r="5.1"/>
+              <path data-case="103" d="M30 60l6 6-6 6-6-6Z" class="shared"/>
+              <rect data-case="107" x="73" y="61" width="10" height="10" class="triple"/>
+              <path data-case="110" d="M114 60l6 6-6 6-6-6Z" class="shared"/>
+              <path data-case="111" d="M126 60l6 6-6 6-6-6Z" class="shared"/>
+              <path data-case="117" d="M198 60l6 6-6 6-6-6Z" class="shared"/>
+              <circle data-case="120" cx="234" cy="66" r="5.1"/>
+              <circle data-case="121" cx="6" cy="78" r="5.1"/>
+              <circle data-case="123" cx="30" cy="78" r="5.1"/>
+              <rect data-case="125" x="49" y="73" width="10" height="10" class="triple"/>
+              <rect data-case="130" x="109" y="73" width="10" height="10" class="triple"/>
+              <circle data-case="131" cx="126" cy="78" r="5.1"/>
+              <path data-case="134" d="M162 72l6 6-6 6-6-6Z" class="shared"/>
+              <rect data-case="139" x="217" y="73" width="10" height="10" class="triple"/>
+              <circle data-case="140" cx="234" cy="78" r="5.1"/>
+              <rect data-case="148" x="85" y="85" width="10" height="10" class="triple"/>
+              <circle data-case="149" cx="102" cy="90" r="5.1"/>
+              <path data-case="155" d="M174 84l6 6-6 6-6-6Z" class="shared"/>
+              <path data-case="158" d="M210 84l6 6-6 6-6-6Z" class="shared"/>
+              <circle data-case="165" cx="54" cy="102" r="5.1"/>
+              <rect data-case="169" x="97" y="97" width="10" height="10" class="triple"/>
+              <circle data-case="172" cx="138" cy="102" r="5.1"/>
+              <path data-case="185" d="M54 108l6 6-6 6-6-6Z" class="shared"/>
+              <circle data-case="186" cx="66" cy="114" r="5.1"/>
+              <g class="cursor"><circle r="7.8"/></g>
+            </svg>
+            <small>21% follow rate</small>
+          </div>
+        </div>
+        <p class="key"><span class="yes">One</span><span class="pair">Two</span><span class="triple">All three</span><span>Skipped</span></p>
+        <div class="case-controls" hidden>
+          <div class="case-readout">
+            <label for="model-case-number">Case</label>
+            <input id="model-case-number" type="number" min="1" max="200" value="27" required inputmode="numeric" aria-label="Case number from 1 to 200">
+            <output for="model-case-number" aria-label="Copied by">Luna + Sol + Astra</output>
+          </div>
+          <div class="case-picks">
+            Examples
+            <button type="button" value="27">#27</button>
+            <button type="button" value="90">#90</button>
+            <button type="button" value="155">#155</button>
+          </div>
+        </div>
+        <p class="case-note">Of the 53 buys copied by at least one model, 27 were picked by one model, 18 by two and <strong>8 by all three</strong>. All three skipped the other 147.</p>
+      </figure>
       <table class="dense">
         <caption>Same harness · Simple, Medium reasoning</caption>
         <thead><tr><th scope="col">Model</th><th scope="col">Followed</th><th scope="col">Invested</th><th scope="col">P&amp;L</th><th scope="col">ROI</th></tr></thead>
@@ -270,6 +454,7 @@
       <p class="note"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q3-model-comparison/results.json">Q3 results</a> · <a href="https://github.com/realTaki/memebench/blob/c512e66f9df64874afd84dea1fd128a69c8680dd/experiments/Q3-model-comparison/README.md">Protocol</a></p>
       <details>
         <summary>How much did a few trades matter?</summary>
+        <p>Compare the public case numbers in the <a href="https://github.com/realTaki/memebench/blob/4b666287f3ee53ca7dab74587279a34d1996ffbc/benchmarks/copy_trading/simple-agent+GPT-6-Luna-Medium/v9-paper-seed42-200/results.jsonl">Luna</a>, <a href="https://github.com/realTaki/memebench/blob/4b666287f3ee53ca7dab74587279a34d1996ffbc/benchmarks/copy_trading/simple-agent+GPT-6.2-Sol-Medium/v9-paper-seed42-200/results.jsonl">Sol</a> and <a href="https://github.com/realTaki/memebench/blob/4b666287f3ee53ca7dab74587279a34d1996ffbc/benchmarks/copy_trading/simple-agent+GPT-6.3-Astra-Medium/v9-paper-seed42-200/results.jsonl">Astra</a> results. All 600 decisions were answered.</p>
         <p>Astra followed 12 percentage points more often than Luna (95% interval: +5.58 to +18.45). Its $18.77 profit advantage was concentrated in two cases. Excluding those two in a sensitivity check puts Astra $0.47 behind Luna. The table keeps all cases.</p>
         <p>This comparison covers the three models in the original design. It does not rank model capability. All three paired profit intervals include zero.</p>
       </details>

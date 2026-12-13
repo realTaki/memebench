@@ -20,7 +20,7 @@ jobs:
         run: |
           set -eu
           mkdir -p _site
-          for path in index.html progress/index.html papers/index.html assets/site.css assets/leaderboard.js; do
+          for path in index.html progress/index.html papers/index.html assets/site.css assets/leaderboard.js assets/case-plots.js; do
             test -f "site/$path"
             test "$(realpath "site/$path")" = "$PWD/site/$path"
             install -D "site/$path" "_site/$path"

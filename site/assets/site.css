@@ -161,6 +161,55 @@ code { font-size: .9em; }
 .key { display: flex; justify-content: center; align-items: center; gap: 1.35rem; margin: .45rem 0 .85rem; font-size: .88rem; color: var(--quiet); line-height: 1.4; text-align: center; }
 .key span::before { display: inline-block; vertical-align: .07rem; margin-right: .4rem; content: ""; width: .55rem; height: .55rem; background: #d1dbd7; border-radius: 50%; }
 .key .yes::before { background: #087356; }
+/* Q2 and Q3: each row contains the same twenty cases in all three grids. */
+.case-plots .case-guide, .case-plots .case-note { font-size: .93rem; color: var(--quiet); }
+.case-plots .case-guide { margin: 1rem 0 0; }
+.case-plots .series-grid { padding-block: .9rem; }
+.waffle svg { overflow: visible; fill: #087356; }
+.case-plots:has(.case-controls[hidden]) .explore { display: none; }
+.case-plots:has(.case-controls:not([hidden])) .waffle svg { cursor: crosshair; }
+.waffle .shared { fill: #6242ad; }
+.waffle .triple { fill: #b34b0e; }
+.case-plots .triple::before { border-radius: 0; background: #b34b0e; }
+.waffle .cursor { fill: none; stroke: var(--ink); stroke-width: 1.6; pointer-events: none; }
+.waffle .cursor:not([transform]) { display: none; }
+.case-plots .key { gap: .45em 1.3em; flex-wrap: wrap; }
+.case-plots .pair::before { border-radius: 0; transform: rotate(45deg); background: #6242ad; }
+.case-controls:not([hidden]), .case-readout, .case-picks {
+  display: flex; align-items: center; gap: .45rem; font-size: .92rem; font-variant-numeric: tabular-nums;
+}
+.case-controls:not([hidden]) {
+  justify-content: space-between; flex-wrap: wrap; background: var(--faint); padding: .44rem .75rem;
+}
+.case-controls input, .case-controls button {
+  font: inherit; background: var(--paper); border-radius: .32rem; color: var(--ink);
+  border: 1px solid #8aa89e; padding: .4rem; min-height: 2.25rem;
+}
+.case-controls input { width: 4.2rem; font-size: 1rem; }
+.case-controls output { font-weight: 600; }
+.case-controls button { cursor: pointer; color: #59409b; border-color: #b8afd0; }
+.case-controls button:hover, .case-controls button[aria-pressed="true"] { background: #6242ad; color: white; border-color: #6242ad; }
+@media (max-width: 560px) {
+  .case-plots .series-grid { grid-template-columns: 1fr; gap: .78rem; }
+  .case-plots .waffle {
+    display: grid; grid-template-columns: 30% 1fr; grid-template-rows: 1fr auto 1fr;
+    align-items: center; column-gap: .25rem;
+  }
+  .case-plots .waffle > b { align-self: end; font-size: .94rem; }
+  .case-plots .waffle p { margin: .15rem 0; }
+  .case-plots .waffle svg { grid-area: 1 / 2 / 4 / 3; max-width: 16rem; justify-self: end; }
+  .case-plots .waffle small { align-self: start; margin: 0; font-size: .8rem; }
+  .case-controls:not([hidden]) { gap: .35rem; padding-inline: .58rem; }
+  .case-picks { width: 100%; }
+  .case-readout { min-height: 2.8rem; line-height: 1.24; }
+  .case-readout output { font-size: .84rem; }
+  .case-controls input { flex-shrink: 0; }
+  .case-plots .case-guide, .case-plots .case-note { font-size: .86rem; }
+  .case-plots .key { font-size: .8rem; column-gap: .85em; }
+}
+@media print {
+  .case-controls:not([hidden]), .waffle .cursor { display: none; }
+}
 .bars { height: clamp(11rem, 10.5rem + 10vw, 16.18rem); display: grid; grid-template-rows: repeat(3,1fr) 1.5rem; padding: .75rem 0 .55rem; }
 .bar { display: grid; grid-template-columns: 6.8rem 1fr 5.1rem; align-items: center; font-size: 1rem; font-variant-numeric: tabular-nums; }
 .bar svg { display: block; width: 100%; height: 2rem; }
