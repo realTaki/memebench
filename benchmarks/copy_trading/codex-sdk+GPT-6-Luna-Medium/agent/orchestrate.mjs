@@ -25,7 +25,9 @@ function specialistPrompt(h,layout){
 }
 const validFact=(f,tool)=> f&&typeof f==='object'&&f.tool===tool&&typeof f.field==='string'&&[null,'boolean','number'].includes(f.value===null?null:typeof f.value);
 function pickEvidence(ledger, ids){
-  assert.ok(Array.isArray(ids)&&ids.length<=3,'unexpected evidence IDs');
+  // The prompt's citation count is guidance, not an execution limit.
+  // Only project distinct facts issued by this specialist's own MCP.
+  if(!Array.isArray(ids))ids=[];
   const valid=[...new Set(ids.filter(id=>typeof id==='string'&&ledger.has(id)))];
   return {evidence:valid.map(id=>ledger.get(id)),citation_status:valid.length===0?'unverified':valid.length===ids.length?'verified':'partial'};
 }
@@ -51,8 +53,9 @@ async function turn(thread,prompt,role,caseSignal,record,onNative,trace,checkDea
     assert.deepEqual(Object.keys(out),['prediction']);assert.equal(typeof out.prediction,'boolean');
     return out;
   }
-  assert.ok(called,'missing specialist MCP observation');assert.deepEqual(Object.keys(out).sort(),['evidence','result']);
-  assert.equal(typeof out.result,'boolean');return {role,result:out.result,...pickEvidence(ledger,out.evidence)};
+  check(called,'missing_specialist_mcp_observation');
+  check(typeof out?.result==='boolean','invalid_specialist_result');
+  return {role,result:out.result,...pickEvidence(ledger,out.evidence)};
   };
   record({role,state:'turn_requested'});
   try{for await(const e of events){
@@ -76,7 +79,7 @@ async function turn(thread,prompt,role,caseSignal,record,onNative,trace,checkDea
     }
     if(item.type==='command_execution'&&trace)trace({...commandAudit(item),role});
     if(item.type==='command_execution'||item.type==='file_change')onNative(role,item.type);
-    if(item.type==='web_search')throw Error('unexpected web search');
+    check(item.type!=='web_search','forbidden_web_search');
     if(item.type!=='mcp_tool_call')continue;
     if(role==='parent'){
       check(item.server===serverName&&delegates.includes(item.tool),'unexpected_parent_route');
@@ -86,7 +89,7 @@ async function turn(thread,prompt,role,caseSignal,record,onNative,trace,checkDea
       if(success){check(!delegations.has(item.tool),'duplicate_parent_call');delegations.add(item.tool);}
       continue;
     }
-    assert.equal(item.server,role);assert.ok(toolsByRole[role].includes(item.tool),'cross-role tool');
+    check(item.server===role&&toolsByRole[role].includes(item.tool),'cross_role_tool');
     if(item.status!=='completed'||item.error){
       const reason=typeof item.error?.message==='string'&&item.error.message.includes('requires approval')?'mcp_approval_denied':'mcp_tool_failed';
       record({role,state:'specialist_mcp_failure',tool:item.tool,reason});
@@ -96,11 +99,13 @@ async function turn(thread,prompt,role,caseSignal,record,onNative,trace,checkDea
     trace?.({event:'tool',role,tool:item.tool});
     for(const block of item.result?.content??[]){
       if(block.type!=='text'||!block.text.startsWith(prefix))continue;
-      const facts=JSON.parse(block.text.slice(prefix.length));
-      for(const [id,fact] of Object.entries(facts)){
-        assert.match(id,/^e[1-9][0-9]*$/);assert.ok(validFact(fact,item.tool));
-        const old=ledger.get(id);if(old)assert.deepEqual(old,fact);else ledger.set(id,fact);
-      }
+      try{
+        const facts=JSON.parse(block.text.slice(prefix.length));
+        for(const [id,fact] of Object.entries(facts)){
+          assert.match(id,/^e[1-9][0-9]*$/);assert.ok(validFact(fact,item.tool));
+          const old=ledger.get(id);if(old)assert.deepEqual(old,fact);else ledger.set(id,fact);
+        }
+      }catch{throw new Fault('invalid_mcp_evidence');}
     }
   }}catch(e){
     if(!completed)throw new Fault(codeOf(e,'sdk_event_stream_failed'));
@@ -132,7 +137,7 @@ export async function orchestrate({inventory,binding,work,socket,receiptJournal,
   const fd=openSync(receiptJournal,'ax',0o600);
   const record=x=>{writeSync(fd,JSON.stringify({...row,...x})+'\n');fsyncSync(fd);};
   if(layout)record({state:'specialist_prompt_layout',version:staticLayout});
-  let requested=0,metered=0,done=false,calls,failure,reportsReady=false;
+  let requested=0,metered=0,done=false,calls,failure,brokerFailure,reportsReady=false;
   const tally=(x)=>{requested+=Number(x.state==='turn_requested');metered+=Number(x.state==='turn_metered');record(x);};
   const clients=new Set();
   const server=createServer(sock=>{
@@ -157,12 +162,22 @@ export async function orchestrate({inventory,binding,work,socket,receiptJournal,
           catch(e){record({role:specialist,state:'specialist_fault',reason:codeOf(e,'specialist_turn_invalid')});throw e;}
         }));
         const statuses=await calls;
-        const bad=statuses.find(x=>x.status==='rejected');if(bad)throw bad.reason;
+        const bad=statuses.findIndex(x=>x.status==='rejected');
+        if(bad!==-1){
+          const reason=codeOf(statuses[bad].reason,'specialist_unavailable');
+          trace?.({event:'specialist_fault',role:roles[bad],reason});
+          throw new Fault(reason);
+        }
         const reports=statuses.map(x=>x.value);
         reportsReady=true;
         trace?.({event:'reports',role:'parent',reports});
         sock.end(JSON.stringify(reports)+'\n');
-      }catch(e){record({state:'parent_broker_fault',reason:codeOf(e,'specialist_unavailable')});sock.end();}
+      }catch(e){
+        // Closing the socket also fails the parent's delegation. Preserve the
+        // underlying cause rather than blaming the parent for not delegating.
+        brokerFailure=codeOf(e,'specialist_unavailable');
+        record({state:'parent_broker_fault',reason:brokerFailure});sock.end();
+      }
     });
   });
   try {
@@ -187,7 +202,7 @@ export async function orchestrate({inventory,binding,work,socket,receiptJournal,
     done=true;const reports=statuses.map(x=>x.value);
     record({state:'answered',prediction:result.prediction,roles:reports.map(({role,result,citation_status})=>({role,result,citation_status})),wall_ms:Math.round(performance.now()-started)});
     return {...result,model_calls:requested,meter_complete:true};
-  }catch(e){failure=codeOf(e,'orchestrator_validation_failed');throw new Fault(failure);}
+  }catch(e){failure=brokerFailure??codeOf(e,'orchestrator_validation_failed');throw new Fault(failure);}
   finally{
     const deadline=ac.signal.aborted;ac.abort();clearTimeout(alarm);
     for(const sock of clients)sock.destroy();
