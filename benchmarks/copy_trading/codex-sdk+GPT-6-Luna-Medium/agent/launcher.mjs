@@ -80,7 +80,7 @@ export function makeLauncher(Codex, {env, hidden, signal, root, provider=null, a
     // Pass safety-critical CLI flags explicitly, even on SDK releases that discard
     // unknown constructor fields. The wrapper and MCP config are outside native scratch.
     const quote=v=>"'" + v.split("'").join("'"+String.fromCharCode(34)+"'"+String.fromCharCode(34)+"'") + "'";
-    const shim=join(root,'codex-'+role);
+    const shim=join(root,'codex-'+role+'-'+randomUUID());
     const flags=[...overrides.flatMap(x=>['-c',x]),'--ephemeral','--ignore-user-config','--ignore-rules'];
     writeFileSync(shim,'#!/bin/sh\nset -eu\n[ "$1" = exec ] || exit 64\nexec '+quote(bin)+' "$@" '+flags.map(quote).join(' ')+'\n',{mode:0o700,flag:'wx'});
     return new Codex({codexPathOverride:shim,env}).startThread(opts);

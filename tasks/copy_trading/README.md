@@ -22,10 +22,23 @@ the [offline example](../../README.md#quickstart-no-dataset-or-account).
 Use the [benchmark launcher](../../benchmarks/README.md#run-a-configuration)
 with `--seed 42 --paper-only --count 200 --case-timeout 300 --preview` first.
 
+**Decision protocol: `optional-delegation-v1`.** In Simple Agent, Pi and Codex,
+the coordinator and each optional analyst can access the same 18 read-only
+data tools. Coin, wallet and timing are areas of expertise, not access rules.
+The coordinator can decide from the initial observation, investigate directly,
+consult any subset of analysts, or consult one again. Each consultation has
+its own context and only its own verified facts can be cited. None of these
+actions is mandatory. The final decision belongs to the coordinator.
+
+This changes the prompts, available actions, and potentially cost and
+decisions. Record the execution commit and protocol. Reproduce existing
+published scores at their pinned commits. Do not pool these new attempts
+with runs requiring three specialists, even on identical samples.
+
 The benchmark allows 300 seconds per case by default, shared by the coordinator
 and its specialists. The coordinator sees the time limit and manages delegation.
 There is no per-specialist tool-call or model-turn quota. Tools still enforce
-role access, argument and response size, and the decision-time cutoff. A case
+case binding, argument and response size, and the decision-time cutoff. A case
 that reaches its deadline is recorded as a timeout and scored as no follow.
 Results from earlier count-limited runs are not comparable under this protocol.
 

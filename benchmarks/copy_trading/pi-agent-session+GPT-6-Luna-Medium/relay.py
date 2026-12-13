@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT))
 import anyio
 from tasks.copy_trading.agent.contract import ROLE_TOOLS, role_registry, EvidenceTimeout
 from tasks.copy_trading.agent.mcp_client import with_roles, tool_failure_diagnostics
-from tasks.copy_trading.agent.prompts import delegated_observation
+from tasks.copy_trading.agent.prompts import case_observation, delegated_observation
 from tasks.copy_trading.agent.runner import NS, PARENT_POLICY, delegated_specs, evidence_choices, tool_output
 
 
@@ -29,9 +29,12 @@ def emit(obj):
 
 async def serve(handles, *, fail_fast=False, recover_chart=False, parallel=False):
     specs = {r: delegated_specs(role_registry(r, h)) for r, h in handles.items()}
-    emit({"parent": PARENT_POLICY, "roles": {r: {"system": h.observation["system"],
+    emit({"parent": PARENT_POLICY + case_observation(handles["coin"].observation["user"]), "roles": {r: {"system": h.observation["system"],
           "user": delegated_observation(r, h.observation["user"]), "tools": list(specs[r].values())}
           for r, h in handles.items()}})
+    # Parent calls use an existing bound data source, not a specialist session.
+    handles = {**handles, "main": handles["coin"]}
+    specs["main"] = specs["coin"]
     ledgers = {r: {} for r in handles}
     chart_retry_used = False
     async def dispatch(m):
@@ -47,8 +50,8 @@ async def serve(handles, *, fail_fast=False, recover_chart=False, parallel=False
                 # on stderr and never enter evidence or the model-facing stream.
                 kinds = failure_kinds(error)
                 print("Pi OAuth relay diagnostic: " + json.dumps({
-                    "role": role if role in ROLE_TOOLS else "unknown",
-                    "tool": name if name in ROLE_TOOLS.get(role, ()) else "unknown",
+                    "role": role if role in specs else "unknown",
+                    "tool": name if name in specs.get(role, {}) else "unknown",
                     "stage": "tool_output", "kinds": kinds,
                     "tool_elapsed_ms": round((time.monotonic() - tool_started) * 1000),
                     "tool_diagnostics": tool_failure_diagnostics(error),
@@ -63,7 +66,7 @@ async def serve(handles, *, fail_fast=False, recover_chart=False, parallel=False
             # retain the original terminal behavior.
             candidate = diagnostics[0] if len(diagnostics) == 1 else {}
             if (recover_chart and not chart_retry_used and name == "token_candlestick_chart"
-                    and role == "coin" and candidate.get("tool") == name
+                    and candidate.get("tool") == name
                     and candidate.get("phase") == "execute" and candidate.get("kind") == "ValueError"
                     and candidate.get("chart_category") in {"parameter_dependency", "parameter_value", "size"}):
                 chart_retry_used = True
@@ -72,8 +75,8 @@ async def serve(handles, *, fail_fast=False, recover_chart=False, parallel=False
                 return True
             # One typed terminal transport record, not evidence and not a model-facing page.
             emit({"relay_error": {"kind": "evidence_timeout" if isinstance(error, EvidenceTimeout) else "tool_error",
-                                 "role": role if role in ROLE_TOOLS else "unknown",
-                                 "tool": name if name in ROLE_TOOLS.get(role, ()) else "unknown"}})
+                                 "role": role if role in specs else "unknown",
+                                 "tool": name if name in specs.get(role, {}) else "unknown"}})
             return False
         if getattr(parts, "argument_rejected", False):
             # Keep an invalid request distinct from a page that was unavailable.
@@ -82,13 +85,14 @@ async def serve(handles, *, fail_fast=False, recover_chart=False, parallel=False
                 feedback.update(id=m["id"], role=role)
             emit(feedback)
             return True
-        ledger = ledgers[role]
-        before = len(ledger)
-        parts = evidence_choices(name, parts, ledger)
-        if len(ledger) == before:
-            key = "e" + str(before + 1)
-            ledger[key] = {"tool": name, "field": "page_unavailable", "value": True}
-            parts.append({"type": "input_text", "text": "Evidence citations: " + json.dumps({key: ledger[key]})})
+        if role != "main":
+            ledger = ledgers[role]
+            before = len(ledger)
+            parts = evidence_choices(name, parts, ledger)
+            if len(ledger) == before:
+                key = "e" + str(before + 1)
+                ledger[key] = {"tool": name, "field": "page_unavailable", "value": True}
+                parts.append({"type": "input_text", "text": "Evidence citations: " + json.dumps({key: ledger[key]})})
         emit({"id": m["id"], "role": role, "parts": parts} if parallel else parts)
         return True
 

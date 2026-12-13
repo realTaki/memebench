@@ -38,8 +38,6 @@ def analysis_report(role, output, ledger):
         informative = [key for key, fact in ledger.items() if fact["field"] != "rows_returned"]
         selected = (informative + [key for key in ledger if key not in informative])[:3]
         selection = "host_selected"
-    if not selected:
-        raise Stop("Specialist analysis requires tool evidence")
     # A free-text reference is never allowed to invent or enlarge provenance.
     analysis = REFERENCE.sub(lambda m: m.group() if m.group() in selected else "[unattached reference]", text)
     return {"role": role, "analysis": analysis,

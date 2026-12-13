@@ -23,10 +23,10 @@ the evaluator.
 - Record model identifiers, reasoning effort, and runtime settings separately.
   Match the model to isolate the effect of the harness; when models differ,
   report a system comparison rather than a harness-only result.
-- For a matched three-role comparison, retain each role vote and apply a
-  predeclared rule. The simple reference is two or more true votes out of three
-  and is not a fitted paper rule. If a submission instead chooses its own policy,
-  record it as part of that system. Do not change it after seeing the outcomes.
+- Under `optional-delegation-v1`, use each coordinator's final decision.
+  It may call the same 18 data tools directly and consult any subset of
+  analysts, repeatedly or not at all. Do not impose a majority vote or pool
+  these runs with historical mandatory-delegation results.
 
 ## Adapter boundary and reporting
 

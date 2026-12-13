@@ -1,17 +1,14 @@
 """Provider-independent role registry for the modern reference benchmark."""
+import json
+from pathlib import Path
 from types import MappingProxyType
 
-# The public AgentView registry binds data/sample, not role. The tools
-# named by each existing role's guidance are the role allowlist here.
-ROLE_TOOLS = MappingProxyType({
-    "coin": ("token_metadata", "token_market_summary", "token_history", "token_replies",
-             "token_transfers", "token_launches", "token_early_buy_signals", "token_ohlcv",
-             "token_gradual_bundle_evidence", "token_bump_evidence", "token_comment_bot",
-             "token_candlestick_chart"),
-    "wallet": ("wallet_rolling_returns", "wallet_closed_projects", "wallet_open_positions",
-               "wallet_history"),
-    "timing": ("timing_amount_quantity", "timing_entry_context"),
-})
+# Topic labels describe evidence, not tool permissions. Each specialist
+# still has a separate binding, observation, and citation ledger.
+TOOLS_BY_TOPIC = MappingProxyType({k: tuple(v) for k, v in json.loads(
+    Path(__file__).with_name("topics.json").read_text()).items()})
+SHARED_TOOLS = tuple(n for tools in TOOLS_BY_TOPIC.values() for n in tools)
+ROLE_TOOLS = MappingProxyType(dict.fromkeys(TOOLS_BY_TOPIC, SHARED_TOOLS))
 
 
 def role_registry(role, tools):
@@ -74,7 +71,7 @@ class _RoleTools:
 
     def __call__(self, name, **kwargs):
         if name not in self.names:
-            raise ValueError("Tool not assigned to this role")
+            raise ValueError("Tool not in the bound catalog")
         result = self.__bound(name, **kwargs)
         return project_page(name, result, allow_reply_text=self.__allow_reply_text)
 

@@ -1,6 +1,6 @@
 # Pi Agent Session · GPT-6.2 Sol · Medium
 
-This arm uses the same [Pi session adapter](../pi-agent-session+GPT-6-Luna-Medium/adapter.mjs), coordinator, three specialists, canonical MCP evidence, and private memory scratch as the Luna arm. Only the model changes to `gpt-6.2-sol`; reasoning stays `medium`. `config.json` defines the treatment and contains no measured results yet.
+This arm uses the same [Pi session adapter](../pi-agent-session+GPT-6-Luna-Medium/adapter.mjs), coordinator, optional specialists, canonical MCP evidence, and private memory scratch as the Luna arm. Only the model changes to `gpt-6.2-sol`; reasoning stays `medium`. `config.json` defines the treatment and contains no measured results yet.
 
 ## Run
 

@@ -43,7 +43,7 @@ def main(argv=None, *, role=None):
         commands.add_parser("logout", help="Clear local MEMEBench access for both task modes")
         commands.add_parser("models", help="Discover ChatGPT models (no inference)")
         _mcp_options(commands.add_parser("inspect", help="Inspect assigned MCP tools without model inference"))
-        run_parser = commands.add_parser("run", help="Run one sample with all three roles")
+        run_parser = commands.add_parser("run", help="Run one sample with optional specialists")
         _run_options(run_parser)
         run_parser.add_argument("--prediction-protocol", choices=PROTOCOLS, default=BINARY_V1,
                                 help="Source-outcome contract (default: historical Boolean)")

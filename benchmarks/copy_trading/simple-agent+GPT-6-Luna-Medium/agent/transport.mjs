@@ -25,12 +25,9 @@ const ASTRA_63 = "gpt-6.3-astra";
 const TERRA_61 = "gpt-6.1-terra";
 const SIMPLE_MODELS = ["gpt-6-luna",TERRA_61,"gpt-6.2-sol","gpt-6.2-astra",ASTRA_63];
 
-const menus = {
- parent:["ask_coin","ask_wallet","ask_timing"],
- coin:["token_metadata","token_market_summary","token_history","token_replies","token_transfers","token_launches","token_early_buy_signals","token_ohlcv","token_gradual_bundle_evidence","token_bump_evidence","token_comment_bot","token_candlestick_chart"],
- wallet:["wallet_rolling_returns","wallet_closed_projects","wallet_open_positions","wallet_history"],
- timing:["timing_amount_quantity","timing_entry_context"],
-};
+import topics from "../../../../tasks/copy_trading/agent/topics.json" with {type:"json"};
+const tools=Object.freeze(Object.values(topics).flat());
+const menus = {parent:["ask_coin","ask_wallet","ask_timing"],coin:tools,wallet:tools,timing:tools};
 export function validateBody(body, variant, role, mode="oauth") {
   if (!["oauth","api-key"].includes(mode)) throw Error("Unknown Simple auth mode");
   if (variant!=="simple_agent" || typeof role!=="string" || !Object.hasOwn(menus,role)) throw Error("Role not authorized");
@@ -41,23 +38,22 @@ export function validateBody(body, variant, role, mode="oauth") {
     !Array.isArray(body.input) || body.input.length<1 ||
     !Array.isArray(body.include) || body.include.length!==1 || body.include[0]!=="reasoning.encrypted_content" ||
     !["required","auto","none"].includes(body.tool_choice)) throw Error("Invalid Simple OAuth request");
-  if (role==="parent" && body.tool_choice==="none") {
-    if (body.tools!==undefined) throw Error("No tools in last parent call");
-    return;
+  const groups=role==="parent"?[["specialists",menus.parent],["memebench",tools]]:[["memebench",tools]];
+  if(!Array.isArray(body.tools) || body.tools.length!==groups.length) throw Error("Unexpected tool set");
+  for(const [index,[name,allowed]] of groups.entries()){
+    const ns=body.tools[index];
+    if(ns?.type!=="namespace" || ns.name!==name || !Array.isArray(ns.tools) ||
+       ns.tools.length!==allowed.length) throw Error("Unknown or incomplete namespace");
+    const seen=new Set();
+    for(const t of ns.tools) {
+      if(t?.type!=="function" || !allowed.includes(t.name) || seen.has(t.name) ||
+         t.parameters?.type!=="object" || t.parameters.additionalProperties!==false) throw Error("Invalid tool schema");
+      if(name==="specialists" && (t.strict!==true || Object.keys(t.parameters.properties??{}).length ||
+         (t.parameters.required!==undefined && (!Array.isArray(t.parameters.required)||t.parameters.required.length))))
+        throw Error("Delegation args prohibited");
+      seen.add(t.name);
+    }
   }
-  if (!Array.isArray(body.tools) || body.tools.length!==1) throw Error("Unexpected tool set");
-  const ns=body.tools[0];
-  if (ns?.type!=="namespace" || ns.name!==(role==="parent"?"specialists":"memebench") ||
-    !Array.isArray(ns.tools) || ns.tools.length<1 || ns.tools.length>menus[role].length) throw Error("Unknown namespace");
-  const seen=new Set();
-  for(const t of ns.tools) {
-    if (t?.type!=="function" || !menus[role].includes(t.name) || seen.has(t.name) ||
-        t.parameters?.type!=="object" || t.parameters.additionalProperties!==false) throw Error("Invalid tool schema");
-    if (role==="parent" && (t.strict!==true || Object.keys(t.parameters.properties??{}).length!==0 ||
-        (t.parameters.required!==undefined && (!Array.isArray(t.parameters.required)||t.parameters.required.length!==0)))) throw Error("Parent args prohibited");
-    seen.add(t.name);
-  }
-  if (role!=="parent" && seen.size!==menus[role].length) throw Error("Role tools incomplete");
 }
 
 export function measuredUsage(usage) {

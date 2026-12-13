@@ -1,20 +1,18 @@
 # Codex SDK agent
 
-MEMEBench owns the adapter; inference uses the upstream [OpenAI Codex SDK](https://github.com/openai/codex/tree/main/sdk/typescript). In historical Batch01 the parent had to call `delegate_specialists` once. Coin, wallet and timing specialists ran concurrently; each had its own MCP tools, evidence citations and native scratch directory. The parent weighed all three reports and returned one Boolean. A positive source-cash-flow prediction is a simulated **follow** in the legacy comparator.
+MEMEBench uses the upstream [OpenAI Codex SDK](https://github.com/openai/codex/tree/main/sdk/typescript).
+In `optional-delegation-v1`, the coordinator can decide directly, query the
+18 data tools or consult selected analysts via `delegate_specialists`. Each
+consultation gets a separate thread, scratch directory and evidence ledger.
+The coordinator can consult the same analyst again. Only issued facts
+referenced by the analyst are attached; a report with no valid citations
+is unverified. The final Boolean decision is the coordinator's.
 
-`orchestrate.mjs` is the historical four-turn state machine. `mcp_gate.py` serves the original bounded tool registry and evidence projection; `adapter.mjs` keeps the thread options, role table and token checks used by that run. `launcher.mjs` preserves the named native sandbox and preflight; its argument wrapper explicitly sets the CLI options. `run.mjs` replaces the original batch lease/identity plumbing with today's task input. A new seeded sample or a different SDK/CLI is a new run.
+The historical four-turn protocol required all three analysts. Use the
+original execution commit for published scores. Do not merge results
+across the two protocols.
 
-The specialist prompt requests one to three citations. This is guidance:
-a Boolean judgment after a successful role-bound MCP call is retained even
-if its citation list is longer or missing. Only distinct IDs from that role's
-ledger are projected, in citation order. Unknown or duplicate citations
-mark a partially verified report; without a matching ID it is unverified.
-The parent still needs all three reports and a valid final prediction.
-Because this can change the reports the parent model sees, identify new runs
-as a separate protocol (`codex-tolerant-citations-v1`) and reproduce published
-results at their original pinned execution commits.
-
-### Run
+## Run
 
 Use Linux and Node.js 22.19+, and install the shared locked dependencies with `npm ci`. The lockfile pins the official Codex SDK and bundled CLI to 0.174.0. Set `PYTHON` if your task/MCP dependencies are in a separate Python environment. The adapter uses your existing ChatGPT Codex login (or your selected `CODEX_HOME`); use `npm exec --prefix benchmarks/copy_trading -- codex login` if needed. To use a different native CLI, set `MEMEBENCH_CODEX_BIN` and record the version for comparisons.
 
@@ -102,8 +100,8 @@ the receipt's private monotonic timestamp identifies actual terminal receipt.
 The scoring schema, prompts, MCP queries, and specialist report contract are
 unchanged by this lifecycle fix.
 
-Receipt acceptance additionally requires complete native metering for the four
-original-protocol turns: integer token counts, consistent totals and cache
+Receipt acceptance additionally requires complete native metering for every
+requested turn, including the coordinator: integer token counts, consistent totals and cache
 subsets, and matching requested/metered turn counts. Optional cache-write and
 reasoning counters are checked when present. Receipt opens are nonblocking and
 reject non-regular files before reading, including owner-created FIFOs.

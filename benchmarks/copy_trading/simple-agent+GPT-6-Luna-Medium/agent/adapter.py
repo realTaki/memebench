@@ -11,6 +11,7 @@ HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[3]
 sys.path.insert(0,str(ROOT))
 from tasks.copy_trading.agent import transport
+from tasks.copy_trading.agent.prompts import ROLE_PROMPTS
 from tasks.copy_trading.agent.auth import Stop
 from tasks.copy_trading.agent.contract import ROLE_TOOLS, EvidenceBoundaryError, EvidenceTimeout
 from tasks.copy_trading.agent.mcp_client import with_roles
@@ -130,7 +131,7 @@ def body_role(body):
     if not groups or groups[0].get("name")=="specialists":return "parent"
     names={t["name"] for g in groups for t in g["tools"]}
     for role,tools in ROLE_TOOLS.items():
-        if names==set(tools):return role
+        if names==set(tools) and body["instructions"].startswith(ROLE_PROMPTS[role].SYSTEM+"\n"):return role
     raise Stop("Unrecognized canonical role tool set")
 
 def record_usage(meter, usage):

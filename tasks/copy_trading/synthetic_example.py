@@ -11,7 +11,7 @@ import sys
 from tempfile import TemporaryDirectory
 from uuid import uuid4
 
-from .agent.contract import ROLE_TOOLS
+from .agent.contract import ROLE_TOOLS, SHARED_TOOLS
 from .agent.mcp_client import with_roles
 from .agent.runner import NS, PARENT_NS, PARENT_POLICY, PARENT_OUTCOME3_POLICY, run_parent
 from .prediction import BINARY_V1, OUTCOME3_V2, PROTOCOLS
@@ -30,7 +30,7 @@ class SyntheticTask:
     tool_schemas = tuple(
         {"name": name, "description": f"Synthetic {name} evidence",
          "input_schema": {"type": "object", "properties": {}, "additionalProperties": False}}
-        for names in ROLE_TOOLS.values() for name in names
+        for name in SHARED_TOOLS
     )
 
     def __call__(self, name):

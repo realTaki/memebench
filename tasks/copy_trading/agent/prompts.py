@@ -163,14 +163,16 @@ def standalone_contract(schema):
             "evidence summary for each of these keys: " + json.dumps(categories))
 
 
-def delegated_observation(role, user):
-    """Remove only the canonical standalone output suffix, not domain guidance or evidence."""
-    prefix, marker, observation = user.rpartition(OBSERVATION_MARKER)
+def case_observation(user):
+    """Only the bound observation, without standalone tool-use instructions."""
+    _, marker, observation = user.rpartition(OBSERVATION_MARKER)
     if not marker:
-        return user
-    contract = standalone_contract(ROLE_PROMPTS[role].OUTPUT_SCHEMA)
-    clean = prefix.removesuffix(contract)
-    return clean.rstrip() + marker + observation if clean != prefix else user
+        raise ValueError("Missing bound case observation")
+    return marker + observation
+
+
+def delegated_observation(role, user):
+    return "Evaluate this historical case at the first-buy decision point." + case_observation(user)
 
 
 def render_raw(sample, guidance, schema, trade_display=None):

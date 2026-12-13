@@ -1,6 +1,10 @@
 # Pi Agent Session · GPT-6 Luna · Medium
 
-The agent is [adapter.mjs](adapter.mjs). It creates four real Pi SDK sessions: a coordinator and one specialist each for coin, wallet and timing. The coordinator calls `delegate_specialists` once, weighs their judgments and cited facts, and returns a Boolean. Each specialist sees only its role's decision-time observation and canonical MCP tools. [relay.py](relay.py) reuses the task's MCP and evidence validation; it does not implement a second tool catalog.
+The [Pi adapter](adapter.mjs) starts a coordinator session. It can answer
+directly, query the 18 data tools, or call `delegate_specialists` with a
+list of selected analysts. Each requested analyst runs in a fresh Pi SDK
+session. Analysts requested together run concurrently. [relay.py](relay.py)
+binds the tools to the same case and decision time for all sessions.
 
 See [specialist citations](REPORT_PROTOCOL.md) for the report protocol and historical reproduction boundary.
 
@@ -41,7 +45,7 @@ The adapter emits `auth_mode: api_key` or `subscription_oauth`. Keep different a
 
 API keys stay in the trusted provider runtime, are removed from the MCP relay environment, and are not placed in the memory-backed scratch. Sessions load only the bound MCP tools and native scratch read/write/edit; personal extensions, skills, prompts, context files, shell and web tools remain excluded. OAuth reads the official Pi login store; API mode uses an in-memory credential store instead. Preserve local detailed logs separately from shareable results, and keep secrets out of notebooks, output files and commits.
 
-The adapter reports aggregate token counts with request coverage. At the 13-minute case deadline it reports `status: timeout` and skips the trade.
+The adapter reports aggregate token counts with request coverage. At the default 300-second case deadline it reports `status: timeout` and skips the trade.
 
 The first command prints sample IDs. The second makes live model requests. For longer queues, keep the selection, seed and count fixed and set `--offset N` to skip the first N items.
 

@@ -1,15 +1,10 @@
 # Specialist citations
 
-The prompt requests one to three citations. A longer initial list does not
-invalidate a specialist's Boolean judgment or trigger another model request.
-Each specialist must successfully call its own MCP. Only distinct facts issued
-to that role are passed to the coordinator, in citation order. Unrecognized
-IDs are dropped; if none match, the judgment is marked unverified.
-
-This can change what the coordinator sees. Identify new runs separately as
-`pi-tolerant-citations-v1`; reproduce older published results at their pinned
-execution commits. The optional Step-5 correction treatment retains its
-separate rules for an explicit format-correction turn.
+In `optional-delegation-v1`, consultations and data calls are optional.
+An analyst can return a Boolean judgment with an empty evidence array.
+Only distinct facts issued to that session are sent to the coordinator.
+Unknown IDs are dropped; if none match, the report is marked unverified.
+Use the original execution commits for historical mandatory-delegation runs.
 
 ## Canonical report treatment (opt in)
 

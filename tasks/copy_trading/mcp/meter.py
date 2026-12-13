@@ -70,7 +70,7 @@ def recorder(path: Path, binding, role):
 
 
 def read_meter(path, binding):
-    """Require evidence from all three roles; zero is distinct from missing."""
+    """Require all server startup markers, not tool use. Zero calls differs from missing telemetry."""
     if path is None or not _private_file(path):
         return _UNAVAILABLE.copy()
     try:

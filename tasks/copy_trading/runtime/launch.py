@@ -17,7 +17,7 @@ sys.path.insert(0, str(ROOT))
 
 
 def _terminal_usage_valid(usage):
-    """Validate the exact four completed turns sealed by this original protocol."""
+    """Require complete metering for the actual number of SDK turns, including the parent."""
     required = {"requests", "metered_requests", "input_tokens", "cached_input_tokens",
                 "output_tokens", "total_tokens", "max_input_tokens_per_metered_unit"}
     optional = {"cache_write_tokens", "reasoning_tokens"}
@@ -25,12 +25,12 @@ def _terminal_usage_valid(usage):
         return False
     if any(type(v) is not int or not 0 <= v <= 9_007_199_254_740_991 for v in usage.values()):
         return False
-    if usage["requests"] != 4 or usage["metered_requests"] != 4:
+    if usage["requests"] < 1 or usage["metered_requests"] != usage["requests"]:
         return False
     inputs, cached, outputs = usage["input_tokens"], usage["cached_input_tokens"], usage["output_tokens"]
     maximum = usage["max_input_tokens_per_metered_unit"]
     return (cached <= inputs and usage["total_tokens"] == inputs + outputs
-            and maximum <= inputs <= 4 * maximum
+            and maximum <= inputs <= usage["requests"] * maximum
             and usage.get("cache_write_tokens", 0) <= inputs - cached
             and usage.get("reasoning_tokens", 0) <= outputs)
 
@@ -257,6 +257,8 @@ def main():
     else:
         rows=task_queue(task,seed=args.seed,count=args.count,offset=args.offset,paper_only=args.paper_only)
     arm = json.loads((args.arm_dir / "config.json").read_text())
+    if arm["harness"] in ("simple-agent", "pi-agent-session", "codex-sdk"):
+        print("Decision protocol: optional-delegation-v1", file=sys.stderr)
     if args.tool_argument_protocol != "fail-fast-v1" and (
             arm["harness"] != "simple-agent" or arm["model"] not in ("gpt-6-luna", "gpt-6.2-sol", "gpt-6.2-astra", "gpt-6.3-astra")):
         p.error("argument repair requires a Simple OAuth arm")
@@ -325,7 +327,7 @@ def main():
                     common.extend(["--call-meter", str(meter)])
                 roles = {r: {"transport": "stdio", "command": sys.executable,
                              "args": common + ["--role", r] +
-                                     (["--chart-diagnostics"] if args.chart_diagnostics and r == "coin" else [])}
+                                     (["--chart-diagnostics"] if args.chart_diagnostics else [])}
                          for r in ("coin", "wallet", "timing")}
                 config.write_text(json.dumps({"roles": roles})); config.chmod(0o600)
                 job = {"model": arm["model"], "effort": arm["reasoning_effort"], "harness": arm["harness"],

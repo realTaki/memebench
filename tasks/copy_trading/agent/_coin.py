@@ -10,18 +10,8 @@ from .prompts import COIN_OUTPUT_SCHEMA as OUTPUT_SCHEMA
 from .prompts import run_agent
 
 _GUIDANCE = (
-    'Start with token_metadata (immutable name, symbol, description, socials, pool, and point-in-time graduation) '
-    'and token_market_summary (price/ATH/drawdown, 1m/5m/15m volume and order flow, creator sell activity, and buyer concentration). '
-    'Use token_history, token_launches, token_transfers and token_replies for detailed records. '
-    'Read comment history from structured reply rows. Use the full user_address to compare authors. '
-    'Use token_early_buy_signals for observed bundle and sniper rule hits and token_ohlcv for observed chart bars. '
-    'Use token_candlestick_chart to examine price candles and SOL volume visually. '
-    'Use token_gradual_bundle_evidence to inspect target-token transfers and staggered buys. '
-    'These are leads, not a gradual-bundle label, proof of shared wallet ownership, or evidence of SOL funding. '
-    'Use token_bump_evidence for the transfer-linked group rule (score > 50). Transfers can link paid collaborators. '
-    'Use token_comment_bot for strictly prior bot-comment counts. matched is true at 3 positives; with unknown replies the count is a lower bound and the threshold can be null. '
-    'A bump signal describes a repeated trading pattern, not proof of wash trading; unknown is not negative. '
-    'Use reply text and chart shape as contextual evidence, with uncertainty for missing records.'
+    "Transfer links and staggered buys are leads, not proof of common ownership or wash trading. "
+    "Bot-comment counts are lower bounds when some replies have unknown status."
 )
 
 

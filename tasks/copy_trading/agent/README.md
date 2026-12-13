@@ -2,11 +2,11 @@
 
 Use this three-role baseline when you do not bring your own agent. Both the built-in agent and external agents such as Hermes must use the same role-bound MCP services. The data owner selects the case, cutoff, timing training profile, permissions and reply-text policy before issuing the connections. Match all of them and the dataset revision when comparing runs; see the [benchmark comparison protocol](../../../docs/benchmark-comparison.md).
 
-| Role | MCP tools |
+| Topic | MCP tools available to the coordinator and every specialist |
 | --- | --- |
-| Coin (12) | `token_metadata`, `token_market_summary`, `token_history`, `token_replies`, `token_transfers`, `token_launches`, `token_early_buy_signals`, `token_ohlcv`, `token_gradual_bundle_evidence`, `token_bump_evidence`, `token_comment_bot`, `token_candlestick_chart` |
-| Wallet (4) | `wallet_rolling_returns`, `wallet_closed_projects`, `wallet_open_positions`, `wallet_history` |
-| Timing (2) | `timing_amount_quantity`, `timing_entry_context` |
+| Coin | `token_metadata`, `token_market_summary`, `token_history`, `token_replies`, `token_transfers`, `token_launches`, `token_early_buy_signals`, `token_ohlcv`, `token_gradual_bundle_evidence`, `token_bump_evidence`, `token_comment_bot`, `token_candlestick_chart` |
+| Wallet | `wallet_rolling_returns`, `wallet_closed_projects`, `wallet_open_positions`, `wallet_history` |
+| Timing | `timing_amount_quantity`, `timing_entry_context` |
 
 ## Try one case offline
 
@@ -46,16 +46,19 @@ python -m tasks.copy_trading.agent models
 python -m tasks.copy_trading.agent run --mcp-config /private/roles.json --model gpt-6-luna --effort medium --prediction-protocol source_outcome3_v2
 ```
 
-`inspect` checks the issued MCP registry and role policies without provider authentication or inference. Use `tasks.copy_trading.run_coin_agent`, `run_wallet_agent` or `run_timing_agent` instead of `agent run` for one vote. In a full run, the parent delegates once to each specialist. Each specialist uses only its own MCP tools and returns its forecast plus one to three citations to measured facts. The parent sees those judgments and citations, not the child transcripts, raw comments or dataset. In `source_outcome3_v2` the parent reports an `outcome` of `profit`, `loss`, or `break_even`, and a separate Boolean `follow` under `fixed_usd_source_return_v1`, with its three forecasts under `role_outcomes`. The parent outcome is scored even when it disagrees with the majority. Omit the protocol flag to use the historical `profit_vs_not_v1` Boolean contract and its `prediction`/ `role_votes` report. Neither protocol issues a follower trade. No logprobs, confidence reports or fitted voting weights are required. A multi-agent team is the provided baseline, not a requirement for external entrants. Score the prediction **separately** with the trusted evaluator. Do not give the agent a dataset directory, score interface, or reference labels.
+`inspect` checks the issued MCP registry and role policies without provider authentication or inference. Use `tasks.copy_trading.run_coin_agent`, `run_wallet_agent` or `run_timing_agent` instead of `agent run` for one vote. In `optional-delegation-v1`, the coordinator can read data directly, decide without tool calls, or consult any specialist any number of times within the case deadline. The specialist handoff carries the judgment and only facts from that consultation's evidence ledger. The final decision is the coordinator's, not a vote. In `source_outcome3_v2` the parent reports an `outcome` and an independent Boolean `follow`. Omit the protocol flag to use the `profit_vs_not_v1` Boolean contract. The optional `role_outcomes` or `role_votes` summary contains the latest judgment for each consulted role. Neither protocol issues a follower trade. No logprobs, confidence reports or fitted voting weights are required. A multi-agent team is the provided baseline, not a requirement for external entrants. Score the prediction **separately** with the trusted evaluator. Do not give the agent a dataset directory, score interface, or reference labels.
+
+The standalone diagnostic prompts describe how to interpret role-specific
+measurements. The formal adapters take the bound observation and the analyst's
+system instruction, not those diagnostic instructions or a required tool order.
+The original paper feature templates remain available to explicit feature callers.
 
 Raw third-party reply text is withheld by default. A server permitted to return it also requires an explicit client `--allow-raw-replies`; obtain permission first and report the policy. PNG charts are passed to the model as images.
 
 The reference loop does not impose a per-specialist turn or MCP-call quota,
 and neither auth mode sets an output-token limit. The benchmark launcher
-allows 300 seconds per case by default, including all three specialists.
-For a complete decision the parent delegates to each specialist once, in
-one to three rounds, then returns its final decision. Multiple delegations
-in a round are dispatched sequentially in request order.
+allows 300 seconds per case by default, including any consultations.
+In Simple Agent, calls requested together run sequentially in request order.
 
 These are separate from [local payload checks](runner.py): a delegated
 page defaults to at most 16 rows and allows up to 32 where a limit applies.

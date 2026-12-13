@@ -21,9 +21,9 @@ INERT = FINISH | {"ask_permission", "send_message"}
 # The trusted task owns this version's exact role menus. The executable also
 # runs as an absolute hook script with an isolated cwd and environment.
 sys.path.insert(0, str(ROOT))
-from tasks.copy_trading.agent.contract import ROLE_TOOLS
+from tasks.copy_trading.agent.contract import ROLE_TOOLS, TOOLS_BY_TOPIC
 
-NAMES = {f"mcp_mb{role}_{name}": role for role, tools in ROLE_TOOLS.items() for name in tools}
+NAMES = {f"mcp_mb{role}_{name}": role for role, tools in TOOLS_BY_TOPIC.items() for name in tools}
 SCHEMA = {"type": "object", "properties": {"follow": {"type": "boolean"}},
           "required": ["follow"], "additionalProperties": False}
 MAX_LINE = 1 << 20
@@ -82,7 +82,7 @@ def prepare(work, home, config, binding, timeout, auth, tmp):
         encoding="utf-8",
     )
     mcp = {}
-    for r, tools in ROLE_TOOLS.items():
+    for r, tools in TOOLS_BY_TOPIC.items():
         argv = cmd_for_gate(r, config, binding)
         mcp["mb" + r] = {"command": "/usr/bin/env", "args": [
             "-i", *(f"{k}={v}" for k, v in clean_env(work.parent / "home", tmp).items()), *argv],
@@ -104,7 +104,7 @@ def prepare(work, home, config, binding, timeout, auth, tmp):
                             "toolPermission": "request-review", "allowNonWorkspaceAccess": False,
                             "enableTerminalSandbox": True, "disableSlashCommands": True,
                             "permissions": {
-                                "allow": [f"mcp(mb{r}/{n})" for r, ns in ROLE_TOOLS.items() for n in ns] +
+                                "allow": [f"mcp(mb{r}/{n})" for r, ns in TOOLS_BY_TOPIC.items() for n in ns] +
                                          [f"read_file({scratch})", f"write_file({scratch})"],
                                 "deny": ["read_url(*)", "execute_url(*)", "download_url(*)", "command(*)",
                                          f"read_file({met})", f"write_file({met})",
