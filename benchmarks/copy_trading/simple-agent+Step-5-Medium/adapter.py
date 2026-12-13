@@ -11,7 +11,7 @@ from tasks.copy_trading.agent import transport
 from tasks.copy_trading.agent.auth import NoRedirect, Stop
 from tasks.copy_trading.agent.contract import ROLE_TOOLS
 from tasks.copy_trading.agent.mcp_client import with_roles, tool_failure_diagnostics
-from tasks.copy_trading.agent.runner import run_parent
+from tasks.copy_trading.agent.runner import NS as NAMESPACE, run_parent
 from tasks.copy_trading.agent.specialist_protocol import LEGACY_JSON_V1, SPECIALIST_PROTOCOLS
 from tasks.copy_trading.agent.json_diagnostics import json_failure_diagnostics
 
@@ -20,7 +20,23 @@ def wire(body):
     """Map Responses namespaces to equivalent unique function names for Step-5."""
     result=body.copy()
     if "tools" in result:
-        result["tools"]=[t for group in body["tools"] for t in group["tools"]]
+        projected=[]
+        for group in body["tools"]:
+            for tool in group["tools"]:
+                if group["name"] != NAMESPACE or tool["name"] != "token_candlestick_chart":
+                    projected.append(tool)
+                    continue
+                # Keep the authoritative schema and validator at the MCP host.
+                # The sponsor's Responses-compatible translation has not been
+                # verified for these advanced JSON Schema keywords. Keep the
+                # plain-language dependencies on the provider-facing fields.
+                params=tool["parameters"]
+                props=params["properties"]
+                end={key:value for key,value in props["window_end"].items() if key!="pattern"}
+                compatible={key:value for key,value in params.items() if key!="dependentRequired"}
+                compatible["properties"]={**props,"window_end":end}
+                projected.append({**tool,"parameters":compatible})
+        result["tools"]=projected
         if len({t["name"] for t in result["tools"]})!=len(result["tools"]):
             raise Stop("Conflicting Step-5 tool names")
     result["input"]=[{k:v for k,v in item.items() if k!="namespace"} for item in body["input"]]
