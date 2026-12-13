@@ -246,7 +246,7 @@ def main():
         rows=task_queue(task,seed=args.seed,count=args.count,offset=args.offset,paper_only=args.paper_only)
     arm = json.loads((args.arm_dir / "config.json").read_text())
     if arm["harness"] in ("simple-agent", "pi-agent-session", "codex-sdk"):
-        print("Decision protocol: optional-delegation-v1", file=sys.stderr)
+        print("Decision protocol: agent-autonomy-v2", file=sys.stderr)
     if args.strict_tool_arguments and (
             arm["harness"] != "simple-agent" or not arm["model"].startswith("gpt-")):
         p.error("strict tool arguments require a GPT Simple Agent arm")
