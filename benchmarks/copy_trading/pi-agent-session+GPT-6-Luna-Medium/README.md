@@ -2,6 +2,8 @@
 
 The agent is [adapter.mjs](adapter.mjs). It creates four real Pi SDK sessions: a coordinator and one specialist each for coin, wallet and timing. The coordinator calls `delegate_specialists` once, weighs their judgments and cited facts, and returns a Boolean. Each specialist sees only its role's decision-time observation and canonical MCP tools. [relay.py](relay.py) reuses the task's MCP and evidence validation; it does not implement a second tool catalog.
 
+See [specialist citations](REPORT_PROTOCOL.md) for the report protocol and historical reproduction boundary.
+
 From the repository root, using the project's Python environment and Node.js 22.19+:
 
 ```sh

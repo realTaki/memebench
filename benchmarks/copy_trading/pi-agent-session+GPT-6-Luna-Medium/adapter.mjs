@@ -384,7 +384,7 @@ async function main() {
       const s=await session(role,obs.tools.map(spec=>({name:spec.name,label:spec.name,description:spec.description,
         parameters:spec.input_schema,async execute(_id,args){
           assert.ok(!reportRepairs.has(role),'Report format correction is tool-free');
-          ++calls;const parts=await call(role,spec.name,args,_id);
+          const parts=await call(role,spec.name,args,_id);
           const issued=[];
           for(const p of parts) if(p.type==='input_text' && p.text.startsWith('Evidence citations: '))
             for(const [id,f] of Object.entries(JSON.parse(p.text.slice('Evidence citations: '.length)))) {
@@ -396,6 +396,7 @@ async function main() {
             const freshIds=issued.filter(([id,f])=>f.tool==='token_candlestick_chart' && f.field!=='page_unavailable').map(([id])=>id);
             if(freshIds.length) {chartRecovery.recovered=true;chartRecovery.citationIds=freshIds;}
           }
+          ++calls;
           return {content:parts.map(p=>{if(p.type==='input_text')return {type:'text',text:p.text};
               assert.equal(p.type,'input_image');assert.ok(p.image_url.startsWith('data:image/png;base64,'));
               return {type:'image',mimeType:'image/png',data:p.image_url.split(',')[1]};}),details:{}};
@@ -407,10 +408,12 @@ async function main() {
         function validateReport(value, requireVerified=false) {
           Object.assign(roleStats.get(role),{tool_calls:calls,evidence_array:Array.isArray(value.evidence),evidence_count:Array.isArray(value.evidence)?value.evidence.length:null});
           roleStages.set(role,'result-type');assert.equal(typeof value.result,'boolean');
-          roleStages.set(role,'tool-and-evidence-shape');assert.ok(calls>0 && Array.isArray(value.evidence) && value.evidence.length<=3);
+          // A guideline in the prompt must not discard a completed judgment.
+          // Only this role's relay-issued facts can reach the coordinator.
+          roleStages.set(role,'tool-and-evidence-shape');assert.ok(calls>0 && Array.isArray(value.evidence));
           if(requireVerified) {
             roleStages.set(role,'evidence-map');
-            assert.ok(value.evidence.length>=1 && value.evidence.every(id=>typeof id==='string' && facts.has(id)) &&
+            assert.ok(value.evidence.length>=1 && value.evidence.length<=3 && value.evidence.every(id=>typeof id==='string' && facts.has(id)) &&
               new Set(value.evidence).size===value.evidence.length,'Correction must cite one to three distinct issued evidence IDs');
           }
         }
@@ -472,7 +475,12 @@ async function main() {
         reason:relayFailure.kind,elapsed_ms:relayFailure.case_elapsed_ms,usage:usage(),...(recoverStep5?{recovery_protocol:recoveryProtocol}: {})}));return;
     }
     if(!timedOut){
-      console.error('Pi diagnostic: '+JSON.stringify({failure:failureInfo('main',error),
+      // Pi wraps specialist rejection as a delegation error. Keep the first
+      // typed cause primary; the coordinator's later failure is a consequence.
+      const parentFailure=failureInfo('main',error);
+      const specialistFailure=specialistFailures.values().next().value;
+      console.error('Pi diagnostic: '+JSON.stringify({failure:specialistFailure??parentFailure,
+        ...(specialistFailure?{parent_failure:parentFailure}:{}),
         specialist_failures:[...specialistFailures.values()],
         missing_reports:roles.filter(r=>!reports.has(r)),role_stages:Object.fromEntries(roleStages),
         tool_failures:toolFailureKinds}));
