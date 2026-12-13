@@ -111,3 +111,11 @@
 !/copy_trading/pi-agent-session+GPT-6-Luna-Medium/v9-paper-seed42-500/report.md
 !/copy_trading/pi-agent-session+GPT-6-Luna-Medium/v9-paper-seed42-500/results.json
 !/copy_trading/pi-agent-session+GPT-6-Luna-Medium/v9-paper-seed42-500/results.jsonl
+
+# Reviewed Terra 200-case result.
+!/copy_trading/pi-agent-session+GPT-6.1-Terra-Medium/v9-paper-seed42-200/
+!/copy_trading/pi-agent-session+GPT-6.1-Terra-Medium/v9-paper-seed42-200/report.md
+!/copy_trading/pi-agent-session+GPT-6.1-Terra-Medium/v9-paper-seed42-200/results.jsonl
+!/copy_trading/pi-agent-session+GPT-6.1-Terra-Medium/v9-paper-seed42-200/results.json
+!/copy_trading/pi-agent-session+GPT-6.1-Terra-Medium/v9-paper-seed42-200/provenance.json
+!/copy_trading/pi-agent-session+GPT-6.1-Terra-Medium/

@@ -1,0 +1,41 @@
+{
+  "schema_version": "memebench.copy_trading.contribution.v1",
+  "task": "copy_trading",
+  "code_commit": "254d84b086ede29d741b97cef599230d58b0b24d",
+  "dataset": {
+    "ref": "takiwang/meme-bench",
+    "version": 9
+  },
+  "queue": {
+    "seed": 42,
+    "count": 200,
+    "paper_only": true
+  },
+  "system": {
+    "provider": "openai",
+    "requested_model": "gpt-6.1-terra",
+    "returned_model": null,
+    "server_revision": null,
+    "harness": "pi-agent-session",
+    "harness_version": "1.8.0",
+    "reasoning_effort": "medium",
+    "auth_mode": "subscription_oauth"
+  },
+  "configuration": {
+    "path": "benchmarks/copy_trading/pi-agent-session+GPT-6.1-Terra-Medium/config.json",
+    "sha256": "138341d8af44ce8e6b045d44fd1f807cb00ce8228eac87cb26aee7385e416169"
+  },
+  "protocol": {
+    "prediction": "follow-bool-v1",
+    "scoring": "wallet-coin-replay-gross-buy-v1",
+    "web_search": false,
+    "point_in_time_tools": true
+  },
+  "metrics": {
+    "scored_cases": 200,
+    "followed_cases": 24,
+    "gross_buy_usd": 44.72435825065232,
+    "realized_pnl_usd": 6.341865537533889,
+    "return_pct": 14.17989164202572
+  }
+}

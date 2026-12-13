@@ -62,6 +62,27 @@
     "source": "https://developers.openai.com/api/docs/models/gpt-6.3-astra",
     "tier": "standard"
   },
+  "openai/gpt-6.1-terra": {
+    "currency": "USD",
+    "long_context_multiplier": {
+      "input": 2,
+      "output": 1.5
+    },
+    "max_input_per_request": 272000,
+    "model": "gpt-6.1-terra",
+    "observed_on": "2026-12-13",
+    "per_million": {
+      "cache_write": {
+        "12h": 2.5,
+        "30m": 1.25
+      },
+      "cached_input": 0.05,
+      "output": 5.0,
+      "uncached_input": 1.0
+    },
+    "source": "https://developers.openai.com/api/docs/models/gpt-6.1-terra",
+    "tier": "standard"
+  },
   "stepfun/step-5": {
     "currency": "CNY",
     "model": "step-5",
