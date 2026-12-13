@@ -454,8 +454,10 @@ def tool_schema(name, description, **properties):
     schema = {
         "type": "object", "additionalProperties": False,
         "properties": {
-            "limit": {"type": "integer", "minimum": 1, "maximum": 1000, "default": 100},
-            "offset": {"type": "integer", "minimum": 0, "default": 0},
+            "limit": {"type": "integer", "minimum": 1, "maximum": 1000, "default": 100,
+                      "description": "Rows per page. Larger pages use more input tokens."},
+            "offset": {"type": "integer", "minimum": 0, "default": 0,
+                       "description": "Zero-based row offset; next_offset continues the same query and order."},
             **deepcopy(properties),
         },
     }
@@ -464,28 +466,29 @@ def tool_schema(name, description, **properties):
             "interval_seconds": ["window_minutes"],
             "window_end": ["window_minutes"],
         }
+    description += " Returns rows, total count and next_offset (null at end)."
     return {"name": name, "description": description, "input_schema": schema}
 
 
 _TOOL_DESCRIPTIONS = {
-    "token_metadata": "Read immutable point-in-time token metadata (name, symbol, description, socials) and launch/graduation details.",
+    "token_metadata": "Read verified launch identity (name and symbol), launch/graduation status and any available pre-decision snapshot fields. Missing fields are not evidence of absence.",
     "token_market_summary": "Read a point-in-time market snapshot: price/ATH/drawdown, recent 1m/5m/15m flow, creator activity, and buyer concentration.",
-    "token_history": "Read swaps involving the sampled token before the decision (supports order='asc' or 'desc').",
-    "wallet_history": "Read the sampled wallet's swaps before the decision (supports order='asc' or 'desc').",
+    "token_history": "Read pre-decision token swaps: time, block, trader, input/output tokens, amounts and USD values. History can span many pages.",
+    "wallet_history": "Read pre-decision wallet swaps: time, block, input/output tokens, amounts and USD values. History can span many pages.",
     "timing_amount_quantity": "Read the observed first-buy amounts and TRAIN threshold status.",
     "timing_entry_context": "Read point-in-time entry coordinates: age since launch, entry vs prior ATH/latest price, sizing vs wallet median, and recent flow.",
-    "token_replies": "Read dated replies for the sampled token before the decision (supports order='asc' or 'desc').",
-    "token_transfers": "Read observed transfers for the sampled token before the decision (supports order='asc' or 'desc').",
+    "token_replies": "Read pre-decision reply IDs, timestamps and author addresses. A total count of zero means no visible replies.",
+    "token_transfers": "Read pre-decision transfers: block, time, sender, recipient and reported token amount.",
     "token_launches": "Read launch facts and graduation status at the decision.",
     "wallet_rolling_returns": "Read realized wallet returns, win rate, return distribution, sizing/hold stats, and open-position totals.",
     "wallet_closed_projects": "Read per-token realized closed-project history with ROI, cost, and hold duration (newest first by default).",
     "wallet_open_positions": "Read per-token open positions with point-in-time SOL/USD marks (newest first by default).",
-    "token_early_buy_signals": "Read visible non-creator launch and early buys.",
+    "token_early_buy_signals": "Read early non-creator buy signals: block ranges, buys, buyers and whether each range is covered. A null match is inconclusive.",
     "token_ohlcv": "Read point-in-time candle bars with explicit quote units (supports order='asc' or 'desc').",
-    "token_gradual_bundle_evidence": "Read related transfers and staggered buys.",
-    "token_bump_evidence": "Read transfer-linked bump trading evidence at the decision.",
-    "token_comment_bot": "Read visible Bot-labelled reply counts; the threshold is three.",
-    "token_candlestick_chart": "Render a point-in-time candlestick and SOL-volume image.",
+    "token_gradual_bundle_evidence": "Link transfers and staggered buys; returns status, counts, block ranges and example links. May scan both trade and transfer history.",
+    "token_bump_evidence": "Read transfer-linked bump trading evidence, match and reason. May scan both trade and transfer history.",
+    "token_comment_bot": "Read visible, annotated, Bot-labelled and unknown reply counts. Three Bot labels qualify; a null match is inconclusive.",
+    "token_candlestick_chart": "Render a point-in-time candlestick and SOL-volume PNG with time bounds and bar metadata. Includes image processing in addition to aggregation.",
 }
 
 _CHART_ARGS = {

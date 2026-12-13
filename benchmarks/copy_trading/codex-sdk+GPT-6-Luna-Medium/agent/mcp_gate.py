@@ -12,18 +12,18 @@ ROLES = ("coin", "wallet", "timing")
 DELEGATE = "delegate_specialists"
 PARENT_TOOL = types.Tool(
     name=DELEGATE,
-    description="Consult the selected analysts about this case.",
+    description="Consult selected analysts on this case. Returns their analyses in request order. A new session per analyst shares the case deadline; consultation can take longer than a data query.",
     inputSchema={"type":"object","properties":{"roles":{"type":"array","minItems":1,
                  "items":{"type":"string","enum":list(ROLES)}}},"required":["roles"],"additionalProperties":False},
 )
 
 
 async def rpc(path, roles):
-    reader, writer = await asyncio.open_unix_connection(path, limit=131072)
+    reader, writer = await asyncio.open_unix_connection(path)
     try:
         writer.write((json.dumps(roles)+"\n").encode())
         await writer.drain()
-        data = await reader.readline()
+        data = await reader.read()  # The private broker closes after one reply.
         if not data:
             raise ValueError("delegation ended")
         obj=json.loads(data)
@@ -45,7 +45,7 @@ def bound(role,cfg,binding,socket=None):
     import os
     os.chdir(Path(__file__).resolve().parents[4])
     from tasks.copy_trading.agent.contract import ROLE_TOOLS,role_registry
-    from tasks.copy_trading.agent.runner import NS, PARENT_POLICY, delegated_specs, evidence_choices, tool_output
+    from tasks.copy_trading.agent.runner import NS, PARENT_POLICY, delegated_specs, tool_output
     from tasks.copy_trading.agent.prompts import case_observation, delegated_observation
     from tasks.copy_trading.agent.mcp_client import with_roles
 
@@ -63,7 +63,6 @@ def bound(role,cfg,binding,socket=None):
               for r,h in handles.items()}},allow_nan=False),flush=True)
             return
         server=Server("specialists" if role == "parent" else role)
-        ledger={}
         @server.list_tools()
         async def tools():
             return ([PARENT_TOOL] if role == "parent" else []) + [types.Tool(name=n,description=s["description"],inputSchema=s["input_schema"]) for n,s in schemas[endpoint].items()]
@@ -76,16 +75,9 @@ def bound(role,cfg,binding,socket=None):
                 raise ValueError("tool outside selected role")
             parts=await tool_output({"namespace":NS,"name":name,"arguments":json.dumps(arguments,allow_nan=False)},schemas[endpoint],handles[endpoint],delegated=True)
             if getattr(parts, "argument_rejected", False):
-                # A correctable chart error has no observation or citation.
+                # A rejected argument is feedback, not an observation.
                 return types.CallToolResult(isError=True, content=[
                     types.TextContent(type="text", text=part["text"]) for part in parts])
-            if role != "parent":
-                prior=len(ledger)
-                parts=evidence_choices(name,parts,ledger)
-                if len(ledger)==prior:
-                    k="e"+str(len(ledger)+1)
-                    ledger[k]={"tool":name,"field":"page_unavailable","value":True}
-                    parts.append({"type":"input_text","text":"Evidence citations: "+json.dumps({k:ledger[k]})})
             return [types.TextContent(type="text",text=p["text"]) if p["type"]=="input_text"
                     else types.ImageContent(type="image",mimeType="image/png",data=p["image_url"].split(",",1)[1])
                     for p in parts]

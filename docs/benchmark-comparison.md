@@ -23,10 +23,11 @@ the evaluator.
 - Record model identifiers, reasoning effort, and runtime settings separately.
   Match the model to isolate the effect of the harness; when models differ,
   report a system comparison rather than a harness-only result.
-- Under `optional-delegation-v1`, use each coordinator's final decision.
+- Under `agent-autonomy-v2`, use each coordinator's final decision.
   It may call the same 18 data tools directly and consult any subset of
-  analysts, repeatedly or not at all. Do not impose a majority vote or pool
-  these runs with historical mandatory-delegation results.
+  analysts, repeatedly or not at all. Analyst messages are unverified text,
+  not votes or machine-checked citations. Do not pool these runs with historical
+  mandatory-delegation or structured-report results.
 
 ## Adapter boundary and reporting
 

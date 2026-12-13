@@ -2,7 +2,11 @@
 
 This arm runs one unmodified Antigravity CLI agent per case. The agent sees
 the Coin, Wallet and Timing tools for the same bound sample, not three
-independent specialist conversations. Compare it as a separate harness.
+independent specialist conversations. It can use any subset of the 18 tools
+or decide from the observation alone. A rejected tool call does not override
+a later valid answer. The CLI sees the shared case deadline, including setup.
+The final answer must still provide one Boolean `follow`. This experimental
+arm is separate from the 15 ranked configurations.
 The original seeded queue and the evaluator's outcome/economic rules are
 unchanged. Auth mode is explicit and reported separately; neither mode falls back to the other.
 

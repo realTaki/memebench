@@ -1,4 +1,4 @@
-"""Q1 one-category masks applied to valid MCP pages before citations."""
+"""Q1 one-category masks applied to valid MCP pages before any role sees them."""
 from tasks.copy_trading.agent.contract import EvidenceWithheld, ROLE_TOOLS, project_page
 
 ARMS = ("full", "no-name-symbol", "no-comments", "no-derived-finance", "no-basic-metadata")
@@ -35,8 +35,8 @@ def mask_page(arm, name, raw, *, allow_reply_text=False):
     if name in WITHHELD.get(arm, ()):
         raise EvidenceWithheld
     if arm == "no-name-symbol" and name == "token_metadata":
-        # Keep identity-only rows too: pagination and the rows_returned
-        # citation must be identical to the control, even for a tied launch.
+        # Keep identity-only rows too: pagination and row counts
+        # must be identical to the control, even for a tied launch.
         return dict(page, rows=[{k: None if k in IDENTITY else v for k, v in row.items()}
                                 for row in page["rows"]])
     if arm == "no-basic-metadata" and name == "token_candlestick_chart":

@@ -1,16 +1,17 @@
 # Codex SDK agent
 
 MEMEBench uses the upstream [OpenAI Codex SDK](https://github.com/openai/codex/tree/main/sdk/typescript).
-In `optional-delegation-v1`, the coordinator can decide directly, query the
+In `agent-autonomy-v2`, the coordinator can decide directly, query the
 18 data tools or consult selected analysts via `delegate_specialists`. Each
-consultation gets a separate thread, scratch directory and evidence ledger.
-The coordinator can consult the same analyst again. Only issued facts
-referenced by the analyst are attached; a report with no valid citations
-is unverified. The final Boolean decision is the coordinator's.
+consultation gets a separate thread and scratch directory. The coordinator
+can consult the same analyst again. Each nonempty analyst reply is forwarded
+as text, without imposing JSON, interpreting references or certifying claims.
+The final Boolean decision is the coordinator's. All sessions share the same
+case deadline (300 seconds by default).
 
 The historical four-turn protocol required all three analysts. Use the
 original execution commit for published scores. Do not merge results
-across the two protocols.
+across protocols, including earlier structured analyst handoffs.
 
 ## Run
 
@@ -25,7 +26,7 @@ arm=benchmarks/copy_trading/codex-sdk+GPT-6-Luna-Medium
 Native tools require a fresh scratch directory, no readable dataset, task source, or credential files and an isolated network namespace. Each role must pass the native sandbox preflight before inference; a host without these capabilities stops. MCP bridges are trusted local controllers.
 
 Add `--local-trace` to a run to retain per-role questions, answers, and the
-exact projected reports sent to the coordinator. The launcher prints a private
+consulted role names (with redaction and trace-only length limits). The launcher prints a private
 run directory under ignored `processing/runtime/sdk-local-traces/` to stderr.
 The decision stream and public summaries are unchanged. Leave these files
 local; they contain benchmark input and output. This option makes no extra

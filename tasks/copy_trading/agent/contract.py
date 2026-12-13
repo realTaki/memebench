@@ -4,7 +4,7 @@ from pathlib import Path
 from types import MappingProxyType
 
 # Topic labels describe evidence, not tool permissions. Each specialist
-# still has a separate binding, observation, and citation ledger.
+# still has a separate binding and observation.
 TOOLS_BY_TOPIC = MappingProxyType({k: tuple(v) for k, v in json.loads(
     Path(__file__).with_name("topics.json").read_text()).items()})
 SHARED_TOOLS = tuple(n for tools in TOOLS_BY_TOPIC.values() for n in tools)
@@ -67,7 +67,11 @@ class _RoleTools:
     @property
     def tool_schemas(self):
         from copy import deepcopy
-        return deepcopy(self._schemas)
+        schemas = deepcopy(self._schemas)
+        for spec in schemas:
+            if spec["name"] == "token_replies" and not self.__allow_reply_text:
+                spec["description"] += " Reply bodies are withheld (text=null, text_withheld=true), even when replies exist."
+        return schemas
 
     def __call__(self, name, **kwargs):
         if name not in self.names:

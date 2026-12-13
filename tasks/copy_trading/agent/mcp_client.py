@@ -1,5 +1,4 @@
 """Owner-configured MCP connections. No data mounts, selectors, scores or model keys."""
-import datetime
 import ipaddress
 import json
 import os
@@ -137,8 +136,9 @@ async def _connect(stack, role, ep, required):
         http = await stack.enter_async_context(httpx.AsyncClient(
             timeout=httpx.Timeout(120,connect=10),trust_env=False,follow_redirects=False))
         read,write,_ = await stack.enter_async_context(streamable_http_client(ep["url"],http_client=http))
-    session = await stack.enter_async_context(ClientSession(read,write,
-                                read_timeout_seconds=datetime.timedelta(seconds=120)))
+    # The case owner enforces one deadline across local MCP and model calls.
+    # Keep the standalone HTTP transport timeout independent of that policy.
+    session = await stack.enter_async_context(ClientSession(read, write))
     await session.initialize()
     listed = await session.list_tools()
     names = [t.name for t in listed.tools]

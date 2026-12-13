@@ -2,21 +2,22 @@
 
 Run **Simple + GPT-6 Luna (Medium)** on the same 200 paper cases (seed
 42). All five arms use the same prompts, 18 tool schemas, subscription
-OAuth, 300-second deadline and call limits. The mask acts on validated
-tool pages before the model sees them and before evidence citations are
-generated. The parent receives specialist judgments and scalar citations;
-the coin specialist is the direct recipient of identity text.
+OAuth and 300-second deadline. The mask acts on validated tool pages before
+the model sees them. Under `agent-autonomy-v2`, it applies to the coordinator
+and every optional analyst. Published results used their own pinned checkout:
+the earlier delegated protocol supplied identity text to the coin analyst and
+forwarded scalar citations. Do not pool those results with new attempts.
 
 | Arm | Information withheld |
 | --- | --- |
-| `full` | None |
+| `full` | No additional mask beyond the standard point-in-time and text policy. |
 | `no-name-symbol` | Only the issued name and symbol. Other metadata, including any eligible description, social links and structural flags, remains unchanged. |
-| `no-comments` | Reply records, pagination and comment-bot statistics. The control already withholds reply text. |
+| `no-comments` | Reply records, pagination and comment-bot statistics. The control already withholds reply bodies: a reply timestamp does not establish the body at that time. This measures activity and annotations, not sentiment in the text. |
 | `no-derived-finance` | Precomputed market, entry-relative and wallet performance/position summaries, OHLCV and charts. Preserve lifecycle facts, addresses, entry facts, raw history and the original timing gate. |
 | `no-basic-metadata` | Direct launch/graduation facts, creator/pool identifiers, structural flags and direct launch anchors in early-buy, bundle and overview chart metadata. Keep name and symbol, chart pixels and caller-specified fixed windows. |
 
 Whole-page masks report unavailable evidence, not a measured zero. Identity
-fields use nulls; row counts, pagination and citation choices are unchanged
+fields use nulls; row counts and pagination are unchanged
 even for identity-only rows. The intervention is on **supplied evidence**:
 addresses, trade history, chart shape and independent detector outputs
 can still provide indirect clues. Tool use is the agent's choice.

@@ -1,4 +1,4 @@
-// Only benchmark Q&A and the exact projected evidence sent to its parent.
+// Only redacted benchmark Q&A and metadata about the analyst consultations.
 // Never serialize raw SDK events, environment, commands, headers or tool payloads.
 import assert from 'node:assert/strict';
 import {openSync,closeSync,writeFileSync,realpathSync,statSync,constants} from 'node:fs';

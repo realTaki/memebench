@@ -22,21 +22,23 @@ the [offline example](../../README.md#quickstart-no-dataset-or-account).
 Use the [benchmark launcher](../../benchmarks/README.md#run-a-configuration)
 with `--seed 42 --paper-only --count 200 --case-timeout 300 --preview` first.
 
-**Decision protocol: `optional-delegation-v1`.** In Simple Agent, Pi and Codex,
+**Decision protocol: `agent-autonomy-v2`.** In Simple Agent, Pi and Codex,
 the coordinator and each optional analyst can access the same 18 read-only
 data tools. Coin, wallet and timing are areas of expertise, not access rules.
 The coordinator can decide from the initial observation, investigate directly,
 consult any subset of analysts, or consult one again. Each consultation has
-its own context and only its own verified facts can be cited. None of these
-actions is mandatory. The final decision belongs to the coordinator.
+its own context. The harness forwards the analyst's nonempty text as written.
+It neither extracts facts nor attests that a statement is true. Only the
+coordinator's final decision is scored. AGY is an experimental single-session
+arm; it has the same data menu without the analysts.
 
 This changes the prompts, available actions, and potentially cost and
 decisions. Record the execution commit and protocol. Reproduce existing
 published scores at their pinned commits. Do not pool these new attempts
-with runs requiring three specialists, even on identical samples.
+with mandatory delegation or structured analyst reports, even on identical samples.
 
 The benchmark allows 300 seconds per case by default, shared by the coordinator
-and its specialists. The coordinator sees the time limit and manages delegation.
+and its specialists. Each role sees the shared time budget. The coordinator manages delegation.
 There is no per-specialist tool-call or model-turn quota. Tools still enforce
 case binding, argument and response size, and the decision-time cutoff. A case
 that reaches its deadline is recorded as a timeout and scored as no follow.
@@ -93,7 +95,7 @@ canonical reader.
 - The agent can ask for `token_metadata`, `token_market_summary`, `token_history`, `token_replies`, `token_transfers`, `token_launches`, `wallet_rolling_returns`, `wallet_closed_projects`, `wallet_open_positions`, `token_early_buy_signals`, `token_ohlcv`, `token_gradual_bundle_evidence`, `token_bump_evidence`, `token_comment_bot`, `token_candlestick_chart`, `timing_amount_quantity`, or `timing_entry_context` through its role-bound MCP connection. It cannot pick a later cutoff or a different token/wallet. Except for issuance identity as described below, all events must precede the trigger timestamp. Where the source has a block number, the block must also precede the trigger block, with the same exception. The trigger itself is visible only through the sample.
 - `token_metadata` exposes launch/pool facts. For the **launch-identity-v1** protocol, the dataset builder must extract the name and symbol from a verified creation event, mark the pair with `identity_source=launch_tx`, and bind `identity_launch_tx_id` to the launch transaction for the same mint. An earlier block at the exact trigger timestamp exposes only this pair. For a launch in the trigger block at or before the cutoff time, the trigger must be a distinct transaction in the trusted builder’s list of strictly later transactions (`identity_same_slot_later_tx_ids`). Transaction IDs themselves convey no ordering. No other same-time information is released. Legacy datasets without issuance evidence keep the snapshot cutoff. Record the dataset version and code revision separately from earlier runs. Catalog fields require an unambiguous successful snapshot with a known fetch time strictly before the decision. The off-chain description and social links additionally require a content-addressed metadata URI. Later and undated snapshots contribute no metadata. Graduation time, block and reserves are exposed only once graduation itself precedes both cutoffs.
 - `token_market_summary` summarizes the observed pre-decision swap history (age since launch, price/ATH/drawdown, 1m/5m/15m volume and buy share, creator buy/sell activity, and top-buyer concentration).
-- `token_replies` returns reply identifiers and timestamps; reply text is withheld by default. Scrape-time counters, profile names, attachment presence and linked trade fields stay out because this dataset has no separate as-of record for them.
+- `token_replies` returns reply identifiers, author addresses and timestamps. A zero total means no visible earlier replies. On the standard MCP path, an existing reply has `text=null` and `text_withheld=true`: its recorded timestamp dates the reply, not the last edit of its body. Scrape-time counters, profile names, attachment presence and linked trade fields stay out because this dataset has no separate as-of record for them.
 - Paginated list tools (`token_history`, `wallet_history`, `token_ohlcv`, `token_transfers`, `token_replies`, `wallet_closed_projects`, `wallet_open_positions`) accept `order="asc"` or `order="desc"`.
 - `timing_entry_context` contextualizes the triggering first buy against strictly prior token and wallet history (age since launch, entry price vs prior ATH/latest, sizing vs wallet median closed cost, and share of the token's prior 5-minute volume).
 - `token_launches` returns a derived `graduated` flag as of the cutoff. It is true only when graduation was recorded strictly before the timestamp and, when supplied, the block cutoff. Missing source fields can yield null; raw graduation time and block are not exposed.
@@ -108,7 +110,7 @@ Download the canonical Kaggle data on the trusted side, then [launch one MCP
 service per role](../../docs/benchmark-comparison.md#adapter-boundary-and-reporting).
 Both [our reference agent](agent/README.md) and external agents like Hermes
 connect to those services. The evaluator, not the agent, selects and scores
-cases. For v2 pass `--prediction-protocol source_outcome3_v2` to `agent run`. On the trusted side
+cases. For the separate three-class outcome experiment pass `--prediction-protocol source_outcome3_v2` to `agent run`. On the trusted side
 score its JSON with `evaluation.verify_report(sample_id, report, prediction_protocol="source_outcome3_v2")`.
 External adapters can submit the enum directly via `evaluation.verify(sample_id, outcome, prediction_protocol="source_outcome3_v2")`.
 The v2 agent report also carries an independent Boolean `follow` under the local historical economic protocol `fixed_usd_source_return_v1`. Its fixed-dollar aggregation is separate from the trade-by-trade primary evaluation above.
@@ -149,48 +151,23 @@ Portfolio totals for resolved open rounds stay in `wallet_rolling_returns.open_r
 
 Trusted operators may add `--chart-diagnostics` to an MCP server command to include payload-free chart failure categories in error metadata. Categories distinguish parameter dependencies, parameter values, cutoff checks, size limits, renderer invariants, and unclassified failures. The default MCP response is unchanged; this option preserves chart bytes, tool errors, and agent stopping behavior. No request values, image contents, or exception text are added to diagnostics.
 
-### Simple Agent integer arguments
+### Tool arguments and response sizes
 
-The default Simple loop uses the same local validation for GPT OAuth, GPT API
-keys and Step-5 API keys. If an integer has the wrong type or falls outside
-the declared bounds, the specialist receives a tool error naming the field
-and its installed constraints. The host does not coerce the value, invoke the
-rejected tool, or issue an evidence citation for it. Valid siblings still run.
-The model can correct the request within the existing case deadline. Charts
-retain their dedicated error hints. Identity, role, and cutoff checks remain
-mandatory.
+Tool schemas describe the return values, ordering and valid parameters.
+Canonical pages default to 100 rows and support 1–1,000; use `next_offset`
+with the same order for the next page. Page size is not a call quota.
+The MCP service rejects requests over 4,096 serialized bytes and pages over
+3,300,000 serialized bytes. A chart may also be limited by rendering geometry.
+A rejected request supplies feedback, not a partial observation. The model
+can correct its arguments within the same case deadline. The host does not
+coerce values, fetch a later cutoff or count a rejected request as evidence.
 
-To reproduce the prior default, check out `40255ee`. Valid requests and
-initial prompts are unchanged. A rejected integer now changes the subsequent
-conversation; keep these repaired attempts identifiable by commit.
+Simple Agent uses the same correction path for OAuth and API requests.
+The optional `--strict-tool-arguments` setting on supported GPT arms changes
+the provider schema projection, not the canonical checks. Record it separately.
+There is no benchmark-imposed output-token ceiling or analyst-message length
+test. Provider and native client context, transport and rendering limits still
+apply; a large page may occupy a substantial fraction of the context.
 
-### Simple OAuth argument protocol
-
-The Simple OAuth benchmark launcher defaults to `fail-fast-v1`. Separate runs
-may select `retry-once-v1` or `strict-retry-once-v1` using
-`--tool-argument-protocol`. The strict variant exposes complete nullable optional
-argument schemas and permits one bounded correction per specialist, with host
-validation and MCP defaults preserved. It changes the evaluation protocol, so
-compare and aggregate it separately from frozen runs. See the
-[Simple OAuth participant instructions](../../benchmarks/copy_trading/simple-agent+GPT-6-Luna-Medium/agent/README.md)
-for wire and evidence semantics.
-
-### Simple Agent output budget
-
-The Simple Agent does not send a harness-specific per-response output-token
-cap on either the coordinator or specialist request. Provider limits still
-apply. The case deadline, input and final-frame byte validation, metering, and
-batch budget are separate from provider generation limits.
-
-### Step-5 specialist formatting recovery (opt-in)
-
-Simple Step-5 supports `--specialist-protocol legacy_json_repair_v1`.
-This is a separate experiment protocol: the initial prompts, specialist tool
-schemas (`strict: false`), evidence checks and final Boolean decision stay the
-same. Ordinary assistant progress text may accompany valid specialist tool
-calls. If the final specialist report fails JSON/field/Boolean validation,
-the host asks once for a format correction with tools disabled, using a turn
-from the existing role budget. It never guesses a vote from prose. An exhausted
-budget, repeated malformed report, disallowed tool or failed MCP page still
-stops the case. Keep these attempts and their protocol receipts separate from
-the default `legacy_json_v1` results; cached-prefix improvements are independent.
+To reproduce a historical run, use its pinned checkout. The former Step-5
+report-repair switches and single-correction modes are not part of this protocol.

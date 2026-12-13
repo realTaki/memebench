@@ -70,6 +70,21 @@ def deny(phase, kind="rejected", chart_category=None, *, message="Tool request u
                                 _meta={"memebench_tool_error": diagnostic})
 
 
+def parameter_hint(violation, schema):
+    """Return only installed schema facts; never echo rejected values or unknown keys."""
+    props = schema["properties"]
+    path = tuple(violation.path)
+    if len(path) == 1 and path[0] in props:
+        field = path[0]
+        rule = props[field]
+        if "enum" in rule:
+            return f"Invalid {field}. Choose one of: {', '.join(rule['enum'])}."
+        if rule.get("type") == "integer":
+            upper = f" and <= {rule['maximum']}" if "maximum" in rule else ""
+            return f"Invalid {field}. Use an integer >= {rule['minimum']}{upper}."
+    return f"Supply an object using only these fields: {', '.join(props)}."
+
+
 def create_server(task, sample, role, *, allow_reply_text=False, run_binding=None, chart_diagnostics=False,
                   record_call=None):
     """Bind a trusted issued sample with existing task/role policy, not client input."""
@@ -115,11 +130,11 @@ def create_server(task, sample, role, *, allow_reply_text=False, run_binding=Non
         if record_call is not None:
             record_call(name if name in validators else None)
         if name not in validators:
-            return deny("tool_registry")
+            return deny("tool_registry", message="Unknown tool. Use a name from the current tool catalog.")
         phase="request_size"
         try:
             if len(json.dumps(arguments).encode())>4096:
-                return deny(phase)
+                return deny(phase, message="Request too large. Pass only the parameters shown in the tool schema.")
             phase="schema"
             violation = next(validators[name].iter_errors(arguments), None)
             if violation is not None:
@@ -134,7 +149,7 @@ def create_server(task, sample, role, *, allow_reply_text=False, run_binding=Non
                         category = None
                     if category is not None:
                         return deny(phase, chart_category=category, message=CHART_ARGUMENT_HINTS[category])
-                return deny(phase)
+                return deny(phase, message=parameter_hint(violation, specs[name]["input_schema"]))
             phase="execute"
             page=await anyio.to_thread.run_sync(lambda: tools(name,**arguments), limiter=tool_limiter)
             phase="output_policy"
@@ -142,7 +157,7 @@ def create_server(task, sample, role, *, allow_reply_text=False, run_binding=Non
             phase="serialize"
             serial=json.dumps(page,ensure_ascii=False,allow_nan=False,default=str)
             if len(serial.encode())>MAX_PAGE_BYTES:
-                return deny("page_size")
+                return deny("page_size", message="Page too large. Lower limit, then page via next_offset.")
             return types.CallToolResult(content=[types.TextContent(type="text",text="Read-only evidence page in structuredContent.")],
                                         structuredContent=json.loads(serial))
         except Exception as exc:
