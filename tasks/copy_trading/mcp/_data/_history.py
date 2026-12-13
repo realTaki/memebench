@@ -31,10 +31,11 @@ if TYPE_CHECKING:
 _NS_PER_TICK = {"s": 1_000_000_000, "ms": 1_000_000, "us": 1_000, "ns": 1}
 _EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
 _MIN_I64, _MAX_I64 = -(1 << 63), (1 << 63) - 1
-_ISO = re.compile(
+CUTOFF_TIMESTAMP_PATTERN = (
     r"([0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}:[0-9]{2})"
     r"(?:\.([0-9]{1,9}))?(Z|[+-][0-9]{2}:[0-9]{2})"
 )
+_ISO = re.compile(CUTOFF_TIMESTAMP_PATTERN)
 
 
 def _cutoff_ticks(t: str | datetime, unit: str) -> int:

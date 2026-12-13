@@ -11,7 +11,8 @@ import pyarrow as pa, pyarrow.compute as pc, pyarrow.parquet as pq
 from .prediction import BINARY_V1, FOLLOW_V1, OUTCOME3_V2, valid_outcome, valid_prediction, valid_protocol
 
 from .agent._timing import timing_display
-from .mcp.chart_diagnostics import chart_error
+from .mcp.chart_diagnostics import MAX_CHART_INTERVAL_SECONDS, MAX_CHART_SLOTS, chart_error
+from .mcp._data._history import CUTOFF_TIMESTAMP_PATTERN
 
 PRIOR_COLUMN = 'wallet_prior_tokens'
 PAPER_COLUMN = 'is_paper_sample'
@@ -450,14 +451,20 @@ def evidence_page(table, offset, limit, *, reverse=False):
 
 def tool_schema(name, description, **properties):
     """Provider-neutral signature for one endpoint, with no identity/cutoff args."""
-    return {"name": name, "description": description, "input_schema": {
+    schema = {
         "type": "object", "additionalProperties": False,
         "properties": {
             "limit": {"type": "integer", "minimum": 1, "maximum": 1000, "default": 100},
             "offset": {"type": "integer", "minimum": 0, "default": 0},
             **deepcopy(properties),
         },
-    }}
+    }
+    if name == "token_candlestick_chart":
+        schema["dependentRequired"] = {
+            "interval_seconds": ["window_minutes"],
+            "window_end": ["window_minutes"],
+        }
+    return {"name": name, "description": description, "input_schema": schema}
 
 
 _TOOL_DESCRIPTIONS = {
@@ -482,11 +489,12 @@ _TOOL_DESCRIPTIONS = {
 }
 
 _CHART_ARGS = {
-    "window_minutes": {"type": "integer", "minimum": 1, "maximum": 2**63 - 1},
-    "interval_seconds": {"type": "integer", "minimum": 1,
-                         "description": "Bar width for a fixed window; requires window_minutes."},
-    "window_end": {"type": "string", "format": "date-time",
-                   "description": "Earlier end of a fixed window; requires window_minutes."},
+    "window_minutes": {"type": "integer", "minimum": 1, "maximum": 2**63 - 1,
+                       "description": f"Fixed lookback in minutes (at most {MAX_CHART_SLOTS} bars at the selected interval). Omit all window fields for the adaptive overview."},
+    "interval_seconds": {"type": "integer", "minimum": 1, "maximum": MAX_CHART_INTERVAL_SECONDS,
+                         "description": "Bar width for a fixed window; requires window_minutes. If omitted for a fixed window, bars are 60 seconds wide."},
+    "window_end": {"type": "string", "format": "date-time", "pattern": f"^{CUTOFF_TIMESTAMP_PATTERN}$",
+                   "description": "End of a fixed window, with an explicit timezone, no later than the decision time. Requires window_minutes. Defaults to the decision time."},
 }
 
 _ORDER_ASC_ARG = {

@@ -36,6 +36,10 @@ PNG = "data:image/png;base64,"
 def strict_parameters(schema):
     """Project the installed flat scalar schema, leaving host defaults authoritative."""
     result = deepcopy(schema)
+    # Provider strict mode uses required nullable fields: key presence there
+    # cannot express this dependency. The canonical MCP schema checks it after
+    # optional nulls are removed; never rely on provider-side enforcement.
+    result.pop("dependentRequired", None)
     props = result["properties"]
     required = set(schema.get("required", ()))
     if (schema.get("type") != "object" or schema.get("additionalProperties") is not False
@@ -50,6 +54,8 @@ def strict_parameters(schema):
             prop["maxLength"] = min(prop.get("maxLength", 128), 128)
         if name not in required:
             prop["type"] = [kind, "null"]
+            if "enum" in prop:
+                prop["enum"] = [*prop["enum"], None]
     result["required"] = list(props)
     return result
 
@@ -63,9 +69,10 @@ def wire_tools(specs, *, strict=False):
 
 class _ToolParts(list):
     """Internal evidence-page status; never serialized to the model."""
-    def __init__(self, parts, *, page_received):
+    def __init__(self, parts, *, page_received, argument_rejected=False):
         super().__init__(parts)
         self.page_received = page_received
+        self.argument_rejected = argument_rejected
 
 
 
@@ -186,6 +193,16 @@ async def tool_output(call, specs, tools, *, delegated=False, strict=False, trac
     except EvidenceBoundaryError as e:
         trace_emit(trace, "tool_result", status="evidence_boundary_rejected", failure=True)
         raise Stop(str(e)) from None
+    except Stop as e:
+        from ..mcp.chart_diagnostics import CHART_ARGUMENT_HINTS
+        diagnostic = getattr(e, "tool_diagnostic", {})
+        category = diagnostic.get("chart_category")
+        if (name != "token_candlestick_chart" or diagnostic.get("phase") not in {"schema", "execute"}
+                or category not in CHART_ARGUMENT_HINTS):
+            raise
+        trace_emit(trace, "tool_result", status="chart_argument_rejected", failure=True, chart_category=category)
+        return _ToolParts([{"type": "input_text", "text": CHART_ARGUMENT_HINTS[category]}],
+                          page_received=False, argument_rejected=True)
     except (ValueError, OverflowError):
         trace_emit(trace, "tool_result", status="unavailable", failure=True)
         return result([{"type":"input_text","text":"Tool parameters or requested point-in-time window unavailable."}], False)
@@ -319,7 +336,7 @@ async def _run_role(*, role, system, user, tools, model, effort, auth_mode, send
     # does not; local payload limits and the case deadline still apply.
     if auth_mode=="api-key": base["max_output_tokens"] = 4096
     trace_emit(trace, "role_start", role=role)
-    calls = requests = executed_calls = 0
+    calls = requests = executed_calls = rejected_chart_arguments = 0
     argument_repaired = correction_pending = False
     correction_tool = None
     seen = set()
@@ -342,7 +359,7 @@ async def _run_role(*, role, system, user, tools, model, effort, auth_mode, send
         if not pending:
             if correction_pending:
                 raise Stop("Tool argument correction required before final decision")
-            if not calls or (tool_argument_protocol != TOOL_ARGUMENT_FAIL_FAST and not executed_calls):
+            if calls == rejected_chart_arguments or (tool_argument_protocol != TOOL_ARGUMENT_FAIL_FAST and not executed_calls):
                 raise Stop("No modern evidence tool was called")
             if len(json.dumps(output).encode())>MAX_FINAL_BYTES:
                 raise Stop("Final role reply exceeds the pilot budget")
@@ -460,7 +477,8 @@ async def _run_role(*, role, system, user, tools, model, effort, auth_mode, send
         for call in pending:
             def tool_trace(event, **fields):
                 nonlocal trace_degraded
-                if fields.get("status") in ("unavailable", "oversize", "actual_mcp_timeout", "suppressed_after_timeout"):
+                if fields.get("status") in ("unavailable", "oversize", "actual_mcp_timeout", "suppressed_after_timeout",
+                                             "chart_argument_rejected"):
                     trace_degraded = True
                 trace_emit(trace,event,role=role,tool=call["name"],request=requests,**fields)
             suppressed = tool_timeout
@@ -476,7 +494,7 @@ async def _run_role(*, role, system, user, tools, model, effort, auth_mode, send
                     page_received = isinstance(parts, _ToolParts) and parts.page_received
                 else:
                     parts = await tool_output(call, specs, tools, delegated=delegated, trace=tool_trace if trace is not None else None)
-                    page_received = True
+                    page_received = not isinstance(parts, _ToolParts) or parts.page_received
                 if page_received:
                     completed_outputs += 1
                     if correction_pending and call["name"] == correction_tool:
@@ -498,7 +516,10 @@ async def _run_role(*, role, system, user, tools, model, effort, auth_mode, send
                 tool_trace("tool_result",status="host_execution_error",failure=True,
                            **({"tool_diagnostics": diagnostics} if diagnostics else {}))
                 raise
-            if delegated:
+            rejected_arguments = isinstance(parts, _ToolParts) and parts.argument_rejected
+            if rejected_arguments:
+                rejected_chart_arguments += 1
+            if delegated and not rejected_arguments:
                 before = len(ledger)
                 parts = evidence_choices(call["name"], parts, ledger)
                 if len(ledger) == before:

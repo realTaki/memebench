@@ -13,7 +13,7 @@ _GUIDANCE = (
  'Use wallet_rolling_returns for realized performance, win rate, return distribution (median/p25/p75/min/max), '
  'profit factor, sizing/hold stats, and open-position totals. '
  'Use wallet_closed_projects for per-token realized history and wallet_open_positions for paginated open-position details (newest first by default). '
- 'Use wallet_history for raw swaps (pass order="desc" for most recent swaps first). '
+ 'Use wallet_history for raw swaps. '
  'For Number of Trades, use closed_token_count. Count each eligible mint once, starting at its first closed round. '
  'Read mean, median, and latest returns as proceeds-to-cost multiples, with 1.0 at break-even. '
  'Recent return windows rank eligible tokens by their first buy, newest first. '

@@ -3,7 +3,7 @@ import json
 import re
 
 import anyio
-from jsonschema import Draft202012Validator, FormatChecker
+from jsonschema import Draft202012Validator, FormatChecker, validators
 from mcp import types
 from mcp.server import Server
 from mcp.server.lowlevel.helper_types import ReadResourceContents
@@ -11,7 +11,22 @@ from mcp.shared.exceptions import McpError
 from pydantic import AnyUrl
 
 from ..agent.contract import bind_role_tools
-from .chart_diagnostics import chart_error_category
+from .chart_diagnostics import CHART_ARGUMENT_HINTS, chart_error_category
+from ._data._history import _cutoff_ticks
+
+# Keep integer parameters identical to the tool implementation: JSON 1.0 is
+# parsed as a float and is not silently coerced to an integer argument.
+InputValidator = validators.extend(
+    Draft202012Validator,
+    type_checker=Draft202012Validator.TYPE_CHECKER.redefine("integer", lambda _, value: type(value) is int),
+)
+INPUT_FORMATS = FormatChecker()
+
+@INPUT_FORMATS.checks("date-time", raises=(ValueError, OverflowError))
+def _valid_cutoff_timestamp(value):
+    if isinstance(value, str):
+        _cutoff_ticks(value, "ns")
+    return True
 
 OBSERVATION_URI = "memebench://case/observation"
 MAX_PAGE_BYTES = 3_300_000
@@ -45,11 +60,11 @@ def _check_output(value):
             _check_output(item)
 
 
-def deny(phase, kind="rejected", chart_category=None):
+def deny(phase, kind="rejected", chart_category=None, *, message="Tool request unavailable or not permitted."):
     diagnostic = {"phase": phase, "kind": kind}
     if chart_category is not None:
         diagnostic["chart_category"] = chart_category
-    return types.CallToolResult(content=[types.TextContent(type="text", text="Tool request unavailable or not permitted.")],
+    return types.CallToolResult(content=[types.TextContent(type="text", text=message)],
                                 isError=True,
                                 _meta={"memebench_tool_error": diagnostic})
 
@@ -61,7 +76,7 @@ def create_server(task, sample, role, *, allow_reply_text=False, run_binding=Non
         return system,safe_observation(user),bind_role_tools(role,tools,allow_reply_text=allow_reply_text)
     system,user,tools=task.run_with_tool(capture,sample,role=role)
     specs = {s["name"]:s for s in tools.tool_schemas}
-    validators={k:Draft202012Validator(s["input_schema"],format_checker=FormatChecker()) for k,s in specs.items()}
+    validators={k:InputValidator(s["input_schema"], format_checker=INPUT_FORMATS) for k,s in specs.items()}
     registered = [
         types.Tool(name=s["name"],description=s["description"],inputSchema=s["input_schema"],
                    annotations=types.ToolAnnotations(readOnlyHint=True, destructiveHint=False,
@@ -103,7 +118,19 @@ def create_server(task, sample, role, *, allow_reply_text=False, run_binding=Non
             if len(json.dumps(arguments).encode())>4096:
                 return deny(phase)
             phase="schema"
-            if not validators[name].is_valid(arguments):
+            violation = next(validators[name].iter_errors(arguments), None)
+            if violation is not None:
+                if name == "token_candlestick_chart":
+                    if violation.validator == "dependentRequired":
+                        category = "parameter_dependency"
+                    elif tuple(violation.path) == ("window_end",):
+                        category = "cutoff"
+                    elif tuple(violation.path) in (("window_minutes",), ("interval_seconds",)):
+                        category = "parameter_value"
+                    else:
+                        category = None
+                    if category is not None:
+                        return deny(phase, chart_category=category, message=CHART_ARGUMENT_HINTS[category])
                 return deny(phase)
             phase="execute"
             page=await anyio.to_thread.run_sync(lambda: tools(name,**arguments), limiter=tool_limiter)
@@ -120,7 +147,9 @@ def create_server(task, sample, role, *, allow_reply_text=False, run_binding=Non
             kind=type(exc).__name__
             if kind not in {"ValueError", "TypeError", "OverflowError", "TimeoutError", "RuntimeError"}:
                 kind="other"
-            category = chart_error_category(exc) if chart_diagnostics and name == "token_candlestick_chart" else None
-            return deny(phase,kind,category)
+            category = chart_error_category(exc) if name == "token_candlestick_chart" else None
+            if phase == "execute" and category in CHART_ARGUMENT_HINTS:
+                return deny(phase, kind, category, message=CHART_ARGUMENT_HINTS[category])
+            return deny(phase, kind, category if chart_diagnostics else None)
 
     return server

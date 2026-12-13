@@ -17,7 +17,7 @@ import zlib
 
 import pyarrow as pa
 
-from ..chart_diagnostics import chart_error, mark_chart_error
+from ..chart_diagnostics import MAX_CHART_INTERVAL_SECONDS, MAX_CHART_SLOTS, chart_error, mark_chart_error
 from ._history import _EPOCH, _cutoff_ticks
 from .token_launches import token_launches
 from .token_ohlcv import token_ohlcv
@@ -74,13 +74,13 @@ def _window_start(before, minutes):
 
 
 def _slot_count(duration_us, seconds):
-    if type(seconds) is not int or not 1 <= seconds <= 2**63 // 1_000_000:
+    if type(seconds) is not int or not 1 <= seconds <= MAX_CHART_INTERVAL_SECONDS:
         raise chart_error("interval_seconds must be a positive representable period", "parameter_value")
     count = (duration_us + seconds * 1_000_000 - 1) // (seconds * 1_000_000)
     # Keep every requested slot individually visible at >=5 pixels; reject
     # oversized fixed PNGs before allocation instead of changing the period.
-    if count > 8192:
-        raise chart_error("chart exceeds 8192 time slots; shorten the window or increase interval_seconds", "size")
+    if count > MAX_CHART_SLOTS:
+        raise chart_error(f"chart exceeds {MAX_CHART_SLOTS} time slots; shorten the window or increase interval_seconds", "size")
     return count
 
 
@@ -123,11 +123,16 @@ def chart_from_history(root, reader, mint, before, *, before_block, window_minut
             t_type = swaps.schema.field(TIME).type
             ticks = _chart_cutoff_ticks(window_end, t_type.unit)
             swaps = swaps.filter(pc.less(swaps[TIME], pa.scalar(ticks, type=t_type)))
-    bars = token_ohlcv(root, reader, mint, before, before_block=before_block,
-                       interval_seconds=period, bucket_origin=start,
-                       swaps=swaps, launches=launches)
-    return token_candlestick_chart(bars, window_minutes=window_minutes, before=before,
-                                   start=start, interval_seconds=period)
+    try:
+        bars = token_ohlcv(root, reader, mint, before, before_block=before_block,
+                           interval_seconds=period, bucket_origin=start,
+                           swaps=swaps, launches=launches)
+        return token_candlestick_chart(bars, window_minutes=window_minutes, before=before,
+                                       start=start, interval_seconds=period)
+    except OverflowError as exc:
+        if window_minutes is None:
+            raise
+        raise chart_error("Fixed chart range or interval is not representable", "size") from exc
 
 
 def token_candlestick_chart(candles, *, window_minutes=None, before=None, start=None,
