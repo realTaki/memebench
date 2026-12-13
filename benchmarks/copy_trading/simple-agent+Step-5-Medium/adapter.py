@@ -4,15 +4,16 @@ import json
 import os
 from pathlib import Path
 import sys
+import time
 from urllib import error, parse, request
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[3]))
 from tasks.copy_trading.agent import transport
+from tasks.copy_trading.agent.specialist_protocol import model_reply_fields
 from tasks.copy_trading.agent.auth import NoRedirect, Stop
 from tasks.copy_trading.agent.contract import ROLE_TOOLS
 from tasks.copy_trading.agent.mcp_client import with_roles, tool_failure_diagnostics
 from tasks.copy_trading.agent.runner import NS as NAMESPACE, run_parent
-from tasks.copy_trading.agent.specialist_protocol import LEGACY_JSON_V1, SPECIALIST_PROTOCOLS
 from tasks.copy_trading.agent.json_diagnostics import json_failure_diagnostics
 
 
@@ -47,13 +48,7 @@ def main():
     job=json.load(sys.stdin)
     if (job["harness"],job["model"],job["effort"])!=("simple-agent","step-5","medium"):
         raise Stop("Expected Simple Agent Step-5 Medium")
-    specialist_protocol=os.environ.get("MEMEBENCH_SIMPLE_SPECIALIST_PROTOCOL",LEGACY_JSON_V1)
-    if specialist_protocol not in SPECIALIST_PROTOCOLS:
-        raise Stop("Unknown specialist handoff protocol")
-    if specialist_protocol != LEGACY_JSON_V1:
-        print("Simple Step-5 specialist protocol:",specialist_protocol,file=sys.stderr)
-    if job.get("specialist_protocol", specialist_protocol) != specialist_protocol:
-        raise Stop("Step-5 specialist protocol declaration mismatch")
+    deadline = time.monotonic() + job.get("case_timeout_seconds", 300)
     base=os.environ["STEP5_BASE_URL"].rstrip("/")
     url=parse.urlsplit(base)
     if url.scheme!="https" or not url.hostname or url.username or url.password or url.query or url.fragment:
@@ -68,7 +63,6 @@ def main():
         nonlocal phase
         phase="parent" if any(t.get("name")=="specialists" for t in body.get("tools",[])) else "provider"
         payload=wire(body)
-        meter["requests"]+=1
         req=request.Request(base+"/responses",json.dumps(payload,allow_nan=False).encode(),{
             "Authorization":"Bearer "+token,"Content-Type":"application/json","Accept":"text/event-stream"})
         captured={}
@@ -83,9 +77,13 @@ def main():
                         pass
                 yield line
         try:
-            with op.open(req,timeout=90) as rep:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError("Case deadline exceeded")
+            meter["requests"] += 1
+            with op.open(req, timeout=remaining) as rep:
                 if rep.headers.get_content_type()=="application/json":
-                    doc=json.loads(rep.read(12_000_000))
+                    doc=json.loads(rep.read())
                     captured.update(doc.get("usage") or {})
                     if doc.get("status")!="completed":raise Stop("Incomplete Step-5 response")
                     output=doc["output"]
@@ -107,13 +105,11 @@ def main():
                 item.setdefault("namespace",groups[item["name"]])
         return output
     async def decide(h):
-        return await run_parent(h,model="step-5",effort="medium",auth_mode="api-key",send=send,specialist_protocol=specialist_protocol,
+        return await run_parent(h,model="step-5",effort="medium",auth_mode="api-key",send=send,
                                 case_timeout_seconds=job.get("case_timeout_seconds",300))
     try:
         result=with_roles(Path(job["mcp_config"]),tuple(ROLE_TOOLS),ROLE_TOOLS,decide)
         answer=dict(follow=result["prediction"],usage=meter)
-        if specialist_protocol != LEGACY_JSON_V1:
-            answer["specialist_protocol"]=specialist_protocol
         print(json.dumps(answer))
     except Exception as exc:
         # Provider and MCP bodies can include case evidence. Expose only our bounded error type.
@@ -128,9 +124,7 @@ def main():
         shapes=json_failure_diagnostics(exc)
         if shapes:
             print("Simple Step-5 JSON diagnostic:",json.dumps(shapes,sort_keys=True),file=sys.stderr)
-        answer=dict(status="error",follow=None,usage=meter)
-        if specialist_protocol != LEGACY_JSON_V1:
-            answer["specialist_protocol"]=specialist_protocol
+        answer=dict(status="error",follow=None,usage=meter,**model_reply_fields(exc))
         print(json.dumps(answer))
 
 

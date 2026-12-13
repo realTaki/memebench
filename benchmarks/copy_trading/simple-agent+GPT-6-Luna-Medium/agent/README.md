@@ -1,8 +1,8 @@
 # Simple agent via Codex OAuth or OpenAI API key
 
 The Luna, Terra, Sol and Astra Simple entries share this transport. The Python reference agent
-in `tasks/copy_trading/agent/` owns the parent/specialist loop, prompts, evidence
-limits and role-bound MCP tools. Pi's pinned `pi-ai` package sends those exact
+in `tasks/copy_trading/agent/` owns the parent/specialist loop, prompts and
+sample-bound MCP tools. Pi's pinned `pi-ai` package sends those exact
 Responses payloads through its `openai-codex` provider; this is not the full Pi
 agent session used by the separate Pi arm.
 
@@ -36,8 +36,7 @@ For a separately labelled, paid OpenAI API run, set
 or a notebook Secret. The same launch command then uses the official
 `https://api.openai.com/v1/responses` endpoint through pinned pi-ai, preserving
 the exact model ID, medium effort, prompts, tools, and Simple role loop.
-Neither route sets an output-token limit. [Local payload checks](../../../../tasks/copy_trading/agent/README.md)
-still apply. Keep API-key and subscription results separate. Each adapter
+Neither route sets an output-token limit. See the [shared deadline and MCP contract](../../../../tasks/copy_trading/agent/README.md#transport-and-deadline). Keep API-key and subscription results separate. Each adapter
 receipt identifies `auth_mode=api_key` or `subscription_oauth`.
 
 `MEMEBENCH_SIMPLE_AUTH=oauth` explicitly chooses the default subscription mode.
@@ -97,45 +96,21 @@ economic skip; an error remains an error to investigate and rerun. Missing usage
 stays missing rather than becoming zero. Detailed decisions and usage files are
 ignored by Git.
 
-### Optional argument repair protocol
+### Tool schemas and feedback
 
-The default `fail-fast-v1` path includes [shared integer argument feedback](../../../../tasks/copy_trading/README.md#simple-agent-integer-arguments).
-For a separately labelled run,
-pass `--tool-argument-protocol retry-once-v1` through the arm's `run.sh`.
-This lets each specialist correct one rejected argument batch. The host returns
-a fixed error code and executes none of that batch. A second invalid
-batch, unauthorized tool, invalid call ID or mixed message/call response
-still stops the case. The case deadline and payload checks apply. A corrected tool
-call must return before the specialist may finalize.
+Tool arguments are checked against the installed MCP schema. Each rejected
+call gets a structured error under its own call ID. A specialist or coordinator
+can correct it without a host retry quota or a requirement to use that same
+tool again. Unregistered tools and invalid call IDs remain protocol errors.
 
-This is a different benchmark protocol, recorded in every output row. Keep its
-attempts separate from `fail-fast-v1` results; it does not revise past answers.
-
-After a rejected argument call, finalization requires a valid successful call to that same tool. Evidence from a different tool does not satisfy correction.
-
-For strict tool arguments, use `--tool-argument-protocol strict-retry-once-v1`
-in a separate run. Specialist tools advertise `strict: true`, all property names
-in `required`, `additionalProperties: false`, and `maxLength: 128` for strings.
-Originally optional properties accept `null`; only those declared optional nulls
-are omitted before the unchanged host checks and MCP defaults. Defaults are not
-sent as schema keywords. For example, `limit: null` retains the delegated limit
-of 16 and `offset: null` retains MCP's offset 0. Explicit non-null values keep
-their existing validation and meaning. Required fields remain non-nullable.
-
-The same single correction, case deadline and payload checks apply. In strict
-mode, a malformed timestamp receives a fixed `malformed_timestamp` error;
-missing timezone remains a separate error. A returned tool page is required for
-evidence: generic unavailable/oversize messages do not satisfy successful
-execution or a pending correction. Existing protocols retain their behavior.
-The launcher tags every preview/result row and verifies the adapter's protocol
-acknowledgment. Keep this regime separate from the ongoing historical cohort.
-
-The projection supports the installed flat integer/string schemas. Sample,
-role, cutoff and cross-field window constraints remain host-enforced; a schema
-cannot replace these checks. Offline tests verify the actual transport wire,
-including nullable parameters and `maxLength`; provider acceptance is not yet
-live-verified. A provider rejecting a keyword fails the request explicitly,
-rather than silently weakening the schema or switching protocols.
+For a separately labelled GPT Simple run, `--strict-tool-arguments` also
+advertises strict function schemas to the provider. Every property is required
+on the wire. A null value for an originally optional field is omitted before
+host validation, preserving the MCP default. Required fields stay non-nullable.
+The launcher tags each preview/result row and checks the adapter's acknowledgment.
+No matter which provider schema is used, the host validates original types,
+dependencies, the sample and the decision-time cutoff. A provider rejection
+does not trigger a silent switch to another schema, model or payment method.
 
 ### Local operational traces
 
@@ -147,12 +122,10 @@ trace files are preserved. Tracing does not change prompts, requests, budgets,
 acceptance or timeout scoring.
 
 Events identify role/tool, declared argument schema keys and observed types,
-expected limits, first failure, actual retry, dispatch, returned page status,
-parent decision and usage. They exclude argument values, unknown key strings,
-model prose, tool rows, credentials and exception text. The distinctions are:
-`actual_mcp_timeout` (dispatched call), `suppressed_after_timeout` (later call
-not dispatched), `accepted_degraded` (a final judgment accepted after missing
-page evidence), and `full_case_timeout` (the entire case expired). Generic
-unavailable and oversize replies are recorded separately. The launcher's case
-index supplies final status when a supervisor kill prevents adapter shutdown.
+expected limits, dispatch, page status, parent decision and usage. They exclude
+argument values, unknown key strings, model prose, tool rows, credentials and
+exception text. `tool_arguments_rejected` distinguishes correctable requests
+from a lost MCP call (`actual_mcp_timeout`) or an expired case
+(`full_case_timeout`). The launcher's case index supplies final status
+when a supervisor kill prevents adapter shutdown.
 A trace is limited to 512 events / 256 KiB; a `trace_limit` event marks truncation.

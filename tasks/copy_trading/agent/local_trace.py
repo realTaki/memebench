@@ -21,14 +21,13 @@ def argument_shape(raw,schema):
     summary={'declared':{},'encoding':'invalid','unknown_fields':0}
     for key,prop in props.items():
         if key not in FIELDS:continue
-        expected={k:prop[k] for k in ('type','minimum','maximum','default')
+        expected={k:prop[k] for k in ('type','minimum','maximum','default','maxLength')
                   if k in prop and (type(prop[k]) is int or prop[k] in ('integer','string'))}
-        if prop.get('type')=='string':expected['maxLength']=128
         expected['required']=key in schema.get('required',())
         summary['declared'][key]={'expected':expected,'actual_type':'missing'}
     if not isinstance(raw,str) or len(raw)>4096:return summary
     try:args=json.loads(raw)
-    except (ValueError,TypeError):return summary
+    except (ValueError,TypeError,RecursionError):return summary
     if not isinstance(args,dict):return summary
     summary['encoding']='object'
     summary['unknown_fields']=min(128,len(set(args)-set(props)))

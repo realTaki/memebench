@@ -30,12 +30,12 @@ class NoRedirect(request.HTTPRedirectHandler):
         return None
 
 
-def remote(url, data=None, headers=None):
+def remote(url, data=None, headers=None, *, timeout=90):
     if parse.urlsplit(url).netloc not in ("auth.openai.com", "api.openai.com") or not url.startswith("https://"):
         raise Stop("Unexpected origin")
     op = request.build_opener(request.ProxyHandler({}), NoRedirect())
     try:
-        return op.open(request.Request(url, data, headers or {}), timeout=90)
+        return op.open(request.Request(url, data, headers or {}), timeout=timeout)
     except error.HTTPError as e:
         e.close()
         raise Stop(f"OpenAI returned HTTP {e.code}; stopped (no retry or fallback)") from None

@@ -11,11 +11,12 @@ HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[3]
 sys.path.insert(0,str(ROOT))
 from tasks.copy_trading.agent import transport
-from tasks.copy_trading.agent.prompts import ROLE_PROMPTS
+from tasks.copy_trading.agent.specialist_protocol import model_reply_fields
+from tasks.copy_trading.agent.prompts import MODERN_SYSTEM
 from tasks.copy_trading.agent.auth import Stop
 from tasks.copy_trading.agent.contract import ROLE_TOOLS, EvidenceBoundaryError, EvidenceTimeout
 from tasks.copy_trading.agent.mcp_client import with_roles
-from tasks.copy_trading.agent.runner import run_parent, TOOL_ARGUMENT_FAIL_FAST, TOOL_ARGUMENT_PROTOCOLS
+from tasks.copy_trading.agent.runner import run_parent
 from tasks.copy_trading.agent.json_diagnostics import SHAPES
 from tasks.copy_trading.agent.local_trace import LocalTrace, emit as trace_emit
 
@@ -34,7 +35,7 @@ def error_diagnostic(exc, checkpoint):
         ("tasks.copy_trading.agent.runner", "_run_role"): "specialist_loop",
         ("tasks.copy_trading.agent.runner", "decode_args"): "tool_argument_validation",
         ("tasks.copy_trading.agent.runner", "tool_output"): "tool_result_processing",
-        ("tasks.copy_trading.agent.runner", "evidence_choices"): "evidence_projection",
+        ("tasks.copy_trading.agent.specialist_protocol", "analysis_report"): "specialist_analysis",
         ("tasks.copy_trading.agent.transport", "final_json"): "model_final_parse",
         ("tasks.copy_trading.agent.transport", "exact"): "model_final_validation",
         ("tasks.copy_trading.agent.contract", "project_page"): "tool_page_projection",
@@ -86,40 +87,9 @@ def error_diagnostic(exc, checkpoint):
             tb = tb.tb_next
         detail = {"category": category, "phase": phase, "phase_source": source}
         # Inspect only approved enum/counter attributes, never exception text or replies.
-        # This attribute contains one fixed host enum, never keys, arguments or values.
-        arg_reason = getattr(leaf, "tool_argument_diagnostic", None)
-        if type(arg_reason) is str and arg_reason in {'string_type_or_size', 'unsupported_schema_type', 'timezone_missing', 'integer_type_or_bounds', 'non_object_or_unknown_key', 'malformed_json', 'invalid_encoding_or_size', 'duplicate_key', 'missing_required_field', 'malformed_timestamp'}:
-            detail["tool_argument_reason"] = arg_reason
-        arg_shape = getattr(leaf, "tool_argument_shape", None)
-        if type(arg_shape) is str and arg_shape in {"non_object", "unknown_key"}:
-            detail["tool_argument_shape"] = arg_shape
         shape = getattr(leaf, "json_shape_diagnostic", None)
         if type(shape) is str and shape in SHAPES:
             detail["json_shape"] = shape
-        raw = getattr(leaf, "role_protocol_diagnostic", None)
-        if isinstance(raw, dict):
-            protocol = {}
-            enums = {"role": {"coin", "wallet", "timing"},
-                     "reason": {"calls_disabled", "message_with_calls"},
-                     "tool_choice": {"required", "auto", "none"}}
-            for key, allowed in enums.items():
-                if type(raw.get(key)) is str and raw[key] in allowed:
-                    protocol[key] = raw[key]
-            for key in ("turn", "calls_used", "calls_pending", "message_count"):
-                if type(raw.get(key)) is int and 0 <= raw[key] <= 1_000_000:
-                    protocol[key] = raw[key]
-            if type(raw.get("calls_disabled")) is bool:
-                protocol["calls_disabled"] = raw["calls_disabled"]
-            for key, names in (("output_kind_counts", ("message", "reasoning", "function_call")),
-                               ("message_phase_counts", ("absent", "commentary", "final_answer", "other"))):
-                counts = raw.get(key)
-                if isinstance(counts, dict):
-                    safe = {name: counts[name] for name in names
-                            if type(counts.get(name)) is int and 0 <= counts[name] <= 1_000_000}
-                    if safe:
-                        protocol[key] = safe
-            if protocol:
-                detail["role_protocol"] = protocol
         leaves.append(detail)
     return {"event": "simple_oauth_error", "phase": checkpoint["phase"],
             "last_model_role": checkpoint["role"], "leaves": leaves,
@@ -131,7 +101,7 @@ def body_role(body):
     if not groups or groups[0].get("name")=="specialists":return "parent"
     names={t["name"] for g in groups for t in g["tools"]}
     for role,tools in ROLE_TOOLS.items():
-        if names==set(tools) and body["instructions"].startswith(ROLE_PROMPTS[role].SYSTEM+"\n"):return role
+        if names==set(tools) and body["instructions"].startswith(MODERN_SYSTEM[role]+"\n"):return role
     raise Stop("Unrecognized canonical role tool set")
 
 def record_usage(meter, usage):
@@ -190,13 +160,10 @@ def main(*, wrap_handles=None):
     # Evidence MCP inherits the scrubbed environment, never this credential.
     for secret_name in ("OPENAI_API_KEY","CODEX_API_KEY","STEP5_API_KEY","ANTHROPIC_API_KEY"):
         os.environ.pop(secret_name,None)
-    argument_protocol = job.get("tool_argument_protocol", TOOL_ARGUMENT_FAIL_FAST)
-    if type(argument_protocol) is not str or argument_protocol not in TOOL_ARGUMENT_PROTOCOLS:
-        raise Stop("Unknown tool argument protocol")
-    protocol_result = ({"tool_argument_protocol": argument_protocol}
-                       if argument_protocol != TOOL_ARGUMENT_FAIL_FAST else {})
+    strict = job.get("strict_tool_arguments", False)
+    protocol_result = {"strict_tool_arguments": True} if strict else {}
     trace=LocalTrace(ROOT,job["local_trace"]) if "local_trace" in job else None
-    trace_emit(trace,"adapter_start",tool_argument_protocol=argument_protocol)
+    trace_emit(trace,"adapter_start",strict_tool_arguments=strict)
     case_timeout_seconds=int(job.get("case_timeout_seconds",300))
     deadline=time.monotonic()+case_timeout_seconds
     meter={"requests":0,"metered_requests":0}
@@ -237,7 +204,7 @@ def main(*, wrap_handles=None):
         if wrap_handles is not None:
             handles = wrap_handles(handles)
         result=await run_parent(handles,model=job["model"],effort="medium",auth_mode=mode,send=send,
-                                tool_argument_protocol=argument_protocol,trace=trace,case_timeout_seconds=case_timeout_seconds)
+                                strict_tool_arguments=strict,trace=trace,case_timeout_seconds=case_timeout_seconds)
         checkpoint["phase"]="mcp_cleanup"
         return result
     try:
@@ -252,7 +219,7 @@ def main(*, wrap_handles=None):
         trace_emit(trace,"case_final",status="error",diagnostic=error_diagnostic(exc,checkpoint),usage=snapshot(meter),failure=True)
         print("Simple OAuth case stopped: "+type(exc).__name__,file=sys.stderr)
         print(json.dumps(error_diagnostic(exc,checkpoint),separators=(",",":")),file=sys.stderr)
-        print(json.dumps({"status":"error","follow":None,"usage":snapshot(meter),**protocol_result,**auth_result}))
+        print(json.dumps({"status":"error","follow":None,"usage":snapshot(meter),**model_reply_fields(exc),**protocol_result,**auth_result}))
     finally:
         if trace is not None:
             trace.close()

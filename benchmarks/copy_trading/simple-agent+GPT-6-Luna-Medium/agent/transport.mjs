@@ -71,10 +71,7 @@ export function measuredUsage(usage) {
 
 async function readInput() {
   const chunks = [];
-  let size = 0;
   for await (const chunk of process.stdin) {
-    size += chunk.length;
-    if (size > 3000000) throw Error("Input too large");
     chunks.push(chunk);
   }
   return JSON.parse(Buffer.concat(chunks));
@@ -194,7 +191,6 @@ if (import.meta.url===pathToFileURL(process.argv[1]??"").href) {
     const token=mode==="oauth"?await resolveNativeOAuth():apiKey();
     const result=await invoke(body,variant,role,token,globalThis.fetch,(s)=>{status=s;}, Number(process.env.MEMEBENCH_CASE_REMAINING_MS),mode);
     const encoded=JSON.stringify(result);
-    if (Buffer.byteLength(encoded)>3000000) throw Error("Oversized provider Response");
     process.stdout.write(encoded);
   } catch (error) {
     if (error instanceof ProviderResponseError) process.stderr.write(JSON.stringify(error.diagnostic)+"\n");

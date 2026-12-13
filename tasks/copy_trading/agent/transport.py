@@ -20,10 +20,8 @@ def exact(value, keys):
 
 
 def sse(lines):
-    parts=[]; size=0
+    parts=[]
     for line in lines:
-        size += len(line)
-        if size > 12_000_000: raise Stop("Response exceeds smoke limit")
         line=line.rstrip(b"\r\n")
         if line.startswith(b"data:"): parts.append(line[5:].lstrip(b" "))
         elif not line and parts:
@@ -42,7 +40,7 @@ def sse(lines):
 
 def send(token, body):
     with remote(API+"/responses", json.dumps(body,allow_nan=False).encode(),{
-        "Authorization":"Bearer "+token,"Content-Type":"application/json","Accept":"text/event-stream"}) as rep:
+        "Authorization":"Bearer "+token,"Content-Type":"application/json","Accept":"text/event-stream"}, timeout=300) as rep:
         typ=rep.headers.get("Content-Type","").split(";")[0].strip()
         if typ and typ!="text/event-stream": raise Stop("Expected Responses SSE")
         return sse(rep)

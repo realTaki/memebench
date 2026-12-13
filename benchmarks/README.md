@@ -71,41 +71,17 @@ report adapter calls and separately identify calls with provider token counts.
 Explicitly report any horizon, tool, harness-version or prompt differences
 before treating historical numbers as a model-only comparison.
 
-### Step-5 Simple specialist handoff versions
+### Simple Agent consultations
 
-The existing `legacy_json_v1` handoff remains the default for every current arm.
-To start a **separately versioned** Simple Step-5 run with natural-language
-specialist reports, explicitly select:
+Step-5 and GPT use the same [Simple Agent loop](../tasks/copy_trading/agent/README.md).
+In `agent-autonomy-v2` the coordinator can answer directly or consult any
+analyst repeatedly. The host passes through the analyst's text as analysis,
+not as a verified vote. Tool errors that the model can correct are returned
+under their original call IDs. The coordinator's final answer is still
+`{"prediction": true}` or `{"prediction": false}`, exported as `follow`.
+Keep older handoff protocols and results separate when comparing scores.
 
-```sh
-benchmarks/copy_trading/simple-agent+Step-5-Medium/run.sh \
-  --specialist-protocol natural_analysis_v1 \
-  --dataset /path/to/dataset --seed 42 --count 200 --paper-only --preview
-```
-
-Preview uses no model requests. Removing `--preview` uses the configured paid
-Step-5 API; obtain the run's budget approval first. Record the handoff version
-with the run and compare it separately from historical results.
-
-In `natural_analysis_v1`, specialists finish with ordinary analysis text. The
-host attaches 1–3 evidence entries from each specialist's actual, role-bound
-tool ledger. Issued evidence references in prose are optional; when absent, the
-host selects measured facts before page counts, in ledger order. Unattached
-reference IDs are replaced with a marker. The parent treats the prose as
-untrusted interpretation, and the structured entries establish provenance.
-Raw tool pages, hidden reasoning and model-authored evidence records are not
-forwarded as trusted evidence. The final parent response is still strictly
-validated as `{"prediction": true}` or `{"prediction": false}`, exported by the
-adapter as the existing `follow` Boolean. There are no invented role votes.
-
-This opt-in preserves the existing Boolean target and scoring contract. It
-changes the specialist/parent handoff instructions, so it is a new experimental
-protocol, not an in-place replacement for earlier results. The tool registry,
-cutoffs, 1–3 evidence bound, per-role request/tool-call limits, final output byte
-limit and provider output-token cap are unchanged. The selected version is
-written to local stderr; detailed logs stay ignored by Git.
-
-For a local chart failure investigation, add `--chart-diagnostics` to the run command and capture stderr privately. Only Coin MCP receives the flag. The chart schema, result, and scoring stay unchanged; supported adapters can log an allowlisted failure category. Queue preview remains identical.
+For a local chart failure investigation, add `--chart-diagnostics` to the run command and capture stderr privately. Each bound MCP receives the flag. The chart schema, result, and scoring stay unchanged; supported adapters can log an allowlisted failure category. Queue preview remains identical.
 
 ## Contribution run entry points
 

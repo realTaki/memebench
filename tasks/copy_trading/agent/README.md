@@ -19,8 +19,9 @@ python -m tasks.copy_trading.synthetic_example
 
 The [synthetic example](../synthetic_example.py) starts three real MCP connections,
 runs `simple_agent` with scripted model responses, then scores the decision on the
-operator side. The Coin judgment is `false`, Wallet and Timing are `true`, and the
-parent's `false` prediction scores `correct: true`. The demo uses no dataset,
+operator side. The coordinator weighs a suspicious Coin signal
+against favorable Wallet and Timing reports. Its `false` prediction scores
+`correct: true`. The demo uses no dataset,
 credentials or model calls. This is a wiring demonstration, not a benchmark score.
 
 ## Connect one case
@@ -46,7 +47,7 @@ python -m tasks.copy_trading.agent models
 python -m tasks.copy_trading.agent run --mcp-config /private/roles.json --model gpt-6-luna --effort medium --prediction-protocol source_outcome3_v2
 ```
 
-`inspect` checks the issued MCP registry and role policies without provider authentication or inference. Use `tasks.copy_trading.run_coin_agent`, `run_wallet_agent` or `run_timing_agent` instead of `agent run` for one vote. In `optional-delegation-v1`, the coordinator can read data directly, decide without tool calls, or consult any specialist any number of times within the case deadline. The specialist handoff carries the judgment and only facts from that consultation's evidence ledger. The final decision is the coordinator's, not a vote. In `source_outcome3_v2` the parent reports an `outcome` and an independent Boolean `follow`. Omit the protocol flag to use the `profit_vs_not_v1` Boolean contract. The optional `role_outcomes` or `role_votes` summary contains the latest judgment for each consulted role. Neither protocol issues a follower trade. No logprobs, confidence reports or fitted voting weights are required. A multi-agent team is the provided baseline, not a requirement for external entrants. Score the prediction **separately** with the trusted evaluator. Do not give the agent a dataset directory, score interface, or reference labels.
+`inspect` checks the issued MCP registry and role policies without provider authentication or inference. Use `tasks.copy_trading.run_coin_agent`, `run_wallet_agent` or `run_timing_agent` instead of `agent run` for one vote. In `agent-autonomy-v2`, the coordinator can read data directly, answer immediately or consult any specialist repeatedly. It receives each consultation as `{role, analysis}`. The analysis is the specialist's own text, not verified facts, a vote or a required citation list. Tool measurements are recorded separately by the trusted MCP service. The coordinator alone submits a scored decision. The default `profit_vs_not_v1` contract accepts a Boolean prediction; in `source_outcome3_v2` the coordinator reports an `outcome` and an independent Boolean `follow`. Neither protocol issues a follower trade. No logprobs, confidence reports or fitted voting weights are required. A multi-agent team is the provided baseline, not a requirement for external entrants. Score the prediction **separately** with the trusted evaluator. Do not give the agent a dataset directory, score interface, or reference labels.
 
 The standalone diagnostic prompts describe how to interpret role-specific
 measurements. The formal adapters take the bound observation and the analyst's
@@ -60,14 +61,34 @@ and neither auth mode sets an output-token limit. The benchmark launcher
 allows 300 seconds per case by default, including any consultations.
 In Simple Agent, calls requested together run sequentially in request order.
 
-These are separate from [local payload checks](runner.py): a delegated
-page defaults to at most 16 rows and allows up to 32 where a limit applies.
-Use the returned `next_offset` for more rows. The text budget per page is
-32,000 UTF-8 bytes for delegates or 96,000 for a standalone specialist;
-images are handled separately. The reference loop checks serialized
-requests (3,000,000 bytes), final specialist output and parent output
-(32,000 bytes each). These checks do not control how many tokens the
-provider generates.
+The agent uses the page sizes declared by MCP, not smaller limits for
+delegates. Use `next_offset` when a tool has more rows. A rejected argument
+returns a code and a correction hint to that call ID. Other valid calls still
+run. The model may retry, choose another tool or decide without that page.
+An unavailable page is not evidence of zero activity. Commentary may accompany
+calls and stays in the originating session in response order. Only the final
+analysis goes back to the parent; private reasoning and host-invented evidence
+IDs are not part of the handoff.
+
+### Transport and deadline
+
+The public launcher enforces one wall-clock deadline for the entire case,
+including MCP, provider calls and child processes. The default is 300 seconds;
+all consulted roles see the same total. A deadline expiry is a timeout; a
+failed or incomplete provider response, lost MCP transport, invalid binding or
+rejected evidence boundary is an error, not a model decision.
+
+The old pilot narrowed MCP pages to 16 rows by default and 32 at most,
+rejected 32/96 kB text pages and imposed a separate 1.3 MB chart check.
+The agent now uses MCP's schema and transport checks for the bound page and
+still validates PNG format. The old 3 MB cap on requests and Node results,
+32 kB serialized reply check and 12 MB Python stream/JSON check could
+reject valid messages, including encrypted reasoning. They were local
+checks, not provider limits. The Step-5 request now uses the time left in
+the case instead of a separate 90-second timeout; the standalone command
+also uses the 300-second case alarm for inference. Provider context windows,
+generation limits, availability and the native MCP contract still apply.
+Do not combine results from the earlier agent or prompt with this protocol.
 
 The [official ChatGPT sign-in](https://developers.openai.com/siwc/token-sharing-open-source/sign-in) uses a **MEMEBench** native keychain profile on the owner-controlled machine. Open the sign-in page in a browser on the machine running the interactive loopback listener; this is not a device-code or cross-machine flow. Older app-specific grants are not imported. Review the requested plan-usage scope; never share codes or tokens. OAuth ignores `OPENAI_API_KEY` and never falls back. For separately billed Platform usage, explicitly pass `--auth api-key` and inject `OPENAI_API_KEY` only into the agent process. `logout` clears local access; revoke the grant in ChatGPT Settings. No credentials or evidence are written by the runner.
 

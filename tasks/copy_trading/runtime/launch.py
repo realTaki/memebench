@@ -147,27 +147,15 @@ def adapter_result(stdout, exit_code, job):
         return {"status": "error", "follow": None}
     if status == "timeout" and decision.get("follow") is True:
         return {"status": "error", "follow": None, "reason": "adapter_timeout_conflicts_with_vote"}
-    if (job.get("tool_argument_protocol") is not None and status not in ("timeout", "error")
-            and decision.get("tool_argument_protocol") != job["tool_argument_protocol"]):
+    if (job.get("strict_tool_arguments") and status not in ("timeout", "error")
+            and decision.get("strict_tool_arguments") is not True):
         return {"status": "error", "follow": None, "reason": "tool_argument_protocol_mismatch"}
-    if (job.get("specialist_protocol") is not None
-            and decision.get("specialist_protocol") != job["specialist_protocol"]):
-        return {"status": "error", "follow": None, "reason": "specialist_protocol_mismatch",
-                "specialist_protocol": job["specialist_protocol"]}
-    if (job.get("recovery_protocol") is not None
-            and decision.get("recovery_protocol") != job["recovery_protocol"]):
-        return {"status": "error", "follow": None, "reason": "recovery_protocol_mismatch",
-                "recovery_protocol": job["recovery_protocol"]}
     if status == "timeout":
         result = {"status": "timeout", "follow": False}
     elif status == "error":
         result = {"status": "error", "follow": None}
     else:
         result = {"status": "answered", "follow": decision["follow"]}
-    if job.get("specialist_protocol") is not None:
-        result["specialist_protocol"] = job["specialist_protocol"]
-    if job.get("recovery_protocol") is not None:
-        result["recovery_protocol"] = job["recovery_protocol"]
     if "auth_mode" in decision:
         auth = decision["auth_mode"]
         if auth not in ("api_key", "subscription_oauth"):
@@ -205,8 +193,8 @@ def main():
     p.add_argument("--paper-only", action="store_true")
     p.add_argument("--sealed-batch01",type=Path,help="Use a trusted local copy of the exact historical Batch01 roster")
     p.add_argument("--case-timeout", type=int, default=300, help="Seconds allowed for one item (default: 300)")
-    p.add_argument("--tool-argument-protocol", choices=("fail-fast-v1", "retry-once-v1", "strict-retry-once-v1"),
-                   default="fail-fast-v1", help="Versioned Simple OAuth argument repair (default: fail-fast-v1)")
+    p.add_argument("--strict-tool-arguments", action="store_true",
+                   help="Use strict provider schemas for GPT Simple Agent tools")
     p.add_argument("--local-trace", action="store_true", help="Keep private per-case traces in ignored processing/runtime")
     p.add_argument("--chart-diagnostics", action="store_true",
                    help="Enable payload-free local MCP chart failure categories; tool schema unchanged")
@@ -259,26 +247,9 @@ def main():
     arm = json.loads((args.arm_dir / "config.json").read_text())
     if arm["harness"] in ("simple-agent", "pi-agent-session", "codex-sdk"):
         print("Decision protocol: optional-delegation-v1", file=sys.stderr)
-    if args.tool_argument_protocol != "fail-fast-v1" and (
-            arm["harness"] != "simple-agent" or arm["model"] not in ("gpt-6-luna", "gpt-6.2-sol", "gpt-6.2-astra", "gpt-6.3-astra")):
-        p.error("argument repair requires a Simple OAuth arm")
-    specialist_protocol = None
-    if arm["harness"] == "simple-agent" and arm["model"] == "step-5":
-        from tasks.copy_trading.agent.specialist_protocol import LEGACY_JSON_V1, SPECIALIST_PROTOCOLS
-        chosen = os.environ.get("MEMEBENCH_SIMPLE_SPECIALIST_PROTOCOL", LEGACY_JSON_V1)
-        if chosen not in SPECIALIST_PROTOCOLS:
-            p.error("Unknown Step-5 specialist protocol")
-        if chosen != LEGACY_JSON_V1:
-            specialist_protocol = chosen
-    recovery_protocol = None
-    if arm["harness"] == "pi-agent-session" and arm["model"] == "step-5":
-        pi_recover = os.environ.get("MEMEBENCH_PI_STEP5_RECOVERY", "0")
-        if pi_recover not in ("0", "1"):
-            p.error("MEMEBENCH_PI_STEP5_RECOVERY must be 0 or 1")
-        if pi_recover == "1":
-            if not args.chart_diagnostics:
-                p.error("Step-5 Pi recovery requires --chart-diagnostics")
-            recovery_protocol = "pi-step5-recovery-v1"
+    if args.strict_tool_arguments and (
+            arm["harness"] != "simple-agent" or not arm["model"].startswith("gpt-")):
+        p.error("strict tool arguments require a GPT Simple Agent arm")
     pi_relay = None
     if not args.preview and arm["harness"] == "pi-agent-session":
         pi_relay = "serial" if arm["model"] == "step-5" else os.environ.get("MEMEBENCH_PI_MCP_RELAY", "parallel")
@@ -304,12 +275,8 @@ def main():
     errors = 0
     for item, row in enumerate(islice(rows, end - args.offset), start=args.offset + 1):
         out = {"item": item, "sample_id": row["sample_id"]}
-        if specialist_protocol is not None:
-            out["specialist_protocol"] = specialist_protocol
-        if recovery_protocol is not None:
-            out["recovery_protocol"] = recovery_protocol
-        if args.tool_argument_protocol != "fail-fast-v1":
-            out["tool_argument_protocol"] = args.tool_argument_protocol
+        if args.strict_tool_arguments:
+            out["strict_tool_arguments"] = True
         if not args.preview:
             if pi_relay:
                 out["mcp_relay"] = pi_relay
@@ -332,12 +299,8 @@ def main():
                 config.write_text(json.dumps({"roles": roles})); config.chmod(0o600)
                 job = {"model": arm["model"], "effort": arm["reasoning_effort"], "harness": arm["harness"],
                        "mcp_config": str(config), "case_timeout_seconds": args.case_timeout}
-                if specialist_protocol is not None:
-                    job["specialist_protocol"] = specialist_protocol
-                if recovery_protocol is not None:
-                    job["recovery_protocol"] = recovery_protocol
-                if args.tool_argument_protocol != "fail-fast-v1":
-                    job["tool_argument_protocol"] = args.tool_argument_protocol
+                if args.strict_tool_arguments:
+                    job["strict_tool_arguments"] = True
                 if trace_dir is not None:
                     job["local_trace"] = {"path": str(trace_dir / f"{item:05}.jsonl"),
                                           "item": item, "sample_id": row["sample_id"]}

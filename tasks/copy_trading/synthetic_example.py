@@ -70,23 +70,21 @@ def scripted_provider(body, *, prediction_protocol=BINARY_V1):
         if not results:
             return [item for role in SIGNALS for item in call(PARENT_NS, f"ask_{role}")]
         reports = {r["role"]: r for r in map(json.loads, results)}
-        # In this example the parent trusts the coin evidence despite two Yes votes.
-        suspicious = reports["coin"]["evidence"][0]["value"] >= 3
+        # In this example the parent weighs suspicious comments more than the
+        # other two positive signals. No host-imposed vote or citation format.
+        suspicious = "suspicious" in reports["coin"]["analysis"]
         if outcome3:
-            return reply({"outcome": "loss" if suspicious else reports["timing"]["outcome"], "follow": False})
-        return reply({"prediction": not suspicious and reports["timing"]["result"]})
+            return reply({"outcome": "loss" if suspicious else "profit", "follow": False})
+        return reply({"prediction": not suspicious})
 
     role = body["instructions"].splitlines()[0]
     tool, field, _ = SIGNALS[role]
     if not results:
         return call(NS, tool)
-    prefix = "Evidence citations: "
-    citations = json.loads(next(p["text"][len(prefix):] for p in results[-1]
-                                if p["text"].startswith(prefix)))
-    fid = next(key for key, fact in citations.items() if fact["field"] == field)
-    if outcome3:
-        return reply({"outcome": "loss" if role == "coin" else "profit", "evidence": [fid]})
-    return reply({"result": role != "coin", "evidence": [fid]})
+    value = json.loads(results[-1][0]["text"])["rows"][0][field]
+    signal = "suspicious" if role == "coin" and value >= 3 else "positive"
+    return [{"type": "message", "role": "assistant",
+             "content": [{"type": "output_text", "text": f"{field} is {value}, a {signal} signal."}]}]
 
 
 def demo(*, prediction_protocol=BINARY_V1):
