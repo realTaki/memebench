@@ -23,7 +23,7 @@ The same dataset version, seed, count and filters produce the same queue. `--off
 
 **Local evidence.** With a bundled adapter, pass `--local-trace` to create a private run directory and per-case index under the Git-ignored `processing/runtime`. The index records starts, answers, timeouts and errors, so a case can still be located if the adapter exits early. Keep detailed events local and publish aggregate results. Preview mode creates no logs.
 
-**Adapters.** Point `--adapter` at a configured local program that handles one case at a time. The launcher runs it from the repository root and writes `{"harness":"…","model":"…","effort":"medium","mcp_config":"…"}` to its standard input. The program writes `{"follow":true}` or `{"follow":false}` to standard output. The MCP configuration supplies separate coin, wallet and timing endpoints for the current case; the controller gives each role only its own observations and tools. [Pi](copy_trading/pi-agent-session%2BGPT-6-Luna-Medium/) and [Codex](copy_trading/codex-sdk%2BGPT-6-Luna-Medium/agent/) include adapters and setup instructions. [Simple Luna/Sol](copy_trading/simple-agent+GPT-6-Luna-Medium/agent/) includes a Pi Codex OAuth transport adapter. All three can be started with the selected arm's `run.sh`. Configure your own model access for live inference. These instructions apply to new runs; the historical batches used separately deployed controllers.
+**Adapters.** Point `--adapter` at a configured local program that handles one case at a time. The launcher runs it from the repository root and writes `{"harness":"…","model":"…","effort":"medium","mcp_config":"…"}` to its standard input. The program writes `{"follow":true}` or `{"follow":false}` to standard output. The MCP configuration supplies separate coin, wallet and timing endpoints for the current case; each session is bound to that case and has the same 18 data tools. [Pi](copy_trading/pi-agent-session%2BGPT-6-Luna-Medium/) and [Codex](copy_trading/codex-sdk%2BGPT-6-Luna-Medium/agent/) include adapters and setup instructions. [Simple Luna/Sol](copy_trading/simple-agent+GPT-6-Luna-Medium/agent/) includes a Pi Codex OAuth transport adapter. All three can be started with the selected arm's `run.sh`. Configure your own model access for live inference. These instructions apply to new runs; the historical batches used separately deployed controllers.
 
 ### Infrastructure recovery
 
@@ -55,13 +55,13 @@ The Simple, Pi and Codex Step-5 arms use `step-5`, reasoning effort `medium`,
 and an explicit HTTPS Responses base URL. Export `STEP5_API_KEY`,
 `STEP5_BASE_URL` and `STEP5_MODEL=step-5` from the operator's private configuration.
 Simple uses an API-key transport, Pi uses its native Responses provider, and
-The Codex harness runs through the Codex SDK and uses an isolated custom Responses model provider. No fallback to
+the Codex harness runs through the Codex SDK and uses an isolated custom Responses model provider. No fallback to
 OpenAI credentials occurs in these arms.
 
 ```sh
 arm=benchmarks/copy_trading/simple-agent+Step-5-Medium
 "$arm/run.sh" --dataset /path/to/dataset --seed 42 --paper-only \
-  --count 1 --case-timeout 780 --preview
+  --count 1 --case-timeout 300 --preview
 ```
 
 The same command without `--preview` is a one-case live smoke. The output keeps
@@ -87,9 +87,12 @@ For a local chart failure investigation, add `--chart-diagnostics` to the run co
 
 Use the selected arm's run script and verify `--preview` privately before
 running. Reviewers should retain the exact arm, model, effort, auth mode,
-seed, dataset version and source commit. A Codex arm that delegates to
-three isolated specialists is a different *harness configuration* from a
+seed, dataset version and source commit. The bundled Codex arm with optional isolated analysts differs from a
 single interactive Codex session, even if both run the same Codex CLI model.
+Simple handles calls in response order. Pi and Codex can run independent
+analyst sessions concurrently. Pi uses parallel readers for all five models;
+`MEMEBENCH_PI_MCP_RELAY=serial` is a separate timing treatment. Neither
+scheduling nor protocol changes should be silently applied to earlier scores.
 
 - [AGY + Gemini 4 Neon](copy_trading/agy+Gemini-4-Neon-Medium/README.md):
   choose explicit Gemini Developer API (`GEMINI_API_KEY`) or a dedicated

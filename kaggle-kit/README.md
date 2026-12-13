@@ -32,7 +32,9 @@ The current protocol uses a 300-second case deadline and no specialist turn or t
 3. Set `MODE = "preview"` and run the notebook. Compare the printed commit,
    settings and queue SHA-256 with the agreed run. The Kit calls the selected
    [benchmark launcher](../benchmarks/copy_trading/) with seed 42, paper-only,
-   Medium, 300 seconds per case and the original default specialist protocol.
+   Medium, 300 seconds per case and the analyst protocol of the pinned checkout.
+   The historical notebook above does not reproduce `agent-autonomy-v2`.
+   For that protocol, use its own checkout and never combine runs across revisions.
    Use 200 for the main comparison or 500 for a separate extended run.
    The [release check](../tasks/copy_trading/release.py) hashes the token and
    launch files, checks remaining data headers or footers, and verifies the
