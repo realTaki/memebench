@@ -31,6 +31,19 @@ function pickEvidence(ledger, ids){
   const valid=[...new Set(ids.filter(id=>typeof id==='string'&&ledger.has(id)))];
   return {evidence:valid.map(id=>ledger.get(id)),citation_status:valid.length===0?'unverified':valid.length===ids.length?'verified':'partial'};
 }
+// The CLI reports its own empty MCP discovery responses as tool calls on
+// server "codex". They contain no task observations or evidence. Fail closed
+// on nonempty results, reads, foreign targets, errors and unknown shapes.
+export function emptyNativeDiscovery(item) {
+  if(item?.type!=='mcp_tool_call'||item.server!=='codex'||item.status!=='completed'||item.error!=null)return false;
+  const key=item.tool==='list_mcp_resources'?'resources':
+    item.tool==='list_mcp_resource_templates'?'resourceTemplates':null;
+  if(!key||!item.arguments||typeof item.arguments!=='object'||Array.isArray(item.arguments)||Object.keys(item.arguments).length)return false;
+  const r=item.result;
+  if(!r||r.structured_content!==null||Object.keys(r).length!==2||!Array.isArray(r.content)||r.content.length!==1)return false;
+  const block=r.content[0];
+  return block?.type==='text'&&Object.keys(block).length===2&&block.text===JSON.stringify({[key]:[]});
+}
 async function turn(thread,prompt,role,caseSignal,record,onNative,trace,checkDeadline=()=>{},onCompleted=()=>{}){
   // SDK iteration may close its child before the case-level cleanup runs.
   // Detach a finished turn so a later case abort cannot reach that stale child
@@ -81,6 +94,7 @@ async function turn(thread,prompt,role,caseSignal,record,onNative,trace,checkDea
     if(item.type==='command_execution'||item.type==='file_change')onNative(role,item.type);
     check(item.type!=='web_search','forbidden_web_search');
     if(item.type!=='mcp_tool_call')continue;
+    if(emptyNativeDiscovery(item))continue;
     if(role==='parent'){
       check(item.server===serverName&&delegates.includes(item.tool),'unexpected_parent_route');
       const success=item.status==='completed'&&!item.error;
