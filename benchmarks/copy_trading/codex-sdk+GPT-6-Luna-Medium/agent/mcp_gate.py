@@ -80,6 +80,10 @@ def bound(role,cfg,binding):
             if name not in schemas[role]:
                 raise ValueError("tool outside selected role")
             parts=await tool_output({"namespace":NS,"name":name,"arguments":json.dumps(arguments,allow_nan=False)},schemas[role],handles[role],delegated=True)
+            if getattr(parts, "argument_rejected", False):
+                # A correctable chart error has no observation or citation.
+                return types.CallToolResult(isError=True, content=[
+                    types.TextContent(type="text", text=part["text"]) for part in parts])
             prior=len(ledger)
             parts=evidence_choices(name,parts,ledger)
             if len(ledger)==prior:
