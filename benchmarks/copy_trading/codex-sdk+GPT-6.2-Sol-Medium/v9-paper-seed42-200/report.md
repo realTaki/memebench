@@ -33,7 +33,7 @@ This revised result retains all 155 original answers and uses the first
 successful repeat for each of the 45 originally timed-out cases. The roster,
 model, prompts, MCP contract, 300-second limit, and replay scorer were unchanged.
 See [case-level provenance](provenance.json) for the exact substitution list.
-The [timing repair](https://github.com/realTaki/memebench/commit/8ad4657328f011cd0a9910666dae47babd1a6c9e) accepts valid terminal events before the deadline even if
+The [timing repair](https://github.com/realTaki/memebench/commit/f0235c26a9ad95cc156595dd45bea64984cf609d) and [receipt hardening](https://github.com/realTaki/memebench/commit/8ad4657328f011cd0a9910666dae47babd1a6c9e) accept valid terminal events before the deadline even if
 CLI shutdown runs long. The old logs do not establish which original timeouts
 were caused by shutdown.
 
@@ -42,3 +42,33 @@ were excluded. This is an explicitly repaired run, not a fresh 200-case rerun.
 The original result was 21 copies, USD 4.87 P&L, and 10.63% ROI, with 45
 timeouts counted as no-follow. The cost and timing above cover the selected
 200 attempts only; the discarded timeout attempts are excluded.
+
+## Reconstruct the exact recovery source
+
+The case receipts keep the actual execution SHA `50984cd1a9fdb2c059ae01145c425ab615c87df2`.
+That SHA is not directly fetchable from the public remote. In a fresh public
+clone with all three commits below, use a separate Git index to reproduce the
+full tracked source tree, accounting for the launcher's later move. This
+does not modify your checkout or run inference.
+
+```sh
+(
+  set -e
+  tmp=$(mktemp -d)
+  trap 'rm -rf "$tmp"' EXIT
+  export GIT_INDEX_FILE="$tmp/index"
+  base=077cc43273d842373c1b977b5d48dfd864adcfef
+  before=7ec2f5702fad150a201544bde857cb0e407f06b4
+  fixed=8ad4657328f011cd0a9910666dae47babd1a6c9e
+  git read-tree "$base"
+  git diff --binary "$before" "$fixed" -- benchmarks/.gitignore \
+    'benchmarks/copy_trading/codex-sdk+GPT-6-Luna-Medium/agent' \
+    tasks/copy_trading/runtime/launch.py > "$tmp/forward.patch"
+  sed 's@a/tasks/copy_trading/runtime/launch.py@a/benchmarks/copy_trading/launch.py@g;
+       s@b/tasks/copy_trading/runtime/launch.py@b/benchmarks/copy_trading/launch.py@g' \
+    "$tmp/forward.patch" | git apply --cached -C1
+  test "$(git write-tree)" = 6e6a5e378e67bcd5103cc34e5cd15cba2d5f04e1
+)
+```
+
+The expected tree hash is from the executed revision, not the newer main tree.
