@@ -48,9 +48,25 @@ python -m tasks.copy_trading.agent run --mcp-config /private/roles.json --model 
 
 `inspect` checks the issued MCP registry and role policies without provider authentication or inference. Use `tasks.copy_trading.run_coin_agent`, `run_wallet_agent` or `run_timing_agent` instead of `agent run` for one vote. In a full run, the parent delegates once to each specialist. Each specialist uses only its own MCP tools and returns its forecast plus one to three citations to measured facts. The parent sees those judgments and citations, not the child transcripts, raw comments or dataset. In `source_outcome3_v2` the parent reports an `outcome` of `profit`, `loss`, or `break_even`, and a separate Boolean `follow` under `fixed_usd_source_return_v1`, with its three forecasts under `role_outcomes`. The parent outcome is scored even when it disagrees with the majority. Omit the protocol flag to use the historical `profit_vs_not_v1` Boolean contract and its `prediction`/ `role_votes` report. Neither protocol issues a follower trade. No logprobs, confidence reports or fitted voting weights are required. A multi-agent team is the provided baseline, not a requirement for external entrants. Score the prediction **separately** with the trusted evaluator. Do not give the agent a dataset directory, score interface, or reference labels.
 
-Raw third-party reply text is withheld by default. A server permitted to return it also requires an explicit client `--allow-raw-replies`; obtain permission first and report the policy. PNG charts are passed to the model as images. Bounds per role (requests/MCP calls): Coin 7/14, Wallet 6/8, Timing 4/4. The parent adds two to four model requests: up to three delegation rounds and one final decision. Multiple delegations in one round are dispatched sequentially in request order. API-key mode caps each request at 4,096 generated tokens. OAuth has local request, item and byte bounds but no upstream token cap. No retries or batch scheduling.
+Raw third-party reply text is withheld by default. A server permitted to return it also requires an explicit client `--allow-raw-replies`; obtain permission first and report the policy. PNG charts are passed to the model as images.
 
-The [official ChatGPT sign-in](https://developers.openai.com/siwc/token-sharing-open-source/sign-in) uses one **MEMEBench** native keychain profile for both Modern and Original on the same owner-controlled machine. Run `login` from either mode, not both. Open the sign-in page in a browser on the machine running the interactive loopback listener; this is not a device-code or cross-machine flow. Older app-specific grants are not imported. Review the requested plan-usage scope; never share codes or tokens. OAuth ignores `OPENAI_API_KEY` and never falls back. For separately billed Platform usage, explicitly pass `--auth api-key` and inject `OPENAI_API_KEY` only into the agent process. `logout` clears local access for both modes; revoke the grant in ChatGPT Settings. No credentials or evidence are written by the runner.
+The reference loop does not impose a per-specialist turn or MCP-call quota,
+and neither auth mode sets an output-token limit. The benchmark launcher
+allows 300 seconds per case by default, including all three specialists.
+For a complete decision the parent delegates to each specialist once, in
+one to three rounds, then returns its final decision. Multiple delegations
+in a round are dispatched sequentially in request order.
+
+These are separate from [local payload checks](runner.py): a delegated
+page defaults to at most 16 rows and allows up to 32 where a limit applies.
+Use the returned `next_offset` for more rows. The text budget per page is
+32,000 UTF-8 bytes for delegates or 96,000 for a standalone specialist;
+images are handled separately. The reference loop checks serialized
+requests (3,000,000 bytes), final specialist output and parent output
+(32,000 bytes each). These checks do not control how many tokens the
+provider generates.
+
+The [official ChatGPT sign-in](https://developers.openai.com/siwc/token-sharing-open-source/sign-in) uses a **MEMEBench** native keychain profile on the owner-controlled machine. Open the sign-in page in a browser on the machine running the interactive loopback listener; this is not a device-code or cross-machine flow. Older app-specific grants are not imported. Review the requested plan-usage scope; never share codes or tokens. OAuth ignores `OPENAI_API_KEY` and never falls back. For separately billed Platform usage, explicitly pass `--auth api-key` and inject `OPENAI_API_KEY` only into the agent process. `logout` clears local access; revoke the grant in ChatGPT Settings. No credentials or evidence are written by the runner.
 
 [OpenAI documents Luna and medium effort for Responses](https://developers.openai.com/api/docs/models/gpt-6-luna). Platform documentation does not guarantee it is visible to your ChatGPT account; check `models` after signing in. Always supply both flags explicitly.
 

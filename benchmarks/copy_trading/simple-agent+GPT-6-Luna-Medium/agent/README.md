@@ -1,6 +1,6 @@
 # Simple agent via Codex OAuth or OpenAI API key
 
-The Luna, Sol and Astra Simple entries share this transport. The Python reference agent
+The Luna, Terra, Sol and Astra Simple entries share this transport. The Python reference agent
 in `tasks/copy_trading/agent/` owns the parent/specialist loop, prompts, evidence
 limits and role-bound MCP tools. Pi's pinned `pi-ai` package sends those exact
 Responses payloads through its `openai-codex` provider; this is not the full Pi
@@ -36,8 +36,8 @@ For a separately labelled, paid OpenAI API run, set
 or a notebook Secret. The same launch command then uses the official
 `https://api.openai.com/v1/responses` endpoint through pinned pi-ai, preserving
 the exact model ID, medium effort, prompts, tools, and Simple role loop.
-This mode uses the reference runner's API-only 4,096-output-token cap per request;
-keep these runs separate from subscription/historical results. Each adapter
+Neither route sets an output-token limit. [Local payload checks](../../../../tasks/copy_trading/agent/README.md)
+still apply. Keep API-key and subscription results separate. Each adapter
 receipt identifies `auth_mode=api_key` or `subscription_oauth`.
 
 `MEMEBENCH_SIMPLE_AUTH=oauth` explicitly chooses the default subscription mode.
@@ -49,8 +49,8 @@ job payload, model content or receipts. This adapter does not load personal Pi
 plugins, MCP servers or model overrides.
 
 Luna, Sol and Astra 6.2 are available in the pinned Responses catalog. The
-Astra 6.3 entry is subscription-only; it requests the exact 6.3 model on the
-Codex route, even when the pinned client catalog predates the rollout. Offline tests cover
+Terra 6.1 and Astra 6.3 entries are subscription-only; they request the exact
+model ID on the Codex route, even if the pinned catalog predates the rollout. Offline tests cover
 the actual transport and adapter with synthetic credentials and mocked HTTP.
 Account access, server acceptance and live billing remain unverified.
 
@@ -68,7 +68,8 @@ Choose an arm, point at your downloaded canonical dataset, and preview:
 ```sh
 export PYTHON=/path/to/your/python
 arm=benchmarks/copy_trading/simple-agent+GPT-6-Luna-Medium
-# Alternatives: benchmarks/copy_trading/simple-agent+GPT-6.2-Sol-Medium
+# Alternatives: benchmarks/copy_trading/simple-agent+GPT-6.1-Terra-Medium
+#               benchmarks/copy_trading/simple-agent+GPT-6.2-Sol-Medium
 #               benchmarks/copy_trading/simple-agent+GPT-6.3-Astra-Medium
 "$arm/run.sh" --dataset /path/to/dataset --seed 42 --count 200 --paper-only --preview
 ```
@@ -94,7 +95,7 @@ adapter does not opt into the separate three-class protocol. Each case reports
 answered/error/timeout plus measured token usage when present. A timeout is an
 economic skip; an error remains an error to investigate and rerun. Missing usage
 stays missing rather than becoming zero. Detailed decisions and usage files are
-ignored by Git. See the [Batch01 archive](../../../README.md#batch01-archive) for historical summaries.
+ignored by Git.
 
 ### Optional argument repair protocol
 
@@ -102,10 +103,9 @@ The default `fail-fast-v1` path includes [shared integer argument feedback](../.
 For a separately labelled run,
 pass `--tool-argument-protocol retry-once-v1` through the arm's `run.sh`.
 This lets each specialist correct one rejected argument batch. The host returns
-a fixed error code, executes none of that batch, and charges every rejected
-call against the existing call cap. The existing model-request and time limits
-also apply. A second invalid batch, unauthorized tool, invalid call ID, mixed
-message/call response or cap violation still stops the case. A corrected tool
+a fixed error code and executes none of that batch. A second invalid
+batch, unauthorized tool, invalid call ID or mixed message/call response
+still stops the case. The case deadline and payload checks apply. A corrected tool
 call must return before the specialist may finalize.
 
 This is a different benchmark protocol, recorded in every output row. Keep its
@@ -122,7 +122,7 @@ sent as schema keywords. For example, `limit: null` retains the delegated limit
 of 16 and `offset: null` retains MCP's offset 0. Explicit non-null values keep
 their existing validation and meaning. Required fields remain non-nullable.
 
-The same once-only repair and original request/call/time caps apply. In strict
+The same single correction, case deadline and payload checks apply. In strict
 mode, a malformed timestamp receives a fixed `malformed_timestamp` error;
 missing timezone remains a separate error. A returned tool page is required for
 evidence: generic unavailable/oversize messages do not satisfy successful
