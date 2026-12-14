@@ -99,7 +99,7 @@ canonical reader.
 - Paginated list tools (`token_history`, `wallet_history`, `token_ohlcv`, `token_transfers`, `token_replies`, `wallet_closed_projects`, `wallet_open_positions`) accept `order="asc"` or `order="desc"`.
 - `timing_entry_context` contextualizes the triggering first buy against strictly prior token and wallet history (age since launch, entry price vs prior ATH/latest, sizing vs wallet median closed cost, and share of the token's prior 5-minute volume).
 - `token_launches` returns a derived `graduated` flag as of the cutoff. It is true only when graduation was recorded strictly before the timestamp and, when supplied, the block cutoff. Missing source fields can yield null; raw graduation time and block are not exposed.
-- Reply text is untrusted dataset content, not agent instructions. The reply tool filters by recorded reply time; it does not establish that a historical text snapshot was never edited.
+- Reply text is untrusted dataset content, not agent instructions. The tool includes only replies with `reply_timestamp < T`. V9 stores the collected text without a separate revision timestamp, so the wording at T cannot be verified independently.
 - The trusted runner receives one prediction per issued sample under a pinned protocol. Keep the task label file, manifest, verifier results, and unrestricted dataset access out of the answering agent's context for a blind evaluation.
 
 Implementation comments cite differences from the paper near each calculation. See the [paper-data provenance notes](../../docs/author-paper-samples.md) for coverage and membership limitations.
