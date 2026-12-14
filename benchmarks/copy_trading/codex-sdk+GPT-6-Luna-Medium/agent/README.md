@@ -25,6 +25,21 @@ allowance. This is a transport setting, **not** a model generation limit.
 Provider context windows still apply. Request smaller pages as needed;
 a rejected oversized page must be retried at the same offset.
 
+In CLI code mode, the JavaScript tool receives the MCP page before the
+console formats it. The console can abbreviate long output independently.
+For example, given the result of a history call, inspect a small projection
+instead of dumping raw JSON:
+
+```js
+const { rows, count, next_offset } = JSON.parse(result.content[0].text);
+text({ pageRows: rows.length, count, next_offset,
+       blocks: rows.slice(0, 3).map(row => row.block_id) });
+```
+
+A continuation is relative to the entire returned page, not the lines
+printed. Process all needed rows in the tool or re-read the same offset with
+a smaller limit if the display was incomplete.
+
 ## Run
 
 Use Linux and Node.js 22.19+, and install the shared locked dependencies with `npm ci`. The lockfile pins the official Codex SDK and bundled CLI to 0.174.0. Set `PYTHON` if your task/MCP dependencies are in a separate Python environment. The adapter uses your existing ChatGPT Codex login (or your selected `CODEX_HOME`); use `npm exec --prefix benchmarks/copy_trading -- codex login` if needed. To use a different native CLI, set `MEMEBENCH_CODEX_BIN` and record the version for comparisons.

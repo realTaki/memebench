@@ -457,7 +457,7 @@ def tool_schema(name, description, **properties):
             "limit": {"type": "integer", "minimum": 1, "maximum": 1000, "default": 100,
                       "description": "Rows per page. Larger pages use more input tokens."},
             "offset": {"type": "integer", "minimum": 0, "default": 0,
-                       "description": "Zero-based row offset; next_offset continues the same query and order."},
+                       "description": "Zero-based row offset. next_offset follows the full page in the same order. If display clips rows, summarize before printing or retry this offset with a smaller limit."},
             **deepcopy(properties),
         },
     }
