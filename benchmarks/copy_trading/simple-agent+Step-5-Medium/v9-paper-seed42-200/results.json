@@ -1,0 +1,41 @@
+{
+  "code_commit": "40255ee4a314c965bde5016be90c3dfdb810b785",
+  "configuration": {
+    "path": "benchmarks/copy_trading/simple-agent+Step-5-Medium/config.json",
+    "sha256": "d91585ee8ff83b01d4d8e393f0c8ef09433ac3de1a6d34fdcafbcb7a43dc1c5c"
+  },
+  "dataset": {
+    "ref": "takiwang/meme-bench",
+    "version": 9
+  },
+  "metrics": {
+    "followed_cases": 8,
+    "gross_buy_usd": 8.0,
+    "realized_pnl_usd": 14.041513902278908,
+    "return_pct": 175.51892377848634,
+    "scored_cases": 200
+  },
+  "protocol": {
+    "point_in_time_tools": true,
+    "prediction": "follow-bool-v1",
+    "scoring": "wallet-coin-replay-gross-buy-v1",
+    "web_search": false
+  },
+  "queue": {
+    "count": 200,
+    "paper_only": true,
+    "seed": 42
+  },
+  "schema_version": "memebench.copy_trading.contribution.v1",
+  "system": {
+    "auth_mode": "api_key",
+    "harness": "simple-agent",
+    "harness_version": "40255ee; single retries, including integer feedback at 3a3331c; see provenance.json",
+    "provider": "stepfun:relay",
+    "reasoning_effort": "medium",
+    "requested_model": "step-5",
+    "returned_model": null,
+    "server_revision": null
+  },
+  "task": "copy_trading"
+}
