@@ -8,7 +8,8 @@ import stat
 from urllib.parse import urlsplit
 
 from .auth import Stop
-from .contract import EvidenceTimeout, ROLE_TOOLS
+from .contract import EvidenceTimeout, ROLE_TOOLS, project_specs
+from ..mcp.schema import tool_specs
 
 RESOURCE = "memebench://case/observation"
 ROLES = ("coin", "wallet", "timing")
@@ -120,6 +121,24 @@ class RoleConnection:
         return result.structuredContent
 
 
+def _verified_specs(listed, role, required, *, allow_reply_text):
+    """Match the task's native contract before any provider-specific projection."""
+    names = [tool.name for tool in listed.tools]
+    if (listed.nextCursor is not None or len(set(names)) != len(names)
+            or set(names) != set(required) or not set(names).issubset(ROLE_TOOLS[role])):
+        raise Stop("MCP registry must match this single role exactly")
+    expected = project_specs(tool_specs(required), allow_reply_text=allow_reply_text)
+    received = {tool.name: tool for tool in listed.tools}
+    for spec in expected:
+        tool = received[spec["name"]]
+        # JSON distinguishes false from 0 and 1 from 1.0; Python equality does not.
+        # Object order is immaterial on the wire. Use local order for model inputs.
+        if (tool.description != spec["description"]
+                or json.dumps(tool.inputSchema, sort_keys=True) != json.dumps(spec["input_schema"], sort_keys=True)):
+            raise Stop(f"MCP schema mismatch for {spec['name']}; use matching task and client revisions")
+    return expected
+
+
 async def _connect(stack, role, ep, required):
     from mcp import ClientSession, StdioServerParameters
     from mcp.client.stdio import stdio_client
@@ -141,28 +160,6 @@ async def _connect(stack, role, ep, required):
     session = await stack.enter_async_context(ClientSession(read, write))
     await session.initialize()
     listed = await session.list_tools()
-    names = [t.name for t in listed.tools]
-    if listed.nextCursor or len(names)!=len(required) or set(names)!=set(required):
-        raise Stop("MCP registry must match this single role exactly")
-    specs=[]
-    for t in listed.tools:
-        s=t.inputSchema
-        # Only pagination, approved sort direction, chart windows and the fixed original bot
-        # enum may appear. No database selector, arbitrary path, or time cutoff.
-        allowed={"limit","offset"}
-        if t.name in ("token_history","wallet_history","token_ohlcv","token_transfers",
-                      "token_replies","wallet_closed_projects","wallet_open_positions"):
-            allowed.add("order")
-        if t.name=="token_candlestick_chart": allowed.update(("window_minutes","interval_seconds","window_end"))
-        if t.name=="copytrading_original": allowed.add("bot")
-        if (not isinstance(s,dict) or s.get("type")!="object" or s.get("additionalProperties") is not False
-            or not isinstance(s.get("properties"),dict) or not set(s["properties"])<=allowed):
-            raise Stop("MCP schema exposes unexpected selection parameters")
-        if "order" in s["properties"] and s["properties"]["order"].get("enum")!=["asc","desc"]:
-            raise Stop("MCP sort order parameter must be a fixed asc/desc enum")
-        if "bot" in s["properties"] and s["properties"]["bot"].get("enum")!=[role+"_bot"]:
-            raise Stop("MCP original bot is not bound to the configured role")
-        specs.append({"name":t.name,"description":t.description or t.name,"input_schema":s})
     res=await session.read_resource(AnyUrl(RESOURCE))
     contents=res.contents
     if (len(contents)!=1 or str(contents[0].uri)!=RESOURCE or not isinstance(getattr(contents[0],"text",None),str)
@@ -176,7 +173,8 @@ async def _connect(stack, role, ep, required):
         or "run_binding" in obs and
             (not isinstance(obs["run_binding"],str) or not re.fullmatch(r"[A-Za-z0-9_-]{16,128}",obs["run_binding"]))):
         raise Stop("Unexpected role or fields in MCP observation")
-    return RoleConnection(session,obs,tuple(specs))
+    specs = _verified_specs(listed, role, required, allow_reply_text=obs["allow_reply_text"])
+    return RoleConnection(session,obs,specs)
 
 
 def with_roles(path, selected, registry, body, *, allow_reply_text=False):

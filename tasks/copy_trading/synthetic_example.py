@@ -14,6 +14,7 @@ from uuid import uuid4
 from .agent.contract import ROLE_TOOLS, SHARED_TOOLS
 from .agent.mcp_client import with_roles
 from .agent.runner import NS, PARENT_NS, PARENT_POLICY, PARENT_OUTCOME3_POLICY, run_parent
+from .mcp.schema import tool_specs
 from .prediction import BINARY_V1, OUTCOME3_V2, PROTOCOLS
 
 # One deliberately conflicting case: suspicious comments, but positive historical
@@ -27,15 +28,11 @@ SIGNALS = {
 
 class SyntheticTask:
     """Stand-in for the trusted, dataset-backed task, serving observations only."""
-    tool_schemas = tuple(
-        {"name": name, "description": f"Synthetic {name} evidence",
-         "input_schema": {"type": "object", "properties": {}, "additionalProperties": False}}
-        for name in SHARED_TOOLS
-    )
+    tool_schemas = tool_specs(SHARED_TOOLS)
 
-    def __call__(self, name):
+    def __call__(self, name, *, limit=100, offset=0, **kwargs):
         rows = [{field: value} for tool, field, value in SIGNALS.values() if name == tool]
-        return {"rows": rows, "count": len(rows), "next_offset": None}
+        return {"rows": rows[offset:offset+limit], "count": len(rows), "next_offset": None}
 
     def run_with_tool(self, callback, sample, *, role):
         return callback(system=role, user="An invented case.\nObservation: " + json.dumps(sample), tools=self)

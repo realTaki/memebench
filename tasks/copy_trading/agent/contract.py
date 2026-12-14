@@ -1,4 +1,5 @@
 """Provider-independent role registry for the modern reference benchmark."""
+from copy import deepcopy
 import json
 from pathlib import Path
 from types import MappingProxyType
@@ -56,6 +57,15 @@ def project_page(name, raw, *, allow_reply_text=False):
                            for row in raw["rows"]])
 
 
+def project_specs(specs, *, allow_reply_text=False):
+    """Describe the bound reply policy without changing any input schema."""
+    schemas = deepcopy(specs)
+    for spec in schemas:
+        if spec["name"] == "token_replies" and not allow_reply_text:
+            spec["description"] += " Reply bodies are withheld (text=null, text_withheld=true), even when replies exist."
+    return schemas
+
+
 class _RoleTools:
     """The public agent-tool handle restricted to one set of canonical names."""
     def __init__(self, role, tools, allow_reply_text):
@@ -66,12 +76,7 @@ class _RoleTools:
 
     @property
     def tool_schemas(self):
-        from copy import deepcopy
-        schemas = deepcopy(self._schemas)
-        for spec in schemas:
-            if spec["name"] == "token_replies" and not self.__allow_reply_text:
-                spec["description"] += " Reply bodies are withheld (text=null, text_withheld=true), even when replies exist."
-        return schemas
+        return project_specs(self._schemas, allow_reply_text=self.__allow_reply_text)
 
     def __call__(self, name, **kwargs):
         if name not in self.names:

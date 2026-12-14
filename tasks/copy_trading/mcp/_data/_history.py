@@ -19,6 +19,7 @@ import pyarrow.compute as pc
 import pyarrow.dataset as ds
 import pyarrow.parquet as pq
 
+from ..schema import CUTOFF_TIMESTAMP_PATTERN
 from ._history_layout import (
     BENCHMARK_PROFILE, BLOCK, INDEX_DIR, INDEX_VERSION, INPUT, MANIFEST, MINT_DB, OUTPUT,
     SCHEMA_FILE, SORT_BLOCK_HISTORY, SORT_HISTORY, TIME, TRADER, bucket_id, bucket_path,
@@ -31,10 +32,6 @@ if TYPE_CHECKING:
 _NS_PER_TICK = {"s": 1_000_000_000, "ms": 1_000_000, "us": 1_000, "ns": 1}
 _EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
 _MIN_I64, _MAX_I64 = -(1 << 63), (1 << 63) - 1
-CUTOFF_TIMESTAMP_PATTERN = (
-    r"([0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}:[0-9]{2})"
-    r"(?:\.([0-9]{1,9}))?(Z|[+-][0-9]{2}:[0-9]{2})"
-)
 _ISO = re.compile(CUTOFF_TIMESTAMP_PATTERN)
 
 
