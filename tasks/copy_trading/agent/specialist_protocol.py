@@ -27,6 +27,7 @@ def valid_assistant_messages(output):
     """Validate the provider envelope, not the content of the analysis."""
     return all(
         o.get("role") == "assistant"
+        and o.get("phase") in (None, "commentary", "final_answer")
         and isinstance(o.get("content"), list)
         and all(isinstance(p, dict) and p.get("type") == "output_text"
                 and type(p.get("text")) is str for p in o["content"])

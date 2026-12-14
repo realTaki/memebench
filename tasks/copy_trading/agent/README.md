@@ -66,7 +66,11 @@ delegates. Use `next_offset` when a tool has more rows. A rejected argument
 returns a code and a correction hint to that call ID. Other valid calls still
 run. The model may retry, choose another tool or decide without that page.
 An unavailable page is not evidence of zero activity. Commentary may accompany
-calls and stays in the originating session in response order. Only the final
+calls and stays in the originating session in response order, including its
+provider phase. Explicit commentary is never a final answer. A response with
+unfinished items or both a tagged final answer and a pending call is inconsistent
+and fails before dispatch. For providers without phases, text with calls is
+progress and text without calls is evaluated as the reply. Only the final
 analysis goes back to the parent; private reasoning and host-invented evidence
 IDs are not part of the handoff.
 

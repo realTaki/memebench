@@ -196,13 +196,25 @@ OUTCOME_TARGET = (
 OUTCOME_ENUM = ", ".join(json.dumps(outcome) for outcome in OUTCOMES)
 
 
-def _pending(output, routes, seen):
+def _turn(output, routes, seen):
     """Validate an entire turn before dispatching; progress is not a decision."""
     if (not isinstance(output, list)
             or any(not isinstance(o, dict) or o.get("type") not in ("message", "reasoning", "function_call")
                    for o in output) or not valid_assistant_messages(output)):
         raise Stop("Unsupported model output item")
+    # Some Responses-compatible providers omit item statuses and phases.
+    # Never consume an explicitly unfinished item, even in a completed response.
+    if any(o.get("status") not in (None, "completed") for o in output):
+        raise Stop("Unfinished provider output item")
     calls = [o for o in output if o["type"] == "function_call"]
+    if not calls:
+        # A last update can precede the actual decision in the same response.
+        terminal = [o for o in output if o["type"] != "message" or o.get("phase") != "commentary"]
+        if not any(o["type"] == "message" for o in terminal):
+            raise Stop("No terminal assistant message")
+        return terminal, calls
+    if any(o["type"] == "message" and o.get("phase") == "final_answer" for o in output):
+        raise Stop("Final answer accompanied by unresolved tool calls")
     for call in calls:
         ns, name, cid = call.get("namespace"), call.get("name"), call.get("call_id")
         if not isinstance(ns, str) or not isinstance(name, str) or name not in routes.get(ns, ()):
@@ -210,7 +222,7 @@ def _pending(output, routes, seen):
         if not isinstance(cid, str) or not cid or cid in seen:
             raise Stop("Invalid or repeated tool call ID")
         seen.add(cid)
-    return calls
+    return output, calls
 
 
 async def _read(call, specs, tools, strict, trace, role, request):
@@ -249,7 +261,7 @@ async def _run_role(*, role, system, user, tools, model, effort, send, delegated
         requests += 1
         trace_emit(trace, "role_request", role=role, request=requests, calls_used=len(seen))
         output = send(dict(base, input=list(context)))
-        pending = _pending(output, {NS: specs}, seen)
+        output, pending = _turn(output, {NS: specs}, seen)
         if not pending:
             result = analysis_report(role, output) if delegated else transport.final_vote(role, output)
             trace_emit(trace, "role_final", role=role, status="accepted")
@@ -330,7 +342,7 @@ async def run_parent(handles, *, model, effort, auth_mode, send, prediction_prot
                    "strict": True} for n, r in functions.items()]}] + wire_tools(specs, strict=strict)
         requests += 1
         output = send(base)
-        calls = _pending(output, {NS: specs, PARENT_NS: functions}, seen)
+        output, calls = _turn(output, {NS: specs, PARENT_NS: functions}, seen)
         if not calls:
             try:
                 final = transport.final_json(output)
