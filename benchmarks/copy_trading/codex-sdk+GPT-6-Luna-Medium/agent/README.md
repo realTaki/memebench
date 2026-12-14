@@ -13,6 +13,18 @@ The historical four-turn protocol required all three analysts. Use the
 original execution commit for published scores. Do not merge results
 across protocols, including earlier structured analyst handoffs.
 
+## Tool delivery
+
+The pinned CLI can otherwise truncate the middle of an MCP page yet leave
+its original continuation offset intact. For the bound data and consultation
+tools only, the launcher uses the official
+[per-tool output allowance](https://learn.chatgpt.com/docs/config-file/config-reference)
+(`mcp_servers.<id>.tools.<tool>.output_token_limit`). It allows one token per
+byte of the server's maximum serialized page, with the CLI's own serialization
+allowance. This is a transport setting, **not** a model generation limit.
+Provider context windows still apply. Request smaller pages as needed;
+a rejected oversized page must be retried at the same offset.
+
 ## Run
 
 Use Linux and Node.js 22.19+, and install the shared locked dependencies with `npm ci`. The lockfile pins the official Codex SDK and bundled CLI to 0.174.0. Set `PYTHON` if your task/MCP dependencies are in a separate Python environment. The adapter uses your existing ChatGPT Codex login (or your selected `CODEX_HOME`); use `npm exec --prefix benchmarks/copy_trading -- codex login` if needed. To use a different native CLI, set `MEMEBENCH_CODEX_BIN` and record the version for comparisons.

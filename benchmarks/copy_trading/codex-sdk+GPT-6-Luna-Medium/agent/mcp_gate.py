@@ -58,7 +58,8 @@ def bound(role,cfg,binding,socket=None):
         if any(h.observation.get("run_binding")!=binding or h.observation.get("role")!=r for r,h in handles.items()):
             raise ValueError("invalid canonical role seal")
         if role=="inventory":
-            print(json.dumps({"binding":binding,"parent_policy":PARENT_POLICY + case_observation(handles["coin"].observation["user"]),"roles":{
+            from tasks.copy_trading.mcp.server import MAX_PAGE_BYTES
+            print(json.dumps({"binding":binding,"max_page_bytes":MAX_PAGE_BYTES,"parent_policy":PARENT_POLICY + case_observation(handles["coin"].observation["user"]),"roles":{
               r:{"system":h.observation["system"],"user":delegated_observation(r,h.observation["user"]),"tools":list(schemas[r].values())}
               for r,h in handles.items()}},allow_nan=False),flush=True)
             return

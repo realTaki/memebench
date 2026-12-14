@@ -111,12 +111,16 @@ async function turn(thread,prompt,role,caseSignal,record,onNative,trace,checkDea
   return terminalResult;
   } finally {caseSignal.removeEventListener('abort',abort);}
 }
-export function mcpSpec({role,python,pyPath,socket,rolesConfig,binding,home,deadlineMs,caseDeadlineNs}){
+export function mcpSpec({role,python,pyPath,socket,rolesConfig,binding,home,deadlineMs,caseDeadlineNs,pageBytes}){
+  // Codex otherwise clips the middle of valid pages while leaving next_offset
+  // intact. Budget at least one token per possible MCP byte, independently
+  // of the model's own context and generation limits. Scope to our tools.
+  assert.ok(Number.isSafeInteger(pageBytes)&&pageBytes>0);
   return {command:python,args:['-B',gateScript,role,rolesConfig,binding,...(role==='parent'?[socket]:[])],
     env:{PATH:'/usr/bin:/bin',HOME:home,PYTHONPATH:pyPath,OPENBLAS_NUM_THREADS:'1',OMP_NUM_THREADS:'1',...(caseDeadlineNs?{MEMEBENCH_CASE_DEADLINE_NS:caseDeadlineNs}:{})},
     required:true, startup_timeout_sec:Math.max(1,Math.ceil(deadlineMs/1000)),tool_timeout_sec:Math.max(1,Math.ceil(deadlineMs/1000)),
     enabled_tools:role==='parent'?parentTools:toolsByRole[role],
-    tools:Object.fromEntries((role==='parent'?parentTools:toolsByRole[role]).map(name=>[name,{approval_mode:'approve'}]))};
+    tools:Object.fromEntries((role==='parent'?parentTools:toolsByRole[role]).map(name=>[name,{approval_mode:'approve',output_token_limit:pageBytes}]))};
 }
 // Launcher consumes an owner's already-reserved case and an isolated launcher factory.
 // Its own journal is exclusive and append-only; the outer scheduler owns recovery.
@@ -147,7 +151,7 @@ export async function orchestrate({inventory,binding,work,socket,receiptJournal,
       }
       record({state:'parent_broker_dispatch'});
       const batch=Promise.allSettled(selected.map(async specialist=>{
-          const h=inventory.roles[specialist], spec=mcpSpec({...canonical,role:specialist,socket,binding,deadlineMs});
+          const h=inventory.roles[specialist], spec=mcpSpec({...canonical,role:specialist,socket,binding,deadlineMs,pageBytes:inventory.max_page_bytes});
           record({role:specialist,state:'specialist_launch'});
           let thread;
           try{thread=await launchRole(specialist,spec,threadOptions(treatment,await mkdtemp(join(work,specialist+'-'))),ac.signal);}
@@ -184,7 +188,7 @@ export async function orchestrate({inventory,binding,work,socket,receiptJournal,
     ac.signal.throwIfAborted();
     await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(socket,resolve);});
     await chmod(socket,0o600);
-    const spec=mcpSpec({...canonical,role:'parent',socket,binding,deadlineMs});
+    const spec=mcpSpec({...canonical,role:'parent',socket,binding,deadlineMs,pageBytes:inventory.max_page_bytes});
     record({role:'parent',state:'parent_launch'});
     let parent;try{parent=await launchRole('parent',spec,threadOptions(treatment,join(work,'parent')),ac.signal);}
     catch{throw new Fault('parent_launch_failed');}
