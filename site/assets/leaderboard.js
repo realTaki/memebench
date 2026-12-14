@@ -164,7 +164,7 @@
   }
 
   // Prefer a directly adjacent label; keep the text clear of points, ranges and other labels.
-  function annotate(p, occupied, left, width, bottom) {
+  function annotate(p, occupied, left, width, bottom, frontier) {
     const {group, px, py, name, summary} = p;
     const label = shape(group, "g", {});
     const title = shape(label, "text", {class: "name", y: 15}, name);
@@ -172,23 +172,38 @@
     const values = compact ? null : shape(label, "text", {y: 32}, summary);
     const w = Math.max(title.getComputedTextLength(), values?.getComputedTextLength() || 0);
     const h = compact ? 21 : 38;
-    const start = Math.max(left, Math.min(px + 16, width - w - 4));
-    for (const dy of [-19, -40, 15, -54, 36, -72, 58, -95, 80, -118, 104]) {
-      for (const x of [px + 16, px - 16 - w, start]) {
-        const y = py + dy;
-        if (x < left || x + w > width - 1 || y < 0 || y + h > bottom + 8) continue;
-        if (occupied.some(r => x < r.right && x + w > r.left && y < r.bottom && y + h > r.top)) continue;
-        occupied.push({left: x - 3, top: y - 2, right: x + w + 3, bottom: y + h + 2});
-        label.setAttribute("transform", "translate(" + x + " " + y + ")");
-        const hit = shape(label, "rect", {class: "hit", x: -3, y: -3, width: w + 6, height: h + 6});
-        label.prepend(hit);
-        if (Math.abs(dy + 19) > 24) {
-          const connector = shape(group, "line", {class: "connector", x1: px, y1: py,
-            x2: Math.max(x, Math.min(px, x + w)), y2: dy < 0 ? y + h : y});
-          group.prepend(connector);
-        }
-        return;
+    const gap = compact ? 14 : 18;
+    // The frontier slopes up and right. Try its two clear sides first.
+    const positions = [[px - gap - w, py - h + 4], [px + gap, py - 4]];
+    const clamp = x => Math.max(left, Math.min(x, width - w - 4));
+    for (let offset = 0; offset <= 156; offset += 12) {
+      for (const x of [px - gap - w - offset, px + gap + offset]) {
+        positions.push([x, py - h / 2], [x, py - h + 4], [x, py - 4],
+          [x, py - h - offset], [x, py + offset]);
       }
+      for (const x of [px - w / 2, px - w, px, px - w - gap, px + gap].map(clamp)) {
+        positions.push([x, py - h - gap - offset], [x, py + gap + offset]);
+      }
+    }
+    for (const [x, y] of positions) {
+      if (x < left || x + w > width - 1 || y < 0 || y + h > bottom + 8) continue;
+      if (occupied.some(r => x < r.right && x + w > r.left && y < r.bottom && y + h > r.top)) continue;
+      // Keep the dashed line legible between adjacent markers.
+      if (frontier.some((b, i) => {
+        const a = frontier[i - 1];
+        if (!a || a.px === b.px || b.px < x || a.px > x + w) return false;
+        const lineY = u => a.py + (b.py - a.py) * (u - a.px) / (b.px - a.px);
+        return lineY(Math.max(x, a.px)) >= y && lineY(Math.min(x + w, b.px)) <= y + h;
+      })) continue;
+      occupied.push({left: x - 6, top: y - 6, right: x + w + 6, bottom: y + h + 6});
+      label.setAttribute("transform", "translate(" + x + " " + y + ")");
+      const hit = shape(label, "rect", {class: "hit", x: -3, y: -3, width: w + 6, height: h + 6});
+      label.prepend(hit);
+      const x2 = Math.max(x, Math.min(px, x + w)), y2 = Math.max(y, Math.min(py, y + h));
+      if (Math.hypot(x2 - px, y2 - py) > gap + 4) {
+        group.prepend(shape(group, "line", {class: "connector", x1: px, y1: py, x2, y2}));
+      }
+      return;
     }
     label.remove();
   }
@@ -245,7 +260,7 @@
     }
 
     const width = svg.clientWidth, height = svg.clientHeight;
-    const left = 43, right = width - 18, top = 25, bottom = height - 35;
+    const left = 43, right = width - 18, top = width < 500 ? 36 : 25, bottom = height - 35;
     const X = scale(points.map(p => p.range ? p.high : p.a), width < 500 ? 4 : 6,
       left, right, x, (px, label) => {
         shape(svg, "line", {class: "guide", x1: px, x2: px, y1: top, y2: bottom});
@@ -264,6 +279,7 @@
     }
 
     const occupied = [];
+    const radius = width < 500 ? 6 : 7.5;
     for (const p of points) {
       const group = shape(svg, "g", {class: "point", "data-ink": modelColor(p.model), "data-marker": harnessShape(p.harness), role: "button", tabindex: "0", "aria-pressed": "false", "aria-expanded": "false", "aria-controls": "point-details",
         "aria-label": p.name + ", " + metric[x] + " " + format(x, p.a) + ", " + metric[y] + " " + format(y, p.b) +
@@ -271,13 +287,22 @@
       const px = X(p.a), py = Y(p.b);
       Object.assign(p, {group, px, py});
       if (p.range) shape(group, "line", {class: "interval", x1: X(p.low), x2: X(p.high), y1: py, y2: py});
-      occupied.push({left: px - 13, right: px + 13, top: py - 13, bottom: py + 13});
-      shape(group, "circle", {class: "hit", cx: px, cy: py, r: 17});
+      occupied.push({left: px - 14, right: px + 14, top: py - 14, bottom: py + 14});
+      // Keep true coordinates. Where marks nearly coincide, nest a smaller
+      // foreground symbol so both shapes and both detail targets survive.
+      const distance = q => Math.hypot(X(q.a) - px, Y(q.b) - py);
+      const neighbours = points.filter(q => q !== p);
+      const spacing = Math.min(...neighbours.map(distance));
+      const nested = spacing < 5;
+      const outer = nested && !neighbours.some(q => q.group && distance(q) < 5);
+      const dot = nested ? (outer ? 8.5 : 3.5) : Math.min(radius, spacing / 2);
+      const hit = outer ? 17 : Math.min(17, Math.max(dot, spacing - dot));
+      shape(group, "circle", {class: "hit", cx: px, cy: py, r: hit});
       if (frontierSet.has(p)) {
-        shape(group, "circle", {class: "frontier-ring", cx: px, cy: py, r: 14, "aria-hidden": "true"});
+        shape(group, "circle", {class: "frontier-ring", cx: px, cy: py, r: nested ? 13.5 : dot + 5, "aria-hidden": "true"});
       }
-      marker(group, harnessShape(p.harness), px, py, 9, {class: "halo", "aria-hidden": "true"});
-      marker(group, harnessShape(p.harness), px, py, 7, {class: "dot", "aria-hidden": "true"});
+      marker(group, harnessShape(p.harness), px, py, dot + 2, {class: "halo", "aria-hidden": "true"});
+      marker(group, harnessShape(p.harness), px, py, dot, {class: "dot", "aria-hidden": "true"});
       group.addEventListener("pointerenter", e => {
         if (e.pointerType !== "touch" && !pinned) showDetails(p);
       });
@@ -297,7 +322,7 @@
         }
       });
     }
-    for (const p of frontier) annotate(p, occupied, left, width, bottom);
+    for (const p of frontier) annotate(p, occupied, left, width, bottom, frontier);
     const current = points.find(p => p.entry === selected);
     if (pinned && current) showDetails(current, true);
     else clearDetails();
