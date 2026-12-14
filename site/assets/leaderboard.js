@@ -11,12 +11,15 @@
   const detail = popover?.querySelector(".detail-content");
   const closeButton = popover?.querySelector(".close-details");
   const runs = [...section.querySelectorAll("#runs article")];
-  const metric = {copied: "Copies", invested: "Capital", cost: "API cost per task", pnl: "P&L", roi: "ROI"};
+  const metric = {copied: "Copies", invested: "Capital", cost: "estimated cost per task (US cents)", pnl: "P&L", roi: "ROI"};
   const captions = {
     copied: "Copies count the buys the agent chose to follow out of 200.",
     invested: "Capital includes the first $1 and every additional buy in the replay.",
-    cost: "Each dot shows the average API cost per task in US cents. The selected point shows its cost range, when available. The frontier uses base estimates."
+    cost: "Cost/task is an API estimate in US cents, not an invoice. The frontier uses base estimates."
   };
+  // Bank of Canada, 11 Dec 2026: CAD per CNY / CAD per USD.
+  // Freeze the cross-rate so the chart can be reproduced offline.
+  const usdRates = new Map([["USD", 1], ["CNY", 0.2151 / 1.4371]]);
   const modelLegend = figure.querySelector("#model-legend");
   const harnessLegend = figure.querySelector("#harness-legend");
   const labels = entry => {
@@ -60,7 +63,16 @@
       group.setAttribute("aria-pressed", String(pin && entry === selected));
       group.setAttribute("aria-expanded", String(entry === selected));
     }
-    detail.replaceChildren(p.entry.cloneNode(true));
+    const card = p.entry.cloneNode(true);
+    if (p.entry.dataset.currency === "CNY" && p.cost !== null) {
+      const estimate = document.createElement("div");
+      const key = document.createElement("dt"), value = document.createElement("dd");
+      key.textContent = "US equivalent";
+      value.textContent = format("cost", p.cost);
+      estimate.append(key, value);
+      card.querySelector("dl")?.append(estimate);
+    }
+    detail.replaceChildren(card);
     popover.hidden = false;
     const gap = 13;
     const width = popover.offsetWidth, height = popover.offsetHeight;
@@ -200,17 +212,20 @@
       const {model, harness} = labels(entry);
       const name = harness + " · " + model.replace(/^GPT-/, "");
       const n = number(d.cases);
-      const centsPerTask = value => value !== null && n > 0 ? 100 * value / n : null;
-      const a = x === "cost" ? centsPerTask(number(d.cost)) : number(d[x]);
+      const rate = usdRates.get(d.currency);
+      const centsPerTask = value => value !== null && value >= 0 && n > 0 && rate !== undefined
+        ? 100 * value * rate / n : null;
+      const cost = centsPerTask(number(d.cost));
+      const a = x === "cost" ? cost : number(d[x]);
       const b = number(d[y]);
-      if (a === null || b === null || a < 0 || (x === "cost" && d.currency !== "USD")) {
+      if (a === null || b === null || a < 0) {
         omitted.push(name);
         continue;
       }
       const low = centsPerTask(number(d.low)), high = centsPerTask(number(d.high));
       const range = x === "cost" && low !== null && high !== null && low >= 0 && low <= a && high >= a && high > low;
       const summary = format(x, a) + " · " + (b > 0 ? "+" : "") + format(y, b);
-      points.push({entry, name, model, harness, a, b, low, high, range, summary});
+      points.push({entry, name, model, harness, a, b, cost, low, high, range, summary});
     }
     points.sort((u, v) => v.b - u.b);
     renderLegend(modelLegend, points.map(p => p.model), "model");
@@ -219,6 +234,8 @@
     figure.querySelector("#omitted").textContent = omitted.length
       ? " Missing comparable " + metric[x] + " or " + metric[y] + ": " + omitted.join(", ") + "." : "";
     figure.querySelector("#measure").textContent = captions[x] + " Hover or select a point for details.";
+    const fx = figure.querySelector("#fx-note");
+    if (fx) fx.hidden = x !== "cost";
     svg.classList.toggle("empty", !points.length);
 
     figure.querySelector("#frontier-key").hidden = !points.length;

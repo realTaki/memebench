@@ -8,7 +8,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Copy trading leaderboard · MEMEBench</title>
   <link rel="stylesheet" href="assets/site.css?v=99fc9a8ca804">
-  <script src="assets/leaderboard.js?v=065f56c46d29" defer></script>
+  <script src="assets/leaderboard.js?v=5a25ce9b5407" defer></script>
 </head>
 <body class="leaderboard">
   <a class="skip" href="#main">Skip to content</a>
@@ -56,6 +56,7 @@
         <figcaption>
           <span>The current leaderboard compares agents on the same 200 cases sampled from the larger MEMEBench dataset.</span>
           <span id="measure"></span>
+          <span id="fx-note" hidden>Step-5 uses a fixed conversion of 1 CNY ≈ US$0.149676 (<a href="https://www.bankofcanada.ca/rates/exchange/daily-exchange-rates/">Bank of Canada, 11 Dec 2026</a>, 0.2151 ÷ 1.4371). Reports retain CNY.</span>
           <span id="omitted" role="status"></span>
           <span id="frontier-key" class="frontier-key" hidden><strong>Pareto frontier.</strong> No other point is at least as far left and as high, while improving one of the two.</span>
         </figcaption>
