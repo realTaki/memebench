@@ -1,6 +1,6 @@
 # Kaggle Kit · Copy trading
 
-[Download the V9 release notebook](https://raw.githubusercontent.com/realTaki/memebench/d73c187c5fdc1df6af82c47dc811229f5da5c779/kaggle-kit/MemeBench.ipynb)
+[Download the V9 release notebook](https://raw.githubusercontent.com/realTaki/memebench/0738719d1505c8d3e9ce2d5a2d74b402fa43a4d3/kaggle-kit/MemeBench.ipynb)
 and import it into a fresh **private** Kaggle notebook. Use a CPU session
 with Internet enabled for Git, dependency installation and the provider.
 The answering agent receives only its assigned observations and MCP tools.

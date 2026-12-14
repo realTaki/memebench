@@ -42,7 +42,7 @@ deadline returned no-follow. The null response was not scored as a skip.
 This adds one answer without changing investment or replay profit.
 
 The base is `918a4e5` (Codex 0.174.0, tolerant citations). From case 72
-the runner also uses [the native listing correction](https://github.com/realTaki/memebench/commit/8249788b0eabc3c728b830a2d257bf9182a7f62e):
+the runner also uses [the native listing correction](https://github.com/realTaki/memebench/commit/5e5cb8e48916197f611c4629fa932b0710de0a95):
 an empty native listing does not supply evidence. See [provenance](provenance.json)
 for the exact revisions. The cost estimate covers selected attempts only,
 in CNY, not the full campaign or a USD amount.

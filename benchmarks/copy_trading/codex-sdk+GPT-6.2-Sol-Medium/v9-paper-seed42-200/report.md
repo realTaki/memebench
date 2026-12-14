@@ -33,7 +33,7 @@ This revised result retains all 155 original answers and uses the first
 successful repeat for each of the 45 originally timed-out cases. The roster,
 model, prompts, MCP contract, 300-second limit, and replay scorer were unchanged.
 See [case-level provenance](provenance.json) for the exact substitution list.
-The [timing repair](https://github.com/realTaki/memebench/commit/f0235c26a9ad95cc156595dd45bea64984cf609d) and [receipt hardening](https://github.com/realTaki/memebench/commit/8ad4657328f011cd0a9910666dae47babd1a6c9e) accept valid terminal events before the deadline even if
+The [timing repair](https://github.com/realTaki/memebench/commit/aadd47fcd342e34aa321877e2a5beee9ff14bcdb) and [receipt hardening](https://github.com/realTaki/memebench/commit/51da22110843c40bdd657cf18c47b725898cee19) accept valid terminal events before the deadline even if
 CLI shutdown runs long. The old logs do not establish which original timeouts
 were caused by shutdown.
 
