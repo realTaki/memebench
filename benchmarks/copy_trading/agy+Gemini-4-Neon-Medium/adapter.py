@@ -175,8 +175,12 @@ def parse_events(lines, scratch, stop=None):
                 require(isinstance(n, str) and (n in NAMES or n in FINISH or n in LOCAL), "unexpected_tool")
                 detail = s.get("tool_info")
                 if n in LOCAL and s.get("state") == "DONE":
-                    require(isinstance(detail, dict) and allowed_local(detail.get("parameters"), scratch),
-                            "scratch_path_unverified")
+                    # A denied path returned no file contents. The hook still
+                    # enforces the path before execution, including on retries.
+                    require(isinstance(detail, dict), "scratch_path_unverified")
+                    if not (detail.get("error") and detail.get("output") in (None, "")):
+                        require(allowed_local(detail.get("parameters"), scratch),
+                                "scratch_path_unverified")
                 if n in NAMES and s.get("state") == "DONE":
                     # A rejected request is feedback for the CLI, not an observation.
                     # Keep malformed transport and out-of-scope events distinct.
