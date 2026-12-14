@@ -33,7 +33,7 @@ def _access(mode):
 
 
 def main(argv=None, *, role=None):
-    description = "MEMEBench simple_agent; one case, parent and three specialist sessions"
+    description = "MEMEBench simple_agent; one case, coordinator with optional analyst consultations"
     p = argparse.ArgumentParser(description=description if role is None else description + f" ({role} only)")
     if role is None:
         commands = p.add_subparsers(dest="command", required=True)

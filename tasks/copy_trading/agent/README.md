@@ -1,6 +1,6 @@
 # Modern MEMEBench reference: simple_agent
 
-Use this three-role baseline when you do not bring your own agent. Both the built-in agent and external agents such as Hermes must use the same role-bound MCP services. The data owner selects the case, cutoff, timing training profile, permissions and reply-text policy before issuing the connections. Match all of them and the dataset revision when comparing runs; see the [benchmark comparison protocol](../../../docs/benchmark-comparison.md).
+This baseline combines a coordinator with optional Coin, Wallet and Timing analysts. Both the built-in agent and external agents such as Hermes must use the same role-bound MCP services. The data owner selects the case, cutoff, timing training profile, permissions and reply-text policy before issuing the connections. Match all of them and the dataset revision when comparing runs; see the [benchmark comparison protocol](../../../docs/benchmark-comparison.md).
 
 | Topic | MCP tools available to the coordinator and every specialist |
 | --- | --- |
