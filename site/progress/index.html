@@ -7,13 +7,13 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Copy trading experiments · MEMEBench</title>
-  <link rel="stylesheet" href="../assets/site.css?v=4d56d468bfec">
-  <script src="../assets/case-plots.js?v=717b6e8696bd" defer></script>
+  <link rel="stylesheet" href="../assets/site.css?v=97d5a4df97bd">
+  <script src="../assets/case-plots.js?v=93b577b6faf7" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="mast column">
-    <a class="brand" href="../index.html"><svg width="29" height="24" viewBox="0 0 29 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3.8" d="M2 22V5l8 10 8-10v17M26 2v20"/></svg>MEMEBench</a>
+    <a class="brand" href="../index.html">MEMEBench</a>
     <nav aria-label="Primary"><a href="../index.html">Home</a><a href="../progress/index.html" aria-current="page">Progress</a><a href="../papers/index.html">Papers</a><a href="https://github.com/realTaki/memebench">GitHub <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 10L10 2M2 2H10V10" stroke="currentColor" stroke-width="1.4" fill="none"/></svg></a></nav>
   </header>
   <main id="main" tabindex="-1" class="column progress">
@@ -225,19 +225,6 @@
               </div>
             </div>
             <p class="key"><span class="yes">Solo copy</span><span class="pair">Shared copy</span><span>Skipped</span></p>
-            <div class="case-controls" hidden>
-              <div class="case-readout">
-                <label for="case-number">Case</label>
-                <input id="case-number" type="number" min="1" max="200" value="107" required inputmode="numeric" aria-label="Case number from 1 to 200">
-                <output for="case-number" aria-label="Copied by">Simple + Codex</output>
-              </div>
-              <div class="case-picks">
-                Shared
-                <button type="button" value="107">#107</button>
-                <button type="button" value="155">#155</button>
-              </div>
-            </div>
-            <p class="case-note">Only two buys were shared: <strong>#107</strong> by Simple and Codex, and <strong>#155</strong> by Pi and Codex. No buy was copied by all three.</p>
           </div>
           <div class="second-view">
             <div class="bars">
@@ -276,7 +263,6 @@
             <p class="key">Cumulative replay profit or loss in USD.</p>
           </div>
         </fieldset>
-        <figcaption>Pi copied the fewest trades but had the highest ROI. With only four trades, its return is particularly sensitive to the sample.</figcaption>
       </figure>
       <table class="dense">
         <caption>Same model · GPT-6 Luna</caption>
@@ -427,20 +413,6 @@
           </div>
         </div>
         <p class="key"><span class="yes">One</span><span class="pair">Two</span><span class="triple">All three</span><span>Skipped</span></p>
-        <div class="case-controls" hidden>
-          <div class="case-readout">
-            <label for="model-case-number">Case</label>
-            <input id="model-case-number" type="number" min="1" max="200" value="27" required inputmode="numeric" aria-label="Case number from 1 to 200">
-            <output for="model-case-number" aria-label="Copied by">Luna + Sol + Astra</output>
-          </div>
-          <div class="case-picks">
-            Examples
-            <button type="button" value="27">#27</button>
-            <button type="button" value="90">#90</button>
-            <button type="button" value="155">#155</button>
-          </div>
-        </div>
-        <p class="case-note">Of the 53 buys copied by at least one model, 27 were picked by one model, 18 by two and <strong>8 by all three</strong>. All three skipped the other 147.</p>
       </figure>
       <table class="dense">
         <caption>Same harness · Simple, Medium reasoning</caption>

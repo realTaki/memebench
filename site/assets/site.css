@@ -50,10 +50,8 @@ p { margin-block: .72em; text-wrap: pretty; }
 .mast [aria-current], .mast a:hover, footer a:hover { color: var(--accent); }
 .mast [aria-current] { font-weight: 600; }
 .mast .brand {
-  display: inline-flex; align-items: center; gap: .55rem;
   color: var(--ink); font-size: 1.15rem; font-weight: 700; letter-spacing: -.045em;
 }
-.mast .brand svg { color: var(--accent); width: 1.35em; height: auto; }
 .title { margin-block: clamp(2rem, 5vw, 4rem) 2rem; }
 .title p { margin: .85rem 0 0; color: var(--quiet); font-size: 1.15rem; }
 .scope { font-size: .94rem; color: var(--quiet); padding-bottom: .7rem; border-bottom: 1px solid var(--rule); }
@@ -75,7 +73,7 @@ section { margin-top: 2.6rem; }
 @media (max-width: 525px) {
   .mast { gap: 0 .5rem; font-size: .8125rem; }
   .mast nav { gap: .68rem; }
-  .mast .brand { font-size: .94rem; gap: .32rem; }
+  .mast .brand { font-size: .94rem; }
   .title { margin-block: 1.35rem; }
   .title p { font-size: 1rem; margin-top: .6rem; }
   .scope { column-gap: .5rem; font-size: .84rem; padding-bottom: .55rem; }
@@ -99,7 +97,6 @@ section { margin-top: 2.6rem; }
   background: var(--paper); border-radius: 1.5rem; box-shadow: var(--elevation);
 }
 .progress figure > .case-guide { margin-top: 0; }
-.progress .case-note:last-child { margin-bottom: 0; }
 .progress .scope span { font-size: .9rem; }
 table {
   width: 100%;
@@ -182,34 +179,25 @@ code { font-size: .9em; }
 .key .yes::before { background: var(--accent); }
 .case-plots .key span:not([class])::before { background: var(--faint); box-shadow: inset 0 0 0 1px var(--skipped); }
 /* Q2 and Q3: each row contains the same twenty cases in all three grids. */
-.case-plots .case-guide, .case-plots .case-note { font-size: .93rem; color: var(--quiet); }
-.case-plots .case-guide { margin: 1rem 0 0; }
-.case-plots .series-grid { padding-block: .9rem; }
+.case-plots .case-guide { margin: 1rem 0 0; font-size: .93rem; color: var(--quiet); }
+.case-plots .series-grid { position: relative; padding-block: .9rem; }
 .waffle pattern circle { fill: var(--faint); stroke: var(--skipped); stroke-width: 1.2; }
 .waffle svg { overflow: visible; fill: var(--accent); }
-.case-plots:has(.case-controls[hidden]) .explore { display: none; }
-.case-plots:has(.case-controls:not([hidden])) .waffle svg { cursor: crosshair; }
+.case-plots:not(:has(.case-tip)) .explore { display: none; }
+.waffle svg[tabindex] { cursor: crosshair; }
+.waffle svg:focus:not(:focus-visible) { outline: none; }
 .waffle .shared { fill: #7747dc; }
 .waffle .triple { fill: #c54e00; }
 .case-plots .triple::before { border-radius: 0; background: #c54e00; }
 .waffle .cursor { fill: none; stroke: var(--ink); stroke-width: 1.6; pointer-events: none; }
 .waffle .cursor:not([transform]) { display: none; }
-.case-plots .key { gap: .45em 1.3em; flex-wrap: wrap; }
+.case-plots .key { margin-bottom: 0; gap: .45em 1.3em; flex-wrap: wrap; }
 .case-plots .pair::before { border-radius: 0; transform: rotate(45deg); background: #7747dc; }
-.case-controls:not([hidden]), .case-readout, .case-picks {
-  display: flex; align-items: center; gap: .45rem; font-size: .92rem; font-variant-numeric: tabular-nums;
+.case-tip {
+  position: absolute; z-index: 1; pointer-events: none;
+  width: max-content; max-width: 100%; padding: .32rem .62rem; border-radius: .5rem;
+  color: var(--paper); background: var(--ink); font-size: .84rem; font-variant-numeric: tabular-nums;
 }
-.case-controls:not([hidden]) {
-  justify-content: space-between; flex-wrap: wrap; background: var(--faint); padding: .55rem .75rem; border-radius: .875rem;
-}
-.case-controls input, .case-controls button {
-  font: inherit; background: var(--paper); border-radius: .6rem; color: var(--ink);
-  border: 1px solid var(--line); padding: .4rem; min-height: 2.25rem;
-}
-.case-controls input { width: 4.2rem; font-size: 1rem; }
-.case-controls output { font-weight: 600; }
-.case-controls button { cursor: pointer; color: var(--accent); border-color: var(--line); }
-.case-controls button:hover, .case-controls button[aria-pressed="true"] { background: var(--accent); color: white; border-color: var(--accent); }
 @media (max-width: 560px) {
   .case-plots .series-grid { grid-template-columns: 1fr; gap: .78rem; }
   .case-plots .waffle {
@@ -220,16 +208,11 @@ code { font-size: .9em; }
   .case-plots .waffle p { margin: .15rem 0; }
   .case-plots .waffle svg { grid-area: 1 / 2 / 4 / 3; max-width: 16rem; justify-self: end; }
   .case-plots .waffle small { align-self: start; margin: 0; font-size: .8rem; }
-  .case-controls:not([hidden]) { gap: .35rem; padding-inline: .58rem; }
-  .case-picks { width: 100%; }
-  .case-readout { min-height: 2.8rem; line-height: 1.24; }
-  .case-readout output { font-size: .84rem; }
-  .case-controls input { flex-shrink: 0; }
-  .case-plots .case-guide, .case-plots .case-note { font-size: .86rem; }
+  .case-plots .case-guide { font-size: .86rem; }
   .case-plots .key { font-size: .8rem; column-gap: .85em; }
 }
 @media print {
-  .case-controls:not([hidden]), .waffle .cursor { display: none; }
+  .case-tip, .waffle .cursor, .case-plots .explore { display: none; }
 }
 .bars { height: clamp(11rem, 10.5rem + 10vw, 16.18rem); display: grid; grid-template-rows: repeat(3,1fr) 1.5rem; padding: .75rem 0 .55rem; }
 .bar { display: grid; grid-template-columns: 6.8rem 1fr 5.1rem; align-items: center; font-size: 1rem; font-variant-numeric: tabular-nums; }
