@@ -31,13 +31,20 @@ const menus = {parent:["ask_coin","ask_wallet","ask_timing"],coin:tools,wallet:t
 export function validateBody(body, variant, role, mode="oauth") {
   if (!["oauth","api-key"].includes(mode)) throw Error("Unknown Simple auth mode");
   if (variant!=="simple_agent" || typeof role!=="string" || !Object.hasOwn(menus,role)) throw Error("Role not authorized");
-  const keys = ["model","reasoning","instructions","stream","store","include","tool_choice","tools","input"];
+  const keys = ["model","reasoning","instructions","stream","store","include","text","tool_choice","tools","input"];
   if (!body || typeof body!=="object" || Object.keys(body).some(k=>!keys.includes(k)) ||
     !SIMPLE_MODELS.includes(body.model) || ([ASTRA_63,TERRA_61].includes(body.model) && mode!=="oauth") || body.reasoning?.effort!=="medium" || Object.keys(body.reasoning).length!==1 ||
     body.store!==false || body.stream!==true || typeof body.instructions!=="string" ||
     !Array.isArray(body.input) || body.input.length<1 ||
     !Array.isArray(body.include) || body.include.length!==1 || body.include[0]!=="reasoning.encrypted_content" ||
     !["required","auto","none"].includes(body.tool_choice)) throw Error("Invalid Simple OAuth request");
+  if (body.text !== undefined) {
+    const fmt = body.text?.format;
+    if (role !== "parent" || typeof body.text !== "object" || Object.keys(body.text).length !== 1 ||
+        fmt?.type !== "json_schema" || fmt?.strict !== true || typeof fmt?.name !== "string" ||
+        fmt?.schema?.type !== "object" || fmt?.schema?.additionalProperties !== false)
+      throw Error("Invalid Simple structured output schema");
+  }
   const groups=role==="parent"?[["specialists",menus.parent],["memebench",tools]]:[["memebench",tools]];
   if(!Array.isArray(body.tools) || body.tools.length!==groups.length) throw Error("Unexpected tool set");
   for(const [index,[name,allowed]] of groups.entries()){
@@ -48,9 +55,13 @@ export function validateBody(body, variant, role, mode="oauth") {
     for(const t of ns.tools) {
       if(t?.type!=="function" || !allowed.includes(t.name) || seen.has(t.name) ||
          t.parameters?.type!=="object" || t.parameters.additionalProperties!==false) throw Error("Invalid tool schema");
-      if(name==="specialists" && (t.strict!==true || Object.keys(t.parameters.properties??{}).length ||
-         (t.parameters.required!==undefined && (!Array.isArray(t.parameters.required)||t.parameters.required.length))))
-        throw Error("Delegation args prohibited");
+      if(name==="specialists") {
+        const props = t.parameters.properties ?? {};
+        const req = t.parameters.required ?? [];
+        if (t.strict!==true || Object.keys(props).length!==1 || props.prompt?.type!=="string" ||
+            !Array.isArray(req) || req.length!==1 || req[0]!=="prompt")
+          throw Error("Invalid delegation schema");
+      }
       seen.add(t.name);
     }
   }

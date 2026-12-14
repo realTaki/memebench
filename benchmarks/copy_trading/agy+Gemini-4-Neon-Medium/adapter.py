@@ -247,7 +247,7 @@ def run_case(job):
         require(v["transport"] == "stdio" and v["command"] == sys.executable and
                 isinstance(a, list) and a[:2] == ["-m", "tasks.copy_trading.mcp"] and
                 a.count("--role") == a.count("--run-binding") == 1 and
-                a[a.index("--role") + 1] == r and "--allow-raw-replies" not in a,
+                a[a.index("--role") + 1] == r,
                 "invalid_role_config")
         seals.add(a[a.index("--run-binding") + 1])
     require(len(seals) == 1, "invalid_role_binding")

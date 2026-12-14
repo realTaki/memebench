@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import sys
+import threading
 import time
 from urllib import error, parse, request
 
@@ -20,6 +21,9 @@ from tasks.copy_trading.agent.json_diagnostics import json_failure_diagnostics
 def wire(body):
     """Map Responses namespaces to equivalent unique function names for Step-5."""
     result=body.copy()
+    # Step-5's Responses translation has unverified support for text.format json_schema.
+    # Keep the authoritative final-decision JSON validation in transport.final_json.
+    result.pop("text", None)
     if "tools" in result:
         projected=[]
         for group in body["tools"]:
@@ -59,9 +63,10 @@ def main():
     op=request.build_opener(request.ProxyHandler({}),NoRedirect())
     meter=dict(requests=0,metered_requests=0)
     phase="open-mcp"
+    lock=threading.Lock()
     def send(body):
         nonlocal phase
-        phase="parent" if any(t.get("name")=="specialists" for t in body.get("tools",[])) else "provider"
+        call_phase="parent" if any(t.get("name")=="specialists" for t in body.get("tools",[])) else "provider"
         payload=wire(body)
         req=request.Request(base+"/responses",json.dumps(payload,allow_nan=False).encode(),{
             "Authorization":"Bearer "+token,"Content-Type":"application/json","Accept":"text/event-stream"})
@@ -77,10 +82,12 @@ def main():
                         pass
                 yield line
         try:
-            remaining = deadline - time.monotonic()
-            if remaining <= 0:
-                raise TimeoutError("Case deadline exceeded")
-            meter["requests"] += 1
+            with lock:
+                phase=call_phase
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise TimeoutError("Case deadline exceeded")
+                meter["requests"] += 1
             with op.open(req, timeout=remaining) as rep:
                 if rep.headers.get_content_type()=="application/json":
                     doc=json.loads(rep.read())
@@ -96,9 +103,10 @@ def main():
             counts={"input_tokens":captured.get("input_tokens"),"output_tokens":captured.get("output_tokens"),
                 "cached_input_tokens":(captured.get("input_tokens_details") or {}).get("cached_tokens")}
             if all(type(v) is int and v>=0 for v in counts.values()) and counts["cached_input_tokens"]<=counts["input_tokens"]:
-                meter["metered_requests"]+=1
-                for k,v in counts.items():meter[k]=meter.get(k,0)+v
-                meter["total_tokens"]=meter["input_tokens"]+meter["output_tokens"]
+                with lock:
+                    meter["metered_requests"]+=1
+                    for k,v in counts.items():meter[k]=meter.get(k,0)+v
+                    meter["total_tokens"]=meter["input_tokens"]+meter["output_tokens"]
         groups={t["name"]:g["name"] for g in body.get("tools",[]) for t in g["tools"]}
         for item in output:
             if item.get("type")=="function_call" and item.get("name") in groups:

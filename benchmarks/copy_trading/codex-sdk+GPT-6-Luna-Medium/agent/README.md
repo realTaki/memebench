@@ -2,12 +2,14 @@
 
 MEMEBench uses the upstream [OpenAI Codex SDK](https://github.com/openai/codex/tree/main/sdk/typescript).
 In `agent-autonomy-v2`, the coordinator can decide directly, query the
-18 data tools or consult selected analysts via `delegate_specialists`. Each
+18 data tools or consult selected subagents via `delegate_specialists` with
+coordinator-authored `{role, prompt}` tasks. Each
 consultation gets a separate thread and scratch directory. The coordinator
-can consult the same analyst again. Each nonempty analyst reply is forwarded
-as text, without imposing JSON, interpreting references or certifying claims.
-The final Boolean decision is the coordinator's. All sessions share the same
-case deadline (300 seconds by default).
+can consult the same subagent again with custom instructions. Each nonempty
+subagent reply is forwarded as text, without imposing JSON, interpreting
+references or certifying claims. The final Boolean decision is the
+coordinator's (with native `outputSchema` on GPT arms). All sessions share
+the same case deadline (300 seconds by default).
 
 The historical four-turn protocol required all three analysts. Use the
 original execution commit for published scores. Do not merge results

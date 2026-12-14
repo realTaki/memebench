@@ -15,7 +15,10 @@ from .runner import NAME, run, run_parent
 
 def _mcp_options(p):
     p.add_argument("--mcp-config", type=Path, required=True, help="Owner-provisioned, role-bound MCP endpoints")
-    p.add_argument("--allow-raw-replies", action="store_true", help="Permit endpoints configured to return raw reply text")
+    p.add_argument("--allow-raw-replies", dest="allow_raw_replies", action="store_true", default=True,
+                   help="Permit endpoints configured to return raw reply text (default: enabled)")
+    p.add_argument("--withhold-raw-replies", dest="allow_raw_replies", action="store_false",
+                   help="Disallow raw reply text from MCP endpoints")
 
 
 def _run_options(p):

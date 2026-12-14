@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import threading
 import time
 
 HERE=Path(__file__).resolve().parent
@@ -101,7 +102,7 @@ def body_role(body):
     if not groups or groups[0].get("name")=="specialists":return "parent"
     names={t["name"] for g in groups for t in g["tools"]}
     for role,tools in ROLE_TOOLS.items():
-        if names==set(tools) and body["instructions"].startswith(MODERN_SYSTEM[role]+"\n"):return role
+        if names==set(tools) and (body["instructions"]==MODERN_SYSTEM[role] or body["instructions"].startswith(MODERN_SYSTEM[role]+"\n")):return role
     raise Stop("Unrecognized canonical role tool set")
 
 def record_usage(meter, usage):
@@ -168,18 +169,21 @@ def main(*, wrap_handles=None):
     deadline=time.monotonic()+case_timeout_seconds
     meter={"requests":0,"metered_requests":0}
     checkpoint={"phase":"mcp_setup","role":None}
+    lock=threading.Lock()
     def send(body):
-        checkpoint["phase"]="provider_prepare"
-        remaining=int((deadline-time.monotonic())*1000)
-        if remaining<=0:raise CaseTimeout("Case deadline exceeded")
-        env=dict(os.environ,MEMEBENCH_CASE_REMAINING_MS=str(remaining),MEMEBENCH_SIMPLE_AUTH=mode)
-        if key is not None:
-            env["OPENAI_API_KEY"]=key
-        meter["requests"]+=1
-        checkpoint["role"]=body_role(body)
-        checkpoint["phase"]="provider_request"
+        role = body_role(body)
+        with lock:
+            checkpoint["phase"]="provider_prepare"
+            remaining=int((deadline-time.monotonic())*1000)
+            if remaining<=0:raise CaseTimeout("Case deadline exceeded")
+            env=dict(os.environ,MEMEBENCH_CASE_REMAINING_MS=str(remaining),MEMEBENCH_SIMPLE_AUTH=mode)
+            if key is not None:
+                env["OPENAI_API_KEY"]=key
+            meter["requests"]+=1
+            checkpoint["role"]=role
+            checkpoint["phase"]="provider_request"
         try:
-            cp=subprocess.run([os.environ.get("NODE", "node"),str(HERE/"transport.mjs"),"simple_agent",checkpoint["role"]],
+            cp=subprocess.run([os.environ.get("NODE", "node"),str(HERE/"transport.mjs"),"simple_agent",role],
                 input=json.dumps(body,allow_nan=False),text=True,capture_output=True,env=env,
                 timeout=remaining/1000)
         except subprocess.TimeoutExpired:
@@ -188,16 +192,17 @@ def main(*, wrap_handles=None):
             # transport.mjs emits only a fixed diagnostic and optional HTTP status.
             print(cp.stderr.strip(), file=sys.stderr)
             raise Stop("Simple provider transport did not complete")
-        checkpoint["phase"]="provider_decode"
-        result=json.loads(cp.stdout)
-        if result.get("auth_mode") != auth_result["auth_mode"]:
-            raise Stop("Provider auth mode mismatch")
-        checkpoint["phase"]="provider_usage"
-        record_usage(meter,result["usage"])
-        trace_emit(trace,"provider_usage",role=checkpoint["role"],usage=snapshot(meter))
-        checkpoint["phase"]="provider_output"
-        output=result["output"]
-        checkpoint["phase"]="agent_consume_output"
+        with lock:
+            checkpoint["phase"]="provider_decode"
+            result=json.loads(cp.stdout)
+            if result.get("auth_mode") != auth_result["auth_mode"]:
+                raise Stop("Provider auth mode mismatch")
+            checkpoint["phase"]="provider_usage"
+            record_usage(meter,result["usage"])
+            trace_emit(trace,"provider_usage",role=role,usage=snapshot(meter))
+            checkpoint["phase"]="provider_output"
+            output=result["output"]
+            checkpoint["phase"]="agent_consume_output"
         return output
     async def decide(handles):
         checkpoint["phase"]="agent_loop"

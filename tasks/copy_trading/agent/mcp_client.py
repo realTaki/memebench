@@ -8,8 +8,7 @@ import stat
 from urllib.parse import urlsplit
 
 from .auth import Stop
-from .contract import EvidenceTimeout, ROLE_TOOLS, project_specs
-from ..mcp.schema import tool_specs
+from .contract import EvidenceTimeout, ROLE_TOOLS
 
 RESOURCE = "memebench://case/observation"
 ROLES = ("coin", "wallet", "timing")
@@ -121,24 +120,6 @@ class RoleConnection:
         return result.structuredContent
 
 
-def _verified_specs(listed, role, required, *, allow_reply_text):
-    """Match the task's native contract before any provider-specific projection."""
-    names = [tool.name for tool in listed.tools]
-    if (listed.nextCursor is not None or len(set(names)) != len(names)
-            or set(names) != set(required) or not set(names).issubset(ROLE_TOOLS[role])):
-        raise Stop("MCP registry must match this single role exactly")
-    expected = project_specs(tool_specs(required), allow_reply_text=allow_reply_text)
-    received = {tool.name: tool for tool in listed.tools}
-    for spec in expected:
-        tool = received[spec["name"]]
-        # JSON distinguishes false from 0 and 1 from 1.0; Python equality does not.
-        # Object order is immaterial on the wire. Use local order for model inputs.
-        if (tool.description != spec["description"]
-                or json.dumps(tool.inputSchema, sort_keys=True) != json.dumps(spec["input_schema"], sort_keys=True)):
-            raise Stop(f"MCP schema mismatch for {spec['name']}; use matching task and client revisions")
-    return expected
-
-
 async def _connect(stack, role, ep, required):
     from mcp import ClientSession, StdioServerParameters
     from mcp.client.stdio import stdio_client
@@ -160,6 +141,17 @@ async def _connect(stack, role, ep, required):
     session = await stack.enter_async_context(ClientSession(read, write))
     await session.initialize()
     listed = await session.list_tools()
+    names = [t.name for t in listed.tools]
+    if (listed.nextCursor is not None or len(set(names)) != len(names)
+            or set(names) != set(required) or not set(names).issubset(ROLE_TOOLS[role])):
+        raise Stop("MCP registry must match this single role exactly")
+    specs = []
+    for t in listed.tools:
+        s = t.inputSchema
+        if (not isinstance(s, dict) or s.get("type") != "object"
+                or not isinstance(s.get("properties"), dict)):
+            raise Stop("MCP tool schema must be a JSON object schema")
+        specs.append({"name": t.name, "description": t.description or t.name, "input_schema": s})
     res=await session.read_resource(AnyUrl(RESOURCE))
     contents=res.contents
     if (len(contents)!=1 or str(contents[0].uri)!=RESOURCE or not isinstance(getattr(contents[0],"text",None),str)
@@ -173,11 +165,10 @@ async def _connect(stack, role, ep, required):
         or "run_binding" in obs and
             (not isinstance(obs["run_binding"],str) or not re.fullmatch(r"[A-Za-z0-9_-]{16,128}",obs["run_binding"]))):
         raise Stop("Unexpected role or fields in MCP observation")
-    specs = _verified_specs(listed, role, required, allow_reply_text=obs["allow_reply_text"])
-    return RoleConnection(session,obs,specs)
+    return RoleConnection(session,obs,tuple(specs))
 
 
-def with_roles(path, selected, registry, body, *, allow_reply_text=False):
+def with_roles(path, selected, registry, body, *, allow_reply_text=True):
     """Preflight every selected endpoint before authenticating or inferring."""
     from contextlib import AsyncExitStack
     import anyio

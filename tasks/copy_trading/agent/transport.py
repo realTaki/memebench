@@ -1,5 +1,6 @@
 """Modern Agent wire transport and role-vote validation."""
 import json
+import re
 
 from .auth import API, Stop, remote
 from .prompts import ROLE_PROMPTS
@@ -46,23 +47,50 @@ def send(token, body):
         return sse(rep)
 
 
+_FENCED_JSON = re.compile(r"```(?:json)?[ \t]*\r?\n(.*?)\r?\n```", re.I | re.S)
+
+
+def parse_json_object(text):
+    """Parse a JSON object from raw JSON or a single whole-fenced JSON block."""
+    def unique(pairs):
+        result = dict(pairs)
+        if len(result) != len(pairs):
+            raise Stop("Duplicate decision field")
+        return result
+
+    if not isinstance(text, str):
+        exc = Stop("Expected a JSON decision")
+        exc.json_shape_diagnostic = classify_json_shape(text)
+        raise exc
+    stripped = text.strip()
+    candidates = [stripped]
+    fence = _FENCED_JSON.fullmatch(stripped)
+    if fence:
+        candidates.append(fence.group(1).strip())
+    for candidate in candidates:
+        try:
+            obj = json.loads(candidate, object_pairs_hook=unique)
+        except (ValueError, TypeError, RecursionError):
+            continue
+        if isinstance(obj, dict):
+            return obj
+    exc = Stop("Expected a JSON decision")
+    exc.json_shape_diagnostic = classify_json_shape(text)
+    raise exc
+
+
 def final_json(output):
     messages=[o for o in output if o.get("type")=="message" and o.get("role")=="assistant"]
     if any(x.get("type") not in ("message","reasoning") for x in output) or len(messages)!=1:
         raise Stop("Expected one final decision, no more tools")
     if any(p.get("type")!="output_text" for p in messages[0]["content"]): raise Stop("Not a modern role decision")
-    def unique(pairs):
-        result = dict(pairs)
-        if len(result) != len(pairs): raise Stop("Duplicate decision field")
-        return result
-    text=None
     try:
         text="".join(p["text"] for p in messages[0]["content"])
-        return json.loads(text, object_pairs_hook=unique)
-    except (KeyError, ValueError, TypeError):
+    except (KeyError, TypeError):
         exc=Stop("Expected a JSON decision")
-        exc.json_shape_diagnostic=classify_json_shape(text)
+        exc.json_shape_diagnostic=classify_json_shape(None)
         raise exc from None
+    return parse_json_object(text)
 
 
 def final_vote(role, output):

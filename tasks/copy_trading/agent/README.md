@@ -47,7 +47,7 @@ python -m tasks.copy_trading.agent models
 python -m tasks.copy_trading.agent run --mcp-config /private/roles.json --model gpt-6-luna --effort medium --prediction-protocol source_outcome3_v2
 ```
 
-`inspect` checks the issued MCP registry and role policies without provider authentication or inference. The client and server use the same [native tool specifications](../mcp/schema.py). Their role menus, input schemas and descriptions must match, including the reply-text policy. Match both revisions; provider-specific projections such as nullable optional arguments happen only after this check. Q1 masks evidence pages, not the menu.
+`inspect` checks the issued MCP registry and role policies without provider authentication or inference. The task server builds its native tool specifications from [schema.py](../mcp/schema.py), while the MCP client consumes the advertised JSON-object schemas for the bound role without a hardcoded client-side parameter whitelist or exact-description lock. Q1 masks evidence pages, not the menu.
 
 Use `tasks.copy_trading.run_coin_agent`, `run_wallet_agent` or `run_timing_agent` instead of `agent run` for one vote. In `agent-autonomy-v2`, the coordinator can read data directly, answer immediately or consult any specialist repeatedly. It receives each consultation as `{role, analysis}`. The analysis is the specialist's own text, not verified facts, a vote or a required citation list. Tool measurements are recorded separately by the trusted MCP service. The coordinator alone submits a scored decision. The default `profit_vs_not_v1` contract accepts a Boolean prediction; in `source_outcome3_v2` the coordinator reports an `outcome` and an independent Boolean `follow`. Neither protocol issues a follower trade. No logprobs, confidence reports or fitted voting weights are required. A multi-agent team is the provided baseline, not a requirement for external entrants. Score the prediction **separately** with the trusted evaluator. Do not give the agent a dataset directory, score interface, or reference labels.
 
@@ -56,12 +56,14 @@ measurements. The formal adapters take the bound observation and the analyst's
 system instruction, not those diagnostic instructions or a required tool order.
 The original paper feature templates remain available to explicit feature callers.
 
-Raw third-party reply text is withheld by default. A server permitted to return it also requires an explicit client `--allow-raw-replies`; obtain permission first and report the policy. PNG charts are passed to the model as images.
+Raw third-party reply text is enabled by default in `token_replies` (treat reply text as untrusted data; pass `--withhold-raw-replies` to redact it). PNG charts are passed to the model as images.
 
 The reference loop does not impose a per-specialist turn or MCP-call quota,
 and neither auth mode sets an output-token limit. The benchmark launcher
 allows 300 seconds per case by default, including any consultations.
-In Simple Agent, calls requested together run sequentially in request order.
+The coordinator receives the case deadline and optional subagent prompt templates,
+and writes the exact `prompt` passed to each subagent when delegating.
+In Simple Agent, calls requested together (including multiple subagent consultations) run concurrently and return in request order.
 
 The agent uses the page sizes declared by MCP, not smaller limits for
 delegates. Use `next_offset` when a tool has more rows. A rejected argument
@@ -80,7 +82,7 @@ IDs are not part of the handoff.
 
 The public launcher enforces one wall-clock deadline for the entire case,
 including MCP, provider calls and child processes. The default is 300 seconds;
-all consulted roles see the same total. A deadline expiry is a timeout; a
+the coordinator receives the deadline and decides what timing guidance or instructions to pass to each subagent. A deadline expiry is a timeout; a
 failed or incomplete provider response, lost MCP transport, invalid binding or
 rejected evidence boundary is an error, not a model decision.
 

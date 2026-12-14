@@ -32,7 +32,10 @@ def main():
     p.add_argument("--sample-id", help=argparse.SUPPRESS)
     p.add_argument("--timing-train-profile", type=Path)
     p.add_argument("--sealed-batch01", type=Path, help=argparse.SUPPRESS)
-    p.add_argument("--allow-raw-replies", action="store_true")
+    p.add_argument("--allow-raw-replies", dest="allow_raw_replies", action="store_true", default=True,
+                   help="Include raw reply text in token_replies (default: enabled)")
+    p.add_argument("--withhold-raw-replies", dest="allow_raw_replies", action="store_false",
+                   help="Withhold raw reply text in token_replies")
     p.add_argument("--run-binding", help="Opaque supervisor nonce to correlate the three role connections")
     p.add_argument("--chart-diagnostics", action="store_true", help="Include safe chart failure categories in trusted MCP metadata")
     p.add_argument("--call-meter", type=Path, help=argparse.SUPPRESS)

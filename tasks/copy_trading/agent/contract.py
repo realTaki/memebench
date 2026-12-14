@@ -46,7 +46,7 @@ def _reject_target_only(value):
             _reject_target_only(v)
 
 
-def project_page(name, raw, *, allow_reply_text=False):
+def project_page(name, raw, *, allow_reply_text=True):
     """Same evidence/privacy projection for the reference and external agents."""
     _reject_target_only(raw)
     if not isinstance(raw, dict) or set(raw) != {"rows", "count", "next_offset"}:
@@ -57,7 +57,7 @@ def project_page(name, raw, *, allow_reply_text=False):
                            for row in raw["rows"]])
 
 
-def project_specs(specs, *, allow_reply_text=False):
+def project_specs(specs, *, allow_reply_text=True):
     """Describe the bound reply policy without changing any input schema."""
     schemas = deepcopy(specs)
     for spec in schemas:
@@ -87,6 +87,6 @@ class _RoleTools:
     get = __call__
 
 
-def bind_role_tools(role, sample_tools, *, allow_reply_text=False):
+def bind_role_tools(role, sample_tools, *, allow_reply_text=True):
     """Wrap `task.for_sample(sample)` (or callback tools) for a reference-equivalent role."""
     return _RoleTools(role, sample_tools, allow_reply_text)

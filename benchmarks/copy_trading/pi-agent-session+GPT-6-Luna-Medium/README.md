@@ -1,10 +1,10 @@
 # Pi Agent Session · GPT-6 Luna · Medium
 
 The [Pi adapter](adapter.mjs) starts a coordinator session. It can answer
-directly, query the 18 data tools, or call `delegate_specialists` with a
-list of selected analysts. Each requested analyst runs in a fresh Pi SDK
-session. Analysts requested together run concurrently. [relay.py](relay.py)
-binds the tools to the same case and decision time for all sessions.
+directly, query the 18 data tools, or call `delegate_specialists` with
+coordinator-authored `{role, prompt}` tasks. Each requested subagent runs in
+a fresh Pi SDK session. Subagents requested together run concurrently.
+[relay.py](relay.py) binds the tools to the same case and decision time for all sessions.
 
 See [specialist analysis](REPORT_PROTOCOL.md) for the report protocol and historical reproduction boundary.
 

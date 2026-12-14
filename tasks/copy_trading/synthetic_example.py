@@ -43,15 +43,19 @@ async def serve(role, binding):
     from mcp.server.stdio import stdio_server
     from .mcp.server import create_server
 
-    sample = {"first_trade": {"amount_usd": 120, "token_quantity": 20_000}}
+    sample = {
+        "token_address": "So11111111111111111111111111111111111111112",
+        "wallet_address": "11111111111111111111111111111111",
+        "first_trade": {"amount_usd": 120, "token_quantity": 20_000},
+    }
     server = create_server(SyntheticTask(), sample, role, run_binding=binding)
     async with stdio_server() as (reader, writer):
         await server.run(reader, writer, server.create_initialization_options())
 
 
-def call(namespace, name):
+def call(namespace, name, arguments=None):
     return [{"type": "function_call", "namespace": namespace, "name": name,
-             "arguments": "{}", "call_id": name}]
+             "arguments": json.dumps(arguments or {}), "call_id": name}]
 
 
 def reply(data):
@@ -65,7 +69,7 @@ def scripted_provider(body, *, prediction_protocol=BINARY_V1):
     outcome3 = prediction_protocol == OUTCOME3_V2
     if body["instructions"].startswith((PARENT_POLICY, PARENT_OUTCOME3_POLICY)):
         if not results:
-            return [item for role in SIGNALS for item in call(PARENT_NS, f"ask_{role}")]
+            return [item for role in SIGNALS for item in call(PARENT_NS, f"ask_{role}", {"prompt": f"Assess {role} signals."})]
         reports = {r["role"]: r for r in map(json.loads, results)}
         # In this example the parent weighs suspicious comments more than the
         # other two positive signals. No host-imposed vote or citation format.

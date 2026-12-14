@@ -26,7 +26,7 @@ WITHHELD = {
 }
 
 
-def mask_page(arm, name, raw, *, allow_reply_text=False):
+def mask_page(arm, name, raw, *, allow_reply_text=True):
     if arm not in ARMS:
         raise ValueError("Unknown Q1 arm")
     if arm == "full":

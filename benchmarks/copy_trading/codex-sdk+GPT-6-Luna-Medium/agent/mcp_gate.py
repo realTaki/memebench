@@ -12,22 +12,50 @@ ROLES = ("coin", "wallet", "timing")
 DELEGATE = "delegate_specialists"
 PARENT_TOOL = types.Tool(
     name=DELEGATE,
-    description="Consult selected analysts on this case. Returns their analyses in request order. A new session per analyst shares the case deadline; consultation can take longer than a data query.",
-    inputSchema={"type":"object","properties":{"roles":{"type":"array","minItems":1,
-                 "items":{"type":"string","enum":list(ROLES)}}},"required":["roles"],"additionalProperties":False},
+    description=(
+        "Consult one or more subagents in parallel on this case. For each task, choose the role and "
+        "write the exact prompt/instructions that subagent will receive (including what to check, any "
+        "context or follow-up questions, and any time budget you want it to follow). Each subagent "
+        "runs in a fresh session with the case observation and all 18 read-only data tools. "
+        "Returns results in request order."
+    ),
+    inputSchema={
+        "type": "object",
+        "properties": {
+            "tasks": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "role": {"type": "string", "enum": list(ROLES)},
+                        "prompt": {
+                            "type": "string",
+                            "minLength": 1,
+                            "description": "The exact task prompt and instructions for this subagent.",
+                        },
+                    },
+                    "required": ["role", "prompt"],
+                    "additionalProperties": False,
+                },
+            }
+        },
+        "required": ["tasks"],
+        "additionalProperties": False,
+    },
 )
 
 
-async def rpc(path, roles):
+async def rpc(path, tasks):
     reader, writer = await asyncio.open_unix_connection(path)
     try:
-        writer.write((json.dumps(roles)+"\n").encode())
+        writer.write((json.dumps(tasks, allow_nan=False) + "\n").encode())
         await writer.drain()
         data = await reader.read()  # The private broker closes after one reply.
         if not data:
             raise ValueError("delegation ended")
-        obj=json.loads(data)
-        if not isinstance(obj,list) or [r["role"] for r in obj] != roles:
+        obj = json.loads(data)
+        if not isinstance(obj, list) or [r["role"] for r in obj] != [t["role"] for t in tasks]:
             raise ValueError("requested reports unavailable")
         return obj
     finally:
@@ -46,7 +74,7 @@ def bound(role,cfg,binding,socket=None):
     os.chdir(Path(__file__).resolve().parents[4])
     from tasks.copy_trading.agent.contract import ROLE_TOOLS,role_registry
     from tasks.copy_trading.agent.runner import NS, PARENT_POLICY, delegated_specs, tool_output
-    from tasks.copy_trading.agent.prompts import case_observation, delegated_observation
+    from tasks.copy_trading.agent.prompts import case_observation
     from tasks.copy_trading.agent.mcp_client import with_roles
 
     # All bindings have the same case and menu. The coordinator uses a
@@ -60,7 +88,7 @@ def bound(role,cfg,binding,socket=None):
         if role=="inventory":
             from tasks.copy_trading.mcp.server import MAX_PAGE_BYTES
             print(json.dumps({"binding":binding,"max_page_bytes":MAX_PAGE_BYTES,"parent_policy":PARENT_POLICY + case_observation(handles["coin"].observation["user"]),"roles":{
-              r:{"system":h.observation["system"],"user":delegated_observation(r,h.observation["user"]),"tools":list(schemas[r].values())}
+              r:{"system":h.observation["system"],"user":case_observation(h.observation["user"]),"tools":list(schemas[r].values())}
               for r,h in handles.items()}},allow_nan=False),flush=True)
             return
         server=Server("specialists" if role == "parent" else role)
@@ -70,7 +98,19 @@ def bound(role,cfg,binding,socket=None):
         @server.call_tool()
         async def call(name,arguments):
             if role == "parent" and name == DELEGATE:
-                reports = await rpc(socket, arguments["roles"])
+                tasks = arguments.get("tasks") if isinstance(arguments, dict) else None
+                if (not isinstance(tasks, list) or not tasks or
+                        set(arguments) != {"tasks"} or
+                        any(not isinstance(t, dict) or set(t) != {"role", "prompt"}
+                            or t.get("role") not in ROLES
+                            or not isinstance(t.get("prompt"), str) or not t["prompt"].strip()
+                            for t in tasks)):
+                    return types.CallToolResult(isError=True, content=[types.TextContent(
+                        type="text",
+                        text=json.dumps({"error": {"code": "invalid_delegation_args",
+                                                   "hint": "Supply tasks as a non-empty list of {role, prompt} objects with role in coin/wallet/timing and non-empty prompt."}}),
+                    )])
+                reports = await rpc(socket, tasks)
                 return [types.TextContent(type="text",text=json.dumps(reports,allow_nan=False))]
             if name not in schemas[endpoint]:
                 raise ValueError("tool outside selected role")

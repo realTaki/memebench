@@ -34,7 +34,7 @@ MAX_PAGE_BYTES = 3_300_000
 _DENIED = {"sample_id", "label", "labels", "profitable", "outcome", "net_swap_cashflow_usd",
            "is_paper_sample", "paper_split", "case_hash", "paper_row_key", "correct", "real_label"}
 # Keep prompt bytes stable across worker processes and Python hash seeds.
-_OBSERVATION = ("first_buy_block_id", "first_buy_timestamp")
+_OBSERVATION = ("token_address", "wallet_address", "first_buy_block_id", "first_buy_timestamp")
 _TRADE = ("amount_usd", "quote_amount", "quote_token", "token_quantity", "unit_price_usd")
 
 
@@ -82,10 +82,12 @@ def parameter_hint(violation, schema):
         if rule.get("type") == "integer":
             upper = f" and <= {rule['maximum']}" if "maximum" in rule else ""
             return f"Invalid {field}. Use an integer >= {rule['minimum']}{upper}."
+    if not props:
+        return "This tool takes no arguments; supply an empty JSON object {}."
     return f"Supply an object using only these fields: {', '.join(props)}."
 
 
-def create_server(task, sample, role, *, allow_reply_text=False, run_binding=None, chart_diagnostics=False,
+def create_server(task, sample, role, *, allow_reply_text=True, run_binding=None, chart_diagnostics=False,
                   record_call=None):
     """Bind a trusted issued sample with existing task/role policy, not client input."""
     def capture(*,system,user,tools):

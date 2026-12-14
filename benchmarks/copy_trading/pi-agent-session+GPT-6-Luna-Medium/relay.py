@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT))
 import anyio
 from tasks.copy_trading.agent.contract import ROLE_TOOLS, role_registry, EvidenceTimeout
 from tasks.copy_trading.agent.mcp_client import with_roles, tool_failure_diagnostics
-from tasks.copy_trading.agent.prompts import case_observation, delegated_observation
+from tasks.copy_trading.agent.prompts import case_observation
 from tasks.copy_trading.agent.runner import NS, PARENT_POLICY, delegated_specs, tool_output
 
 
@@ -30,7 +30,7 @@ def emit(obj):
 async def serve(handles, *, parallel=False):
     specs = {r: delegated_specs(role_registry(r, h)) for r, h in handles.items()}
     emit({"parent": PARENT_POLICY + case_observation(handles["coin"].observation["user"]), "roles": {r: {"system": h.observation["system"],
-          "user": delegated_observation(r, h.observation["user"]), "tools": list(specs[r].values())}
+          "user": case_observation(h.observation["user"]), "tools": list(specs[r].values())}
           for r, h in handles.items()}})
     # Parent calls use an existing bound data source, not a specialist session.
     handles = {**handles, "main": handles["coin"]}
