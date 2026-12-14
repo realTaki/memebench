@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import {PARENT_OUTPUT_SCHEMA, parseParentDecision} from '../../../tasks/copy_trading/runtime/decision.mjs';
 import assert from 'node:assert/strict';
 import {createLocalTrace} from './local-trace.mjs';
 import {emitScratchDiagnostic, scratchHint, toolHint, providerHint, createProviderDiagnostic, failureLayer} from './diagnostics.mjs';
@@ -43,27 +44,6 @@ const delegation = {
   required:['tasks'],
   additionalProperties:false,
 };
-const PARENT_OUTPUT_SCHEMA = {
-  type:'object',
-  properties:{prediction:{type:'boolean'}},
-  required:['prediction'],
-  additionalProperties:false,
-};
-const FENCED_JSON = /^```(?:json)?[ \t]*\r?\n([\s\S]*?)\r?\n```$/i;
-function parseParentJson(text) {
-  const trimmed = text.trim();
-  const candidates = [trimmed];
-  const fenced = FENCED_JSON.exec(trimmed);
-  if (fenced) candidates.push(fenced[1].trim());
-  for (const candidate of candidates) {
-    try {
-      const parsed = JSON.parse(candidate);
-      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed;
-    } catch {}
-  }
-  throw new SyntaxError('Invalid final JSON');
-}
-
 // Pi's native text tools, backed by a per-session Map. No shell, host mounts, symlinks or network.
 function scratchTools(root,observe=()=>{}) {
   const files=new Map();
@@ -376,13 +356,7 @@ async function main() {
         assert.ok(text.trim(),'Missing specialist analysis');
         return text;
       }
-      stage('json-parse');
-      const out=parseParentJson(text);
-      stage('output-keys');
-      assert.deepEqual(Object.keys(out),['prediction']);
-      stage('prediction-type');
-      assert.equal(typeof out.prediction,'boolean');
-      return out;
+      return parseParentDecision(text, stage);
     }
     function dataTools(role,obs) {
       return obs.tools.map(spec=>({name:spec.name,label:spec.name,description:spec.description,

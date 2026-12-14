@@ -1,4 +1,5 @@
 import {commandAudit} from './local-trace.mjs';
+import {PARENT_OUTPUT_SCHEMA, parseParentDecision} from '../../../../tasks/copy_trading/runtime/decision.mjs';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:net';
 import {mkdir, mkdtemp, chmod} from 'node:fs/promises';
@@ -12,26 +13,6 @@ class Fault extends Error {constructor(code){super(code);this.code=code;}}
 const check=(ok,code)=>{if(!ok)throw new Fault(code);};
 const codeOf=(e,fallback)=>e instanceof Fault?e.code:fallback;
 const gateScript=fileURLToPath(new URL('./mcp_gate.py',import.meta.url));
-const PARENT_OUTPUT_SCHEMA={
-  type:'object',
-  properties:{prediction:{type:'boolean'}},
-  required:['prediction'],
-  additionalProperties:false,
-};
-const FENCED_JSON=/^```(?:json)?[ \t]*\r?\n([\s\S]*?)\r?\n```$/i;
-function parseParentJson(text){
-  const trimmed=text.trim();
-  const candidates=[trimmed];
-  const fenced=FENCED_JSON.exec(trimmed);
-  if(fenced)candidates.push(fenced[1].trim());
-  for(const candidate of candidates){
-    try{
-      const parsed=JSON.parse(candidate);
-      if(parsed && typeof parsed==='object' && !Array.isArray(parsed))return parsed;
-    }catch{}
-  }
-  throw new Fault('invalid_final_output');
-}
 function specialistPrompt(h,prompt){
   // The coordinator authors the subagent prompt (including any time budget).
   return [h.system, prompt.trim()+h.user].join('\n\n');
@@ -68,9 +49,8 @@ async function turn(thread,prompt,role,caseSignal,record,onNative,trace,checkDea
     check(text.trim(), role==='parent'?'invalid_final_output':'missing_specialist_analysis');
     // Analyst replies are model text, never evidence certified by the host.
     if(role!=='parent')return {role,analysis:text};
-    const out=parseParentJson(text);
-    check(out && Object.keys(out).length===1 && typeof out.prediction==='boolean','invalid_final_output');
-    return out;
+    try {return parseParentDecision(text);}
+    catch {throw new Fault('invalid_final_output');}
   };
   record({role,state:'turn_requested'});
   try{for await(const e of events){
