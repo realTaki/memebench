@@ -265,6 +265,9 @@ async function main() {
     if(test) await checkScratch(scratch);
     async function session(state,tools) {
       const {role}=state;
+      // Consultations can overlap, including repeated requests to one role.
+      // Case totals cannot distinguish their in-flight calls from missing usage.
+      state.unmetered=0;
       const modelRuntime=await ModelRuntime.create({modelsPath:null,modelsStorePath:path.join(scratch,'catalog'),
         refreshOnCreate:!test&&!step5&&!openaiKey,allowModelNetwork:false,...(credentials?{credentials}:{})});
       if(openaiKey)await modelRuntime.setRuntimeApiKey('openai',apiKey);
@@ -292,7 +295,7 @@ async function main() {
         assert.equal(m.id,arm.model); assert.equal(m.provider,provider);
         if(timedOut)throw Error('Case deadline reached');
         if(test) return mock(m,role,t);
-        ++started;let counted=false;
+        ++started;++state.unmetered;let counted=false;
         const providerDiagnostic=createProviderDiagnostic(t+1,opts.signal);
         state.provider=providerDiagnostic;
         // Alias only Pi's generated, model-visible directory section. Sessions and tool roots stay private.
@@ -318,7 +321,7 @@ async function main() {
             const u=event.response?.usage; const c=u?.input_tokens_details?.cached_tokens;
             if(![u?.input_tokens,u?.output_tokens,c].every(v=>Number.isSafeInteger(v)&&v>=0))return;
             if(c>u.input_tokens)return;
-            counted=true;++metered;input+=u.input_tokens;cached+=c;output+=u.output_tokens;recordDetails(u,c);trace.usage(role,usage());},
+            counted=true;--state.unmetered;++metered;input+=u.input_tokens;cached+=c;output+=u.output_tokens;recordDetails(u,c);trace.usage(role,usage());},
 
           onPayload:async(p,model)=>{phase='payload';const body=await opts.onPayload?.(p,model)??p;
             assert.equal(body.model,arm.model);assert.equal(body.reasoning?.effort,arm.effort);
@@ -363,6 +366,9 @@ async function main() {
       state.stats={stop_reason:['stop','length','toolUse','error','aborted'].includes(m?.stopReason)?m.stopReason:'other',...(m?.stopReason==='error'?{provider_hint:providerHint(m?.errorMessage)}:{})};
       if(step5&&m?.role!=='assistant') providerFault='missing-assistant-'+(m?.role??'none');
       assert.equal(m?.role,'assistant');stage('stop-reason');assert.equal(m.stopReason,'stop','Pi returned no completed decision');
+      // Only this session has finished. Its own receipts must be complete
+      // before handing analysis (or an empty-analysis error) to the parent.
+      stage('metering');assert.equal(state.unmetered,0,'Incomplete Pi usage');
       const text=m.content.filter(x=>x.type==='text').map(x=>x.text).join('');
       state.stats.text_chars=text.length;
       if(role!=='main'){
@@ -414,9 +420,7 @@ async function main() {
         return report;
       } catch(error) {
         const info=failureInfo(state,error);
-        // If metering stayed complete (e.g. empty subagent analysis), return a
-        // recoverable error object to the coordinator instead of aborting the case.
-        if(!timedOut && !relayFailure && started===metered && info.stage==='analysis'){
+        if(!timedOut && !relayFailure && info.stage==='analysis'){
           return {role,status:'error',error:'missing_specialist_analysis'};
         }
         specialistFailures.push(info);
@@ -466,6 +470,7 @@ async function main() {
       const reason=causes.every(c=>c.stage==='analysis')?'missing_specialist_analysis':
         !specialistFailures.length && ['json-parse','output-keys','prediction-type'].includes(parentFailure.stage)?'invalid_final_output':
         causes.some(c=>c.layer==='provider_completion')?'provider_error':
+        causes.some(c=>c.stage==='metering')?'incomplete_metering':
         phase==='inventory'?'transport_closed':'participant_error';
       const modelOutput=['invalid_final_output','missing_specialist_analysis'].includes(reason);
       if(!step5 && !(modelOutput && started===metered && metered>0))process.exitCode=1;
