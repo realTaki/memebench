@@ -1,0 +1,45 @@
+{
+  "before_last_replacement": {
+    "answered": 199,
+    "errors": 1,
+    "followed": 69,
+    "timeouts": 0
+  },
+  "case_calls": 800,
+  "case_timeout_s": 300,
+  "diagnostic_sha": "63aa2e69a1ec5b1cff6a95fefe40f3daa7ab20bf392dcccde19a1f679725a721",
+  "estimated_cny_selected": 186.475848,
+  "evaluator_commit": "918a4e560ca61cfc9e05fdcf798a7d0af1e6913e",
+  "first_sha": "7dcb8182c55cf6333f4942f37b50f99185c5a646448c58ebf028399592119b59",
+  "ledger_sha256": "3f3edb48fbabe495d73f375b13c59c05cd8b1cb6640ea2cf168202c3b8e943c8",
+  "metered": 800,
+  "replaced_cases": [
+    3,
+    17,
+    25,
+    49,
+    72,
+    101,
+    196
+  ],
+  "result_sha256": "c5cfdfdf23ee23d0d80fc905e82659de335b64d326b14cba76fe2a44e64f00b0",
+  "selected": {
+    "answered": 200,
+    "errors": 0,
+    "timeouts": 0
+  },
+  "selection": "Selected completed decisions including retries after errors. Case 196 was a missing mandatory wallet observation, not a confirmed infrastructure fault. Its independent same-configuration retry answered no-follow; the failed response was null and was never scored as a decision.",
+  "source_segments": [
+    {
+      "commit": "918a4e560ca61cfc9e05fdcf798a7d0af1e6913e",
+      "first_case": 1,
+      "last_case": 71
+    },
+    {
+      "base": "918a4e560ca61cfc9e05fdcf798a7d0af1e6913e",
+      "first_case": 72,
+      "last_case": 200,
+      "patch": "8249788b0eabc3c728b830a2d257bf9182a7f62e"
+    }
+  ]
+}
