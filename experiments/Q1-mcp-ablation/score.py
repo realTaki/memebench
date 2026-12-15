@@ -12,6 +12,7 @@ sys.path.insert(0, str(ROOT))
 from policy import ARMS
 from audit import check
 from paired import paired_summary
+from tasks.copy_trading.inputs import input_path
 from tasks.copy_trading.release import DATASET, VERSION
 from tasks.copy_trading.score_run import evaluate, SCHEMA_VERSION, PREDICTION, SCORING, load_json
 
@@ -22,6 +23,7 @@ def main():
     p.add_argument("log_dir", type=Path, help="Private ARM.jsonl files, one per tested arm")
     p.add_argument("--arms", nargs="+", choices=ARMS, default=ARMS)
     args = p.parse_args()
+    input_path(args.dataset)
     if "full" not in args.arms or len(set(args.arms)) != len(args.arms):
         p.error("include one full control and use each arm at most once")
     receipt, coverage, missing, mints = check(args.dataset)
@@ -42,7 +44,7 @@ def main():
     }
     result, votes, sensitivity = {}, {}, {}
     for arm in args.arms:
-        with (args.log_dir / f"{arm}.jsonl").open() as file:
+        with input_path(args.log_dir / f"{arm}.jsonl").open() as file:
             decisions = [load_json(line) for line in file]
         if any(row.get("q1") != {"arm": arm, **receipt} for row in decisions):
             p.error(f"{arm}: wrong arm, code or metadata; start a fresh matched run")

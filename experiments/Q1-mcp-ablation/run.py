@@ -27,7 +27,7 @@ def main():
     args = parser.parse_args()
     if not 0 <= args.offset <= args.stop_offset <= 200:
         parser.error("expected 0 <= offset <= stop-offset <= 200")
-    cmd = [str(RUNNER), "--dataset", str(args.dataset.resolve()), "--seed", "42",
+    cmd = [str(RUNNER), "--dataset", str(args.dataset.absolute()), "--seed", "42",
            "--count", "200", "--paper-only", "--case-timeout", "300",
            "--offset", str(args.offset), "--stop-offset", str(args.stop_offset)]
     if args.preview:

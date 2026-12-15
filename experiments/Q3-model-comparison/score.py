@@ -14,6 +14,7 @@ MODELS = {"luna": "gpt-6-luna", "sol": "gpt-6.2-sol", "astra": "gpt-6.3-astra"}
 CONFIGS = {"luna": "simple-agent+GPT-6-Luna-Medium",
            "sol": "simple-agent+GPT-6.2-Sol-Medium",
            "astra": "simple-agent+GPT-6.3-Astra-Medium"}
+from tasks.copy_trading.inputs import input_path
 from tasks.copy_trading.release import DATASET, VERSION
 from tasks.copy_trading.score_run import aggregate, SCHEMA_VERSION, PREDICTION, SCORING, load_json
 
@@ -24,6 +25,7 @@ def main():
     p.add_argument("log_dir", type=Path, help="Private ARM.jsonl files, one per tested arm")
     p.add_argument("--arms", nargs="+", choices=ARMS, default=ARMS)
     args = p.parse_args()
+    input_path(args.dataset)
     if "luna" not in args.arms or len(set(args.arms)) != len(args.arms):
         p.error("include one Luna control and use each arm at most once")
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
@@ -40,7 +42,7 @@ def main():
     }
     result, votes = {}, {}
     for arm in args.arms:
-        with (args.log_dir / f"{arm}.jsonl").open() as file:
+        with input_path(args.log_dir / f"{arm}.jsonl").open() as file:
             decisions = [load_json(line) for line in file]
         config = ROOT / "benchmarks/copy_trading" / CONFIGS[arm] / "config.json"
         arm_meta = {**meta, "system": {**meta["system"], "requested_model": MODELS[arm]},

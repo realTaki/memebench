@@ -19,6 +19,13 @@ the issuance proof required by `launch-identity-v1`. Use the old checkout
 for its historical results. If the target release is unavailable, run
 the [offline example](../../README.md#quickstart-no-dataset-or-account).
 
+Use the repository’s `datasets/` directory or a separate pinned Kaggle
+mount. The launcher, sampler, MCP server and scorers reject benchmark
+inputs under `processing/`, including linked directories and individual
+files. That directory is for local scratch and optional trace **output**
+only. Keep private scoring ledgers, metadata and experiment logs in a
+separate directory (e.g. `$HOME/memebench-runs/`) outside the checkout.
+
 Use the [benchmark launcher](../../benchmarks/README.md#run-a-configuration)
 with `--seed 42 --paper-only --count 200 --case-timeout 300 --preview` first.
 

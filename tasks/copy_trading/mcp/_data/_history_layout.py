@@ -7,6 +7,8 @@ import zlib
 
 import pyarrow as pa
 
+from ...inputs import check_dataset_inputs, input_path
+
 VERIFICATION_FIELDS = ('input_is_verified', 'output_is_verified')
 
 INDEX_VERSION = 1
@@ -35,13 +37,10 @@ PROFILE_COLUMNS = {
 
 def dataset_directory(root: Path | str) -> Path:
     """Resolve a project root or a Kaggle mount containing the data directly."""
-    root = Path(root).resolve()
+    root = input_path(root)
     nested = root / "datasets"
-    if nested.is_dir():
-        return nested
-    if (root / "trading").is_dir():
-        return root
-    return nested
+    data = root if not nested.is_dir() and (root / "trading").is_dir() else nested
+    return check_dataset_inputs(data)
 
 
 def trading_files(root: Path) -> list[Path]:
@@ -99,7 +98,7 @@ def bucket_path(root: Path, bucket: int) -> Path:
 
 def footer_fingerprint(path: Path) -> str:
     """Fast structural identity for an immutable mounted Parquet input."""
-    with path.open("rb") as file:
+    with input_path(path).open("rb") as file:
         file.seek(-8, 2)
         size = file.tell() + 8
         footer = file.read(8)

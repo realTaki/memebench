@@ -22,7 +22,8 @@ def sealed_batch01_queue(task, path, *, offset, count):
     """Load trusted historical positions; verify each sampled identity before issuing it."""
     from collections import defaultdict
     import re
-    with path.open("rb") as f:
+    from .inputs import input_path
+    with input_path(path).open("rb") as f:
         doc=json.loads(f.read(131073))
     cases=doc["cases"]
     if doc.get("schema")!="paper-500-v1" or doc.get("batch")!=1 or len(cases)!=500 or not 0<=offset<=count<=500:
@@ -60,8 +61,8 @@ def main(argv=None):
     parser.add_argument("--offset", type=int, default=0, help="Skip this many tasks in the original queue")
     args = parser.parse_args(argv)
     from . import CopyTrading
-    task = CopyTrading.from_dataset(args.dataset)
     try:
+        task = CopyTrading.from_dataset(args.dataset)
         queue = task_queue(task, seed=args.seed, count=args.count, paper_only=args.paper_only, offset=args.offset)
     except ValueError as exc:
         parser.error(str(exc))

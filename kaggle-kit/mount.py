@@ -4,6 +4,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+from tasks.copy_trading.inputs import input_path
 from tasks.copy_trading.release import FILES, MountError, verify_files
 
 _INPUT = Path("/kaggle/input")
@@ -17,7 +18,7 @@ def resolve_mount(path: str | Path, *, local: bool = False) -> Path:
     symlinks and writable volumes while retaining the same release checks.
     """
     try:
-        mount = Path(path).resolve(strict=True)
+        mount = input_path(path).resolve(strict=True)
         if not local and _INPUT not in mount.parents:
             raise MountError("Select one attached dataset directory under /kaggle/input.")
         roots = [d for d in (mount, mount / "datasets") if (d / _SAMPLE).is_file()]

@@ -9,6 +9,7 @@ import sys
 
 from mcp.server.stdio import stdio_server
 from .server import create_server
+from ..inputs import MountError, input_path
 from ..queue import add_queue_options, task_queue, sealed_batch01_queue
 
 
@@ -54,7 +55,7 @@ def main():
     pa.set_io_thread_count(threads)
     profile = None
     if args.timing_train_profile:
-        with args.timing_train_profile.open("rb") as f:
+        with input_path(args.timing_train_profile).open("rb") as f:
             data = f.read(16_385)
         if len(data) > 16_384:
             raise ValueError("Invalid TRAIN profile")
@@ -85,5 +86,7 @@ if __name__ == "__main__":
     logging.getLogger("mcp").setLevel(logging.CRITICAL)
     try:
         main()
+    except MountError as exc:
+        sys.exit(str(exc))
     except Exception:
         sys.exit("Modern one-role MCP service stopped; inspect trusted configuration.")

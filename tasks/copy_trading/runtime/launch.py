@@ -14,6 +14,7 @@ import time
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
+from tasks.copy_trading.inputs import MountError, input_path
 
 
 def _terminal_usage_valid(usage):
@@ -227,15 +228,15 @@ def main():
     if not args.offset <= end <= args.count:
         p.error("require offset <= stop-offset <= count")
     if args.adapter:
-        adapter = args.adapter.resolve()
+        adapter = input_path(args.adapter)
         if not (adapter.is_file() and os.access(adapter, os.X_OK)):
             p.error("--adapter must name an executable")
     from tasks.copy_trading import CopyTrading
     from tasks.copy_trading.mcp.meter import prepare_meter, read_meter
     from tasks.copy_trading.queue import task_queue, sealed_batch01_queue
-    dataset = args.dataset.resolve()
+    dataset = input_path(args.dataset)
     from tasks.copy_trading.mcp._data._history_layout import dataset_directory
-    from tasks.copy_trading.release import COHORTS, MountError, ranked, verify_cohort, verify_files
+    from tasks.copy_trading.release import COHORTS, ranked, verify_cohort, verify_files
     current = not args.sealed_batch01 and ranked(args.seed, args.count, args.paper_only)
     proof = None
     if current:
@@ -261,7 +262,7 @@ def main():
         rows = rows[args.offset:]
     else:
         rows=task_queue(task,seed=args.seed,count=args.count,offset=args.offset,paper_only=args.paper_only)
-    arm = json.loads((args.arm_dir / "config.json").read_text())
+    arm = json.loads(input_path(args.arm_dir / "config.json").read_text())
     if arm["harness"] in ("simple-agent", "pi-agent-session", "codex-sdk"):
         print("Decision protocol: agent-autonomy-v2", file=sys.stderr)
     if args.strict_tool_arguments and (
@@ -348,4 +349,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except MountError as exc:
+        sys.exit(str(exc))

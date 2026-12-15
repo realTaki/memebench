@@ -11,6 +11,7 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT))
 ARMS = ("simple-agent", "pi-agent-session", "codex-sdk")
 CONFIGS = {arm: arm + "+GPT-6-Luna-Medium" for arm in ARMS}
+from tasks.copy_trading.inputs import input_path
 from tasks.copy_trading.release import DATASET, VERSION
 from tasks.copy_trading.score_run import aggregate, SCHEMA_VERSION, PREDICTION, SCORING, load_json
 
@@ -21,6 +22,7 @@ def main():
     p.add_argument("log_dir", type=Path, help="Private ARM.jsonl files, one per tested arm")
     p.add_argument("--arms", nargs="+", choices=ARMS, default=ARMS)
     args = p.parse_args()
+    input_path(args.dataset)
     if "simple-agent" not in args.arms or len(set(args.arms)) != len(args.arms):
         p.error("include one Simple control and use each arm at most once")
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
@@ -37,7 +39,7 @@ def main():
     }
     result, votes = {}, {}
     for arm in args.arms:
-        with (args.log_dir / f"{arm}.jsonl").open() as file:
+        with input_path(args.log_dir / f"{arm}.jsonl").open() as file:
             decisions = [load_json(line) for line in file]
         config = ROOT / "benchmarks/copy_trading" / CONFIGS[arm] / "config.json"
         arm_meta = {**meta, "system": {**meta["system"], "harness": arm},

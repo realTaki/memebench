@@ -12,6 +12,7 @@ from pathlib import Path
 
 import pyarrow.parquet as pq
 
+from tasks.copy_trading.inputs import MountError, check_dataset_inputs
 from tasks.copy_trading.mcp._data._history_layout import footer_fingerprint
 from tasks.copy_trading.mcp._data._row_index_format import HEADER
 from tasks.download_datasets import DATASET, REQUIRED
@@ -46,10 +47,6 @@ FILES = {
 }
 
 
-class MountError(ValueError):
-    """A safe setup failure, suitable for saved notebook output."""
-
-
 def _fingerprint(file: Path) -> str:
     with file.open("rb") as stream:
         if file.suffix == ".index":
@@ -62,6 +59,7 @@ def _fingerprint(file: Path) -> str:
 
 
 def verify_files(root: Path):
+    root = check_dataset_inputs(root)
     if set(REQUIRED) != set(FILES):
         raise MountError("The task file list changed. Use the pinned commit.")
     for name, (size, digest) in FILES.items():

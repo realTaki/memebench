@@ -19,6 +19,7 @@ import pyarrow.compute as pc
 import pyarrow.dataset as ds
 import pyarrow.parquet as pq
 
+from ...inputs import input_path
 from ..schema import CUTOFF_TIMESTAMP_PATTERN
 from ._history_layout import (
     BENCHMARK_PROFILE, BLOCK, INDEX_DIR, INDEX_VERSION, INPUT, MANIFEST, MINT_DB, OUTPUT,
@@ -135,11 +136,11 @@ class HistoryReader:
                  schema_profile: str = BENCHMARK_PROFILE, wallet_root: Path | str | None = None,
                  clean_layout: bool = False):
         validate_profile(schema_profile)
-        self.trading_root = Path(trading_root).resolve()
-        self.index_root = (Path(index_root).resolve() if index_root is not None
+        self.trading_root = input_path(trading_root)
+        self.index_root = (input_path(index_root) if index_root is not None
                            else self.trading_root / INDEX_DIR)
-        self.wallet_root = Path(wallet_root).resolve() if wallet_root is not None else None
-        self.manifest = json.loads((self.index_root / MANIFEST).read_text(encoding="utf-8"))
+        self.wallet_root = input_path(wallet_root) if wallet_root is not None else None
+        self.manifest = json.loads(input_path(self.index_root / MANIFEST).read_text(encoding="utf-8"))
         self._wallet_directories = None
         if clean_layout:
             self._wallet_directories = _clean_wallet_directories(
@@ -155,7 +156,7 @@ class HistoryReader:
                 f"history index profile is {recorded_profile!r}, not {schema_profile!r}; "
                 "use a matching source/index pair and explicitly select raw access if needed"
             )
-        with (self.index_root / SCHEMA_FILE).open("rb") as file:
+        with input_path(self.index_root / SCHEMA_FILE).open("rb") as file:
             self.schema = pa.ipc.read_schema(file)
         try:
             validate_schema(self.schema, schema_profile)
@@ -183,7 +184,6 @@ class HistoryReader:
     @classmethod
     def from_root(cls, root: Path | str) -> HistoryReader | CanonicalHistoryReader:
         """Open a clean MEMEBench dataset root (the directory containing the canonical dataset)."""
-        root = Path(root).resolve()
         datasets = dataset_directory(root)
         trading = datasets / "trading"
         # Canonical artifacts take precedence even while a legacy copy is retained
@@ -241,7 +241,7 @@ class HistoryReader:
         else:
             sql += f" AND m.{posting_field} IS NOT NULL"
         sql += " ORDER BY m.group_id"
-        db_file = (self.index_root / MINT_DB).as_uri() + "?mode=ro"
+        db_file = input_path(self.index_root / MINT_DB).as_uri() + "?mode=ro"
         matches = []
         with closing(sqlite3.connect(db_file, uri=True)) as db:
             for filename, locations in groupby(db.execute(sql, params), key=lambda pair: pair[0]):
@@ -293,7 +293,7 @@ class HistoryReader:
         expected = self.manifest["trader_buckets"].get(str(bucket), {})
         if self._wallet_directories is not None:
             path = self._wallet_directories.get(bucket)
-        candidates = list(path.glob("*.parquet")) if path is not None else []
+        candidates = list(input_path(path).glob("*.parquet")) if path is not None else []
         if any(not p.is_file() or p.is_symlink() for p in candidates):
             raise ValueError(f"invalid trader bucket Parquet path: {bucket}")
         actual = {p.name: p for p in candidates}
@@ -341,11 +341,11 @@ def _configured_root_reader(root: Path) -> HistoryReader | CanonicalHistoryReade
 def _reader_for_environment() -> HistoryReader | CanonicalHistoryReader:
     root = os.environ.get("MEMEBENCH_ROOT")
     if root:
-        return _configured_root_reader(Path(root).resolve())
+        return _configured_root_reader(input_path(root))
     source = os.environ.get("MEMEBENCH_SLIM_DIR")
     if source:
         index = os.environ.get("MEMEBENCH_HISTORY_INDEX")
-        return _configured_reader(Path(source).resolve(), Path(index).resolve() if index else None)
+        return _configured_reader(input_path(source), input_path(index) if index else None)
     return _configured_root_reader(Path(__file__).resolve().parents[4])
 
 

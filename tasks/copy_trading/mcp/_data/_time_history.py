@@ -14,6 +14,7 @@ import sys
 import pyarrow as pa
 import pyarrow.compute as pc
 import pyarrow.parquet as pq
+from ...inputs import input_path
 from ._row_index_format import MAGIC, HEADER, U64, layout
 from ._history_layout import (
     TIME, BLOCK, IDENTITY, TRADER, SORT_BLOCK_HISTORY, bucket_id, footer_fingerprint,
@@ -26,7 +27,7 @@ _TRADER_SIDECAR_VERSION = 1
 
 class Postings:
     def __init__(self, path, rows, fp):
-        self.file = path.open('rb')
+        self.file = input_path(path).open('rb')
         self.mm = None
         try:
             self.mm = mmap.mmap(self.file.fileno(), 0, access=mmap.ACCESS_READ)
@@ -178,8 +179,8 @@ class CanonicalHistoryReader:
     def __init__(self, parquet, index_dir=None):
         if sys.byteorder != 'little':
             raise ValueError('little-endian required')
-        parquet = Path(parquet)
-        d = Path(index_dir) if index_dir is not None else parquet.parent
+        d = input_path(index_dir if index_dir is not None else Path(parquet).parent)
+        parquet = input_path(parquet)
         self.resources = ExitStack()
         self.parquet = parquet
         self._projected_pf = None

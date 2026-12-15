@@ -10,6 +10,7 @@ import subprocess
 from jsonschema import Draft202012Validator
 
 from .benchmark import Evaluation
+from .inputs import MountError, input_path
 from .queue import task_queue
 
 SCHEMA_VERSION = "memebench.copy_trading.contribution.v1"
@@ -149,12 +150,13 @@ def main():
                    help="Optional Markdown report with latency, cost, tool counts and coverage")
     a = p.parse_args()
     try:
-        with a.metadata.open("rb") as f:
+        input_path(a.dataset)
+        with input_path(a.metadata).open("rb") as f:
             raw = f.read(65_537)
         require(len(raw) <= 65_536, "Metadata exceeds the receipt limit")
         meta = load_json(raw)
         rows = []
-        with a.ledger.open("rb") as f:
+        with input_path(a.ledger).open("rb") as f:
             while line := f.readline(65_537):
                 require(len(line) <= 65_536 and len(rows) < 10_000, "Ledger exceeds the receipt limits")
                 if line.strip():
@@ -180,7 +182,7 @@ def main():
                 f.write(encoded)
     except (ValueError, OSError, KeyError, TypeError, subprocess.CalledProcessError) as exc:
         # Error with fixed categories; report no metadata, sample fields, tokens or model output.
-        if isinstance(exc, ScoreError):
+        if isinstance(exc, (ScoreError, MountError)):
             p.exit(1, f"Scoring stopped: {exc}\n")
         p.exit(1, "Scoring stopped: input, configuration or output unavailable\n")
 

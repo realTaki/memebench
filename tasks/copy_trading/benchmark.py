@@ -1,12 +1,13 @@
 """Modern benchmark trusted sampling, evidence cutoff, and scoring."""
 from functools import lru_cache
 import datetime
-from pathlib import Path
 from collections import defaultdict
 from collections.abc import Mapping
 import bisect, json, random, re
 import pyarrow as pa, pyarrow.compute as pc, pyarrow.parquet as pq
 
+from .inputs import input_path
+from .mcp._data._history_layout import dataset_directory
 from .prediction import BINARY_V1, FOLLOW_V1, OUTCOME3_V2, valid_outcome, valid_prediction, valid_protocol
 
 from .agent._timing import timing_display
@@ -22,8 +23,11 @@ SCORE_COLUMNS = ('sample_id', 'profitable', 'outcome')
 
 class Evaluation:
     def __init__(self, root, history_root=None, *, timing_train_profile=None, labels_path=None):
-        root = Path(root)
-        merged = root / TASK_FILENAME
+        root = input_path(root)
+        self.history_root = input_path(history_root) if history_root else None
+        if self.history_root is not None:
+            dataset_directory(self.history_root)
+        merged = input_path(root / TASK_FILENAME)
         if merged.is_file():
             if labels_path is not None:
                 raise ValueError('labels_path is only supported for legacy split releases')
@@ -36,9 +40,11 @@ class Evaluation:
                 if field not in self.x.schema_arrow.names or self.x.schema_arrow.field(field).type != dtype:
                     raise ValueError(f'invalid canonical task field: {field}')
         else:
-            self.groups = json.loads((root / 'manifest.json').read_text())
-            self.x = pq.ParquetFile(root / 'samples.parquet')
-            self.y = pq.ParquetFile(Path(labels_path) if labels_path is not None else root / 'labels.parquet')
+            labels = input_path(labels_path if labels_path is not None else root / 'labels.parquet')
+            samples = input_path(root / 'samples.parquet')
+            self.groups = json.loads(input_path(root / 'manifest.json').read_text())
+            self.x = pq.ParquetFile(samples)
+            self.y = pq.ParquetFile(labels)
         schema = self.x.schema_arrow
         if not set(SAMPLE_COLUMNS).issubset(schema.names):
             raise ValueError('missing decision sample columns')
@@ -49,7 +55,6 @@ class Evaluation:
         self._sample_columns = list(SAMPLE_COLUMNS)
         self.issued = {}
         self.verified = set()
-        self.history_root = Path(history_root).resolve() if history_root else None
         if timing_train_profile is not None:
             from .mcp._data.timing_amount_quantity import validate_train_profile
             timing_train_profile = validate_train_profile(timing_train_profile)
@@ -72,14 +77,12 @@ class Evaluation:
     @classmethod
     def from_dataset(cls, data_root, *, timing_train_profile=None, labels_path=None):
         """Open the task payload in the trusted runner, never in the answering agent."""
-        from .mcp._data._history_layout import dataset_directory
         return cls(dataset_directory(data_root) / 'tasks' / 'copy_trading', data_root,
                    timing_train_profile=timing_train_profile, labels_path=labels_path)
 
     def has_context_tools(self):
         if self.history_root is None:
             return False
-        from .mcp._data._history_layout import dataset_directory
         data = dataset_directory(self.history_root)
         return all((data / t / f'{t}.parquet').is_file() for t in ('launches', 'replies', 'transfers'))
 
