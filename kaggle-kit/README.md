@@ -90,11 +90,13 @@ logic. Changes to the agent or protocol require a separate comparison.
 
 For Simple Luna, [sign in to Pi using Codex OAuth](../benchmarks/copy_trading/simple-agent+GPT-6-Luna-Medium/agent/README.md)
 in a private local environment with the documented Python and Node dependencies.
-Use a clean checkout and pass the agreed source SHA. For example:
+Use a clean checkout, pass the agreed V10-compatible source SHA, and point
+`DATASET` to the V10 dataset root. To reproduce a V9 run, use its original
+pinned checkout and a V9 dataset mount instead.
 
 ```sh
 python kaggle-kit/run.py --mode preview --commit "$COMMIT" \
-  --dataset "$DATASET" --dataset-version 9 --count 200 \
+  --dataset "$DATASET" --dataset-version 10 --count 200 \
   --arm simple-agent+GPT-6-Luna-Medium --auth subscription_oauth
 ```
 
