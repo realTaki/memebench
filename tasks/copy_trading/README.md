@@ -54,10 +54,10 @@ Results from earlier count-limited runs are not comparable under this protocol.
 
 The [release pins](release.py) cover the full ordered queue and the actual
 point-in-time metadata pages, even when resuming at an offset. Expect
-198/200 readable name/symbol pairs or 497/500 in the separate extended
-run. These counts measure availability, not tool use. Only the 402 mints
-in the 500-case queue have verified issuance coverage. Retain the remaining
-cases where the issuance text has no visible characters.
+200/200 name/symbol pairs in the main V10 queue and 499/500 in the separate
+extended run, including two cases whose pair is shown using Unicode escapes.
+The remaining extended case has an empty issuance pair. These counts measure
+availability, not tool use; keep every case in the queue.
 
 Keep the launcher's private rows intact for scoring. Each row binds the
 release, count, source commit and data fingerprints; preview rows remain

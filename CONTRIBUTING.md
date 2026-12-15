@@ -6,11 +6,12 @@ the exact saved Notebook version and its output before accepting the result.
 This follows [NMMS's execution-evidence workflow](https://github.com/realTaki/native-model-memory-safety/blob/main/EVIDENCE.md),
 with MEMEBench's aggregate-only publication policy.
 
-**Data compatibility:** This checkout targets [takiwang/meme-bench](https://www.kaggle.com/datasets/takiwang/meme-bench)
-version **9** and `launch-identity-v1`. Check the numbered input before
-spending any budget. If it is unavailable, use synthetic smoke only. Version
-8 results belong to their original code and dataset; the queue alone cannot
-establish that the agent had access to issuance names and symbols. Keep unpublished
+**Data compatibility:** New submissions from this checkout use [dataset version 10](https://www.kaggle.com/datasets/takiwang/meme-bench/versions/10)
+and `launch-identity-raw-v2`. Check the numbered input and matching source commit
+before spending any budget. If the exact release is unavailable, use synthetic
+smoke only. Reproduce published V9 and V8 results with their original dataset
+versions and pinned commits; an unchanged queue does not mean the agent saw
+the same issuance text. Keep unpublished
 notebooks and detailed execution evidence private until their cells, output
 and artifacts are reviewed. The repository's synthetic example is an
 unscored setup check, not a benchmark result.
@@ -61,7 +62,7 @@ For Simple Luna and Step-5, start with the [Kaggle Kit](kaggle-kit/). It handles
 checkout, private queue preview, API-key execution and scoring. For those arms,
 edit only the settings cell and follow the evidence checklist below. Download
 the outer notebook from the same full commit used in its `COMMIT` setting.
-The Kit links to a matching template and numbered dataset for the V9 release.
+The Kit links to the current template and the V10 dataset.
 
 1. Check out the full agreed commit and install its pinned dependencies. Attach
    the exact authorized dataset version. Show these identities and the safe run
