@@ -26,10 +26,9 @@ can still provide indirect clues. Tool use is the agent's choice.
 
 Use the [Simple runner's prerequisites and Pi login](../../benchmarks/copy_trading/simple-agent+GPT-6-Luna-Medium/agent/README.md).
 Use the [pinned public input](../../tasks/copy_trading/README.md#release-check)
-once the exact version is available. It covers the 500-case paper cohort;
-the first 200 cases have the same metadata fingerprint as the original
-200-case issuance overlay. Keep each execution on its exact source commit
-and dataset. Score earlier runs with their original checkout and overlay.
+once the exact version is available. V10 retains the same 500-case paper queue but changes some token metadata pages.
+Keep each execution on its exact source commit and dataset. Score earlier
+runs with their original checkout and data version.
 Use a clean, pinned checkout and a new private log directory.
 
 ```sh
@@ -48,8 +47,8 @@ python score.py "$data" log > results.local.json
 Preview checks the queue without inference. The offline check verifies
 the original ordered cohort, launch bindings, all five identity projections
 and a digest of every control metadata page. It must find both fields on
-198/200 cases (182/183 mints); the two remaining cases share a mint whose
-issuance text has no visible characters. Run all five arms from offset
+200/200 cases (183/183 mints), including two cases for the same mint whose
+control-only issuance strings are escaped. V9 had 198/200 displayable pairs. Run all five arms from offset
 zero with this same release, not a mixture of old and repaired results.
 Interleave matched slices with `--offset N --stop-offset M` when practical.
 For resumption, append only after verifying the existing ordered prefix.

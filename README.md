@@ -5,7 +5,7 @@ MEMEBench asks whether a source wallet's observed first buy will close profitabl
 - **Modern MEMEBench:** [task and reference agent](tasks/copy_trading/README.md). Use the built-in agent or bring a model or MCP-compatible harness.
 - **Contribute a run:** Start with a small common blind subset and a pinned protocol. A full sweep is optional. See [CONTRIBUTING.md](CONTRIBUTING.md) and the [comparison contract](docs/benchmark-comparison.md).
 
-**Data access:** New contributions target [Kaggle](https://www.kaggle.com/datasets/takiwang/meme-bench) version **9** with [verified issuance identities](tasks/copy_trading/README.md#release-check). If that version is unavailable, use the synthetic example below. Version 8 is for archival reproductions at their original commit. See [citation guidance and data-release gates](docs/data-release.md).
+**Data access:** New contributions target [Kaggle](https://www.kaggle.com/datasets/takiwang/meme-bench) version **10** with [verified issuance identities](tasks/copy_trading/README.md#release-check). If that version is unavailable, use the synthetic example below. Version 8 is for archival reproductions at their original commit. See [citation guidance and data-release gates](docs/data-release.md).
 
 ## Quickstart: no dataset or account
 

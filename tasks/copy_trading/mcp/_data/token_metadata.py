@@ -144,6 +144,26 @@ def _identity_text(value, limit):
     return text if visible else None
 
 
+def escaped_launch_text(value, limit):
+    """Represent raw launch text without emitting directional/control characters."""
+    if not isinstance(value, str) or not value:
+        return None
+    parts, used = [], 0
+    for ch in value:
+        if ch == "\\":
+            part = "\\\\"
+        elif ch not in "\u200c\u200d" and unicodedata.category(ch).startswith("C"):
+            cp = ord(ch)
+            part = f"\\u{cp:04X}" if cp <= 0xFFFF else f"\\U{cp:08X}"
+        else:
+            part = ch
+        if used + len(part) > limit:
+            break
+        parts.append(part)
+        used += len(part)
+    return "".join(parts) or None
+
+
 def _launch_identity(root, token, tx, *, same_block_trigger=None):
     """Only the trusted dataset builder can attest an issuance payload."""
     path = dataset_directory(root) / "tokens" / "tokens.parquet"
@@ -173,7 +193,9 @@ def _launch_identity(root, token, tx, *, same_block_trigger=None):
         ordered = row[later]
         if not isinstance(ordered, list) or same_block_trigger not in ordered:
             return None
-    pair = (_identity_text(row["name"], 256), _identity_text(row["symbol"], 64))
+    raw_launch_text = (dataset.schema.metadata or {}).get(b"memebench_identity_encoding") == b"raw-v1"
+    render = escaped_launch_text if raw_launch_text else _identity_text
+    pair = (render(row["name"], 256), render(row["symbol"], 64))
     return pair if any(pair) else None
 
 

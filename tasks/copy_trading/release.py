@@ -17,18 +17,18 @@ from tasks.copy_trading.mcp._data._history_layout import footer_fingerprint
 from tasks.copy_trading.mcp._data._row_index_format import HEADER
 from tasks.download_datasets import DATASET, REQUIRED
 
-VERSION = 9
-PROTOCOL = "launch-identity-v1"
-TOKENS = "d773ac742dd91b8ca608072721780799dca0b19341dbdb2248d6e39b6923df11"
+VERSION = 10
+PROTOCOL = "launch-identity-raw-v2"
+TOKENS = "6b18496664b46b5d6f3447eec392b78d78155b92ef5d4d207dd24ff8d64fc07c"
 LAUNCHES = "f27e2a6f405929d390fc024f09dbe5fca19b36c101b2ba1d0e91e0f99750ef0f"
 
-# Count -> visible name/symbol pairs, SHA-256 of ordered sample IDs (with
+# Count -> available name/symbol pairs (including escaped controls), SHA-256 of ordered sample IDs (with
 # trailing LFs), SHA-256 of sorted-key JSON token_metadata pages (with LFs).
 COHORTS = {
-    200: (198, "8a0d4213a4d455ad7e883f902b3101816e953be36357193aa5abe0f64161cf51",
-          "7f21346eb107f878bf6c9359d63d9355015cf958261f5d4166b00cec4238ad4b"),
-    500: (497, "4fb5ac5eb743e9f8db7b3590e696ea43b67aba375b1ecb82c54136cd2e1b6e41",
-          "af38273e09ffddda4c3301c5bfc610a534b2f5453e02aa2c192278b9d63d521d"),
+    200: (200, "8a0d4213a4d455ad7e883f902b3101816e953be36357193aa5abe0f64161cf51",
+          "870e5a8d9b0913b1f8164d1585cdbf695f706e303697e846674de67969c2a504"),
+    500: (499, "4fb5ac5eb743e9f8db7b3590e696ea43b67aba375b1ecb82c54136cd2e1b6e41",
+          "e938f41f8b433bb75768ac6b17331cba93620aebf182d41951835bfbcb92003f"),
 }
 _SAMPLE = "tasks/copy_trading/copy_trading.parquet"
 
@@ -39,7 +39,7 @@ FILES = {
     _SAMPLE: (2917203420, "62a44e06ef4a1d1e4f0533de5b79db355db9be16f6cc1f542f7df80071d87687"),
     "launches/launches.parquet": (5989699, "593deaa27e1325d5e6701e1eee9d004a9a4fa5004a439bbbf5b2b6d8a772a93d"),
     "replies/replies.parquet": (54616373, "417145bf3bc767e7afe0fabde1e0d20ec70a8f60aac797c610d422a9a070c5ab"),
-    "tokens/tokens.parquet": (5198067, "9b0a9fbc9165adb5fe6dcd57171429dee36aef9578d02b7ceee3f3f77e9cfd1d"),
+    "tokens/tokens.parquet": (5198363, "89a250f1a5fb16c8e3b4e11bd6608081795750d58a927cf7ba01a05d55fd4618"),
     "transfers/transfers.parquet": (2363990086, "deaf041145e3429df79db6b9a86e7ffd5469d191fe9eae7598c3fda1c798432e"),
     "trading/trading.parquet": (63432380027, "d7d54f489dd2c4b8d9e70eb98366ba173db4fd5cc3f9531eef7075d56b682b34"),
     "trading/coin.index": (4723174416, "1bad772150c8e0a26a87464d20e759773885a98bc3acf63e45d6d0534d90c361"),
@@ -65,7 +65,7 @@ def verify_files(root: Path):
     for name, (size, digest) in FILES.items():
         file = root / name
         if not file.is_file() or file.stat().st_size != size or _fingerprint(file) != digest:
-            raise MountError(f"Expected MemeBench V{VERSION}: {name} mismatch. V8 is archival.")
+            raise MountError(f"Expected MemeBench V{VERSION}: {name} mismatch. Use the original checkout for earlier releases.")
     for name, digest in (("tokens", TOKENS), ("launches", LAUNCHES)):
         if hashlib.sha256((root / name / f"{name}.parquet").read_bytes()).hexdigest() != digest:
             raise MountError(f"Unexpected {name} content. Reattach the pinned MemeBench release.")

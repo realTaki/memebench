@@ -10,6 +10,7 @@ import pyarrow.parquet as pq
 from policy import ARMS, mask_page
 from tasks.copy_trading import CopyTrading
 from tasks.copy_trading.mcp._data._history_layout import dataset_directory
+from tasks.copy_trading.mcp._data.token_metadata import escaped_launch_text
 from tasks.copy_trading.queue import task_queue
 from tasks.copy_trading.release import COHORTS, TOKENS, verify_files
 
@@ -56,7 +57,7 @@ def check(dataset):
         t = catalog[mint]
         page = task.for_sample(sample)("token_metadata")
         digest.update(json.dumps(page, sort_keys=True, allow_nan=False).encode() + b"\n")
-        pair = (t["name"], t["symbol"])
+        pair = (escaped_launch_text(t["name"], 256), escaped_launch_text(t["symbol"], 64))
         observed = [(r.get("name"), r.get("symbol")) for r in page["rows"]]
         for arm in ARMS:
             projected = mask_page(arm, "token_metadata", page)
@@ -77,7 +78,7 @@ def check(dataset):
                 "mints": len(mints), "mints_with_both": len(visible),
                 "missing_by_reason": dict(Counter(missing.values()))}
     if coverage["both"] != VISIBLE or digest.hexdigest() != METADATA:
-        raise SystemExit("Q1 requires the pinned 198/200 visible pairs and matching metadata pages.")
+        raise SystemExit("Q1 requires the pinned V10 identity pairs and matching metadata pages.")
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     receipt = {"code_commit": commit, "metadata_sha256": digest.hexdigest(), "tokens_sha256": TOKENS}
     return receipt, coverage, missing, [r["token_address"] for r in rows]

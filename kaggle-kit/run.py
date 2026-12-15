@@ -114,7 +114,7 @@ def execute(args):
         return
     from tasks.copy_trading.release import COHORTS, DATASET, PROTOCOL, VERSION
     require(args.dataset and args.dataset_version == VERSION,
-            f"Attach {DATASET} V{VERSION} and set --dataset-version {VERSION}. V8 is archival.")
+            f"Attach {DATASET} V{VERSION} and set --dataset-version {VERSION}. Use a matching checkout for older releases.")
     require(args.count in COHORTS, "Use the agreed 200- or 500-case paper cohort.")
     from mount import MountError, resolve_mount
     try:

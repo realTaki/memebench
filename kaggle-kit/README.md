@@ -1,12 +1,11 @@
 # Kaggle Kit · Copy trading
 
-[Download the V9 release notebook](https://raw.githubusercontent.com/realTaki/memebench/0738719d1505c8d3e9ce2d5a2d74b402fa43a4d3/kaggle-kit/MemeBench.ipynb)
+[Download the current release notebook](https://raw.githubusercontent.com/realTaki/memebench/main/kaggle-kit/MemeBench.ipynb)
 and import it into a fresh **private** Kaggle notebook. Use a CPU session
 with Internet enabled for Git, dependency installation and the provider.
 The answering agent receives only its assigned observations and MCP tools.
-Only the settings cell needs editing. For this template, set `COMMIT` to
-`d73c187c5fdc1df6af82c47dc811229f5da5c779` and attach
-[dataset version 9](https://www.kaggle.com/datasets/takiwang/meme-bench?datasetVersionNumber=9).
+Only the settings cell needs editing. Set `COMMIT` to the agreed V10-compatible
+checkout and attach [dataset version 10](https://www.kaggle.com/datasets/takiwang/meme-bench?datasetVersionNumber=10).
 If your evaluation issue specifies a different commit, download the notebook
 from that same commit instead. Do not mix a notebook from `main` with a
 pinned runner from another revision.
@@ -25,21 +24,20 @@ The current protocol uses a 300-second case deadline and no specialist turn or t
    into `COMMIT`. Use a revision containing the Kit. Only the synthetic smoke
    can resolve the current `main` automatically. The checkout and Python
    environment live under a private temporary directory.
-2. Use **Add Input** to select version **9** of [takiwang/meme-bench](https://www.kaggle.com/datasets/takiwang/meme-bench).
-   If that exact release is unavailable, stay in smoke mode. Version 8 is
-   archival: it lacks the verified launch identity fields. Set `DATASET` to
+2. Use **Add Input** to select version **10** of [takiwang/meme-bench](https://www.kaggle.com/datasets/takiwang/meme-bench).
+   If that exact release is unavailable, stay in smoke mode. Earlier versions remain
+   pinned to their historical checkouts and results. Set `DATASET` to
    the actual read-only mount and keep the saved execution accessible to reviewers.
 3. Set `MODE = "preview"` and run the notebook. Compare the printed commit,
    settings and queue SHA-256 with the agreed run. The Kit calls the selected
    [benchmark launcher](../benchmarks/copy_trading/) with seed 42, paper-only,
    Medium, 300 seconds per case and the analyst protocol of the pinned checkout.
-   The historical notebook above does not reproduce `agent-autonomy-v2`.
-   For that protocol, use its own checkout and never combine runs across revisions.
+   Keep this release separate from V9 results.
    Use 200 for the main comparison or 500 for a separate extended run.
    The [release check](../tasks/copy_trading/release.py) hashes the token and
    launch files, checks remaining data headers or footers, and verifies the
-   order and point-in-time metadata returned for every case. Expect 198/200
-   or 497/500 available name/symbol pairs. All cases remain in the queue.
+   order and point-in-time metadata returned for every case. Expect 200/200
+   or 499/500 available name/symbol pairs, including the escaped pair. All cases remain in the queue.
    Live runs repeat the check before retrieving the API key.
 
 ## Execute and submit
