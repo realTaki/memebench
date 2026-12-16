@@ -84,7 +84,7 @@ def evaluate(data, decisions, meta):
             "Economic scoring requires a canonical replay-ready dataset")
     roster = task_queue(ev, seed=q["seed"], count=q["count"], paper_only=q["paper_only"])
     require(len(decisions) == len(roster), "Ledger must cover the complete pinned queue")
-    ranges = defaultdict(list)
+    issued = []
     for ordinal, (item, decision) in enumerate(zip(roster, decisions), 1):
         require(isinstance(decision, dict) and type(decision.get("item")) is int and
                 decision["item"] == ordinal and decision.get("sample_id") == item["sample_id"],
@@ -98,19 +98,28 @@ def evaluate(data, decisions, meta):
         if "auth_mode" in decision:
             require(decision["auth_mode"] == meta["system"]["auth_mode"],
                     f"Authentication mode mismatch at item {ordinal}")
-        group, offset, _ = ev.issued[item["sample_id"]]
-        ranges[group].append((offset, item["sample_id"], follow, ordinal))
-
-    ordered = [None] * len(roster)
-    for group, members in ranges.items():
-        table = ev.x.read_row_group(group, columns=list(FIELDS))
-        rows = table.take([t[0] for t in members]).to_pylist()
-        for (_, sid, follow, ordinal), row in zip(members, rows):
-            ordered[ordinal-1] = (sid, follow, row)
-    metrics, replay = replay_metrics(ordered)
+        issued.append((item["sample_id"], follow))
+    metrics, replay = replay_issued(ev, issued)
     out = {**meta, "metrics": metrics}
     require(validator.is_valid(out), "Generated result violates the publication schema")
     return out, replay
+
+
+def replay_issued(ev, decisions):
+    """Replay every issued ID exactly once; callers pin the queue and validate the run."""
+    require(decisions and len(decisions) == len(ev.issued)
+            and {sid for sid, _ in decisions} == set(ev.issued), "Incomplete or duplicate decisions")
+    ranges = defaultdict(list)
+    for ordinal, (sid, follow) in enumerate(decisions):
+        group, offset, _ = ev.issued[sid]
+        ranges[group].append((offset, sid, follow, ordinal))
+    ordered = [None] * len(decisions)
+    for group, members in ranges.items():
+        table = ev.x.read_row_group(group, columns=list(FIELDS))
+        rows = table.take([t[0] for t in members]).to_pylist()
+        for (_, sid, follow, ordinal), row in zip(members, rows, strict=True):
+            ordered[ordinal] = (sid, follow, row)
+    return replay_metrics(ordered)
 
 
 def replay_metrics(records):

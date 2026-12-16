@@ -106,38 +106,37 @@ Keep that result separate from API runs. Kaggle sessions use Secrets; a local
 OAuth run does not carry numbered Kaggle execution evidence. Keep OAuth
 files on the machine that owns the login.
 
-## Private Community Benchmark demo
+## Community Benchmark · V10 paper cohort
 
-This is a separate [Kaggle task](benchmark.py), **not** an evaluation of the
-selected model or a submission to the MEMEBench rankings. The existing
-[scripted example](../tasks/copy_trading/synthetic_example.py) runs three
-invented cases through the coordinator and three role-bound MCP servers per
-case. Only the Boolean follow decision reaches the [replay scorer](../tasks/copy_trading/score_run.py).
-It returns cumulative simulated P&L in USD as a float; purchases and ROI are
-diagnostics. No V10 data, model requests, credentials, live trading or ranked
-receipts are involved.
+This [Kaggle task](benchmark.py) uses the attached V10 release directly.
+It draws the 200 paper cases with seed 42, checks the ordered IDs and
+point-in-time metadata, then makes one independent decision per case with
+Kaggle's selected Model Proxy model. It returns cumulative realized replay
+P&L in USD (higher is better), not classification accuracy. Only an explicit
+Boolean false skips a case. A tool failure, invalid answer, or missing case
+stops the run without scoring a subset. There are no automatic model retries.
 
-From the repository root, export a single **private** Kaggle Notebook cell:
-
-```sh
-python kaggle-kit/build_task.py memebench-copy-trading-synthetic-demo.ipynb
-```
-
-The builder reads only an explicit list of tracked sources at HEAD. Use a
-`.py` suffix instead for a standalone task script. The notebook has no saved
-outputs. It unpacks source in a temporary directory and makes no downloads.
-Use Python 3.12 with `kaggle-benchmarks==0.6.3`, `mcp==1.30.0` and
-`pyarrow==26.0.1` (tested versions). If dependencies are missing, install
-them only in a setup environment with permission to access PyPI. Keep the
-task itself offline, with no input datasets, secrets or accelerators.
-
-For a local check, direct the SDK's run files to ignored scratch space:
+From a pinned checkout, export the verification notebook and task:
 
 ```sh
-mkdir -p processing/kaggle-demo
-(cd processing/kaggle-demo && python ../../kaggle-kit/benchmark.py)
+python kaggle-kit/build_task.py --preflight check.ipynb
+python kaggle-kit/build_task.py task.py
+# Alternatively, export task.ipynb for the web editor.
 ```
 
-Expected: one profitable follow, one skip and one losing follow. The scripted total is
-**+$0.25** on **$2.50** of simulated purchases. This only checks the plumbing:
-neither a held-out queue nor Kaggle's model proxy has been evaluated.
+Attach [takiwang/meme-bench V10](https://www.kaggle.com/datasets/takiwang/meme-bench?datasetVersionNumber=10)
+in a fresh Kaggle session. Run the check notebook first: `V10_COHORT_OK`
+confirms the queue without calling a model or generating a score.
+The builder embeds tracked source, not data. Missing PyArrow or MCP
+dependencies are installed from PyPI. The task uses Kaggle's installed
+`kaggle_benchmarks` SDK (tested against 0.6.3).
+
+The final task cell calls `.run(kbench.llm)` and consumes model quota.
+For CLI upload use `kaggle b t push memebench-copy-trading-v10 -f task.py -d takiwang/meme-bench`;
+repeat the dataset flag on **every** push. The task checks the release at runtime.
+Keep the backing notebook private if publishing scores only. Review visibility of
+model conversations separately: the task sends numeric and Boolean MCP features,
+never the replay labels, raw identities, comments, or sample IDs.
+
+This fixed-evidence model comparison is separate from the autonomous-agent
+leaderboard; it does not create a MEMEBench contribution receipt.

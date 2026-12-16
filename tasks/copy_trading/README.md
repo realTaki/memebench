@@ -11,6 +11,11 @@ The benchmark reports an evaluator-side trade-by-trade replay on the original Wa
 
 This same-price, zero-delay, no-additional-fee simulation is distinct from the source-wallet outcome label and from a live execution model. The Boolean reference runner still produces classification predictions; the economic replay is scored separately. Frozen accuracy results remain historical comparisons. See [the public scoring description](https://realtaki.github.io/memebench/progress/index.html#scoring).
 
+The [Kaggle Community task](../../kaggle-kit/README.md#community-benchmark--v10-paper-cohort)
+uses the same V10 queue and P&L but one model call per case, with fixed
+`timing_entry_context` and `token_metadata` features. Do not pool these scores
+with autonomous agents or count a failed model request as a skip.
+
 ## Release check
 
 For new benchmark submissions, select `takiwang/meme-bench` version **10**
