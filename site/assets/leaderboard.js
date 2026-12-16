@@ -22,6 +22,10 @@
   const usdRates = new Map([["USD", 1], ["CNY", 0.2151 / 1.4371]]);
   const modelLegend = figure.querySelector("#model-legend");
   const harnessLegend = figure.querySelector("#harness-legend");
+  const resetFilters = figure.querySelector("#show-all");
+  const filterStatus = figure.querySelector("#filter-status");
+  const emptySelection = figure.querySelector(".empty-selection");
+  const excluded = {model: new Set(), harness: new Set()};
   const labels = entry => {
     const harness = entry.querySelector("h3").textContent.trim();
     return {
@@ -133,14 +137,27 @@
     }
   }
 
-  function renderLegend(list, values, type) {
-    list.replaceChildren();
+  function initLegend(list, values, type) {
     for (const value of [...new Set(values)].sort()) {
       const item = document.createElement("li");
-      const key = shape(item, "svg", {viewBox: "0 0 20 20", "aria-hidden": "true", focusable: "false"});
-      if (type === "model") item.dataset.ink = modelColor(value);
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "legend-toggle";
+      button.setAttribute("aria-pressed", "true");
+      button.setAttribute("aria-controls", svg.id);
+      const key = shape(button, "svg", {viewBox: "0 0 20 20", "aria-hidden": "true", focusable: "false"});
+      if (type === "model") button.dataset.ink = modelColor(value);
       marker(key, type === "model" ? "circle" : harnessShape(value), 10, 10, 6, {class: "swatch"});
-      item.append(document.createTextNode(value));
+      const label = document.createElement("span");
+      label.textContent = value;
+      button.append(label);
+      button.addEventListener("click", () => {
+        const enabled = excluded[type].delete(value);
+        if (!enabled) excluded[type].add(value);
+        button.setAttribute("aria-pressed", String(enabled));
+        update();
+      });
+      item.append(button);
       list.append(item);
     }
   }
@@ -217,6 +234,7 @@
   function render() {
     const x = axis("x"), y = axis("y");
     const omitted = [];
+    const candidates = [];
     const focus = points.find(p => p.group === document.activeElement);
     if (!pinned) clearDetails();
     points = [];
@@ -240,33 +258,36 @@
       const low = centsPerTask(number(d.low)), high = centsPerTask(number(d.high));
       const range = x === "cost" && low !== null && high !== null && low >= 0 && low <= a && high >= a && high > low;
       const summary = format(x, a) + " · " + (b > 0 ? "+" : "") + format(y, b);
-      points.push({entry, name, model, harness, a, b, cost, low, high, range, summary});
+      candidates.push({entry, name, model, harness, a, b, cost, low, high, range, summary});
     }
-    points.sort((u, v) => v.b - u.b);
-    renderLegend(modelLegend, points.map(p => p.model), "model");
-    renderLegend(harnessLegend, points.map(p => p.harness), "harness");
-    modelLegend.parentElement.hidden = harnessLegend.parentElement.hidden = !points.length;
+    points = candidates.filter(p => !excluded.model.has(p.model) && !excluded.harness.has(p.harness))
+      .sort((u, v) => v.b - u.b);
+    resetFilters.hidden = excluded.model.size === 0 && excluded.harness.size === 0;
+    emptySelection.hidden = points.length > 0;
+    emptySelection.textContent = candidates.length ? "No runs match these filters." : "No runs have both selected metrics.";
+    const status = points.length ? "Showing " + points.length + " of " + candidates.length + " plottable runs." : emptySelection.textContent;
+    if (filterStatus.textContent !== status) filterStatus.textContent = status;
     figure.querySelector("#omitted").textContent = omitted.length
       ? " Missing comparable " + metric[x] + " or " + metric[y] + ": " + omitted.join(", ") + "." : "";
-    figure.querySelector("#measure").textContent = captions[x] + " Hover or select a point for details.";
+    figure.querySelector("#measure").textContent = captions[x] + (points.length ? " Hover or select a point for details." : "");
     const fx = figure.querySelector("#fx-note");
     if (fx) fx.hidden = x !== "cost";
-    svg.classList.toggle("empty", !points.length);
-
+    svg.classList.toggle("empty", !candidates.length);
     figure.querySelector("#frontier-key").hidden = !points.length;
-    if (!points.length) {
+    if (!candidates.length) {
       clearDetails();
       return;
     }
 
     const width = svg.clientWidth, height = svg.clientHeight;
     const left = 43, right = width - 18, top = width < 500 ? 36 : 25, bottom = height - 35;
-    const X = scale(points.map(p => p.range ? p.high : p.a), width < 500 ? 4 : 6,
+    // Keep the scale stable when filtering; only shown runs define the frontier.
+    const X = scale(candidates.map(p => p.range ? p.high : p.a), width < 500 ? 4 : 6,
       left, right, x, (px, label) => {
         shape(svg, "line", {class: "guide", x1: px, x2: px, y1: top, y2: bottom});
         shape(svg, "text", {x: px, y: bottom + 24, "text-anchor": "middle"}, label);
       });
-    const Y = scale(points.map(p => p.b), 5, bottom, top, y, (py, label, zero) => {
+    const Y = scale(candidates.map(p => p.b), 5, bottom, top, y, (py, label, zero) => {
       shape(svg, "line", {class: zero ? "zero" : "guide", x1: left, x2: right, y1: py, y2: py});
       shape(svg, "text", {x: left - 8, y: py + 4, "text-anchor": "end"}, label);
     });
@@ -342,12 +363,24 @@
     }
   }
 
-  if (!plot || !svg || !detail || !closeButton || !modelLegend || !harnessLegend || !runs.length) return;
+  if (!plot || !svg || !detail || !closeButton || !modelLegend || !harnessLegend ||
+      !resetFilters || !filterStatus || !emptySelection || !runs.length) return;
+  const series = runs.map(labels);
+  initLegend(modelLegend, series.map(p => p.model), "model");
+  initLegend(harnessLegend, series.map(p => p.harness), "harness");
+  resetFilters.addEventListener("click", () => {
+    const disabled = [...figure.querySelectorAll('.legend-toggle[aria-pressed="false"]')];
+    for (const set of Object.values(excluded)) set.clear();
+    for (const button of disabled) button.setAttribute("aria-pressed", "true");
+    disabled[0]?.focus({preventScroll: true});
+    update();
+  });
   popover.addEventListener("pointerenter", () => clearTimeout(hideTimer));
   popover.addEventListener("pointerleave", hoverEnd);
   closeButton.addEventListener("click", () => clearDetails(true));
   document.addEventListener("pointerdown", event => {
-    if (selected && !popover.contains(event.target) && !event.target.closest(".point")) clearDetails();
+    if (selected && !popover.contains(event.target) &&
+        !event.target.closest(".point, .series-legend, .axis-controls")) clearDetails();
   });
   document.addEventListener("keydown", event => {
     if (event.key === "Escape" && selected) clearDetails(popover.contains(document.activeElement));

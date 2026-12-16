@@ -7,8 +7,8 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Copy trading leaderboard · MEMEBench</title>
-  <link rel="stylesheet" href="assets/site.css?v=97d5a4df97bd">
-  <script src="assets/leaderboard.js?v=d5102e87cfa0" defer></script>
+  <link rel="stylesheet" href="assets/site.css?v=890e9f108572">
+  <script src="assets/leaderboard.js?v=eb613e3ea561" defer></script>
 </head>
 <body class="leaderboard">
   <a class="skip" href="#main">Skip to content</a>
@@ -26,12 +26,14 @@
         <div class="series-legend">
           <div class="legend-group">
             <span id="model-legend-label" class="legend-label">Model</span>
-            <ul id="model-legend" aria-labelledby="model-legend-label"></ul>
+            <ul id="model-legend" role="list" aria-labelledby="model-legend-label"></ul>
           </div>
           <div class="legend-group">
             <span id="harness-legend-label" class="legend-label">Harness</span>
-            <ul id="harness-legend" aria-labelledby="harness-legend-label"></ul>
+            <ul id="harness-legend" role="list" aria-labelledby="harness-legend-label"></ul>
           </div>
+          <button type="button" id="show-all" class="legend-reset" hidden>Show all</button>
+          <span id="filter-status" class="sr" role="status"></span>
         </div>
         <div class="axis-controls">
           <fieldset>
@@ -47,7 +49,8 @@
           </fieldset>
         </div>
         <div class="chart-plot">
-          <svg role="group" aria-label="Compare agent results"></svg>
+          <svg id="comparison-plot" role="group" aria-label="Compare agent results"></svg>
+          <p class="empty-selection" hidden>No runs match these filters.</p>
           <aside id="point-details" role="region" aria-label="Agent result details" hidden>
             <button type="button" class="close-details" aria-label="Close details">×</button>
             <div class="detail-content"></div>
@@ -58,7 +61,7 @@
           <span id="measure"></span>
           <span id="fx-note" hidden>Step-5 uses a fixed conversion of 1 CNY ≈ US$0.149676 (<a href="https://www.bankofcanada.ca/rates/exchange/daily-exchange-rates/">Bank of Canada, 11 Dec 2026</a>, 0.2151 ÷ 1.4371). Reports retain CNY.</span>
           <span id="omitted" role="status"></span>
-          <span id="frontier-key" class="frontier-key" hidden><strong>Pareto frontier.</strong> No other point is at least as far left and as high, while improving one of the two.</span>
+          <span id="frontier-key" class="frontier-key" hidden><strong>Pareto frontier.</strong> Among shown points, no other point is at least as far left and as high, while improving one of the two.</span>
         </figcaption>
       </figure>
       <div id="runs" class="scorecard">

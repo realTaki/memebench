@@ -333,19 +333,41 @@ path.up, path.down { stroke: currentColor; }
 }
 #comparison .series-legend {
   grid-area: legend; display: flex; flex-wrap: wrap; align-items: center;
-  justify-content: space-between; gap: .65rem 1.5rem; margin-bottom: 1.15rem;
+  gap: .55rem 1.35rem; margin-bottom: 1.15rem;
 }
-.series-legend .legend-group:not([hidden]), .series-legend ul, .series-legend li {
-  display: flex; flex-wrap: wrap; align-items: center;
+.series-legend .legend-group, .series-legend ul {
+  display: flex; flex-wrap: wrap; align-items: center; min-width: 0;
 }
-.series-legend .legend-group { gap: .25rem .9rem; }
-.series-legend .legend-label { color: var(--quiet); font-size: .835rem; font-weight: 600; }
+.series-legend .legend-group { gap: .25rem .65rem; }
+.series-legend .legend-label { color: var(--quiet); font-size: .835rem; font-weight: 650; }
 .series-legend ul {
-  gap: .25rem .95rem; list-style: none; padding: 0; margin: 0; font-size: .875rem;
+  gap: .35rem; list-style: none; padding: 0; margin: 0; font-size: .82rem;
 }
-.series-legend li { gap: .28rem; white-space: nowrap; }
-.series-legend svg { width: 1rem; height: 1rem; flex: none; }
+.series-legend button {
+  font: inherit; font-weight: 600; line-height: 1.2; cursor: pointer;
+  min-width: 2.25rem; min-height: 2.25rem; border-radius: 999px;
+}
+.series-legend .legend-toggle {
+  display: flex; align-items: center; gap: .3rem; padding: .35rem .65rem;
+  color: var(--ink); background: var(--faint); border: 1px solid var(--rule);
+  white-space: nowrap;
+}
+.series-legend .legend-toggle[aria-pressed="false"] {
+  color: var(--quiet); background: var(--paper); border-style: dashed;
+}
+.series-legend .legend-toggle[aria-pressed="false"] span { text-decoration: line-through; }
+.series-legend .legend-toggle:hover { color: var(--ink); border-color: var(--line); }
+.series-legend button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.series-legend .legend-reset {
+  padding: .25rem .7rem; color: var(--accent); background: transparent; border: 1px solid transparent;
+  font-size: .82rem;
+}
+.series-legend .legend-reset:hover { background: var(--faint); }
+.series-legend svg { width: .95rem; height: .95rem; flex: none; }
 .series-legend .swatch { fill: var(--point-ink, #505867); }
+.series-legend button[aria-pressed="false"] .swatch {
+  fill: none; stroke: var(--point-ink, #505867); stroke-width: 1.75;
+}
 /* Metric pickers double as axis titles. */
 .axis-controls { display: contents; }
 .axis-controls fieldset { display: flex; }
@@ -378,6 +400,13 @@ path.up, path.down { stroke: currentColor; }
 #comparison .guide { stroke: #e6ebf3; }
 #comparison .zero { stroke: #9ea9bd; stroke-dasharray: 4 4; }
 #comparison .chart-plot > svg.empty { display: none; }
+#comparison .empty-selection:not([hidden]) {
+  position: absolute; inset: 0; display: grid; place-content: center;
+  text-align: center; color: var(--quiet); font-size: .95rem; pointer-events: none;
+}
+#comparison .chart-plot > svg.empty + .empty-selection:not([hidden]) {
+  position: static; min-height: 11rem;
+}
 #comparison .frontier-line, #comparison .frontier-ring { pointer-events: none; }
 #comparison .frontier-line { fill: none; stroke: #758297; stroke-width: 1.8; stroke-dasharray: 4 5; stroke-linecap: round; }
 #comparison .frontier-ring { fill: currentColor; fill-opacity: .1; stroke: currentColor; stroke-opacity: .55; }
@@ -461,7 +490,7 @@ path.up, path.down { stroke: currentColor; }
   .intro h1 { font-size: clamp(2.5rem, 6.1vw, 3.65rem); }
   .axis-controls label span { padding-inline: .7rem; }
   #comparison .series-legend { gap: .35rem; }
-  .series-legend .legend-label { min-width: 5.75rem; }
+  .series-legend .legend-label { min-width: 3.5rem; }
 }
 @media (max-width: 700px) {
   #comparison:not([hidden]) {
@@ -471,7 +500,8 @@ path.up, path.down { stroke: currentColor; }
   }
   .series-legend .legend-group { gap: .3rem .6rem; }
   .series-legend .legend-label { min-width: auto; }
-  .series-legend ul { font-size: .82rem; gap: .15rem .55rem; }
+  .series-legend ul { gap: .3rem; }
+  .series-legend button { min-height: 2.6rem; }
   #comparison .series-legend { gap: .55rem; margin-bottom: .9rem; }
   .axis-controls fieldset:first-child { flex-direction: row; justify-self: start; margin: 0; }
   .axis-controls fieldset:last-child { margin: .15rem 0 0; }
@@ -488,14 +518,14 @@ path.up, path.down { stroke: currentColor; }
   .leaderboard .intro { padding: 1.15rem 0 1.55rem; }
   .intro h1 { font-size: clamp(2.45rem, 10.4vw, 3rem); }
   .intro p { font-size: .98rem; line-height: 1.48; }
-  .series-legend .legend-group:not([hidden]) { display: grid; grid-template-columns: 3.5rem 1fr; align-items: start; }
+  .series-legend .legend-group { flex-basis: 100%; display: grid; grid-template-columns: minmax(0, 1fr); gap: .32rem; }
   .series-legend .legend-label { font-size: .77rem; }
   .series-legend ul { font-size: .79rem; }
-  .series-legend li { gap: .12rem; }
+  .series-legend .legend-toggle { padding-inline: .55rem; }
   #runs h3 { font-size: 1.7rem; }
 }
 @media (max-width: 374px) {
   #comparison .chart-plot > svg { height: 27rem; }
   .axis-controls label span { padding-inline: .65rem; }
-  .series-legend ul { gap: .2rem .4rem; }
+  .series-legend ul { gap: .28rem; }
 }
