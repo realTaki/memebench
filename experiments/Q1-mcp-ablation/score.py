@@ -13,7 +13,7 @@ from policy import ARMS
 from audit import check
 from paired import paired_summary
 from tasks.copy_trading.inputs import input_path
-from tasks.copy_trading.release import DATASET, VERSION
+from tasks.copy_trading.release import dataset_identity
 from tasks.copy_trading.score_run import evaluate, SCHEMA_VERSION, PREDICTION, SCORING, load_json
 
 
@@ -31,7 +31,7 @@ def main():
     config = HERE / "policy.py"
     meta = {
         "schema_version": SCHEMA_VERSION, "task": "copy_trading", "code_commit": commit,
-        "dataset": {"ref": DATASET, "version": VERSION},
+        "dataset": dataset_identity(),
         "queue": {"seed": 42, "count": 200, "paper_only": True},
         "configuration": {"path": config.relative_to(ROOT).as_posix(),
                           "sha256": hashlib.sha256(config.read_bytes()).hexdigest()},

@@ -57,12 +57,13 @@ def sealed_batch01_queue(task, path, *, offset, count):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dataset", type=Path, default=Path("."), help="Project root or mounted Kaggle dataset")
+    parser.add_argument("--task-dataset", type=Path, help="Separate read-only task dataset containing examples.parquet")
     add_queue_options(parser)
     parser.add_argument("--offset", type=int, default=0, help="Skip this many tasks in the original queue")
     args = parser.parse_args(argv)
     from . import CopyTrading
     try:
-        task = CopyTrading.from_dataset(args.dataset)
+        task = CopyTrading.from_dataset(args.dataset, task_dataset=args.task_dataset)
         queue = task_queue(task, seed=args.seed, count=args.count, paper_only=args.paper_only, offset=args.offset)
     except ValueError as exc:
         parser.error(str(exc))

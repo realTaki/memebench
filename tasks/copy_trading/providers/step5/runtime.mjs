@@ -11,7 +11,7 @@ const base = root;
 const req = createRequire(join(base, 'package.json'));
 const pkg = file => JSON.parse(readFileSync(file, 'utf8'));
 const deps = pkg(join(base, 'package.json')).dependencies;
-const [harness, data] = process.argv.slice(2);
+const [harness, data, taskData] = process.argv.slice(2);
 const [major,minor] = process.versions.node.split('.').map(Number);
 if (major < 22 || (major === 22 && minor < 19)) throw Error('Use Node.js 22.19 or later');
 const pi = harness === 'pi-agent-session';
@@ -33,7 +33,7 @@ if (!pi) {
     writeFileSync(sentinel,'private',{mode:0o600});
     // A non-secret marker selects the same process-isolation checks as live.
     // The native sandbox probe strips all provider credentials before spawn.
-    await probeSandbox({cwd,hidden:[join(root,'tasks'),resolve(data),sentinel],
+    await probeSandbox({cwd,hidden:[join(root,'tasks'),resolve(data),...(taskData?[resolve(taskData)]:[]),sentinel],
       env:{BENCH_CODEX_BIN:bin,PATH:'/usr/bin:/bin',HOME:home,CODEX_HOME:home,STEP5_API_KEY:'no-credential'},
       signal:AbortSignal.timeout(30000)});
   } finally { rmSync(dir,{recursive:true,force:true}); }

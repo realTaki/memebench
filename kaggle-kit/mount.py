@@ -1,4 +1,4 @@
-"""Resolve one explicitly attached, read-only MemeBench contribution dataset."""
+"""Resolve the two pinned, read-only contribution inputs."""
 from __future__ import annotations
 
 import os
@@ -6,35 +6,41 @@ from pathlib import Path
 
 from tasks.copy_trading.inputs import input_path
 from tasks.copy_trading.release import FILES, MountError, verify_files
+from tasks.download_datasets import SAMPLE
 
 _INPUT = Path("/kaggle/input")
-_SAMPLE = "tasks/copy_trading/copy_trading.parquet"
 
 
-def resolve_mount(path: str | Path, *, local: bool = False) -> Path:
-    """Return the flat data root for an explicit mount or its datasets/ child.
+def _check_readonly_mount(path, files):
+    supplied = Path(path).absolute()
+    mount = input_path(supplied)
+    if supplied != mount or _INPUT not in mount.parents or not mount.is_dir():
+        raise MountError("Select the original attached dataset directory under /kaggle/input.")
+    for name in files:
+        entry = mount / name
+        if entry.resolve(strict=True) != entry or not os.statvfs(entry).f_flag & os.ST_RDONLY:
+            raise MountError("Use the original read-only Kaggle input, not a writable copy or link.")
+    return mount
 
-    local=True is for trusted, offline checks outside Kaggle: it permits local
-    symlinks and writable volumes while retaining the same release checks.
-    """
+
+def resolve_mount(path: str | Path, task_path: str | Path | None = None, *, local: bool = False):
+    """Return shared root and optional separate task root after checking both."""
     try:
-        mount = input_path(path).resolve(strict=True)
-        if not local and _INPUT not in mount.parents:
-            raise MountError("Select one attached dataset directory under /kaggle/input.")
-        roots = [d for d in (mount, mount / "datasets") if (d / _SAMPLE).is_file()]
-        if len(roots) != 1 or (roots[0] / "datasets").is_dir():
-            raise MountError("Expected one copy-trading task table at the mount root or under datasets/.")
-        root = roots[0]
-        if not local and (root.is_symlink() or (root / "trading/trader_swaps/manifest.json").exists()):
-            raise MountError("Attach the original Kaggle release without local overrides.")
-        if not local:
-            for name in FILES:
-                file = root / name
-                if file.resolve() != file or not os.statvfs(file).f_flag & os.ST_RDONLY:
-                    raise MountError("Use the original read-only Kaggle input, not a writable copy or link.")
-        verify_files(root)
-        return root
+        if local:
+            shared = input_path(path)
+            task = input_path(task_path) if task_path is not None else None
+        else:
+            if task_path is None:
+                raise MountError("Attach both shared data and copy-trading examples.")
+            shared = _check_readonly_mount(path, (name for name in FILES if name != SAMPLE))
+            task = _check_readonly_mount(task_path, ("examples.parquet",))
+            if shared == task or shared in task.parents or task in shared.parents:
+                raise MountError("Select the two separate Kaggle dataset mounts.")
+            if (shared / "trading/trader_swaps/manifest.json").exists():
+                raise MountError("Attach the original shared release without local overrides.")
+        verify_files(shared, task_dataset=task)
+        return shared, task
     except MountError:
         raise
     except (OSError, RuntimeError, ValueError):
-        raise MountError("Cannot read the attached input. Check the mount and dataset access.") from None
+        raise MountError("Cannot read the pinned inputs. Check both mounts and dataset access.") from None

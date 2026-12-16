@@ -112,15 +112,17 @@ def execute(args):
         shutil.rmtree(tmp)
         print("Offline synthetic MCP smoke passed. No model called; no score exported.")
         return
-    from tasks.copy_trading.release import COHORTS, DATASET, PROTOCOL, VERSION
-    require(args.dataset and args.dataset_version == VERSION,
-            f"Attach {DATASET} V{VERSION} and set --dataset-version {VERSION}. Use a matching checkout for older releases.")
+    from tasks.copy_trading.release import COHORTS, PROTOCOL, dataset_identity
+    from tasks.download_datasets import DATASET, VERSION, TASK_DATASET, TASK_VERSION
+    require(args.dataset and args.dataset_version == VERSION and args.task_dataset_version == TASK_VERSION,
+            f"Use {DATASET} V{VERSION} and {TASK_DATASET} V{TASK_VERSION}; use original checkouts for archives.")
     require(args.count in COHORTS, "Use the agreed 200- or 500-case paper cohort.")
     from mount import MountError, resolve_mount
     try:
-        dataset = resolve_mount(args.dataset, local=not Path("/kaggle/input").is_dir())
+        dataset, task_dataset = resolve_mount(args.dataset, args.task_dataset, local=not Path("/kaggle/input").is_dir())
     except MountError as e:
         raise KitError(str(e)) from None
+    task_args = ["--task-dataset", str(task_dataset)] if task_dataset is not None else []
     model, key = ARMS[args.arm]
     config_path = Path("benchmarks/copy_trading") / args.arm / "config.json"
     config = (ROOT / config_path).read_bytes()
@@ -129,19 +131,19 @@ def execute(args):
     require(specification == {"harness":harness, "model":model, "reasoning_effort":"medium"},
             "The pinned arm does not match the Kit configuration.")
     cmd = [str(ROOT / config_path.parent / "run.sh"), "--dataset", str(dataset),
-           "--seed", "42", "--paper-only", "--count", str(args.count), "--case-timeout", "300"]
+           "--seed", "42", "--paper-only", "--count", str(args.count), "--case-timeout", "300", *task_args]
     preview = tmp / "preview.jsonl"
     stage("Queue preview", cmd + ["--preview"], env, tmp, preview)
     rows = preview.read_text().splitlines()
     require(len(rows) == args.count, "The mounted dataset did not supply the requested queue size.")
     queue_sha = hashlib.sha256(preview.read_bytes()).hexdigest()
-    print(f"Commit {args.commit}; declared MemeBench V{VERSION}; {PROTOCOL}; "
+    print(f"Commit {args.commit}; declared {DATASET} V{VERSION} and {TASK_DATASET} V{TASK_VERSION}; {PROTOCOL}; "
           f"{COHORTS[args.count][0]}/{args.count} identity pairs available; arm {args.arm}; "
           f"seed 42; paper only; {len(rows)} cases; 300s/case; queue SHA-256 {queue_sha}.", flush=True)
     if harness != "simple-agent" and (args.mode == "live" or args.check_runtime):
         require(shutil.which("node", path=env.get("PATH")), "Install pinned Node dependencies.")
         stage(f"{harness} runtime and isolation", ["node", "tasks/copy_trading/providers/step5/runtime.mjs",
-                                                  harness, str(dataset)], env, tmp)
+                                                  harness, str(dataset), *([str(task_dataset)] if task_dataset is not None else [])], env, tmp)
         print(f"{harness} runtime preflight passed.", flush=True)
     if args.mode == "preview":
         shutil.rmtree(tmp)
@@ -164,7 +166,7 @@ def execute(args):
     metadata = {
         "schema_version":"memebench.copy_trading.contribution.v1",
         "task":"copy_trading", "code_commit":args.commit,
-        "dataset":{"ref":DATASET, "version":VERSION},
+        "dataset":dataset_identity(),
         "queue":{"seed":42, "count":args.count, "paper_only":True},
         "system":{"provider":provider, "requested_model":model, "returned_model":None,
                   "server_revision":None, "harness":harness, "harness_version":args.commit,
@@ -177,7 +179,7 @@ def execute(args):
     meta_path.write_text(json.dumps(metadata))
     scored = tmp / "results.json"
     stage("Scoring", [sys.executable, "-m", "tasks.copy_trading.score_run",
-                      "--dataset", str(dataset), "--ledger", str(ledger),
+                      "--dataset", str(dataset), *task_args, "--ledger", str(ledger),
                       "--metadata", str(meta_path), "--output", str(scored)], env, tmp)
     source(args.commit)
     content = scored.read_bytes()
@@ -193,6 +195,8 @@ def main():
     p.add_argument("--mode", choices=("smoke","preview","live"), default="smoke")
     p.add_argument("--dataset", type=Path)
     p.add_argument("--dataset-version", type=int)
+    p.add_argument("--task-dataset", type=Path)
+    p.add_argument("--task-dataset-version", type=int)
     p.add_argument("--count", type=int, default=200)
     p.add_argument("--arm", choices=ARMS, default=next(iter(ARMS)))
     p.add_argument("--auth", choices=("api_key", "subscription_oauth"), default="api_key")

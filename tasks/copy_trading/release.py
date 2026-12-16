@@ -12,12 +12,11 @@ from pathlib import Path
 
 import pyarrow.parquet as pq
 
-from tasks.copy_trading.inputs import MountError, check_dataset_inputs
+from tasks.copy_trading.inputs import MountError, TASK_FILENAME, check_dataset_inputs, task_directory
 from tasks.copy_trading.mcp._data._history_layout import footer_fingerprint
 from tasks.copy_trading.mcp._data._row_index_format import HEADER
-from tasks.download_datasets import DATASET, REQUIRED
+from tasks.download_datasets import DATASET, REQUIRED, SAMPLE, TASK_DATASET, TASK_VERSION, VERSION
 
-VERSION = 10
 PROTOCOL = "launch-identity-raw-v2"
 TOKENS = "6b18496664b46b5d6f3447eec392b78d78155b92ef5d4d207dd24ff8d64fc07c"
 LAUNCHES = "f27e2a6f405929d390fc024f09dbe5fca19b36c101b2ba1d0e91e0f99750ef0f"
@@ -30,13 +29,12 @@ COHORTS = {
     500: (499, "4fb5ac5eb743e9f8db7b3590e696ea43b67aba375b1ecb82c54136cd2e1b6e41",
           "e938f41f8b433bb75768ac6b17331cba93620aebf182d41951835bfbcb92003f"),
 }
-_SAMPLE = "tasks/copy_trading/copy_trading.parquet"
 
 # Release checks: byte length and the task reader's Parquet footer fingerprint
 # (includes schema), or SHA-256 of the fixed index header (includes the
 # trading footer fingerprint). No table scan or multi-GB index read.
 FILES = {
-    _SAMPLE: (2917203420, "62a44e06ef4a1d1e4f0533de5b79db355db9be16f6cc1f542f7df80071d87687"),
+    SAMPLE: (2917203420, "62a44e06ef4a1d1e4f0533de5b79db355db9be16f6cc1f542f7df80071d87687"),
     "launches/launches.parquet": (5989699, "593deaa27e1325d5e6701e1eee9d004a9a4fa5004a439bbbf5b2b6d8a772a93d"),
     "replies/replies.parquet": (54616373, "417145bf3bc767e7afe0fabde1e0d20ec70a8f60aac797c610d422a9a070c5ab"),
     "tokens/tokens.parquet": (5198363, "89a250f1a5fb16c8e3b4e11bd6608081795750d58a927cf7ba01a05d55fd4618"),
@@ -58,18 +56,25 @@ def _fingerprint(file: Path) -> str:
     return footer_fingerprint(file)
 
 
-def verify_files(root: Path):
+def dataset_identity():
+    return {"ref": DATASET, "version": VERSION,
+            "task": {"ref": TASK_DATASET, "version": TASK_VERSION}}
+
+
+def verify_files(root: Path, task_dataset: Path | None = None):
     root = check_dataset_inputs(root)
+    sample_path = task_directory(root, task_dataset) / TASK_FILENAME
     if set(REQUIRED) != set(FILES):
         raise MountError("The task file list changed. Use the pinned commit.")
     for name, (size, digest) in FILES.items():
-        file = root / name
+        file = sample_path if name == SAMPLE else root / name
         if not file.is_file() or file.stat().st_size != size or _fingerprint(file) != digest:
-            raise MountError(f"Expected MemeBench V{VERSION}: {name} mismatch. Use the original checkout for earlier releases.")
+            source = f"{TASK_DATASET} V{TASK_VERSION}" if name == SAMPLE else f"{DATASET} V{VERSION}"
+            raise MountError(f"Expected {source}: {name} mismatch. Use the original checkout for earlier releases.")
     for name, digest in (("tokens", TOKENS), ("launches", LAUNCHES)):
         if hashlib.sha256((root / name / f"{name}.parquet").read_bytes()).hexdigest() != digest:
             raise MountError(f"Unexpected {name} content. Reattach the pinned MemeBench release.")
-    sample = pq.read_metadata(root / _SAMPLE)
+    sample = pq.read_metadata(sample_path)
     if (sample.num_rows != 15_506_158 or
             (sample.metadata or {}).get(b"copy_trading_release") != b"wallet-coin-min16-roi-v1"):
         raise MountError("Expected the min-16 sample table with replay labels.")
@@ -81,7 +86,7 @@ def ranked(seed, count, paper_only):
 
 def receipt(commit, count):
     """Private row binding. The review still requires the saved execution."""
-    return {"protocol": PROTOCOL, "version": VERSION, "commit": commit,
+    return {"protocol": PROTOCOL, "version": VERSION, "dataset": dataset_identity(), "commit": commit,
             "count": count, "tokens_sha256": TOKENS, "metadata_sha256": COHORTS[count][2]}
 
 

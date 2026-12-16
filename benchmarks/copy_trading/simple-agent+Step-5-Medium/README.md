@@ -20,7 +20,7 @@ availability or remaining credit.
 Create and enable a Kaggle Secret named `STEP5_API_KEY`. Secrets are retrieved
 with `UserSecretsClient`; they are not automatically environment variables.
 Pass the retrieved key only in the benchmark child's environment. Install the
-repository's Python/Node dependencies and attach the documented dataset first.
+repository's Python/Node dependencies and attach both pinned datasets from the [Kaggle Kit](../../../kaggle-kit/) first.
 
 ```python
 import os
@@ -32,7 +32,8 @@ arm = "simple-agent+Step-5-Medium"
 # Alternatively: pi-agent-session+Step-5-Medium or codex-sdk+Step-5-Medium.
 command = [
     f"{repo}/benchmarks/copy_trading/{arm}/run.sh",
-    "--dataset", "/kaggle/input/meme-bench",
+    "--dataset", "/kaggle/input/datasets/takiwang/memebench",
+    "--task-dataset", "/kaggle/input/datasets/takiwang/memebench-copytrading-task",
     "--seed", "42", "--paper-only", "--count", "1",
 ]
 
@@ -50,7 +51,7 @@ subprocess.run(command + ["--preview"], cwd=repo, check=True)
 ```
 
 The live call stays commented out so running this setup cell only previews the
-queue. Choose the attached dataset's actual mount path. Keep keys out of cell
+queue. Use the actual mount paths for both datasets. Keep keys out of cell
 text, command-line arguments and notebook outputs; share the small benchmark
 results rather than environment dumps or private logs.
 

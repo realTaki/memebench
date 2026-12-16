@@ -196,11 +196,19 @@ def render_markdown(scored, report):
         return (f"| {label} | {d['cases']}/{s['scored_cases']} | "
                 + " | ".join(value(d[k]) for k in ("mean","median","p90")) + " |")
 
+    datasets = meta["dataset"]
+    def release_name(release):
+        return f"`{plain(release['ref'])}` V{release['version']}"
+
+    cohort_sources = release_name(datasets)
+    if "task" in datasets:
+        cohort_sources += f" + {release_name(datasets['task'])}"
+
     f = ["# Copy trading benchmark report", "",
          f"- Configuration: `{plain(run['harness'])}` · `{plain(run['requested_model'])}` · "
          f"`{plain(run['reasoning_effort'])}` · `{plain(run['auth_mode'])}`.",
          f"- Source: `{plain(meta['code_commit'])}`; configuration: `{plain(meta['configuration']['path'])}`.",
-         f"- Cohort: `{plain(meta['dataset']['ref'])}` V{meta['dataset']['version']}; "
+         f"- Cohort: {cohort_sources}; "
          f"seed {q['seed']}; paper only: {str(q['paper_only']).lower()}; "
          f"{s['scored_cases']} scored ({s['answered_cases']} answers, {s['timeout_cases']} timeouts).",
          f"- Replay: {m['followed_cases']}/{m['scored_cases']} followed "

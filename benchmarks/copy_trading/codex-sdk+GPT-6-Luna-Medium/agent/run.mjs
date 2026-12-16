@@ -58,12 +58,19 @@ async function main() {
   const specs=JSON.parse(readFileSync(rolesConfig,'utf8')).roles;
   assert.deepEqual(Object.keys(specs).sort(),['coin','timing','wallet']);
   const flag=(args,name)=>{const i=args.indexOf(name);assert.ok(i>=0&&args[i+1]);return args[i+1];};
+  const optionalDataset=(args)=>{
+    const i=args.indexOf('--task-dataset');
+    if(i<0)return null;
+    return realpathSync(flag(args,'--task-dataset'));
+  };
   const python=specs.coin.command,binding=flag(specs.coin.args,'--run-binding');
   const dataset=realpathSync(flag(specs.coin.args,'--dataset'));assert.ok(isAbsolute(python));
+  const taskDataset=optionalDataset(specs.coin.args);
   for(const [role,s] of Object.entries(specs)) {
     assert.equal(s.transport,'stdio');assert.equal(s.command,python);
     assert.equal(flag(s.args,'--role'),role);assert.equal(flag(s.args,'--run-binding'),binding);
     assert.equal(realpathSync(flag(s.args,'--dataset')),dataset);
+    assert.equal(optionalDataset(s.args),taskDataset);
   }
   const target = {arm64: 'aarch64', x64: 'x86_64'}[process.arch];
   if (process.platform !== 'linux' || !target)
@@ -97,7 +104,7 @@ async function main() {
     // Probe the actual task, data, and credential paths, not those ancestors.
     const privateProbe=join(root,'private-probe');
     writeFileSync(privateProbe,'evaluator-only', {mode: 0o600, flag: 'wx'});
-    const hidden=[join(repo,'README.md'),join(repo,'tasks'),dataRoot,rolesConfig,privateProbe,
+    const hidden=[join(repo,'README.md'),join(repo,'tasks'),dataRoot,...(taskDataset?[taskDataset]:[]),rolesConfig,privateProbe,
       join(env.CODEX_HOME,'auth.json'),join(env.CODEX_HOME,'config.toml'),join(env.HOME,'.ssh'),
       ...(step5?[join(repo,'.env.step5'),join(dataset,'.env.step5')]:[])];
     if(localTrace)hidden.push(localTrace.path);

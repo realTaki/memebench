@@ -6,7 +6,7 @@ from collections.abc import Mapping
 import bisect, json, random, re
 import pyarrow as pa, pyarrow.compute as pc, pyarrow.parquet as pq
 
-from .inputs import input_path
+from .inputs import TASK_FILENAME, input_path, task_directory
 from .mcp._data._history_layout import dataset_directory
 from .prediction import BINARY_V1, FOLLOW_V1, OUTCOME3_V2, valid_outcome, valid_prediction, valid_protocol
 
@@ -16,7 +16,6 @@ from .mcp.schema import ASC_ORDER_TOOLS, DESC_ORDER_TOOLS, ORDERABLE_TOOLS, tool
 
 PRIOR_COLUMN = 'wallet_prior_tokens'
 PAPER_COLUMN = 'is_paper_sample'
-TASK_FILENAME = 'copy_trading.parquet'
 SAMPLE_COLUMNS = ('sample_id', 'token_address', 'wallet_address', 'first_buy_timestamp',
                   'first_buy_block_id', 'first_trade')
 SCORE_COLUMNS = ('sample_id', 'profitable', 'outcome')
@@ -28,6 +27,8 @@ class Evaluation:
         if self.history_root is not None:
             dataset_directory(self.history_root)
         merged = input_path(root / TASK_FILENAME)
+        if not merged.is_file():
+            merged = input_path(root / "copy_trading.parquet")
         if merged.is_file():
             if labels_path is not None:
                 raise ValueError('labels_path is only supported for legacy split releases')
@@ -75,9 +76,10 @@ class Evaluation:
                 raise ValueError('legacy samples require a Boolean paper flag per manifest row group')
 
     @classmethod
-    def from_dataset(cls, data_root, *, timing_train_profile=None, labels_path=None):
+    def from_dataset(cls, data_root, *, task_dataset=None, timing_train_profile=None, labels_path=None):
         """Open the task payload in the trusted runner, never in the answering agent."""
-        return cls(dataset_directory(data_root) / 'tasks' / 'copy_trading', data_root,
+        history = dataset_directory(data_root)
+        return cls(task_directory(history, task_dataset), history,
                    timing_train_profile=timing_train_profile, labels_path=labels_path)
 
     def has_context_tools(self):

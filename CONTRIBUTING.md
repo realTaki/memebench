@@ -6,8 +6,8 @@ the exact saved Notebook version and its output before accepting the result.
 This follows [NMMS's execution-evidence workflow](https://github.com/realTaki/native-model-memory-safety/blob/main/EVIDENCE.md),
 with MEMEBench's aggregate-only publication policy.
 
-**Data compatibility:** New submissions from this checkout use [dataset version 10](https://www.kaggle.com/datasets/takiwang/meme-bench/versions/10)
-and `launch-identity-raw-v2`. Check the numbered input and matching source commit
+**Data compatibility:** New submissions from this checkout use [shared MEMEBench data V1](https://www.kaggle.com/datasets/takiwang/memebench/versions/1) and [CopyTrading examples V1](https://www.kaggle.com/datasets/takiwang/memebench-copytrading-task/versions/1)
+and `launch-identity-raw-v2`. Check both numbered inputs and the matching source commit
 before spending any budget. If the exact release is unavailable, use synthetic
 smoke only. Reproduce published V9 and V8 results with their original dataset
 versions and pinned commits; an unchanged queue does not mean the agent saw
@@ -26,7 +26,7 @@ Other pilots are exploratory. See the [preflight](tasks/copy_trading/README.md#r
 
 Pin these in a publishable run configuration at a full Git commit:
 
-- Task and scoring protocol; exact dataset owner/slug and numbered version.
+- Task and scoring protocol; exact dataset owner/slugs and numbered versions.
 - Queue seed, original count and `paper_only` filter. Use the task's queue, not a
   hand-maintained question list. Same dataset, code and queue settings give the
   comparison its common sample order. Resume with zero-based `offset` while
@@ -62,10 +62,10 @@ For Simple Luna and Step-5, start with the [Kaggle Kit](kaggle-kit/). It handles
 checkout, private queue preview, API-key execution and scoring. For those arms,
 edit only the settings cell and follow the evidence checklist below. Download
 the outer notebook from the same full commit used in its `COMMIT` setting.
-The Kit links to the current template and the V10 dataset.
+The Kit links to the current template and both pinned V1 datasets.
 
 1. Check out the full agreed commit and install its pinned dependencies. Attach
-   the exact authorized dataset version. Show these identities and the safe run
+   the two exact authorized dataset versions. Show these identities and the safe run
    configuration in the notebook's saved output.
 2. For API access, add your provider key through **Kaggle Secrets**, grant it to
    this notebook, and load it into the trusted provider transport. For supported

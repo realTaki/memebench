@@ -15,7 +15,7 @@ CONFIGS = {"luna": "simple-agent+GPT-6-Luna-Medium",
            "sol": "simple-agent+GPT-6.2-Sol-Medium",
            "astra": "simple-agent+GPT-6.3-Astra-Medium"}
 from tasks.copy_trading.inputs import input_path
-from tasks.copy_trading.release import DATASET, VERSION
+from tasks.copy_trading.release import dataset_identity
 from tasks.copy_trading.score_run import aggregate, SCHEMA_VERSION, PREDICTION, SCORING, load_json
 
 
@@ -31,7 +31,7 @@ def main():
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     meta = {
         "schema_version": SCHEMA_VERSION, "task": "copy_trading", "code_commit": commit,
-        "dataset": {"ref": DATASET, "version": VERSION},
+        "dataset": dataset_identity(),
         "queue": {"seed": 42, "count": 200, "paper_only": True},
         "system": {"provider": "openai-codex", "requested_model": "gpt-6-luna",
                    "returned_model": None, "server_revision": None, "harness": "simple-agent",

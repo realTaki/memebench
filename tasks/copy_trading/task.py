@@ -17,8 +17,9 @@ class CopyTrading:
         self._view = AgentView(evaluation)
 
     @classmethod
-    def from_dataset(cls, data_root, *, timing_train_profile=None):
-        return cls(Evaluation.from_dataset(data_root, timing_train_profile=timing_train_profile))
+    def from_dataset(cls, data_root, *, task_dataset=None, timing_train_profile=None):
+        return cls(Evaluation.from_dataset(data_root, task_dataset=task_dataset,
+                                           timing_train_profile=timing_train_profile))
 
     def sample(self, n, *, seed, scope="all", min_wallet_prior_tokens=16):
         return self.evaluation.sample(n, seed=seed, scope=scope,

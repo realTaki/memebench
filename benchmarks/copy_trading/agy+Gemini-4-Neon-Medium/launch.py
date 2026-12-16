@@ -12,6 +12,7 @@ ARM = Path(__file__).resolve().parent
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--dataset", required=True, type=Path)
+    p.add_argument("--task-dataset", type=Path, help="Separate read-only task dataset containing examples.parquet")
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--count", type=int, default=500)
     p.add_argument("--offset", type=int, default=0)
@@ -32,6 +33,8 @@ def main():
            "--dataset", str(a.dataset.absolute()), "--seed", str(a.seed),
            "--count", str(a.count), "--offset", str(a.offset), "--stop-offset", str(end),
            "--case-timeout", str(a.case_timeout), "--paper-only"]
+    if a.task_dataset is not None:
+        cmd.extend(("--task-dataset", str(a.task_dataset.absolute())))
     env = dict(os.environ)
     for k in ("MEMEBENCH_AGY_RUN_APPROVED", "MEMEBENCH_AGY_AUTH", "MEMEBENCH_AGY_SUBSCRIPTION_HOME",
               "MEMEBENCH_AGY_BIN", "MEMEBENCH_AGY_PYTHON"):

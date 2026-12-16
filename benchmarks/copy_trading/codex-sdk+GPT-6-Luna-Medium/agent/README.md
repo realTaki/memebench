@@ -84,7 +84,8 @@ from kaggle_secrets import UserSecretsClient
 key = UserSecretsClient().get_secret("CODEX_API_KEY")
 env = {**os.environ, "MEMEBENCH_CODEX_AUTH": "api-key", "CODEX_API_KEY": key}
 subprocess.run(["benchmarks/copy_trading/codex-sdk+GPT-6-Luna-Medium/run.sh",
-                "--dataset", "/kaggle/input/meme-bench", "--seed", "42",
+                "--dataset", "/kaggle/input/datasets/takiwang/memebench",
+                "--task-dataset", "/kaggle/input/datasets/takiwang/memebench-copytrading-task", "--seed", "42",
                 "--count", "10", "--paper-only"], env=env, check=True)
 ```
 

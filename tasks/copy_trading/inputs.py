@@ -1,7 +1,10 @@
 """Input provenance shared by the task, role servers and offline scorers."""
 from pathlib import Path
 
-from tasks.download_datasets import REQUIRED
+from tasks.download_datasets import REQUIRED, SAMPLE
+
+
+TASK_FILENAME = Path(SAMPLE).name
 
 
 class MountError(ValueError):
@@ -27,3 +30,14 @@ def check_dataset_inputs(root: Path) -> Path:
                  "annotations/comment_bot/reply_labels_low.parquet"):
         input_path(root / name)
     return root
+
+
+
+def task_directory(root: Path, task_dataset: Path | str | None = None) -> Path:
+    """Resolve the trusted local task directory or an explicit Kaggle task input."""
+    if task_dataset is None:
+        return input_path(root / Path(SAMPLE).parent)
+    mount = input_path(task_dataset)
+    if not input_path(mount / TASK_FILENAME).is_file():
+        raise MountError(f"Expected {TASK_FILENAME} at the root of the task dataset.")
+    return mount

@@ -13,15 +13,13 @@ This same-price, zero-delay, no-additional-fee simulation is distinct from the s
 
 ## Release check
 
-For new benchmark submissions, select `takiwang/meme-bench` version **10**
-and the agreed commit. The paper queue does not change from V9. V10 preserves
-the original verified issuance strings and escapes nonprinting controls for
+For new benchmark submissions, select [shared MEMEBench data V1](https://www.kaggle.com/datasets/takiwang/memebench/versions/1) and [CopyTrading examples V1](https://www.kaggle.com/datasets/takiwang/memebench-copytrading-task/versions/1)
+at the agreed commit. The task examples now have a separate mount. The release checks retain the V10 fingerprints and paper queue. The reader escapes nonprinting controls in verified issuance strings for
 model-visible text. Reproduce V9 scores with V9 data and their pinned commit;
-do not pool them with new V10 scores. If the target release is unavailable, run
+do not pool them with new runs using the restored identities. If the target release is unavailable, run
 the [offline example](../../README.md#quickstart-no-dataset-or-account).
 
-Use the repository’s `datasets/` directory or a separate pinned Kaggle
-mount. The launcher, sampler, MCP server and scorers reject benchmark
+Use the repository’s `datasets/` directory or both pinned Kaggle mounts (`--dataset` for shared data and `--task-dataset` for examples). The launcher, sampler, MCP server and scorers reject benchmark
 inputs under `processing/`, including linked directories and individual
 files. That directory is for local scratch and optional trace **output**
 only. Keep private scoring ledgers, metadata and experiment logs in a
@@ -54,7 +52,7 @@ Results from earlier count-limited runs are not comparable under this protocol.
 
 The [release pins](release.py) cover the full ordered queue and the actual
 point-in-time metadata pages, even when resuming at an offset. Expect
-200/200 name/symbol pairs in the main V10 queue and 499/500 in the separate
+200/200 name/symbol pairs in the main queue and 499/500 in the separate
 extended run, including two cases whose pair is shown using Unicode escapes.
 The remaining extended case has an empty issuance pair. These counts measure
 availability, not tool use; keep every case in the queue.
@@ -72,7 +70,7 @@ From the repository root with the Kaggle dataset installed, print one blind task
 python -m tasks.copy_trading.queue --seed 42 --count 500 --paper-only
 ```
 
-Omit `--paper-only` to sample the full eligible pool. Use `--dataset PATH` for a separate Kaggle mount. The sampler filters first (including the 16-prior-project rule), then draws without replacement. For identical tasks in identical order, pin the dataset version, seed, count, and filter across agents. The JSON Lines contain the decision-time samples, without labels or paper flags.
+Omit `--paper-only` to sample the full eligible pool. For separate Kaggle mounts, use `--dataset SHARED_MOUNT --task-dataset TASK_MOUNT`. The sampler filters first (including the 16-prior-project rule), then draws without replacement. For identical tasks in identical order, pin the dataset version, seed, count, and filter across agents. The JSON Lines contain the decision-time samples, without labels or paper flags.
 
 Resume after 120 completed tasks by appending `--offset 120` to the original command. Keep `--count 500`: the first emitted line is original item 121 and the remaining 380 follow in the original order. The Python API takes the same `offset=120`. The MCP launcher always uses the original one-based item number (121 here).
 
@@ -132,7 +130,7 @@ The all-launch format considers wallet positions in every launch-table mint; onl
 
 Both scopes default to at least 16 prior wallet tokens. Pass `min_wallet_prior_tokens=0` to disable the independent history filter. Sampling is deterministic for a fixed release, seed and options; different release layouts are not interchangeable. Pin explicit sample IDs when comparing releases.
 
-The canonical release stores samples and answers in one `datasets/tasks/copy_trading/copy_trading.parquet`. Rows are ordered by `(first_buy_timestamp, sample_id)`; row-group boundaries come from the Parquet footer; there is no separate manifest or labels file. Older split releases are still readable, and only those accept `labels_path`.
+The canonical release stores samples and answers in one `datasets/tasks/copy_trading/examples.parquet`. Rows are ordered by `(first_buy_timestamp, sample_id)`; row-group boundaries come from the Parquet footer; there is no separate manifest or labels file. Older split releases are still readable, and only those accept `labels_path`.
 
 Blind runs are tool-only: mount the entire dataset in the trusted runner, outside the answering agent's filesystem. The runner projects only decision fields into samples; `profitable`, `outcome`, `net_swap_cashflow_usd`, and the retrospective paper flag stay private. `label=True`, `paper_membership`, and `verify` are trusted runner calls. Do not expose raw Parquet or unrestricted history while the model is answering. Use each tool response's `next_offset` to request the next page.
 

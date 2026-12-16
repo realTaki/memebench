@@ -4,8 +4,7 @@
 and import it into a fresh **private** Kaggle notebook. Use a CPU session
 with Internet enabled for Git, dependency installation and the provider.
 The answering agent receives only its assigned observations and MCP tools.
-Only the settings cell needs editing. Set `COMMIT` to the agreed V10-compatible
-checkout and attach [dataset version 10](https://www.kaggle.com/datasets/takiwang/meme-bench?datasetVersionNumber=10).
+Only the settings cell needs editing. Set `COMMIT` to the agreed checkout and attach [shared MEMEBench data V1](https://www.kaggle.com/datasets/takiwang/memebench/versions/1) and [CopyTrading examples V1](https://www.kaggle.com/datasets/takiwang/memebench-copytrading-task/versions/1).
 If your evaluation issue specifies a different commit, download the notebook
 from that same commit instead. Do not mix a notebook from `main` with a
 pinned runner from another revision.
@@ -13,7 +12,7 @@ pinned runner from another revision.
 | Mode | Settings | Outcome |
 | --- | --- | --- |
 | `smoke` (default) | Leave the defaults, then Run All. | One invented case through the scripted reference agent. No dataset, key, model request or score. |
-| `preview` | Pin the source and the numbered input below. Choose the arm and agreed count. | Validate the dataset and print a queue fingerprint, with no inference. |
+| `preview` | Pin the source and the two numbered inputs below. Choose the arm and agreed count. | Validate the dataset and print a queue fingerprint, with no inference. |
 | `live` | Keep preview settings; enable a Secret and set `ALLOW_LIVE = True`. | Use your own API budget; export one scored `results.json`. |
 
 The current protocol uses a 300-second case deadline and no specialist turn or tool-call quotas. Do not submit earlier count-limited runs as current results.
@@ -24,10 +23,9 @@ The current protocol uses a 300-second case deadline and no specialist turn or t
    into `COMMIT`. Use a revision containing the Kit. Only the synthetic smoke
    can resolve the current `main` automatically. The checkout and Python
    environment live under a private temporary directory.
-2. Use **Add Input** to select version **10** of [takiwang/meme-bench](https://www.kaggle.com/datasets/takiwang/meme-bench).
-   If that exact release is unavailable, stay in smoke mode. Earlier versions remain
-   pinned to their historical checkouts and results. Set `DATASET` to
-   the actual read-only mount and keep the saved execution accessible to reviewers.
+2. Use **Add Input** to select [shared MEMEBench data V1](https://www.kaggle.com/datasets/takiwang/memebench/versions/1) and [CopyTrading examples V1](https://www.kaggle.com/datasets/takiwang/memebench-copytrading-task/versions/1).
+   Set `DATASET` and `TASK_DATASET` to their actual read-only mount paths.
+   Use smoke mode if either release is unavailable. Keep the saved execution accessible to reviewers.
 3. Set `MODE = "preview"` and run the notebook. Compare the printed commit,
    settings and queue SHA-256 with the agreed run. The Kit calls the selected
    [benchmark launcher](../benchmarks/copy_trading/) with seed 42, paper-only,
@@ -90,13 +88,13 @@ logic. Changes to the agent or protocol require a separate comparison.
 
 For Simple Luna, [sign in to Pi using Codex OAuth](../benchmarks/copy_trading/simple-agent+GPT-6-Luna-Medium/agent/README.md)
 in a private local environment with the documented Python and Node dependencies.
-Use a clean checkout, pass the agreed V10-compatible source SHA, and point
-`DATASET` to the V10 dataset root. To reproduce a V9 run, use its original
-pinned checkout and a V9 dataset mount instead.
+Use a clean checkout, pass the agreed source SHA, and point `DATASET` to the unified local root
+installed by `tasks/download_datasets.py`. To reproduce V8–V10 runs, use their
+original pinned checkout and matching archived dataset.
 
 ```sh
 python kaggle-kit/run.py --mode preview --commit "$COMMIT" \
-  --dataset "$DATASET" --dataset-version 10 --count 200 \
+  --dataset "$DATASET" --dataset-version 1 --task-dataset-version 1 --count 200 \
   --arm simple-agent+GPT-6-Luna-Medium --auth subscription_oauth
 ```
 

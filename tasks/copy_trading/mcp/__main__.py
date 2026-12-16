@@ -25,6 +25,7 @@ def _arrow_threads():
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--dataset", type=Path, required=True)
+    p.add_argument("--task-dataset", type=Path, help="Separate read-only task dataset containing examples.parquet")
     p.add_argument("--role", choices=("coin", "wallet", "timing"), required=True)
     add_queue_options(p)
     p.add_argument("--item", type=int, default=1, help="One-based item in this seeded queue")
@@ -60,7 +61,7 @@ def main():
         if len(data) > 16_384:
             raise ValueError("Invalid TRAIN profile")
         profile = json.loads(data)
-    task = CopyTrading.from_dataset(args.dataset, timing_train_profile=profile)
+    task = CopyTrading.from_dataset(args.dataset, task_dataset=args.task_dataset, timing_train_profile=profile)
     if args.sample_id is not None:
         sample = task.evaluation.issue_direct(args.row_group, args.row_offset, args.sample_id)
     elif args.sealed_batch01:

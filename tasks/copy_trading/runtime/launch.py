@@ -204,6 +204,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("arm_dir", type=Path, help=argparse.SUPPRESS)
     p.add_argument("--dataset", type=Path, default=Path("."))
+    p.add_argument("--task-dataset", type=Path, help="Separate read-only task dataset containing examples.parquet")
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--count", type=int, default=1)
     p.add_argument("--offset", type=int, default=0, help="Items already processed in this queue")
@@ -235,18 +236,19 @@ def main():
     from tasks.copy_trading.mcp.meter import prepare_meter, read_meter
     from tasks.copy_trading.queue import task_queue, sealed_batch01_queue
     dataset = input_path(args.dataset)
+    task_dataset = input_path(args.task_dataset) if args.task_dataset is not None else None
     from tasks.copy_trading.mcp._data._history_layout import dataset_directory
     from tasks.copy_trading.release import COHORTS, ranked, verify_cohort, verify_files
     current = not args.sealed_batch01 and ranked(args.seed, args.count, args.paper_only)
     proof = None
     if current:
         try:
-            verify_files(dataset_directory(dataset))
+            verify_files(dataset_directory(dataset), task_dataset)
         except MountError as exc:
             p.error(str(exc))
     else:
         print("Exploratory or archival queue: outside the ranked paper cohorts.", file=sys.stderr)
-    task = CopyTrading.from_dataset(dataset)
+    task = CopyTrading.from_dataset(dataset, task_dataset=task_dataset)
     if args.sealed_batch01:
         if args.seed!=42 or not args.paper_only:
             p.error("the sealed Batch01 roster requires --seed 42 --paper-only")
@@ -306,6 +308,7 @@ def main():
                 binding = secrets.token_hex(16)
                 meter = prepare_meter(Path(tmp), binding)
                 common = ["-m", "tasks.copy_trading.mcp", "--dataset", str(dataset),
+                          *(["--task-dataset", str(task_dataset)] if task_dataset is not None else []),
                           "--row-group", str(row_group), "--row-offset", str(row_offset),
                           "--sample-id", row["sample_id"], "--run-binding", binding]
                 if meter is not None:

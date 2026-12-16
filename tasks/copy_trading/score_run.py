@@ -56,7 +56,7 @@ def check_configuration(meta):
             "Configuration hash does not match the pinned commit")
 
 
-def evaluate(data, decisions, meta):
+def evaluate(data, decisions, meta, *, task_dataset=None):
     require(set(meta).isdisjoint({"metrics"}), "Input metadata must not contain metrics")
     validator = Draft202012Validator(SCHEMA)
     sample = {**meta, "metrics": {"scored_cases": 1, "followed_cases": 0, "gross_buy_usd": 0,
@@ -68,18 +68,18 @@ def evaluate(data, decisions, meta):
             "Wrong prediction, scoring or evidence protocol")
     require(1 <= q["count"] <= 10_000, "Invalid queue size")
     check_configuration(meta)
-    from .release import DATASET, VERSION, MountError, ranked, receipt, verify_files
+    from .release import dataset_identity, ranked, receipt, verify_files
     from .mcp._data._history_layout import dataset_directory
     proof = None
     if ranked(q["seed"], q["count"], q["paper_only"]):
-        require(meta["dataset"] == {"ref": DATASET, "version": VERSION},
+        require(meta["dataset"] == dataset_identity(),
                 "This cohort requires the current dataset; rescore archives at their original commit")
         try:
-            verify_files(dataset_directory(data))
+            verify_files(dataset_directory(data), task_dataset)
         except MountError as exc:
             raise ScoreError(str(exc)) from None
         proof = receipt(meta["code_commit"], q["count"])
-    ev = Evaluation.from_dataset(data)
+    ev = Evaluation.from_dataset(data, task_dataset=task_dataset)
     require(ev.x is ev.y and set(FIELDS) <= set(ev.x.schema_arrow.names),
             "Economic scoring requires a canonical replay-ready dataset")
     roster = task_queue(ev, seed=q["seed"], count=q["count"], paper_only=q["paper_only"])
@@ -134,13 +134,14 @@ def evaluate(data, decisions, meta):
     return out, replay
 
 
-def aggregate(data, decisions, meta):
-    return evaluate(data, decisions, meta)[0]
+def aggregate(data, decisions, meta, *, task_dataset=None):
+    return evaluate(data, decisions, meta, task_dataset=task_dataset)[0]
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--dataset", type=Path, required=True)
+    p.add_argument("--task-dataset", type=Path, help="Separate read-only task dataset containing examples.parquet")
     p.add_argument("--ledger", type=Path, required=True, help="Private normalized JSONL with one outcome per queue item")
     p.add_argument("--metadata", type=Path, required=True, help="Matching results.schema.json fields except metrics")
     p.add_argument("--output", type=Path, default=Path("results.json"))
@@ -161,7 +162,7 @@ def main():
                 require(len(line) <= 65_536 and len(rows) < 10_000, "Ledger exceeds the receipt limits")
                 if line.strip():
                     rows.append(load_json(line))
-        result, replay = evaluate(a.dataset, rows, meta)
+        result, replay = evaluate(a.dataset, rows, meta, task_dataset=a.task_dataset)
         outputs = {a.output: json.dumps(result, indent=2, sort_keys=True, allow_nan=False) + "\n"}
         names = [x for x in (a.output, a.case_results_output, a.report_output) if x is not None]
         require(len({p.resolve() for p in names}) == len(names), "Use distinct result and report files")

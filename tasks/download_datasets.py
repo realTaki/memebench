@@ -9,10 +9,14 @@ import subprocess
 import sys
 import tempfile
 
-DATASET = "takiwang/meme-bench"
+DATASET = "takiwang/memebench"
+VERSION = 1
+TASK_DATASET = "takiwang/memebench-copytrading-task"
+TASK_VERSION = 1
+SAMPLE = "tasks/copy_trading/examples.parquet"
 ROOT = Path(__file__).resolve().parents[1]
 REQUIRED = (
-    "tasks/copy_trading/copy_trading.parquet",
+    SAMPLE,
     "launches/launches.parquet", "replies/replies.parquet", "tokens/tokens.parquet",
     "transfers/transfers.parquet", "trading/coin.index", "trading/trader.index",
     "trading/trading.parquet",
@@ -46,18 +50,16 @@ def inventory(handle):
         seen.add(token)
 
 
-def plan(files, *, with_recipes=False):
-    prefixes = [p for p in ("", "datasets/") if all(p + n in files for n in REQUIRED)]
-    if len(prefixes) != 1:
-        raise ValueError("Expected one canonical all-launch release with trading/trading.parquet "
-                         "and tasks/copy_trading/copy_trading.parquet. "
-                         "This version is legacy, incomplete, or ambiguous; no data downloaded.")
-    prefix, = prefixes
-    names = REQUIRED + RECIPES if with_recipes else REQUIRED
-    missing = [n for n in names if prefix + n not in files]
+def plan(shared_handle, task_handle, *, with_recipes=False):
+    shared, task = inventory(shared_handle), inventory(task_handle)
+    shared_names = REQUIRED[1:] + (RECIPES if with_recipes else ())
+    missing = [f"{shared_handle}: {n}" for n in shared_names if n not in shared]
+    if "examples.parquet" not in task:
+        missing.append(f"{task_handle}: examples.parquet")
     if missing:
-        raise ValueError("This release is missing the requested label recipes: " + ", ".join(missing))
-    return {n: (prefix + n, files[prefix + n]) for n in names}
+        raise ValueError("Missing release files: " + ", ".join(missing))
+    return {**{n: (shared_handle, n, shared[n]) for n in shared_names},
+            SAMPLE: (task_handle, "examples.parquet", task["examples.parquet"])}
 
 
 def safe_path(root, name):
@@ -69,21 +71,22 @@ def safe_path(root, name):
 
 def required_space(items):
     # Kaggle may wrap an individual file in a temporary zip.
-    sizes = [size for _, size in items.values()]
+    sizes = [size for _, _, size in items.values()]
     return sum(sizes) + max(sizes)
 
 
-def install(handle, items, dest):
+def install(items, dest):
     # Keep current data and local labeling recipes intact. All remote paths
     # originate from the fixed allowlist, never from user-controlled archive paths.
     dest = dest.absolute()
     receipt = safe_path(dest, RECEIPT)
     paths = {n: safe_path(dest, n) for n in items}
-    record = {"dataset": handle, "bytes": {n: size for n, (_, size) in items.items()}}
+    record = {"files": {n: {"dataset": handle, "path": remote, "bytes": size}
+                        for n, (handle, remote, size) in items.items()}}
     if receipt.exists() and json.loads(receipt.read_text()) == record and all(
-        paths[n].is_file() and paths[n].stat().st_size == size for n, (_, size) in items.items()
+        paths[n].is_file() and paths[n].stat().st_size == size for n, (_, _, size) in items.items()
     ):
-        print("Already installed:", handle, "at", dest)
+        print("Already installed at", dest)
         return
     for p in [receipt, *paths.values()]:
         if p.exists():
@@ -94,55 +97,62 @@ def install(handle, items, dest):
         raise ValueError(f"Allow {needed / 2**30:.1f} GiB free for data and the largest temporary zip.")
     with tempfile.TemporaryDirectory(prefix=".memebench-install-", dir=dest) as tmp:
         stage = Path(tmp)
-        for name, (remote, size) in items.items():
+        for name, (handle, remote, size) in items.items():
+            target = stage / name
+            download_dir = stage / "download"
+            download_dir.mkdir(exist_ok=True)
             print(f"Downloading {name} ({size:,} bytes)", flush=True)
             subprocess.run(["kaggle", "datasets", "download", handle, "-f", remote,
-                            "-p", str(stage), "--unzip"], check=True)
-            out = stage / remote
+                            "-p", str(download_dir), "--unzip"], check=True)
+            out = download_dir / remote
             if out.is_symlink() or not out.is_file() or out.stat().st_size != size:
                 raise ValueError(f"Size or path mismatch for {name}")
             if name in RECIPES:
                 out.chmod(0o644)  # an inert asset unless deliberately run by its owner
+            target.parent.mkdir(parents=True, exist_ok=True)
+            out.rename(target)
         marker = stage / RECEIPT
         marker.write_text(json.dumps(record, indent=2) + "\n")
         installed = []
         try:
-            for name, (remote, _) in items.items():
+            for name in items:
                 out = safe_path(dest, name)
                 out.parent.mkdir(parents=True, exist_ok=True)
-                os.link(stage / remote, out)  # atomic per file; never replaces an existing path
+                os.link(stage / name, out)  # atomic per file; never replaces an existing path
                 installed.append(out)
             os.link(marker, receipt)
         except BaseException:
             for path in reversed(installed):
                 path.unlink()
             raise
-    print("Installed", handle, "at", dest)
+    print("Installed at", dest)
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--version", type=int, help="Kaggle data version (default: resolve latest once)")
+    parser.add_argument("--version", type=int, default=VERSION, help="shared Kaggle data version (default: %(default)s)")
+    parser.add_argument("--task-version", type=int, default=TASK_VERSION, help="copy-trading task version (default: %(default)s)")
     parser.add_argument("--dest", type=Path, default=ROOT / "datasets", help="dataset root (default: repo datasets/)")
     parser.add_argument("--dry-run", action="store_true", help="list the data plan, without writing or downloading files")
     parser.add_argument("--with-recipes", action="store_true",
                         help="include both standalone labeling recipes (never execute them)")
     args = parser.parse_args(argv)
-    if args.version is not None and args.version < 1:
-        parser.error("--version must be positive")
+    if args.version < 1 or args.task_version < 1:
+        parser.error("Kaggle versions must be positive")
     try:
-        version = args.version or int(json.loads(cli("status", DATASET, "--format", "json"))["current_version_number"])
-        handle = f"{DATASET}/{version}"
-        print("Checking", handle, flush=True)
-        items = plan(inventory(handle), with_recipes=args.with_recipes)
-        print(f"{len(items)} data files, {sum(s for _, s in items.values()) / 2**30:.2f} GiB -> {args.dest}")
+        shared_handle = f"{DATASET}/{args.version}"
+        task_handle = f"{TASK_DATASET}/{args.task_version}"
+        print("Checking", shared_handle, "and", task_handle, flush=True)
+        items = plan(shared_handle, task_handle, with_recipes=args.with_recipes)
+        print(f"{len(items)} data files, {sum(s for _, _, s in items.values()) / 2**30:.2f} GiB -> {args.dest}")
         if args.dry_run:
             needed = required_space(items)
             print(f"Conservative free-space requirement: {needed:,} bytes ({needed / 2**30:.2f} GiB), "
                   "including the largest temporary zip.")
-            print("\n".join(items))
+            for local_name, (handle, remote_name, _) in items.items():
+                print(f"{handle}:{remote_name} -> {local_name}")
         else:
-            install(handle, items, args.dest)
+            install(items, args.dest)
     except FileNotFoundError as exc:
         parser.exit(1, f"{exc}. Install the Kaggle CLI: python -m pip install 'kaggle>=2.2.5'.\n")
     except (ValueError, KeyError, OSError, subprocess.CalledProcessError) as exc:
