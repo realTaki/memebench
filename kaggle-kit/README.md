@@ -105,3 +105,39 @@ with `--output /path/to/private/results.json` in an existing private directory.
 Keep that result separate from API runs. Kaggle sessions use Secrets; a local
 OAuth run does not carry numbered Kaggle execution evidence. Keep OAuth
 files on the machine that owns the login.
+
+## Private Community Benchmark demo
+
+This is a separate [Kaggle task](benchmark.py), **not** an evaluation of the
+selected model or a submission to the MEMEBench rankings. The existing
+[scripted example](../tasks/copy_trading/synthetic_example.py) runs three
+invented cases through the coordinator and three role-bound MCP servers per
+case. Only the Boolean follow decision reaches the [replay scorer](../tasks/copy_trading/score_run.py).
+It returns cumulative simulated P&L in USD as a float; purchases and ROI are
+diagnostics. No V10 data, model requests, credentials, live trading or ranked
+receipts are involved.
+
+From the repository root, export a single **private** Kaggle Notebook cell:
+
+```sh
+python kaggle-kit/build_task.py memebench-copy-trading-synthetic-demo.ipynb
+```
+
+The builder reads only an explicit list of tracked sources at HEAD. Use a
+`.py` suffix instead for a standalone task script. The notebook has no saved
+outputs. It unpacks source in a temporary directory and makes no downloads.
+Use Python 3.12 with `kaggle-benchmarks==0.6.3`, `mcp==1.30.0` and
+`pyarrow==26.0.1` (tested versions). If dependencies are missing, install
+them only in a setup environment with permission to access PyPI. Keep the
+task itself offline, with no input datasets, secrets or accelerators.
+
+For a local check, direct the SDK's run files to ignored scratch space:
+
+```sh
+mkdir -p processing/kaggle-demo
+(cd processing/kaggle-demo && python ../../kaggle-kit/benchmark.py)
+```
+
+Expected: one profitable follow, one skip and one losing follow. The scripted total is
+**+$0.25** on **$2.50** of simulated purchases. This only checks the plumbing:
+neither a held-out queue nor Kaggle's model proxy has been evaluated.
