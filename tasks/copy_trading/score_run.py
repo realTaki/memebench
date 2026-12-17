@@ -84,7 +84,7 @@ def evaluate(data, decisions, meta, *, task_dataset=None):
             "Economic scoring requires a canonical replay-ready dataset")
     roster = task_queue(ev, seed=q["seed"], count=q["count"], paper_only=q["paper_only"])
     require(len(decisions) == len(roster), "Ledger must cover the complete pinned queue")
-    ranges = defaultdict(list)
+    issued = []
     for ordinal, (item, decision) in enumerate(zip(roster, decisions), 1):
         require(isinstance(decision, dict) and type(decision.get("item")) is int and
                 decision["item"] == ordinal and decision.get("sample_id") == item["sample_id"],
@@ -98,40 +98,61 @@ def evaluate(data, decisions, meta, *, task_dataset=None):
         if "auth_mode" in decision:
             require(decision["auth_mode"] == meta["system"]["auth_mode"],
                     f"Authentication mode mismatch at item {ordinal}")
-        group, offset, _ = ev.issued[item["sample_id"]]
-        ranges[group].append((offset, item["sample_id"], follow, ordinal))
+        issued.append((item["sample_id"], follow))
+    metrics, replay = replay_issued(ev, issued)
+    out = {**meta, "metrics": metrics}
+    require(validator.is_valid(out), "Generated result violates the publication schema")
+    return out, replay
 
-    buys, values = [], []
-    replay = [None] * len(roster)
+
+def replay_issued(ev, decisions):
+    """Replay every issued ID exactly once; callers pin the queue and validate the run."""
+    require(decisions and len(decisions) == len(ev.issued)
+            and {sid for sid, _ in decisions} == set(ev.issued), "Incomplete or duplicate decisions")
+    ranges = defaultdict(list)
+    for ordinal, (sid, follow) in enumerate(decisions):
+        group, offset, _ = ev.issued[sid]
+        ranges[group].append((offset, sid, follow, ordinal))
+    ordered = [None] * len(decisions)
     for group, members in ranges.items():
         table = ev.x.read_row_group(group, columns=list(FIELDS))
         rows = table.take([t[0] for t in members]).to_pylist()
-        for (_, sid, follow, ordinal), row in zip(members, rows):
-            require(row["sample_id"].hex() == sid and row["replay_status"] == "reconciled",
-                    "A queue item is not replayable under the pinned scoring rule")
-            first = row["first_trade"]["amount_usd"]
-            gross, sell, pnl = (row[k] for k in ("gross_buy_cost_usd", "gross_sell_proceeds_usd",
-                                                "net_swap_cashflow_usd"))
-            require(all(type(x) in (int, float) and math.isfinite(x) for x in (first, gross, sell, pnl))
-                    and first > 0 and gross >= first * (1 - 1e-8) and sell >= 0
-                    and math.isclose(sell - gross, pnl, rel_tol=1e-8, abs_tol=1e-7),
-                    "Invalid replay economics")
-            replay[ordinal-1] = {
-                "invested_usd": gross / first if follow else 0.0,
-                "pnl_usd": pnl / first if follow else 0.0,
-                "if_follow_invested_usd": gross / first,
-                "if_follow_pnl_usd": pnl / first,
-            }
-            if follow:
-                buys.append(gross / first)
-                values.append(pnl / first)
+        for (_, sid, follow, ordinal), row in zip(members, rows, strict=True):
+            ordered[ordinal] = (sid, follow, row)
+    return replay_metrics(ordered)
+
+
+def replay_metrics(records):
+    """Score ordered (issued ID, follow, reconciled row) triples, not a release receipt.
+
+    Only evaluate() verifies dataset and checkout identity, queue coverage and status.
+    """
+    buys, values, replay = [], [], []
+    for sid, follow, row in records:
+        require(type(follow) is bool, "Expected Boolean follow decision")
+        require(row["sample_id"].hex() == sid and row["replay_status"] == "reconciled",
+                "A queue item is not replayable under the pinned scoring rule")
+        first = row["first_trade"]["amount_usd"]
+        gross, sell, pnl = (row[k] for k in ("gross_buy_cost_usd", "gross_sell_proceeds_usd",
+                                            "net_swap_cashflow_usd"))
+        require(all(type(x) in (int, float) and math.isfinite(x) for x in (first, gross, sell, pnl))
+                and first > 0 and gross >= first * (1 - 1e-8) and sell >= 0
+                and math.isclose(sell - gross, pnl, rel_tol=1e-8, abs_tol=1e-7),
+                "Invalid replay economics")
+        replay.append({
+            "invested_usd": gross / first if follow else 0.0,
+            "pnl_usd": pnl / first if follow else 0.0,
+            "if_follow_invested_usd": gross / first,
+            "if_follow_pnl_usd": pnl / first,
+        })
+        if follow:
+            buys.append(gross / first)
+            values.append(pnl / first)
     invest, pnl = math.fsum(buys), math.fsum(values)
-    out = {**meta, "metrics": {
-        "scored_cases": len(roster), "followed_cases": len(buys),
+    return {
+        "scored_cases": len(replay), "followed_cases": len(buys),
         "gross_buy_usd": invest, "realized_pnl_usd": pnl,
-        "return_pct": 100 * pnl / invest if invest else None}}
-    require(validator.is_valid(out), "Generated result violates the publication schema")
-    return out, replay
+        "return_pct": 100 * pnl / invest if invest else None}, replay
 
 
 def aggregate(data, decisions, meta, *, task_dataset=None):

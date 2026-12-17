@@ -103,3 +103,35 @@ with `--output /path/to/private/results.json` in an existing private directory.
 Keep that result separate from API runs. Kaggle sessions use Secrets; a local
 OAuth run does not carry numbered Kaggle execution evidence. Keep OAuth
 files on the machine that owns the login.
+
+## Kaggle Community Benchmark
+
+This [native Kaggle task](benchmark.py) draws the 200 paper cases with seed 42
+from the same split V1 inputs as the Kit. It checks ordered sample IDs and
+point-in-time metadata, then makes one independent decision per case with
+Kaggle's selected Model Proxy model. It returns cumulative realized replay
+P&L in USD, not classification accuracy. A tool failure, invalid answer or
+missing case stops the run without a score. There are no automatic model retries.
+
+Export both files from the agreed commit:
+
+```sh
+python kaggle-kit/build_task.py --preflight check.ipynb
+python kaggle-kit/build_task.py task.py
+# Alternatively, export task.ipynb for the web editor.
+```
+
+Attach [shared MEMEBench data V1](https://www.kaggle.com/datasets/takiwang/memebench/versions/1)
+and [private CopyTrading examples V1](https://www.kaggle.com/datasets/takiwang/memebench-copytrading-task/versions/1)
+as separate read-only Kaggle inputs. Run the check notebook first:
+`COHORT_OK` reports the ordered-ID and metadata fingerprints without calling
+a model or producing a score. The export includes only tracked source, not
+data. The benchmark runtime must provide the Kaggle Benchmark SDK, and the
+export installs Python dependencies from PyPI if missing.
+
+The final task cell calls `.run(kbench.llm)` and consumes model quota. Keep
+the backing task and scoring input private; the model receives only numeric
+and Boolean pre-trade MCP features, never raw addresses, comments, sample
+IDs or scoring labels. This track compares models on fixed evidence,
+separately from the autonomous-agent leaderboard; it does not produce
+a MEMEBench contribution receipt.

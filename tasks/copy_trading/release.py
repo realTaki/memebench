@@ -90,7 +90,7 @@ def receipt(commit, count):
             "count": count, "tokens_sha256": TOKENS, "metadata_sha256": COHORTS[count][2]}
 
 
-def verify_cohort(task, rows, count):
+def verify_cohort_data(task, rows, count):
     """Validate the complete queue, including cases outside a resumed slice."""
     expected, ordered, metadata = COHORTS[count]
     ids = "".join(row["sample_id"] + "\n" for row in rows)
@@ -104,6 +104,11 @@ def verify_cohort(task, rows, count):
         digest.update(json.dumps(page, sort_keys=True, allow_nan=False).encode() + b"\n")
     if visible != expected or digest.hexdigest() != metadata:
         raise MountError(f"Expected {expected}/{count} identity pairs and the pinned metadata pages.")
+
+
+def verify_cohort(task, rows, count):
+    """Only a real checkout may issue a contribution receipt."""
+    verify_cohort_data(task, rows, count)
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=Path(__file__).parent,
                                      text=True, stderr=subprocess.DEVNULL).strip()
     return receipt(commit, count)

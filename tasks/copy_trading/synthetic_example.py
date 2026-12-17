@@ -30,15 +30,18 @@ class SyntheticTask:
     """Stand-in for the trusted, dataset-backed task, serving observations only."""
     tool_schemas = tool_specs(SHARED_TOOLS)
 
+    def __init__(self, bot_comments=5):
+        self.signals = {**SIGNALS, "coin": (*SIGNALS["coin"][:2], bot_comments)}
+
     def __call__(self, name, *, limit=100, offset=0, **kwargs):
-        rows = [{field: value} for tool, field, value in SIGNALS.values() if name == tool]
+        rows = [{field: value} for tool, field, value in self.signals.values() if name == tool]
         return {"rows": rows[offset:offset+limit], "count": len(rows), "next_offset": None}
 
     def run_with_tool(self, callback, sample, *, role):
         return callback(system=role, user="An invented case.\nObservation: " + json.dumps(sample), tools=self)
 
 
-async def serve(role, binding):
+async def serve(role, binding, bot_comments):
     """Internal entrypoint for each role's stdio subprocess."""
     from mcp.server.stdio import stdio_server
     from .mcp.server import create_server
@@ -48,7 +51,7 @@ async def serve(role, binding):
         "wallet_address": "11111111111111111111111111111111",
         "first_trade": {"amount_usd": 120, "token_quantity": 20_000},
     }
-    server = create_server(SyntheticTask(), sample, role, run_binding=binding)
+    server = create_server(SyntheticTask(bot_comments), sample, role, run_binding=binding)
     async with stdio_server() as (reader, writer):
         await server.run(reader, writer, server.create_initialization_options())
 
@@ -75,7 +78,8 @@ def scripted_provider(body, *, prediction_protocol=BINARY_V1):
         # other two positive signals. No host-imposed vote or citation format.
         suspicious = "suspicious" in reports["coin"]["analysis"]
         if outcome3:
-            return reply({"outcome": "loss" if suspicious else "profit", "follow": False})
+            return reply({"outcome": "loss" if suspicious else "profit",
+                          "follow": all("positive" in r["analysis"] for r in reports.values())})
         return reply({"prediction": not suspicious})
 
     role = body["instructions"].splitlines()[0]
@@ -88,7 +92,7 @@ def scripted_provider(body, *, prediction_protocol=BINARY_V1):
              "content": [{"type": "output_text", "text": f"{field} is {value}, a {signal} signal."}]}]
 
 
-def demo(*, prediction_protocol=BINARY_V1):
+def scripted_decision(*, prediction_protocol=BINARY_V1, bot_comments=5):
     # A production operator issues the bindings and hosts the scoring data; the
     # agent receives only the corresponding role-specific MCP endpoints.
     with TemporaryDirectory(prefix="memebench-example-") as tmp:
@@ -96,7 +100,7 @@ def demo(*, prediction_protocol=BINARY_V1):
         config = Path(tmp) / "roles.json"
         config.write_text(json.dumps({"roles": {
             role: {"transport": "stdio", "command": sys.executable,
-                   "args": ["-m", __spec__.name, "--bridge", role, binding]}
+                   "args": ["-m", __spec__.name, "--bridge", role, binding, "--bot-comments", str(bot_comments)]}
             for role in ROLE_TOOLS
         }}), encoding="utf-8")
         config.chmod(0o600)
@@ -106,7 +110,11 @@ def demo(*, prediction_protocol=BINARY_V1):
                                     auth_mode="oauth", prediction_protocol=prediction_protocol,
                                     send=partial(scripted_provider, prediction_protocol=prediction_protocol))
 
-        report = with_roles(config, tuple(ROLE_TOOLS), ROLE_TOOLS, predict)
+        return with_roles(config, tuple(ROLE_TOOLS), ROLE_TOOLS, predict)
+
+
+def demo(*, prediction_protocol=BINARY_V1):
+    report = scripted_decision(prediction_protocol=prediction_protocol)
 
     # This invented answer is scored only by the operator, after inference.
     observed_closed_position_usd = -12
@@ -118,14 +126,36 @@ def demo(*, prediction_protocol=BINARY_V1):
     print(json.dumps({"example": "synthetic", **report, "correct": correct}, sort_keys=True))
 
 
+def synthetic_replay():
+    """Three invented decisions, then evaluator-only replay. No ranking or model calls."""
+    from .score_run import replay_metrics
+
+    follows = [scripted_decision(prediction_protocol=OUTCOME3_V2, bot_comments=n)["follow"]
+               for n in (0, 5, 1)]
+    # These invented reconciled totals never enter a prompt or a role server.
+    outcomes = [(180, 240, 60), (120, 108, -12), (120, 90, -30)]
+    records = []
+    for i, (follow, (buy, sell, pnl)) in enumerate(zip(follows, outcomes, strict=True)):
+        sid = i.to_bytes(16, "big")
+        row = dict(sample_id=sid, replay_status="reconciled", first_trade={"amount_usd": 120},
+                   gross_buy_cost_usd=buy, gross_sell_proceeds_usd=sell, net_swap_cashflow_usd=pnl)
+        records.append((sid.hex(), follow, row))
+    metrics, _ = replay_metrics(records)
+    print(json.dumps({"example": "synthetic", "ranked": False, "provider": "scripted", **metrics}))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bridge", nargs=2, metavar=("ROLE", "BINDING"), help=argparse.SUPPRESS)
     parser.add_argument("--prediction-protocol", choices=PROTOCOLS, default=BINARY_V1)
+    parser.add_argument("--bot-comments", type=int, default=5, help=argparse.SUPPRESS)
+    parser.add_argument("--replay", action="store_true", help="Run the three-case synthetic economic demo")
     args = parser.parse_args()
     if args.bridge:
         import anyio
-        anyio.run(serve, *args.bridge)
+        anyio.run(serve, *args.bridge, args.bot_comments)
+    elif args.replay:
+        synthetic_replay()
     else:
         demo(prediction_protocol=args.prediction_protocol)
 
