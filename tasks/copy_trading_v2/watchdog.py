@@ -161,8 +161,9 @@ def run_local_worker(argv, deadline, *, env, cwd, pass_fds=(), stdin_fd=None, st
     stdio = tuple(i for i in (stdin_fd, stdout_fd) if i is not None)
     for i, mode in ((stdin_fd, os.O_RDONLY), (stdout_fd, os.O_WRONLY)):
         if i is not None and (type(i) is not int or i <= 2 or not stat.S_ISFIFO(os.fstat(i).st_mode)
+                              or os.readlink(f"/proc/self/fd/{i}") != f"pipe:[{os.fstat(i).st_ino}]"
                               or fcntl.fcntl(i, fcntl.F_GETFL) & os.O_ACCMODE != mode):
-            raise WorkerError("expected directional participant protocol pipe")
+            raise WorkerError("expected anonymous directional participant protocol pipe")
     if len(set(stdio + tuple(pass_fds))) != len(stdio) + len(pass_fds):
         raise WorkerError("inherited descriptors must be distinct")
     initial = deadline()
