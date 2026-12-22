@@ -126,7 +126,10 @@ class Session:
             if self._phase == "fit":
                 return self._fit_end
             if self._phase == "live":
-                return self._live_end if self._live_end is not None else self._sealed_at + FIRST_SIGNAL_GRACE_NS
+                if self._live_end is not None:
+                    return self._live_end
+                # A handoff cannot extend the overall 30+5 minute budget.
+                return min(self._fit_end, self._sealed_at + FIRST_SIGNAL_GRACE_NS)
             return None
 
     def cancel(self):
@@ -229,7 +232,9 @@ class Session:
         with self._lock:
             require(self._phase == "complete" and len(self._records) == COUNT
                     and self._fit_start <= self._sealed_at < self._fit_end
-                    and self._live_start <= self._last_write < self._live_end, "incomplete or late run")
+                    and self._live_start < self._fit_end
+                    and self._live_start <= self._last_write < self._live_end
+                    and self._live_end <= self._fit_start + FIT_NS + LIVE_NS, "incomplete or late run")
             require(self._files.read_decisions() == self._records, "decision ledger readback mismatch")
             self._files.read_seal(self._state_digest)
             return {"decisions": COUNT, "fit_elapsed_ns": self._sealed_at - self._fit_start,

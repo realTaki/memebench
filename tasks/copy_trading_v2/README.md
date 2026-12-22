@@ -4,7 +4,7 @@ A historical replay task, separate from **Copy Trading ZeroShot**. V2 provides o
 
 The evaluator pins the historical cutoff, data mounts, and exact roster independently of the participant. Fit tools can read recorded on-chain event times and blocks strictly before both cutoff coordinates; this baseline does not give the model historical outcome labels or assert that off-chain data was published at the recorded event time. The fit state is a bounded JSON object, written and synced privately before live tools open. Every live response carries a readback of that same sealed state. Each bound session exposes one signal at a time; answer with a strict Boolean on its issued ordinal. An expired connection cannot answer the next signal.
 
-The shared live deadline starts when the evaluator returns the first valid signal. Retries and later signals do not reset it. All 200 decisions must be durable strictly before the deadline; late and incomplete runs cannot be scored. The trusted replay computes only aggregate simulated economics after it verifies the complete ledger and the fitted state. It is not a ZeroShot leaderboard entry.
+The shared live deadline starts when the evaluator returns the first valid signal. The first signal must be ready within the original fit window, so the combined wall-clock budget cannot exceed 35 minutes. Retries and later signals do not reset it. All 200 decisions must be durable strictly before the deadline; late and incomplete runs cannot be scored. The trusted replay computes only aggregate simulated economics after it verifies the complete ledger and the fitted state. It is not a ZeroShot leaderboard entry.
 
 ### Trusted evaluator intake
 
