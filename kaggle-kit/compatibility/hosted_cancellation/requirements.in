@@ -1,0 +1,3 @@
+# Additional wheel pin for this operator-only utility. The compatibility
+# directory's Python lock already provides certifi, protobuf, and requests.
+kagglesdk==0.1.40 --hash=sha256:0c5d1cbca7372eead1147ec3dd2727801cec1e59bfb8c9967e2500b1272a3f6a
