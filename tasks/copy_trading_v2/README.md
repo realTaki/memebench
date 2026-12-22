@@ -23,3 +23,74 @@ Toronto evaluator-owned local verification requires the explicit `--local-fixtur
 For a trusted runner, call `resolve_mounts`, `load_roster`, and `Session.from_release` with a fresh evaluator-only output directory. History is held outside the participant process and is selected from the pinned shared trading and launch files, independently of the examples mount. Create one `create_stage_server` connection for fit and a new scoped connection for each live case; never mount its datasets, files, or scoring object into the answering process. The outer host must enforce cancellation at `Session.deadline()` and terminate non-cooperative children. Call `verified_receipt()` before the separate trusted `score()` step. A failed or restarted run must start fresh; this reference does not resume or waive a deadline.
 
 The repository ships evaluator intake and the MCP state machine. Before claiming a hosted result, validate private mount/retention behavior, an external hard watchdog, and fit-to-live persistence on that host. Passing local contract checks does not constitute a hosted run or a model score.
+
+### Kaggle hosted integration and acceptance
+
+The tracked [Kaggle export](../../kaggle-kit/build_task.py) builds ZeroShot
+only. `python kaggle-kit/build_v2_source.py <new-owner-private-source.tar>`
+exports the committed V2 source and hashes without a model, data, or a Kaggle
+request. This source package is not a provider task or score. For an admitted host, [the separate V2 entry](hosted_task.py) builds
+one ordinary `@kbench.task` around the genuine Session. It registers no task
+at import and starts no run or upload. The task factory disables task export;
+without an injected, owner-admitted `PrivateHost` it stops before fit or model
+calls. A bound task runs once; fit and all live cases use one Session. The
+binding supplies a trusted parent ID, an evaluator-owned read-only release
+factory, and a supervised stage driver. A separate guard must enforce and drain
+the driver at the actual deadline. Do not treat a request timeout, future
+cancellation, or a background thread as proof the participant stopped.
+
+The [official SDK task and prompting API](https://github.com/Kaggle/kaggle-benchmarks/blob/ci/user_guide.md)
+supports multiple calls within a single task and callable tool bridges. A
+deployment adapter must bridge only the two current stage MCP tools through an
+isolated worker, not hand the participant a Python callback with evaluator file
+access. For live phase the first returned MCP signal starts the shared clock;
+the driver observes `deadline()` as it transitions from handoff time to that
+one live deadline. The same sealed fit state is read back for every live
+case. Keep the original private mounts, scope state, per-case state digest and
+case-ID binding, and enforce the transport watchdog independently. The SDK
+[documents its dataset evaluation timeout as failure marking, not thread
+termination](https://github.com/Kaggle/kaggle-benchmarks/blob/ci/src/kaggle_benchmarks/tasks.py#L216-L228).
+No admitted Kaggle driver/host, approved mounts, cancellation proof or private
+run retention is supplied by this checkout. Enable `retain_private_raw` only
+after the evaluator verifies retention and isolation on the actual host.
+
+For the linked SDK revision, [the serializer](https://github.com/Kaggle/kaggle-benchmarks/blob/ci/src/kaggle_benchmarks/kaggle/serialization.py#L131-L161)
+derives raw `pyRunId` from the task name and run ID; the
+[run context module](https://github.com/Kaggle/kaggle-benchmarks/blob/ci/src/kaggle_benchmarks/contexts.py)
+is internal, so verify this hook against the installed SDK before enabling a
+host. A 200-row `Task.evaluate(...)` job is not a V2 run:
+[Kaggle's mapping notes](https://github.com/Kaggle/kaggle-benchmarks/blob/ci/atif_mapping.md#45-dataset-evaluation)
+describe independent sibling runs/IDs and completion-order collection. Keep
+the original provider `.run.json` and the evaluator's separate
+`hosted-evidence.json`; correlate by exact `pyRunId` (raw `id` if not emitted)
+and roster-bound case IDs, never filenames, shared display labels or result
+order. ATIF/`TrialResult` files are optional conversions, not original
+receipts, runtime clocks or evidence of Harbor execution.
+
+After the raw parent file is closed, compare the two private evidence sources
+with separately recorded file and roster digests. Custody both file digests
+as one same-execution pair in a fresh private run directory. A provider
+`pyRunId` like `Run #1` can recur in a fresh process; it is not global proof
+that two files were produced together.
+
+~~~sh
+python -m tasks.copy_trading_v2.hosted_receipt \
+  --raw-run <owner-private-parent.run.json> --raw-run-sha256 <raw-receipt-digest> \
+  --ledger <evaluator-private-hosted-evidence.json> --ledger-sha256 <host-ledger-digest> \
+  --roster <owner-private-roster.json> --roster-sha256 <approved-roster-digest>
+~~~
+
+The evaluator creates the evidence file once, from observed MCP issue and
+durable commit times, before run persistence; it does not reconstruct a
+deadline from late/reordered provider rows. Its 200 hashed roster identities
+contain one parent and one state reference for issued cases. A confirmed live
+watchdog expiry keeps the timed-out slot, if issued, and accounts for the
+unissued tail without inventing an issue timestamp;
+it exits without scoring. Failures before the first valid signal do not have
+a valid live ledger. Offline exit 0 means the two receipts reconcile with
+200 timely durable decisions; exit 1 preserves an accounted timeout without
+a score; exit 2 means inconsistent/unavailable evidence. The verifier does
+not run models, compute scores, read outcome data or establish host isolation.
+Keep both run evidence files owner-private, and publish only authorized
+aggregate results after independent hosted isolation, hard-stop, and
+fit-to-live evidence is accepted.

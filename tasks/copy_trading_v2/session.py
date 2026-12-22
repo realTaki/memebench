@@ -44,14 +44,20 @@ class RunFiles:
         require(len(data) <= cap, "private run file exceeds its bound")
         return data
 
-    def persist_seal(self, value):
-        fd = os.open("fit-state.json", os.O_CREAT | os.O_EXCL | os.O_WRONLY,
+    def _persist_once(self, name, value):
+        fd = os.open(name, os.O_CREAT | os.O_EXCL | os.O_WRONLY,
                      0o600, dir_fd=self._fd)
         with os.fdopen(fd, "wb") as file:
             file.write(value)
             file.flush()
             os.fsync(file.fileno())
         os.fsync(self._fd)
+
+    def persist_seal(self, value):
+        self._persist_once("fit-state.json", value)
+
+    def persist_hosted_evidence(self, value):
+        self._persist_once("hosted-evidence.json", canonical(value))
 
     def read_seal(self, expected):
         raw = self._read("fit-state.json", STATE_LIMIT)
@@ -101,7 +107,8 @@ class Session:
         self._state_digest = None
         self._phase = "fit"
         self._records = []
-        self._issued = None
+        self._case_times = []
+        self._issued = self._issued_at = None
 
     @classmethod
     def from_release(cls, mounts, roster, directory, *, history_size=FIT_DEFAULT_ROWS):
@@ -212,6 +219,8 @@ class Session:
                     raise
                 if self._live_start is None:
                     self._live_start, self._live_end = now, now + LIVE_NS
+                if self._issued is None:
+                    self._issued_at = now
                 self._issued = visible
                 return {"signal": dict(visible), "state": state}
             require(self._issued is not None and self._live_end is not None, "signal has not been issued")
@@ -227,7 +236,8 @@ class Session:
                 self._phase = "invalid"
                 raise
             self._records.append(decision)
-            self._issued = None
+            self._case_times.append((self._issued_at, self._last_write))
+            self._issued = self._issued_at = None
             if len(self._records) == COUNT:
                 self._phase = "complete"
             return {"accepted": True}
@@ -246,6 +256,49 @@ class Session:
             return {"decisions": COUNT, "fit_elapsed_ns": self._sealed_at - self._fit_start,
                     "live_elapsed_ns": self._last_write - self._live_start, "fit_state_verified": True,
                     "distinct_fit_history_rows_exposed": fit_rows}
+
+    def elapsed_live_deadline(self):
+        """Owner-only observation; the stage driver must still confirm it has stopped."""
+        with self._lock:
+            observed = self._clock()
+            return (observed if self._live_end is not None and observed >= self._live_end else None)
+
+    def persist_hosted_evidence(self, parent, *, watchdog_ns=None):
+        """Private host record; saved before the provider writes its own raw parent run."""
+        from .hosted_receipt import CAPTURE_SCHEMA, checked_parent
+
+        with self._lock:
+            checked_parent(parent)
+            if watchdog_ns is None:
+                self.verified_receipt()
+            else:
+                require(self._phase == "invalid" and type(watchdog_ns) is int and self._live_end is not None
+                        and self._live_end <= watchdog_ns <= self._clock(),
+                        "timeout lacks a verified shared watchdog")
+                self._files.read_seal(self._state_digest)
+                require(self._files.read_decisions() == self._records, "timed out decision ledger changed")
+            cases = []
+            for b in self._roster.bindings:
+                i = b.ordinal - 1
+                if i < len(self._case_times):
+                    issue, durable = self._case_times[i]
+                    status = "accepted"
+                elif i == len(self._case_times) and watchdog_ns is not None and self._issued_at is not None:
+                    status, issue, durable = "timed_out", self._issued_at, None
+                else:
+                    status, issue, durable = "not_issued", None, None
+                cases.append({
+                    "ordinal": b.ordinal,
+                    "case_id_sha256": sha256(b"memebench-v2-id-v1\0" + b.sample_id).hexdigest(),
+                    "parent_run": parent, "state_sha256": self._state_digest if issue is not None else None,
+                    "issued_ns": issue, "durable_ns": durable, "status": status,
+                })
+            self._files.persist_hosted_evidence({
+                "schema": CAPTURE_SCHEMA, "parent_run": parent, "roster_sha256": self._roster.commitment,
+                "fit_start_ns": self._fit_start, "fit_seal_ns": self._sealed_at,
+                "fit_state_sha256": self._state_digest, "live_start_ns": self._live_start,
+                "live_deadline_ns": self._live_end, "watchdog_observed_ns": watchdog_ns, "cases": cases,
+            })
 
     def score(self):
         """Trusted separate call, never registered as a tool; exposes aggregate simulation only."""
