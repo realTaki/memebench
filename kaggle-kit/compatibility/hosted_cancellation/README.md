@@ -8,6 +8,9 @@ management call in a **separately bounded process** outside the hosted job.
 The stock Kaggle HTTP client does not set a per-request network timeout.
 The adapter's separate acknowledgement grace measures when an ACK arrives;
 it does not itself bound the synchronous request or extend the score window.
+Supply both deadlines in the external controller's own monotonic clock
+domain. Never compare an unconverted hosted worker's monotonic reading
+to the external controller's reading.
 
 1. Save the **same authenticated scheduling response** for one authorized
    task version and one model version. Use only its positive numeric

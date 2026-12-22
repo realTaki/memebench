@@ -52,14 +52,16 @@ def schedule(**overrides):
 
 
 class FakeSession(Session):
-    def __init__(self, *, counts, error):
+    def __init__(self, *, counts, error, on_send):
         super().__init__()
         self.trust_env = False
         self.requests = []
-        self.counts, self.error = counts, error
+        self.counts, self.error, self.on_send = counts, error, on_send
 
     def send(self, request, **kwargs):
         self.requests.append(request)
+        if self.on_send is not None:
+            self.on_send()
         if self.error:
             raise ConnectionError("simulated no response")
         response = Response()
@@ -70,11 +72,11 @@ class FakeSession(Session):
         return response
 
 
-def service(counts, error=False):
+def service(counts, error=False, on_send=None):
     http = KaggleHttpClient(env=KaggleEnv.PROD, verbose=False)
     # Provide fake Session at the real transport boundary: the official request
     # preparation and real generated response parser run, but never auth lookup.
-    http._session = FakeSession(counts=counts, error=error)
+    http._session = FakeSession(counts=counts, error=error, on_send=on_send)
     return BenchmarkTasksApiClient(http), http._session
 
 
@@ -97,6 +99,31 @@ class CancellationTest(unittest.TestCase):
         self.assertTrue(result.active_termination_ack_within_grace)
         self.assertFalse(result.provider_request_cancel_verified)
         self.assertFalse(result.provider_billing_stop_verified)
+
+    def test_mutable_schedule_keeps_approved_wire_and_receipt_id(self):
+        reply = schedule()
+        original = reply.results[0]
+        reads = iter((100, 101))
+
+        def clock():
+            observed = next(reads)
+            if observed == 100:
+                original.run_id = 92
+                reply.results.clear()
+            return observed
+
+        def on_send():
+            original.run_id = 93
+
+        api, sess = service((0, 1), on_send=on_send)
+        receipt = cancel_one_scheduled_model_run(api, reply, approved_task_version_id=72,
+                                                 approved_model_version_id=43, hard_deadline_ns=100,
+                                                 acknowledgment_deadline_ns=130, clock_ns=clock)
+        (request,) = sess.requests
+        self.assertEqual(json.loads(request.body), {"includeActive": True, "runIds": {"ids": [91]}})
+        self.assertEqual(receipt.run_id, 91)
+        self.assertEqual(original.run_id, 93)
+        self.assertEqual(reply.results, [])
 
     def test_queued_is_not_active(self):
         api, _ = service((1,0))
@@ -126,6 +153,16 @@ class CancellationTest(unittest.TestCase):
                        {"parentTaskVersionId":71}):
             api, sess=service((0,1))
             with self.subTest(fields=fields), self.assertRaises(ValueError): self.call(api,schedule(**fields))
+            self.assertFalse(sess.requests)
+
+    def test_boolean_version_id_cannot_equal_an_approved_integer_id(self):
+        for fields, task_id, model_id in (({"benchmarkTaskVersionId": True}, 1, 43),
+                                          ({"benchmarkModelVersionId": True}, 72, 1)):
+            api, sess = service((0, 1))
+            with self.subTest(fields=fields), self.assertRaises(ValueError):
+                cancel_one_scheduled_model_run(api, schedule(**fields), approved_task_version_id=task_id,
+                                               approved_model_version_id=model_id, hard_deadline_ns=100,
+                                               acknowledgment_deadline_ns=130, clock_ns=iter((100, 101)).__next__)
             self.assertFalse(sess.requests)
 
     def test_multiple_results_never_cancel(self):

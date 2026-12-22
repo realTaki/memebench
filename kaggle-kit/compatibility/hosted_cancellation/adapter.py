@@ -50,6 +50,8 @@ def cancel_one_scheduled_model_run(
     This is a synchronous request. A management-process watchdog must bound the
     call itself: the public Kaggle Python transport does not set HTTP timeout.
     The clock window below verifies ACK observation, not transport cancellation.
+    Both deadlines and clock_ns must share the external controller's monotonic
+    clock domain; do not compare raw monotonic readings from another host.
     Never call this from the notebook/session being stopped. Close admission to
     new steps and discard late results independently at hard_deadline_ns.
     """
@@ -57,21 +59,34 @@ def cancel_one_scheduled_model_run(
         raise ValueError("unsupported Kaggle external API binding version")
     if not positive_id(approved_task_version_id) or not positive_id(approved_model_version_id):
         raise ValueError("exact owner-approved single task and model version IDs required")
-    if type(schedule_reply) is not ApiBatchScheduleBenchmarkTaskRunsResponse or len(schedule_reply.results) != 1:
+    if type(schedule_reply) is not ApiBatchScheduleBenchmarkTaskRunsResponse:
         raise ValueError("exactly one genuine schedule result required")
-    result = schedule_reply.results[0]
-    if (result.run_scheduled is not True or not positive_id(result.run_id)
-            or result.benchmark_task_version_id != approved_task_version_id
-            or result.benchmark_model_version_id != approved_model_version_id
-            or result.candidate_type is not BenchmarkCandidateType.BENCHMARK_CANDIDATE_TYPE_MODEL_VERSIONS
-            or result.agent_id != 0 or result.parent_task_version_id not in (0, approved_task_version_id)):
+    # Generated reply objects are mutable. Read each field once before any
+    # injected clock or transport call; request and receipt use the same ID.
+    runs = tuple(schedule_reply.results)
+    if len(runs) != 1:
+        raise ValueError("exactly one genuine schedule result required")
+    result = runs[0]
+    run_id = result.run_id
+    scheduled = result.run_scheduled
+    task_version = result.benchmark_task_version_id
+    model_version = result.benchmark_model_version_id
+    candidate = result.candidate_type
+    agent_id = result.agent_id
+    parent_version = result.parent_task_version_id
+    if (scheduled is not True or not positive_id(run_id)
+            or not positive_id(task_version) or task_version != approved_task_version_id
+            or not positive_id(model_version) or model_version != approved_model_version_id
+            or candidate is not BenchmarkCandidateType.BENCHMARK_CANDIDATE_TYPE_MODEL_VERSIONS
+            or type(agent_id) is not int or agent_id != 0
+            or type(parent_version) is not int or parent_version not in (0, approved_task_version_id)):
         raise ValueError("scheduling reply does not bind the approved exact parent/model to a new hosted run")
     before = clock_ns()
     if (not all(ticks(t) for t in (before, hard_deadline_ns, acknowledgment_deadline_ns))
             or not hard_deadline_ns <= before < acknowledgment_deadline_ns):
         raise ValueError("outside the separate post-hard-deadline acknowledgment window")
     run_ids = ApiBenchmarkTaskRunIds()
-    run_ids.ids = [result.run_id]
+    run_ids.ids = [run_id]
     request = ApiCancelBenchmarkTaskRunsRequest()
     request.include_active = True
     request.run_ids = run_ids
@@ -86,7 +101,7 @@ def cancel_one_scheduled_model_run(
         raise ValueError("invalid cancellation counts for an exact singleton request")
     status = ("hosted_session_terminated" if active == 1 else
               "queued_run_cancelled" if queued == 1 else "not_acknowledged")
-    return CancelObservation(result.run_id, status, queued, active, observed_ns,
+    return CancelObservation(run_id, status, queued, active, observed_ns,
                              active == 1 and observed_ns < acknowledgment_deadline_ns)
 
 
