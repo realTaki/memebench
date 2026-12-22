@@ -106,7 +106,9 @@ files on the machine that owns the login.
 
 ## Kaggle Community Benchmark
 
-This [native Kaggle task](benchmark.py) draws the 200 paper cases with seed 42
+The [Copy-trading-zeroshot source](benchmark.py) sets a five-minute model-request timeout for each question. Its historical SDK registration name is `MEMEBench Copy Trading`. For the separate 30-minute fit and five-minute batch task, see [Copy-trading-v2](../tasks/copy_trading_v2/README.md).
+
+The ZeroShot task draws the 200 paper cases with seed 42
 from the same split V1 inputs as the Kit. It checks ordered sample IDs and
 point-in-time metadata, then makes one independent decision per case with
 Kaggle's selected Model Proxy model. It returns cumulative realized replay

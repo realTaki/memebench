@@ -131,8 +131,9 @@ INSTRUCTION = (
 
 @kbench.task(
     name="MEMEBench Copy Trading",
-    description="Total replay P&L (USD) over 200 paper cases, seed 42. One independent decision "
-                "per case using fixed point-in-time MCP features. Higher is better.",
+    description="Copy-trading-zeroshot: independent decisions on 200 paper cases (seed 42), "
+                "with a five-minute model-request timeout per case and fixed point-in-time MCP "
+                "features. Score: total replay P&L (USD); higher is better.",
 )
 def memebench_copy_trading(llm) -> float:
     stage = "release preflight"

@@ -1,4 +1,6 @@
-# Copy-trading benchmark task
+# Copy-trading-zeroshot
+
+Each question has its own five-minute decision budget. The separate [Copy-trading-v2 task](../copy_trading_v2/README.md) instead provides a 30-minute modeling stage and one five-minute window for all 200 signals. The recipe and harness identifiers below describe versions within ZeroShot, not that separate task.
 
 Predict the source wallet’s observed closed-position USD swap-cash-flow category for a token. Positions must satisfy the task’s closed-quantity and pricing requirements. The benchmark target is distinct from a copy/follow decision or the return on a fixed-dollar follower wager.
 

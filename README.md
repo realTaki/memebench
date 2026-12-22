@@ -2,7 +2,8 @@
 
 MEMEBench asks whether a source wallet's observed first buy will close profitably. Coin, Wallet, and Timing roles receive only evidence available at that decision through role-bound MCP tools. A separate evaluator holds the outcomes. The evaluator reports cumulative historical replay investment, profit/loss and ROI. These are research metrics, not live trading results or recommendations.
 
-- **Modern MEMEBench:** [task and reference agent](tasks/copy_trading/README.md). Use the built-in agent or bring a model or MCP-compatible harness.
+- [**Copy-trading-zeroshot**](tasks/copy_trading/README.md): each case gets its own five-minute decision budget. There is no separate modeling stage.
+- [**Copy-trading-v2**](tasks/copy_trading_v2/README.md): fit on pre-cutoff trade history for up to 30 minutes, then answer 200 chronological signals within **one shared five-minute window**. Report these results separately from ZeroShot.
 - **Contribute a run:** Start with a small common blind subset and a pinned protocol. A full sweep is optional. See [CONTRIBUTING.md](CONTRIBUTING.md) and the [comparison contract](docs/benchmark-comparison.md).
 
 **Data access:** New contributions target [shared MEMEBench data V1](https://www.kaggle.com/datasets/takiwang/memebench/versions/1) and [CopyTrading examples V1](https://www.kaggle.com/datasets/takiwang/memebench-copytrading-task/versions/1) with [verified issuance identities](tasks/copy_trading/README.md#release-check). If either release is unavailable, use the synthetic example below. Version 8 is for archival reproductions at their original commit. See [citation guidance and data-release gates](docs/data-release.md).
