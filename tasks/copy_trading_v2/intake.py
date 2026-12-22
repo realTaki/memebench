@@ -166,30 +166,6 @@ def load_roster(mounts, manifest, expected_digest):
     return Roster(cutoff, first_block, tuple(out), expected_digest)
 
 
-def read_pre_t_events(mounts, roster, *, limit=512):
-    """Use only recorded trading event times and block numbers, not publication timestamps or labels."""
-    require(type(limit) is int and 1 <= limit <= 4096, "invalid history size")
-    f = pq.ParquetFile(mounts.shared / TRADE)
-    columns = ["block_timestamp", "block_id"]
-    t_index = f.schema.names.index(columns[0])
-    by_block = {}
-    for g in reversed(range(f.num_row_groups)):
-        stats = f.metadata.row_group(g).column(t_index).statistics
-        if stats and stats.has_min_max and stats.min >= roster.cutoff:
-            continue
-        page = f.read_row_group(g, columns=columns)
-        for time, block in zip(page[columns[0]].to_pylist(), page[columns[1]].to_pylist(), strict=True):
-            if time is None or type(block) is not int or not 0 <= block < roster.first_block:
-                continue
-            t = utc(time)
-            if t < roster.cutoff:
-                by_block[block] = max(t, by_block.get(block, t))
-        if len(by_block) >= limit:
-            break
-    require(len(by_block) >= limit, "insufficient time-qualified fit events")
-    return tuple((by_block[b], b) for b in sorted(by_block)[-limit:])
-
-
 def main():
     parser = argparse.ArgumentParser(description="Verify the private Copy Trading V2 roster and input release.")
     parser.add_argument("--roster", type=Path, required=True)

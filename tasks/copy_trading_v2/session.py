@@ -9,9 +9,9 @@ from pathlib import Path
 from threading import RLock
 import time
 
-from .intake import COUNT, FIT_NS, LIVE_NS, parse_time, read_pre_t_events, require, utc, unique_pairs
+from .fit_data import FIT_DEFAULT_ROWS, FIT_PAGE, FIT_PAGE_ATTEMPTS, PROVENANCE, FitData
+from .intake import COUNT, FIT_NS, LIVE_NS, parse_time, require, unique_pairs
 
-FIT_PAGE = 32
 STATE_LIMIT = 64 * 1024
 FIRST_SIGNAL_GRACE_NS = 10 * 10**9
 
@@ -80,19 +80,18 @@ class Session:
     gets a file path, the sample identifier, a score, or a choice of cutoff.
     """
 
-    def __init__(self, roster, history, evaluator, directory, *, clock=time.monotonic_ns):
+    def __init__(self, roster, fit_data, evaluator, directory, *, clock=time.monotonic_ns):
         bindings = roster.bindings
         require(len(bindings) == COUNT and len({b.sample_id for b in bindings}) == COUNT
                 and all(b.ordinal == i and b.time >= roster.cutoff and b.block >= roster.first_block
                         for i, b in enumerate(bindings, 1))
                 and all(a.time <= b.time and a.block < b.block for a, b in zip(bindings, bindings[1:])),
                 "runner requires the ordered unique roster")
-        history = tuple((utc(t), b) for t, b in history)
-        require(bool(history) and len(history) <= 4096 and
-                all(t < roster.cutoff and type(b) is int and 0 <= b < roster.first_block for t, b in history),
-                "fit input is not strictly before both cutoffs")
+        require(type(fit_data) is FitData, "fit requires an evaluator-owned event history")
+        fit_data.validate(roster.cutoff, roster.first_block)
         require(not evaluator.issued, "evaluation already served another run")
-        self._roster, self._history, self._evaluation = roster, history, evaluator
+        self._roster, self._fit_data, self._evaluation = roster, fit_data, evaluator
+        self._fit_pages = {}
         self._clock = clock
         self._files = RunFiles(directory)
         self._lock = RLock()
@@ -105,13 +104,13 @@ class Session:
         self._issued = None
 
     @classmethod
-    def from_release(cls, mounts, roster, directory, *, history_size=512):
+    def from_release(cls, mounts, roster, directory, *, history_size=FIT_DEFAULT_ROWS):
         """Bind to the canonical point-in-time issuer but expose only V2-approved signal fields."""
         from tasks.copy_trading.benchmark import Evaluation
 
-        history = read_pre_t_events(mounts, roster, limit=history_size)
+        fit_data = FitData.from_release(mounts, roster.cutoff, roster.first_block, limit=history_size)
         evaluation = Evaluation.from_dataset(mounts.shared, task_dataset=mounts.task)
-        return cls(roster, history, evaluation, directory)
+        return cls(roster, fit_data, evaluation, directory)
 
     def _now_before(self, deadline):
         now = self._clock()
@@ -160,16 +159,22 @@ class Session:
             self._now_before(deadline)
             require(tool in self.tool_names(), "tool not available in this phase")
             if tool == "fit_history":
+                events = self._fit_data.events
                 require(matches(args, "offset") and type(args["offset"]) is int
-                        and 0 <= args["offset"] <= len(self._history), "expected bounded fit offset")
+                        and 0 <= args["offset"] < len(events) and args["offset"] % FIT_PAGE == 0,
+                        "expected bounded fit page offset")
                 offset = args["offset"]
-                rows = [{"recorded_swap_time": t.isoformat(), "recorded_swap_block": b}
-                        for t, b in self._history[offset:offset + FIT_PAGE]]
+                calls = self._fit_pages.get(offset, 0)
+                require(calls < FIT_PAGE_ATTEMPTS, "fit page read budget exhausted")
+                rows = [event.visible() for event in events[offset:offset + FIT_PAGE]]
                 self._now_before(deadline)
+                self._fit_pages[offset] = calls + 1
                 next_offset = offset + FIT_PAGE
-                return {"rows": rows, "next_offset": next_offset if next_offset < len(self._history) else None}
+                return {"rows": rows, "next_offset": next_offset if next_offset < len(events) else None,
+                        "provenance": PROVENANCE, "supervised_labels": False}
             if tool == "seal_fit":
                 require(matches(args, "state") and type(args["state"]) is dict, "expected a JSON object for fit state")
+                require(bool(self._fit_pages), "expose a history page before closing fit")
                 raw = canonical(args["state"])
                 require(len(raw) <= STATE_LIMIT, "fit state too large")
                 self._now_before(deadline)
@@ -237,8 +242,10 @@ class Session:
                     and self._live_end <= self._fit_start + FIT_NS + LIVE_NS, "incomplete or late run")
             require(self._files.read_decisions() == self._records, "decision ledger readback mismatch")
             self._files.read_seal(self._state_digest)
+            fit_rows = sum(min(FIT_PAGE, len(self._fit_data.events) - offset) for offset in self._fit_pages)
             return {"decisions": COUNT, "fit_elapsed_ns": self._sealed_at - self._fit_start,
-                    "live_elapsed_ns": self._last_write - self._live_start, "fit_state_verified": True}
+                    "live_elapsed_ns": self._last_write - self._live_start, "fit_state_verified": True,
+                    "distinct_fit_history_rows_exposed": fit_rows}
 
     def score(self):
         """Trusted separate call, never registered as a tool; exposes aggregate simulation only."""
