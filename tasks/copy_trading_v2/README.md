@@ -20,52 +20,65 @@ python -m tasks.copy_trading_v2.intake \
 
 Toronto evaluator-owned local verification requires the explicit `--local-fixture` option. This command only verifies the roster and timing contract; it does not run inference, score, upload, or modify Kaggle.
 
-For a trusted runner, call `resolve_mounts`, `load_roster`, and `Session.from_release` with a fresh evaluator-only output directory. History is held outside the participant process and is selected from the pinned shared trading and launch files, independently of the examples mount. Create one `create_stage_server` connection for fit and a new scoped connection for each live case; never mount its datasets, files, or scoring object into the answering process. The outer host must enforce cancellation at `Session.deadline()` and terminate non-cooperative children. Call `verified_receipt()` before the separate trusted `score()` step. A failed or restarted run must start fresh; this reference does not resume or waive a deadline.
+For a trusted runner, call `resolve_mounts`, `load_roster`, and `Session.from_release` with a fresh evaluator-only output directory. History is held outside the participant process and is selected from the pinned shared trading and launch files, independently of the examples mount. Create one `create_stage_server` connection for fit and a new scoped connection for each live case; never mount its datasets, files, or scoring object into the answering process. The outer host must close admission at `Session.deadline()` and terminate non-cooperative children. Require `verified_receipt()` and one isolated scorer receipt before accepting an aggregate; the local fixture's direct `Session.score()` path is not the hosted scorer. Failed or restarted runs start fresh and cannot borrow a deadline.
 
 The repository ships evaluator intake and the MCP state machine. Before claiming a hosted result, validate private mount/retention behavior, an external hard watchdog, and fit-to-live persistence on that host. Passing local contract checks does not constitute a hosted run or a model score.
 
 ### Kaggle hosted integration and acceptance
 
-The tracked [Kaggle export](../../kaggle-kit/build_task.py) builds ZeroShot
-only. `python kaggle-kit/build_v2_source.py <new-owner-private-source.tar>`
-exports the committed V2 source and hashes without a model, data, or a Kaggle
-request. This source package is not a provider task or score. For an admitted host, [the separate V2 entry](hosted_task.py) builds
-one ordinary `@kbench.task` around the genuine Session. It registers no task
-at import and starts no run or upload. The task factory disables task export;
-without an injected, owner-admitted `PrivateHost` it stops before fit or model
-calls. A bound task runs once; fit and all live cases use one Session. The
-binding supplies a trusted parent ID, an evaluator-owned read-only release
-factory, and a supervised stage driver. A separate guard must enforce and drain
-the driver at the actual deadline. Do not treat a request timeout, future
-cancellation, or a background thread as proof the participant stopped.
+**Hosted execution is disabled in this release.** The [V1 Kaggle notebook
+export](../../kaggle-kit/build_task.py) runs ZeroShot only. The
+[V2 task factory](hosted_task.py) admits only the hash-pinned `MockedChat` and
+synthetic evaluator with the official SDK `0.6.3` `InMemoryClient` in an
+isolated local `TESTING` process. Importing it performs no task registration or
+upload; passing a `PrivateHost`, granting credentials, or changing environment
+flags does not enable a hosted run. Use the [offline operator kit](../../kaggle-kit/compatibility/README.md)
+to check SDK compatibility, not hosted admission.
 
-The [official SDK task and prompting API](https://github.com/Kaggle/kaggle-benchmarks/blob/ci/user_guide.md)
-supports multiple calls within a single task and callable tool bridges. A
-deployment adapter must bridge only the two current stage MCP tools through an
-isolated worker, not hand the participant a Python callback with evaluator file
-access. For live phase the first returned MCP signal starts the shared clock;
-the driver observes `deadline()` as it transitions from handoff time to that
-one live deadline. The same sealed fit state is read back for every live
-case. Keep the original private mounts, scope state, per-case state digest and
-case-ID binding, and enforce the transport watchdog independently. The SDK
-[documents its dataset evaluation timeout as failure marking, not thread
-termination](https://github.com/Kaggle/kaggle-benchmarks/blob/ci/src/kaggle_benchmarks/tasks.py#L216-L228).
-No admitted Kaggle driver/host, approved mounts, cancellation proof or private
-run retention is supplied by this checkout. Enable `retain_private_raw` only
-after the evaluator verifies retention and isolation on the actual host.
+#### Operator handoff
 
-For the linked SDK revision, [the serializer](https://github.com/Kaggle/kaggle-benchmarks/blob/ci/src/kaggle_benchmarks/kaggle/serialization.py#L131-L161)
-derives raw `pyRunId` from the task name and run ID; the
-[run context module](https://github.com/Kaggle/kaggle-benchmarks/blob/ci/src/kaggle_benchmarks/contexts.py)
-is internal, so verify this hook against the installed SDK before enabling a
-host. A 200-row `Task.evaluate(...)` job is not a V2 run:
-[Kaggle's mapping notes](https://github.com/Kaggle/kaggle-benchmarks/blob/ci/atif_mapping.md#45-dataset-evaluation)
-describe independent sibling runs/IDs and completion-order collection. Keep
-the original provider `.run.json` and the evaluator's separate
+1. From the clean official checkout, build the source-only artifact in an
+   owner-private directory with `python kaggle-kit/build_v2_source.py --expect-commit "$APPROVED_COMMIT" "$PRIVATE_OUTPUT/copy-trading-v2-source.tar"`.
+   Verify its manifest and separately pin the original shared and examples
+   mounts, exact chronological roster, and proposed task version and model.
+   This export neither attaches data nor schedules Kaggle work. The operator
+   prepares the deployment; if new authorization is necessary, the owner only
+   signs in or approves the specific private workload in the official Kaggle
+   flow. No terminal commands or pasted secrets are needed from the owner.
+2. Before requesting a real run, demonstrate the missing hosted driver and
+   finalization on the actual target with a benign fixture: one `Task.run()`
+   parent, at most 30 minutes of fit and a single shared 300-second window for
+   all 200 decisions, with no evaluation-data rows. Bridge only the current
+   two stage tools. An external supervisor closes admission at the live
+   deadline and drains the participant; the isolated scorer sees a frozen
+   exact decision ledger and returns one verified aggregate receipt only
+   after all 200 decisions are timely. Verify private output retention and
+   disable retries that could exceed the shared window. SDK timeouts alone
+   [do not reap a running worker](https://github.com/Kaggle/kaggle-benchmarks/blob/v0.6.3/src/kaggle_benchmarks/tasks.py#L235-L246).
+3. Confirm the hosted termination path separately with the
+   [operator cancellation adapter](../../kaggle-kit/compatibility/hosted_cancellation/README.md).
+   Bind the numeric `run_id` from the same successful schedule response,
+   never the local `pyRunId`. Only `active_terminated_count == 1` for that
+   exact singleton, observed within the separate externally bounded grace,
+   acknowledges termination of a running Kaggle session. Use approved,
+   bounded external transport; keep its timing in the controller's own
+   monotonic clock domain. That ACK says nothing about
+   upstream inference or charges stopping. Until the hosted driver, scorer,
+   and the required provider-level guarantees are verified, keep submission
+   and production inference disabled. Do not score late work or turn a
+   missing ACK into success.
+
+The [v0.6.3 serializer](https://github.com/Kaggle/kaggle-benchmarks/blob/v0.6.3/src/kaggle_benchmarks/kaggle/serialization.py#L142-L170)
+derives `pyRunId` from the task name and local run ID. The
+[run context hook](https://github.com/Kaggle/kaggle-benchmarks/blob/v0.6.3/src/kaggle_benchmarks/contexts.py#L104-L106)
+is internal; verify it against the installed SDK. A 200-row `Task.evaluate(...)`
+job [fans out to independent runs](https://github.com/Kaggle/kaggle-benchmarks/blob/v0.6.3/src/kaggle_benchmarks/orchestration/scheduling.py#L72-L95).
+Keep the original provider `.run.json` and the evaluator's separate
 `hosted-evidence.json`; correlate by exact `pyRunId` (raw `id` if not emitted)
 and roster-bound case IDs, never filenames, shared display labels or result
-order. ATIF/`TrialResult` files are optional conversions, not original
-receipts, runtime clocks or evidence of Harbor execution.
+order. Bind both to the separately recorded external hosted run ID.
+ATIF/`TrialResult` files are optional conversions, not original receipts,
+runtime clocks or evidence of Harbor execution.
 
 After the raw parent file is closed, compare the two private evidence sources
 with separately recorded file and roster digests. Custody both file digests
