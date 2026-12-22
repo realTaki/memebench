@@ -94,3 +94,40 @@ not run models, compute scores, read outcome data or establish host isolation.
 Keep both run evidence files owner-private, and publish only authorized
 aggregate results after independent hosted isolation, hard-stop, and
 fit-to-live evidence is accepted.
+
+### Optional native Linux worker boundary
+
+`LinuxScorerBoundary` in `hosted_isolation.py` is a local owner-driver building
+block, not a Kaggle hook. It starts one pinned Python worker in a fresh
+Bubblewrap namespace for every fit or live scope. Use
+`supervise_participant(stdin_fd=..., stdout_fd=...)` with the evaluator's
+directional protocol pipes. The local watchdog owns process-tree termination
+and reaping under the Session deadline. The worker is PID 1 of its new PID
+namespace, so a worker exit also tears down remaining namespace processes.
+The worker sees only its sealed script,
+the small system Python runtime, synthetic devices, private scratch memory,
+and the pipes. The evaluator checkout, raw data, home, environment, filesystem
+configuration, and host network are not mounted or passed through. An
+unsupported or failing sandbox stops the run, with no direct Python fallback.
+
+Set participant and scorer scripts by independently approved SHA-256s. Set the
+fixed scorer inputs to owner-only snapshots: labels, a scoring artifact, and
+optionally a score-only credential if the scoring environment provisions one.
+Use `None` for that field when the scorer needs no credential. Do not put
+keys in the participant shim, generated source package, argv, or inherited
+environment. `launch_scorer()` opens the configured file descriptors only after
+one fit and 200 live worker scopes finish and the Session verifies all 200
+timely durable decisions and the original fit seal. Labels (at most 16 MiB),
+artifact (4 MiB), and optional credential (16 KiB) are copied to independent,
+SHA-verified, write-sealed memory, not mounted from mutable host inodes.
+The original file must remain unchanged while its snapshot is read. A sealed
+snapshot of that exact Session's decisions is the fourth read-only file.
+The boundary offers no path or credential argument to the participant. The owner must
+reap the scorer, validate its aggregate output, and keep it off the participant
+channel. No score is delivered for an incomplete, cancelled, or tampered run.
+
+This boundary was implemented for a pinned Linux Python runtime on arm64 or
+x86-64 with Bubblewrap and kernel file seals. Check the actual target kernel,
+toolchain, worker runtime/dependency closure, and no-egress permissions before
+considering a hosted profile. Local isolation and descendant reaping are not
+evidence that an external provider stops a remote in-flight model request.

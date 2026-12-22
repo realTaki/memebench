@@ -263,6 +263,12 @@ class Session:
             observed = self._clock()
             return (observed if self._live_end is not None and observed >= self._live_end else None)
 
+    def verified_scorer_decisions(self):
+        """Owner-only handoff of this run's durable decisions, after completion."""
+        with self._lock:
+            self.verified_receipt()
+            return b"".join(canonical(item) + b"\n" for item in self._records)
+
     def persist_hosted_evidence(self, parent, *, watchdog_ns=None):
         """Private host record; saved before the provider writes its own raw parent run."""
         from .hosted_receipt import CAPTURE_SCHEMA, checked_parent
