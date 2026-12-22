@@ -35,6 +35,7 @@ class Receipt:
     killed: int
     observed_ns: int
     drained_ns: int
+    nonzero_descendants: int = 0
 
 
 def _send(fd, obj):
@@ -59,6 +60,7 @@ def _drain(leader, status, observed, prior=None):
     reaped = 0 if prior is None else 1
     code = prior
     killed = set()
+    nonzero_descendants = 0
     while True:
         try:
             pid, w = os.waitpid(-1, os.WNOHANG)
@@ -68,6 +70,8 @@ def _drain(leader, status, observed, prior=None):
             reaped += 1
             if pid == leader:
                 code = os.waitstatus_to_exitcode(w)
+            elif os.waitstatus_to_exitcode(w) != 0:
+                nonzero_descendants += 1
             continue
         for i in _child_pids():
             # Only direct, unreaped children. None can be recycled before we
@@ -86,7 +90,7 @@ def _drain(leader, status, observed, prior=None):
         raise WorkerError("missing direct worker status")
     if status == "finished" and (reaped != 1 or killed):
         status = "unclosed_children"
-    return Receipt(status, code, reaped, len(killed), observed, time.monotonic_ns())
+    return Receipt(status, code, reaped, len(killed), observed, time.monotonic_ns(), nonzero_descendants)
 
 
 def _guardian(inbox, outbox, initial, pass_fds, worker_argv, stdin_fd, stdout_fd):
