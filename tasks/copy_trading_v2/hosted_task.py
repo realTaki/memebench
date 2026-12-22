@@ -1,7 +1,11 @@
-"""One private Kaggle V2 parent; no source upload, registration at import, or default model."""
+"""Disabled hosted V2 entry and a pinned SDK-only offline compatibility harness."""
 
 from dataclasses import dataclass
+from hashlib import sha256
 from math import isfinite
+import os
+from pathlib import Path
+import sys
 from threading import Lock
 from typing import Callable
 
@@ -21,7 +25,7 @@ class StageExpired(TimeoutError):
 
 @dataclass(frozen=True)
 class PrivateHost:
-    """Operator-wired, already-admitted host, never a Kaggle task argument.
+    """Operator-owned harness wiring, never proof of hosted admission or a Kaggle task argument.
 
     drive(llm, mcp_server, phase, ordinal, deadline) owns isolation, MCP serving,
     and hard cancellation. The evaluator passes a Server, never a dataset or
@@ -68,12 +72,19 @@ def stop_live(session, parent, observed):
     raise Rejected("shared live window expired; no score") from None
 
 
-def run_parent(llm, host):
-    """Run exactly one fit and the same Session's 200 sequential MCP cases."""
+def _run_fixture_parent(kbench, llm, host):
+    """The arithmetic comparison is local fixture evidence, not production scoring."""
+    try:
+        mocked_chat, synthetic_evaluator = _require_local_fixture(kbench)
+        require(type(llm) is mocked_chat, "local compatibility task requires the pinned mock actor")
+    except Rejected as exc:
+        raise kbench.tasks.NonRecoverableError(str(exc)) from None
     parent = checked_parent(host.parent())
     session = host.open_session()
     require(type(session) is Session, "expected the trusted V2 session")
     try:
+        require(isinstance(session._evaluation, synthetic_evaluator),
+                "local compatibility task cannot use a release evaluator")
         host.drive(llm, create_stage_server(session), "fit", None, session.deadline)
         require(session.scope() == ("live", 1), "fit did not seal exactly once")
         for ordinal in range(1, COUNT + 1):
@@ -102,16 +113,57 @@ def run_parent(llm, host):
         session.close()
 
 
-def make_kaggle_task(kbench, host=None, *, retain_private_raw=False):
-    """Use the SDK's ordinary single-task API only when an owner wires a host.
+_FIXTURES = {
+    "official_v063_mocks": ("MockedChat", "52c3c6241d61c7443e0902489ae47ee2568194fb45e7176833e309e97de1ed34"),
+    "synthetic_cases": ("FakeEvaluation", "305939c872d7c4f8efdb684810835f4c9d63fd0bae59e4033905d0aa21424bcb"),
+}
+_HOST_DISABLED = ("Hosted V2 is not admitted: the SDK provider path must first bind one "
+                  "isolated Session, participant drain and the unique scorer receipt.")
 
-    The injected driver, isolated model request cancellation, and private raw
-    retention still have to be verified on the actual approved hosting surface.
-    There is no automatic .run(), .evaluate(), or hosted task publication here.
+
+def _require_local_fixture(kbench):
+    # A user-set mode or a PrivateHost object alone cannot enable the provider.
+    # Both pinned fixture modules intentionally stay outside the source pack.
+    require(kbench is sys.modules.get("kaggle_benchmarks") and kbench is not None
+            and getattr(kbench, "__version__", None) == "0.6.3"
+            and os.environ.get("BENCHMARK_MODE") == "TESTING"
+            and os.environ.get("PYTHON_DOTENV_DISABLED") == "1"
+            and sys.flags.isolated and sys.dont_write_bytecode and not sys.flags.optimize,
+            _HOST_DISABLED)
+    require(kbench.config.execution_mode is kbench.ExecutionMode.TESTING
+            and kbench.config.enable_caching is False and not kbench.llms
+            and type(kbench.client) is kbench.clients.InMemoryClient,
+            _HOST_DISABLED)
+    types = []
+    for name, (class_name, expected) in _FIXTURES.items():
+        obj = sys.modules.get(name)
+        spec = getattr(obj, "__spec__", None)
+        path = getattr(obj, "__file__", None)
+        require(type(path) is str and spec is not None and spec.origin == path
+                and Path(path).is_absolute() and Path(path).name == name + ".py", _HOST_DISABLED)
+        try:
+            with Path(path).open("rb") as stream:
+                source = stream.read((1 << 18) + 1)
+        except OSError:
+            raise Rejected(_HOST_DISABLED) from None
+        cls = getattr(obj, class_name, None)
+        require(len(source) <= (1 << 18) and sha256(source).hexdigest() == expected
+                and isinstance(cls, type) and cls.__module__ == name, _HOST_DISABLED)
+        types.append(cls)
+    return tuple(types)
+
+
+def make_kaggle_task(kbench, host=None, *, retain_private_raw=False):
+    """Construct only the pinned local compatibility task; provider execution is disabled.
+
+    The real hosted flow still needs its own operator-approved finalization that
+    verifies isolation, cancellation and one scorer receipt before accepting
+    a result. It may not return this fixture's direct Session.score replay.
     """
+    _require_local_fixture(kbench)  # Reject before decorating or registering a provider task.
     require(host is None or type(host) is PrivateHost, "invalid trusted host configuration")
     require(type(retain_private_raw) is bool and (not retain_private_raw or host is not None),
-            "raw run retention requires an admitted private host")
+            "raw run retention requires the private compatibility harness")
     lock = Lock()
     consumed = False
 
@@ -123,6 +175,6 @@ def make_kaggle_task(kbench, host=None, *, retain_private_raw=False):
             if host is None or consumed:
                 raise kbench.tasks.NonRecoverableError("V2 host missing or this parent was already used.")
             consumed = True
-        return run_parent(llm, host)
+        return _run_fixture_parent(kbench, llm, host)
 
     return copy_trading_v2
