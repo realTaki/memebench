@@ -144,3 +144,25 @@ x86-64 with Bubblewrap and kernel file seals. Check the actual target kernel,
 toolchain, worker runtime/dependency closure, and no-egress permissions before
 considering a hosted profile. Local isolation and descendant reaping are not
 evidence that an external provider stops a remote in-flight model request.
+
+### Binding an SDK candidate's tools
+
+The Kaggle 0.6.3 [candidate prompt API](https://github.com/Kaggle/kaggle-benchmarks/blob/v0.6.3/src/kaggle_benchmarks/actors/llms.py)
+takes synchronous Python callables, not an MCP server object. On an
+operator-supplied, authenticated MCP channel **already bound to just this
+stage**, use `bind_kaggle_tools(session, portal, "fit")` or
+`bind_kaggle_tools(session, portal, "live", ordinal=n)` from
+`kaggle_tools.py`. Use the resulting list as the actor's `tools=` argument.
+The synchronous SDK thread must differ from the AnyIO portal thread that owns
+the initialized ClientSession. The fit tools expose history and accept a
+JSON-encoded object for the one-time seal; the live tools expose the current
+signal and accept one Boolean decision. A successful terminal call or an
+indeterminate MCP error closes that binding. Continue with a fresh connection
+to the evaluator's next stage, not a re-used registry or an automatic retry.
+
+This adapter does not start the model, supply a credential, or admit a
+provider. In particular a Kaggle model proxy request can outlive a local
+timeout; a task-run cancellation acknowledgment is not an acknowledgment
+from the individual inference provider. A local scorer sandbox does not
+prove that separate mounts or processes are available in a hosted notebook.
+Keep those host admission gates in force.

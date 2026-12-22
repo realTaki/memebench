@@ -23,7 +23,7 @@ def git(*args):
 # examples, executable wheels, owner settings, or participant records.
 TASK_PREFIX = "tasks/copy_trading_v2/"
 V2 = {"README.md", "__init__.py", "fit_data.py", "intake.py", "mcp.py", "session.py",
-      "hosted_task.py", "hosted_receipt.py", "hosted_isolation.py", "watchdog.py"}
+      "hosted_task.py", "hosted_receipt.py", "hosted_isolation.py", "watchdog.py", "kaggle_tools.py"}
 KIT_PREFIX = "kaggle-kit/compatibility/"
 KIT = {"README.md", "check_copy_trading_v2.py", "official_v063_mocks.py", "requirements.in",
        "requirements-linux-aarch64-py312.lock", "SHA256SUMS", "synthetic_cases.py",
