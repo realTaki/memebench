@@ -104,6 +104,31 @@ Keep that result separate from API runs. Kaggle sessions use Secrets; a local
 OAuth run does not carry numbered Kaggle execution evidence. Keep OAuth
 files on the machine that owns the login.
 
+## Check local readiness without a model
+
+On a compatible local Python environment with `pyarrow==26.0.1`,
+`mcp==1.30.0` and `jsonschema`, use a clean checkout and your local copies
+of the two pinned V1 inputs. For the unified layout created by
+`tasks/download_datasets.py`:
+
+```sh
+python kaggle-kit/run.py --mode local-readiness --commit "$(git rev-parse HEAD)" \
+  --dataset ./datasets --dataset-version 1 --task-dataset-version 1
+```
+
+For split local inputs, give the shared root to `--dataset` and the directory
+containing `examples.parquet` to `--task-dataset`. This mode verifies the same
+ordered paper-200 cohort (seed 42), calls the native timing MCP tools
+`token_metadata` and `timing_entry_context` for its first case, then submits
+one fixed **Follow** decision to the official replay scorer. It reports tool
+and scoring times and a single simulated P&L, with a 300-second deadline for
+the entire check. It uses no model, credentials or network and does not write
+a contribution `results.json`.
+
+The native reader can use its validated local trader-history sidecar when
+present. The original hosted Kaggle inputs still reject local overrides. A
+local readiness result is neither a hosted check nor a full-roster result.
+
 ## Kaggle Community Benchmark
 
 The [Copy-trading-zeroshot source](benchmark.py) sets a five-minute model-request timeout for each question. Its historical SDK registration name is `MEMEBench Copy Trading`. For the separate 30-minute fit and five-minute batch task, see [Copy-trading-v2](../tasks/copy_trading_v2/README.md).

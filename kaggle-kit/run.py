@@ -15,6 +15,7 @@ from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+LOCAL_CASE_TIMEOUT = 300
 ARMS = {
     "simple-agent+GPT-6-Luna-Medium": ("gpt-6-luna", "OPENAI_API_KEY"),
     "simple-agent+Step-5-Medium": ("step-5", "STEP5_API_KEY"),
@@ -102,9 +103,44 @@ def authorize(args, model, key, env):
     return provider
 
 
+def local_readiness(args):
+    require(not Path("/kaggle/input").is_dir(), "Local readiness is not a Kaggle hosted run.")
+    require(args.dataset and args.dataset_version == 1 and args.task_dataset_version == 1
+            and args.count == 200, "Local readiness requires the two V1 inputs and the paper-200 cohort.")
+    require(not (args.allow_live or args.secret_name or args.step5_base_url
+                 or args.auth != "api_key" or args.local_trace or args.check_runtime
+                 or args.arm != next(iter(ARMS))
+                 or args.output != Path("/kaggle/working/results.json")),
+            "Local readiness takes no provider, secret, runtime, trace or result output options.")
+    command = [sys.executable, "-I", "-B", str(ROOT / "kaggle-kit/local_readiness.py"),
+               args.commit, str(args.dataset.absolute())]
+    if args.task_dataset is not None:
+        command.append(str(args.task_dataset.absolute()))
+    # No inherited credentials, MCP endpoints, user site or Python path.
+    env = {k: os.environ[k] for k in ("LANG", "LC_ALL") if k in os.environ}
+    try:
+        run = subprocess.run(command, cwd=ROOT, env=env, capture_output=True,
+                             text=True, timeout=LOCAL_CASE_TIMEOUT, check=False)
+    except subprocess.TimeoutExpired:
+        raise KitError("Local readiness exceeded 300 seconds; no score exported.") from None
+    require(run.returncode == 0, "Local readiness stopped during input, MCP or replay checks; no score exported.")
+    try:
+        receipt = json.loads(run.stdout)
+        require(receipt["kind"] == "local-readiness" and receipt["code_commit"] == args.commit
+                and receipt["ordinal"] == 1 and receipt["fixed_follow"] is True
+                and receipt["model_calls"] == 0 and receipt["metrics"]["scored_cases"] == 1,
+                "Local readiness returned an unexpected receipt; no score exported.")
+    except (KeyError, TypeError, ValueError):
+        raise KitError("Local readiness returned an invalid receipt; no score exported.") from None
+    source(args.commit)
+    print(json.dumps(receipt, sort_keys=True, allow_nan=False))
+
+
 def execute(args):
     source(args.commit)
     os.umask(0o077)
+    if args.mode == "local-readiness":
+        return local_readiness(args)
     tmp = Path(tempfile.mkdtemp(prefix="memebench-kaggle-", dir="/tmp"))
     env = child_env(tmp)
     if args.mode == "smoke":
@@ -192,7 +228,7 @@ def execute(args):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--commit", required=True)
-    p.add_argument("--mode", choices=("smoke","preview","live"), default="smoke")
+    p.add_argument("--mode", choices=("smoke","preview","live","local-readiness"), default="smoke")
     p.add_argument("--dataset", type=Path)
     p.add_argument("--dataset-version", type=int)
     p.add_argument("--task-dataset", type=Path)
