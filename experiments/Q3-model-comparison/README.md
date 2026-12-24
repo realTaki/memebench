@@ -12,34 +12,37 @@ No web search. Q1 changes the evidence; Q3 leaves it intact.
 | `sol` | `gpt-6.2-sol` | Medium |
 | `astra` | `gpt-6.3-astra` | Medium |
 
-Astra must be enabled for the subscription before the live comparison. Use a
-single contemporaneous run window if possible; interleave matching queue slices
-and record the timings and source commit. Older 6.2 Astra or old-tool Sol results
-are not substitutes. Report how the three configured models rank on this task;
-a difference in follow rate is neither a quality score nor evidence of a general
-relationship between model capability and trading behavior.
+## Current native readiness
+
+Luna Simple is the only qualified native local provider route for this
+three-model design. Its reviewed 200-case native baseline follows 77/200
+(38.5%); do not compare it directly to the historical V9 Sol/Astra scores.
+Sol and Astra have registered experiment profiles, but their live entry
+points fail until the exact models are qualified through the native
+subscription relay. They may run a structural --dry-run without verifying a
+model response. No legacy adapter fallback or model substitution is allowed.
 
 ```sh
 cd experiments/Q3-model-comparison
-umask 077
-mkdir -p log
-./astra/run.sh /path/to/mounted-data --preview
-./luna/run.sh /path/to/mounted-data > log/luna.jsonl 2> log/luna.stderr
-# Repeat for sol and astra with the same dataset and environment.
-python score.py /path/to/mounted-data log > results.local.json
+./luna/run.sh --shared /path/to/shared-v1 --examples /path/to/examples-v1 --dry-run
+./sol/run.sh --shared /path/to/shared-v1 --examples /path/to/examples-v1 --dry-run
+./astra/run.sh --shared /path/to/shared-v1 --examples /path/to/examples-v1 --dry-run
 ```
 
-Use the [Simple runner's prerequisites and Pi OAuth login](../../benchmarks/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/agent/README.md).
-The scorer validates each ledger against the same 200 IDs, reports follow rate,
-gross invested, cumulative P&L, ROI and paired decision flips versus Luna.
-Timeouts count as skips and execution errors must be repaired before scoring.
-Publish reviewed aggregates as `results.json`; keep generated drafts and logs local.
+For live qualification, the existing native runner, Harbor Agent dispatcher
+and participant config must accept an exact allowlisted model, propagate it
+to the participant and evaluator relay, validate each request model/effort
+and record every actual provider-returned model. Current Luna checks are
+fixed in `tasks/_harbor/run.py`, `provider.py`, `harbor_agent.py`,
+`participant.py` and ZeroShot reconciliation. Implement that qualified
+configuration-specific route, not a generic provider bypass or a reused Luna
+result with changed labels. Keep OAuth and identical evidence, images,
+resource ceilings, Harbor version, roster and 300-second budget; then run
+Sol/Astra and a comparable Luna control. No new provider calls are authorized
+by this migration. The existing historical scorer and result do not represent native
+receipts.
 
-Each arm directory contains its configuration and entry point. Keep draft
-aggregates in `results.local.json`; publish the reviewed question table as
-`results.json` after scoring.
-
-## Matched V9 results
+## Historical matched V9 results (not Harbor)
 
 The original three-model comparison covers the same 200 paper cases in each
 arm. It reuses verified Simple leaderboard submissions; there were no model

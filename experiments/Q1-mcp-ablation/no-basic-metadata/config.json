@@ -4,7 +4,6 @@
   "harness": "simple-agent",
   "model": "gpt-6-luna",
   "reasoning_effort": "medium",
-  "dataset_version": 10,
   "seed": 42,
   "count": 200,
   "paper_only": true,
@@ -12,5 +11,16 @@
   "auth_mode": "subscription_oauth",
   "tool_count": 18,
   "web_search": false,
-  "evidence_projection": "no-basic-metadata"
+  "evidence_projection": "no-basic-metadata",
+  "orchestrator": "harbor",
+  "evaluation_protocol": "local-query-artifact-native-v2",
+  "dataset": {
+    "ref": "takiwang/memebench",
+    "version": 1,
+    "task": {
+      "ref": "takiwang/memebench-copytrading-task",
+      "version": 1
+    }
+  },
+  "readiness": "blocked_evaluator_mask"
 }

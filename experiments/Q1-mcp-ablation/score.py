@@ -1,4 +1,4 @@
-"""Score Q1 on the complete shared 200-case cohort with canonical replay."""
+"""Historical legacy scorer (not native Harbor). Score Q1 on the complete shared 200-case cohort with canonical replay."""
 import argparse
 import hashlib
 import json
@@ -22,7 +22,10 @@ def main():
     p.add_argument("dataset", type=Path)
     p.add_argument("log_dir", type=Path, help="Private ARM.jsonl files, one per tested arm")
     p.add_argument("--arms", nargs="+", choices=ARMS, default=ARMS)
+    p.add_argument("--historical-legacy", action="store_true", help="Explicitly use a pinned historical checkout and legacy ledger, not native receipts")
     args = p.parse_args()
+    if not args.historical_legacy:
+        p.error("This is the legacy scorer; no complete native comparison is available. Use --historical-legacy only on the matching historical inputs.")
     input_path(args.dataset)
     if "full" not in args.arms or len(set(args.arms)) != len(args.arms):
         p.error("include one full control and use each arm at most once")

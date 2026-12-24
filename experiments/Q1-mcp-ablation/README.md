@@ -1,12 +1,13 @@
 # Q1: Which MCP information changes copy-trading decisions?
 
-Run **Simple + GPT-6 Luna (Medium)** on the same 200 paper cases (seed
-42). All five arms use the same prompts, 18 tool schemas, subscription
-OAuth and 300-second deadline. The mask acts on validated tool pages before
-the model sees them. Under `agent-autonomy-v2`, it applies to the coordinator
-and every optional analyst. Published results used their own pinned checkout:
-the earlier delegated protocol supplied identity text to the coin analyst and
-forwarded scalar citations. Do not pool those results with new attempts.
+The target native experiment uses **Simple + GPT-6 Luna (Medium)** on the same 200 paper cases (seed
+42). The five intended arms use identical prompts, 18 evidence tool schemas, subscription
+OAuth and a 300-second Harbor Agent phase. The mask must act inside the
+evaluator after the normal evidence policy and before materializing **any**
+JSONL page or chart in the participant's read-only query directory.
+The historical delegated adapter supplied identity text to the coin analyst
+and forwarded scalar citations; its architecture differs from native local
+analysis. Do not pool those results with native attempts.
 
 | Arm | Information withheld |
 | --- | --- |
@@ -22,38 +23,64 @@ even for identity-only rows. The intervention is on **supplied evidence**:
 addresses, trade history, chart shape and independent detector outputs
 can still provide indirect clues. Tool use is the agent's choice.
 
-## Reproduce
+## Native Harbor readiness and reproduction
 
-Use the [Simple runner's prerequisites and Pi login](../../benchmarks/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/agent/README.md).
-Use the [pinned public input](../../tasks/copy_trading_zeroshot/README.md#release-check)
-once the exact version is available. V10 retains the same 500-case paper queue but changes some token metadata pages.
-Keep each execution on its exact source commit and dataset. Score earlier
-runs with their original checkout and data version.
-Use a clean, pinned checkout and a new private log directory.
+Only the unmasked `full` baseline is currently runnable with native Harbor.
+For this baseline the actual reviewed native 200-case Simple result exists
+([native report](../../benchmarks/copy_trading_zeroshot/native-local-luna-medium-seed42-200.md):
+77/200 follow, 38.5%). The four masked entry points explicitly stop before
+starting any trial because the native evaluator has no evidence projection hook.
+They never run as unmasked controls or fall back to the old host adapter.
 
 ```sh
 cd experiments/Q1-mcp-ablation
-umask 077
-data=/path/to/mounted-data
-./full/run.sh "$data" --preview > /dev/null
-./full/run.sh "$data" --check
-mkdir log
-for arm in full no-name-symbol no-comments no-derived-finance no-basic-metadata; do
-  "./$arm/run.sh" "$data" > "log/$arm.jsonl" 2> "log/$arm.stderr" || exit 1
-done
-python score.py "$data" log > results.local.json
+./full/run.sh --shared /path/to/shared-v1 --examples /path/to/examples-v1 --dry-run
+# For a separately authorized new baseline:
+# ./full/run.sh --shared /path/to/shared-v1 --examples /path/to/examples-v1
 ```
 
-Preview checks the queue without inference. The offline check verifies
-the original ordered cohort, launch bindings, all five identity projections
-and a digest of every control metadata page. It must find both fields on
-200/200 cases (183/183 mints), including two cases for the same mint whose
-control-only issuance strings are escaped. V9 had 198/200 displayable pairs. Run all five arms from offset
-zero with this same release, not a mixture of old and repaired results.
-Interleave matched slices with `--offset N --stop-offset M` when practical.
-For resumption, append only after verifying the existing ordered prefix.
-Resolve execution errors at their exact offsets; explicit timeouts count
-as skips. Private ledger rows carry the arm, commit and data fingerprints.
+The launcher calls the same [canonical Harbor runner](../../tasks/_harbor/README.md)
+as the native benchmark (seed 42, size 200, paper cohort, independent case
+containers, 300 seconds, 1 CPU/6 GiB Agent and 2 CPU/8 GiB MCP).
+No private decision logs or model calls are produced by --dry-run. The
+historical `policy.py` contains the reviewed projection logic; the old
+`adapter.py`, `adapter.sh`, `audit.py` and legacy scorer are not native execution
+interfaces. Use the original pinned checkout if reproducing a historical run.
+
+### Minimal native mask integration
+
+- Register exactly the five existing arms as an evaluator-owned immutable
+  ZeroShot experiment setting. A canonical benchmark (no experiment setting)
+  and Q1 full must remain byte-equivalent for evidence and prompts.
+- Apply the pure policy from [policy.py](policy.py) to the validated tool page
+  in `tasks/copy_trading_zeroshot/mcp/server.py` before `query_artifacts.materialize`
+  or inline serialization, consistently for coin/wallet/timing. Withheld whole
+  pages must return unavailable evidence and write **no** unmasked artifact;
+  preserve registered schemas and pagination where the mask permits rows.
+  The trusted setting travels from the canonical Harbor job plan through the
+  evaluator-only sidecar mount/config, not a model-selectable option.
+- Bind arm and mask source digest to the job plan, private native receipt and
+  reviewed aggregate; prevent resume or provider recovery across different
+  treatments. Run invented-fixture offline checks for all five arms, including
+  no bypass via local query files, chart images, other roles or parallel calls;
+  then verify the shared real 200-case roster and identity metadata.
+- Reproduce all four treatment arms against a contemporaneous, identically
+  qualified native full control. The existing 200-case baseline is a useful
+  reference; count it as the matched control only if the integrated full path,
+  exact snapshot and treatment-independent conditions are verified. Otherwise
+  rerun full too. Do not publish a native Q1 score until complete matching
+  receipts exist. No model ablation was started by this migration.
+
+## Historical V9 results (not Harbor)
+
+[results.json](results.json) remains the reviewed old 1,000-decision result
+from the pinned V9 execution. Full followed 18/200 (9%); the largest old
+follow-rate contrast was derived-finance removal (−8 percentage points).
+Native full follows 77/200 (38.5%, +29.5 pp relative to the old full).
+The baseline shift exceeds every historical masking contrast; those effects
+cannot be treated as results of the native architecture. V9's 198/200
+displayable name/symbol pairs and the repaired release's 200/200 availability
+are also distinct input conditions.
 
 ## Analysis
 
