@@ -16,7 +16,7 @@ class HarborResourcesTest(unittest.TestCase):
             self.assertEqual((agent["cpus"], agent["memory_mb"], agent["docker_image"]),
                              (1, 6144, "memebench-agent:local"))
             self.assertEqual(conf["verifier"]["environment_mode"], "separate")
-            self.assertEqual(conf["verifier"]["environment"], {"cpus": 1, "memory_mb": 1024})
+            self.assertEqual({k:conf["verifier"]["environment"][k] for k in ("cpus","memory_mb")}, {"cpus": 1, "memory_mb": 1024})
             compose = (directory / "environment/docker-compose.yaml").read_text()
             self.assertIn("cpus: 1.0\n    mem_limit: 6g\n    memswap_limit: 6g", compose)
             self.assertIn("image: memebench-mcp:local\n    cpus: 2.0\n    mem_limit: 8g\n    memswap_limit: 8g", compose)

@@ -110,11 +110,24 @@ def run_observed(cmd, env, cwd, job, *, expected_trials=1):
                     if (error and error!="AgentTimeoutError") or rejected or wrong:
                         stopped={"trial":directory.name,"error":error,"provider_status":rejected,"model_mismatch":wrong}
                         (job/"stopped.json").write_text(json.dumps(stopped))
-                        process.send_signal(__import__("signal").SIGINT)
+                        # Detached queues can inherit SIGINT ignored; terminate
+                        # the exact native scheduler. Do not continue dispatching
+                        # inactive MCP trials after the first unresolved failure.
+                        process.terminate()
                         break
                 if stopped:break
             time.sleep(.4)
-        status = process.wait()
+        if stopped:
+            try:status=process.wait(timeout=15)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                status=process.wait()
+            for directory in job.glob("*__*"):
+                if not directory.is_dir():continue
+                ids=docker("ps","-aq","--filter",f"label=com.docker.compose.project={directory.name.lower()}").splitlines()
+                if ids:subprocess.run(["docker","rm","-f",*ids],check=False,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        else:
+            status = process.wait()
     if previous is None:
         os.environ.pop("MEME_MCP_CONTAINER",None)
     else:

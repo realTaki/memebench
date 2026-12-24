@@ -4,6 +4,7 @@ from hashlib import sha256
 import json
 import os
 import random
+import re
 from pathlib import Path
 import subprocess
 import argparse
@@ -131,6 +132,123 @@ def reconcile_trial(trial, record, *, timeout, expected, synthetic):
             "seconds": (submitted_at-start).total_seconds() if timely else timeout}
 
 
+# Resume only a pinned roster across reviewed infrastructure-only repairs.
+# Raw prior receipts retain their original commit and digest; never rewrite them.
+RESUME_CHANGES = {
+    "tasks/_harbor/serve.py", "tasks/_harbor/persistent.py",
+    "tasks/_harbor/resources.py", "tasks/_harbor/harbor_agent.py",
+    "tasks/_harbor/run.py", "tasks/_harbor/job_session.py",
+    "tasks/_harbor/zeroshot_job.py", "tasks/_harbor/README.md",
+    "tasks/copy_trading_zeroshot/harbor_batch.py",
+    "tasks/copy_trading_zeroshot/score_run.py",
+    "tasks/tests/test_zeroshot_harbor_batch.py", "tasks/tests/test_harbor_resources.py",
+}
+
+
+def verify_resume_revision(original, current):
+    if original == current:
+        return
+    subprocess.run(["git","merge-base","--is-ancestor",original,current],cwd=ROOT,check=True)
+    changes=set(subprocess.check_output(["git","diff","--name-only",original,current],cwd=ROOT,text=True).splitlines())
+    if not changes <= RESUME_CHANGES:
+        raise ValueError("Recovery revision changes benchmark treatment: "+str(sorted(changes-RESUME_CHANGES)))
+
+
+def prior_jobs(job):
+    path=Path(job)/"private"/"resume.json"
+    parents=[Path(p).resolve(strict=True) for p in json.loads(path.read_text())["prior_jobs"]] if path.is_file() else []
+    chain=[*parents,Path(job).resolve(strict=True)]
+    if len(chain)!=len(set(chain)):
+        raise ValueError("Duplicate resumed job")
+    return chain
+
+
+def read_verified_prior(jobs, roster, entry, *, current_commit):
+    """Extract only matching, sealed, resource-verified native trials.
+    A timely sealed answer that needs grader repair blocks duplicate inference.
+    A later copied receipt from another ordinal is not evidence of execution.
+    """
+    from tasks._harbor.resources import verified
+    raw=encoded(roster)+b"\n"
+    digest=sha256(raw).hexdigest()
+    cfg=json.loads((ROOT/entry).read_text())
+    expected={c["item"]:{**c,"release":roster["release"]} for c in roster["cases"]}
+    rows,details,models={},[],set()
+    for job in jobs:
+        if (job/"private/roster.json").read_bytes()!=raw:
+            raise ValueError("Prior roster differs byte-for-byte")
+        plan=json.loads((job/"batch-plan.json").read_text())
+        if plan["queue_sha256"]!=roster["queue_sha256"] or plan["roster_sha256"]!=digest:
+            raise ValueError("Prior plan differs from the sealed roster")
+        verify_resume_revision(roster["commit"],plan["commit"])
+        verify_resume_revision(plan["commit"],current_commit)
+        native=json.loads((job/"native-job-input.json").read_text())["agents"]
+        if (len(native)!=1 or native[0].get("model_name")!=cfg["model"] or
+                native[0].get("kwargs",{}).get("harness")!=cfg["harness"]):
+            raise ValueError("Prior job is a different model/harness")
+        for directory in sorted(job.glob("case-*__*")):
+            match=re.match(r"case-(\d+)__",directory.name)
+            if not match:continue
+            i=int(match.group(1))
+            ev=directory/"artifacts/evidence/result.json"
+            result_path=directory/"result.json"
+            if not ev.is_file():continue
+            record=json.loads(ev.read_text())
+            if record.get("item")!=i:
+                continue  # stale copied prior-case artifact is not execution
+            if i not in expected or record.get("roster_sha256")!=digest or record.get("sample_id")!=expected[i]["sample_id"]:
+                raise ValueError("Prior artifact identity/roster mismatch")
+            if not result_path.is_file():
+                if record.get("status")=="submitted":raise ValueError("Prior sealed answer needs native phase recovery; do not rerun")
+                continue
+            result=json.loads(result_path.read_text())
+            try:
+                row=reconcile_trial(result,record,timeout=SECONDS,expected=expected[i],synthetic=False)
+                reward=(result.get("verifier_result") or {}).get("rewards")
+                resource=json.loads((directory/"resources.json").read_text())
+                if not verified(resource) or any(v.get("kernel_cgroup") is None for v in resource.values()):
+                    raise ValueError("Prior trial's cgroup receipt missing or invalid")
+                if reward is None or reward.get("scored_cases")!=int(record["status"]=="submitted"):
+                    raise ValueError("Prior native verifier missing")
+                meter=directory/"artifacts/evidence/provider.jsonl"
+                observed=[json.loads(line) for line in meter.read_text().splitlines()]
+                returned={r.get("model") for r in observed if r.get("event") in ("response.completed","response.done")}
+                if row["status"]=="answered" and (not returned or not all(isinstance(m,str) and (m=="gpt-6-luna" or m.startswith("gpt-6-luna-20")) for m in returned)):
+                    raise ValueError("Prior provider identity absent or mismatched")
+            except (OSError,ValueError,KeyError,TypeError):
+                if record.get("status")=="submitted":
+                    raise ValueError(f"Prior ordinal {i} has a sealed answer requiring verifier recovery; do not rerun")
+                continue
+            if i in rows:raise ValueError("Duplicate verified ordinal in recovery chain")
+            row["auth_mode"]="subscription_oauth"
+            rows[i]=row
+            models.update(returned)
+            details.append({"item":i,"status":row["status"],"trial_id":result["id"],
+                            "evidence_sha256":sha256(ev.read_bytes()).hexdigest(),
+                            "execution_commit":plan["commit"],"job":job.name})
+    if len(models)>1:raise ValueError("Mixed model revisions across resumed jobs")
+    return rows,details,models
+
+
+def prepare_resume(previous, output, entry, shared, examples, seed, size, current_commit):
+    jobs=prior_jobs(previous)
+    raw=(jobs[0]/"private/roster.json").read_bytes()
+    roster=json.loads(raw)
+    if (roster["seed"],roster["size"])!=(seed,size):
+        raise ValueError("Resume must retain the original seed and size")
+    verify_resume_revision(roster["commit"],current_commit)
+    if encoded(preflight(shared,examples,roster["commit"],seed,size))+b"\n"!=raw:
+        raise ValueError("Preflight no longer reproduces the original exact roster")
+    rows,details,models=read_verified_prior(jobs,roster,entry,current_commit=current_commit)
+    atomic_json(output,roster)
+    resume={"prior_jobs":[str(j) for j in jobs],"retained":sorted(rows),
+            "missing":[i for i in range(1,size+1) if i not in rows],
+            "models":sorted(models),"execution_lineage":sorted(details,key=lambda r:r["item"])}
+    atomic_json(output.parent/"resume.json",resume)
+    return {"retained":len(rows),"missing":len(resume["missing"]),"queue_sha256":roster["queue_sha256"],"models":sorted(models)}
+
+
+
 def reconcile_job(job, ordinals, *, roster=None, synthetic=False, entry=None, shared=None, examples=None,
                   seed=SEED, size=COUNT):
     """Require one resource-verified trial per dispatched ordinal before aggregation."""
@@ -145,7 +263,17 @@ def reconcile_job(job, ordinals, *, roster=None, synthetic=False, entry=None, sh
         if ordinals != list(range(1,size+1)):
             raise ValueError("Real aggregation requires the complete requested queue")
         expected = {c["item"]: {**c, "release": roster["release"]} for c in roster["cases"]}
-    rows, details = {}, []
+    resume=job/"private"/"resume.json"
+    if resume.is_file() and not synthetic:
+        prior=json.loads(resume.read_text())
+        execution_commit=json.loads((job/"batch-plan.json").read_text())["commit"]
+        rows,details,prior_models=read_verified_prior([Path(p) for p in prior["prior_jobs"]],roster,
+                                             entry["configuration"],current_commit=execution_commit)
+        if prior_models and prior_models!={entry["system"]["returned_model"]}:
+            raise ValueError("Provider returned a different model revision after recovery")
+    else:
+        rows, details = {}, []
+        execution_commit=roster["commit"] if not synthetic else None
     for directory in job.glob("*__*"):
         if not (directory / "result.json").is_file() or not (directory / "config.json").is_file():
             continue
@@ -175,7 +303,8 @@ def reconcile_job(job, ordinals, *, roster=None, synthetic=False, entry=None, sh
                 raise ValueError("Answered trial lacks exact Luna identity")
             rows[i]["auth_mode"]="subscription_oauth"
         details.append({"item": i, "status": rows[i]["status"], "trial_id": result["id"],
-                        "evidence_sha256": sha256(ev.read_bytes()).hexdigest()})
+                        "evidence_sha256": sha256(ev.read_bytes()).hexdigest(),
+                        "execution_commit":execution_commit,"job":job.name})
     if set(rows) != set(ordinals):
         raise ValueError("Incomplete batch: " + str(len(rows)) + "/" + str(len(ordinals)))
     ledger = [rows[i] for i in ordinals]
@@ -190,14 +319,15 @@ def reconcile_job(job, ordinals, *, roster=None, synthetic=False, entry=None, sh
         configuration = Path(entry["configuration"])
         metadata = {
             "schema_version": "memebench.copy_trading.contribution.v1", "task": "copy_trading",
-            "code_commit": roster["commit"], "dataset": dataset_identity(),
+            "code_commit": execution_commit, "dataset": dataset_identity(),
             "queue": {"seed": seed, "count": size, "paper_only": True},
             "configuration": {"path": str(configuration), "sha256": sha256((ROOT/configuration).read_bytes()).hexdigest()},
             "protocol": {"prediction": "follow-bool-v1", "scoring": "wallet-coin-replay-gross-buy-v1",
                          "web_search": False, "point_in_time_tools": True},
             "system": entry["system"],
         }
-        result, _ = evaluate(shared, ledger, metadata, task_dataset=examples)
+        result, _ = evaluate(shared, ledger, metadata, task_dataset=examples,
+                             release_commit=roster["commit"] if resume.is_file() else None)
         atomic_json(job/"aggregate.json", result)
         metrics = result["metrics"]
     else:
@@ -214,6 +344,10 @@ def reconcile_job(job, ordinals, *, roster=None, synthetic=False, entry=None, sh
                "status_counts": {status: sum(r["status"] == status for r in ledger) for status in ("answered", "timeout")},
                "cases": sorted(details, key=lambda d: d["item"]),
                "ledger_sha256": sha256((private/"decisions.json").read_bytes()).hexdigest()}
+    if resume.is_file():
+        summary["roster_commit"]=roster["commit"]
+        summary["resumed"]=True
+        summary["execution_commits"]=sorted({row["execution_commit"] for row in details})
     atomic_json(job/"batch-result.json", summary)
     return summary
 
@@ -228,6 +362,15 @@ def main():
     q.add_argument("--output", type=Path, required=True)
     q.add_argument("--seed", type=int, default=SEED)
     q.add_argument("--size", type=int, default=COUNT)
+    q = sub.add_parser("resume-plan")
+    q.add_argument("--previous",type=Path,required=True)
+    q.add_argument("--output",type=Path,required=True)
+    q.add_argument("--entry",type=str,required=True)
+    q.add_argument("--shared",type=Path,required=True)
+    q.add_argument("--examples",type=Path,required=True)
+    q.add_argument("--seed",type=int,required=True)
+    q.add_argument("--size",type=int,required=True)
+    q.add_argument("--commit",required=True)
     q = sub.add_parser("reconcile")
     q.add_argument("--job", type=Path, required=True)
     q.add_argument("--ordinals", required=True)
@@ -245,6 +388,10 @@ def main():
         atomic_json(a.output, doc)
         print(json.dumps({"cases": a.size, "seed": a.seed, "queue_sha256": doc["queue_sha256"],
                           "metadata_sha256": (doc["release"] or {}).get("metadata_sha256"), "model_calls": 0}))
+    elif a.command=="resume-plan":
+        if subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip()!=a.commit:
+            p.error("Commit no longer matches checkout")
+        print(json.dumps(prepare_resume(a.previous,a.output,a.entry,a.shared,a.examples,a.seed,a.size,a.commit),sort_keys=True))
     else:
         ordinals = [int(i) for i in a.ordinals.split(",")]
         roster = None if a.synthetic else json.loads((a.job/"private/roster.json").read_text())

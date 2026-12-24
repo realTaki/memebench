@@ -56,7 +56,7 @@ def check_configuration(meta):
             "Configuration hash does not match the pinned commit")
 
 
-def evaluate(data, decisions, meta, *, task_dataset=None):
+def evaluate(data, decisions, meta, *, task_dataset=None, release_commit=None):
     require(set(meta).isdisjoint({"metrics"}), "Input metadata must not contain metrics")
     validator = Draft202012Validator(SCHEMA)
     sample = {**meta, "metrics": {"scored_cases": 1, "followed_cases": 0, "gross_buy_usd": 0,
@@ -68,6 +68,9 @@ def evaluate(data, decisions, meta, *, task_dataset=None):
             "Wrong prediction, scoring or evidence protocol")
     require(1 <= q["count"] <= 10_000, "Invalid queue size")
     check_configuration(meta)
+    if release_commit is not None:
+        from .harbor_batch import verify_resume_revision
+        verify_resume_revision(release_commit,meta["code_commit"])
     from .release import dataset_identity, ranked, receipt, verify_files
     from .mcp._data._history_layout import dataset_directory
     proof = None
@@ -78,7 +81,7 @@ def evaluate(data, decisions, meta, *, task_dataset=None):
             verify_files(dataset_directory(data), task_dataset)
         except MountError as exc:
             raise ScoreError(str(exc)) from None
-        proof = receipt(meta["code_commit"], q["count"])
+        proof = receipt(release_commit or meta["code_commit"], q["count"])
     ev = Evaluation.from_dataset(data, task_dataset=task_dataset)
     require(ev.x is ev.y and set(FIELDS) <= set(ev.x.schema_arrow.names),
             "Economic scoring requires a canonical replay-ready dataset")

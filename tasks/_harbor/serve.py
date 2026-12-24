@@ -37,6 +37,7 @@ managers = {}
 PERSISTENT = os.getenv("MEME_PERSISTENT") == "1"
 READY = Path("/evidence/active.json")
 ACTIVATE = Path("/evidence/activate.json")
+FAILED = Path("/evidence/activation-error.json")
 
 
 @asynccontextmanager
@@ -79,13 +80,15 @@ async def life(app):
                     archive.mkdir(parents=True,exist_ok=True)
                     for path in (RESULT,Path("/evidence/decision.json"),Path("/evidence/provider.jsonl")):
                         if path.is_file():path.replace(archive/path.name)
-                for path in (RESULT,READY,Path("/evidence/incomplete"),Path("/evidence/provider.jsonl")):
+                for path in (RESULT,READY,FAILED,Path("/evidence/incomplete"),Path("/evidence/provider.jsonl")):
                     path.unlink(missing_ok=True)
                 grade=None
                 endpoints, grade=build_servers(FIXTURE,persist,response,shared_task=task)
                 async with AsyncExitStack() as stack:
                     for path, server in endpoints.items():
-                        manager=StreamableHTTPSessionManager(app=server,json_response=True)
+                        # No transport session/standalone SSE survives an independent
+                        # case. The role and case binding live in this server.
+                        manager=StreamableHTTPSessionManager(app=server,json_response=True,stateless=True)
                         await stack.enter_async_context(manager.run())
                         managers[path]=manager
                     if os.getenv("MEME_PROVIDER") == "subscription":
@@ -94,6 +97,13 @@ async def life(app):
                     await activate.wait()
                     managers.clear()
         worker=asyncio.create_task(cycle())
+        def report_worker(task):
+            if task.cancelled():return
+            error=task.exception()
+            if error is not None:
+                FAILED.write_text(json.dumps({"error":type(error).__name__}))
+                managers.clear()
+        worker.add_done_callback(report_worker)
         try:
             yield
         finally:
@@ -131,6 +141,7 @@ async def app(scope, receive, send):
 
 
 async def health(_):
+    if PERSISTENT and FAILED.exists():return PlainTextResponse("activation failed",status_code=503)
     return PlainTextResponse("ready")
 
 
@@ -146,10 +157,14 @@ if __name__ == "__main__":
         ACTIVATE.write_text(json.dumps(request))
         os.kill(1,signal.SIGUSR2)
         for _ in range(600):
+            if FAILED.is_file():sys.exit("MCP activation worker failed")
             if READY.is_file() and json.loads(READY.read_text())==request:sys.exit(0)
             sleep(.1)
         sys.exit("MCP new case not ready")
-    if sys.argv[1:] == ["collect"]:
+    if sys.argv[1:] == ["collect"] or (PERSISTENT and len(sys.argv)==3 and sys.argv[1]=="collect"):
+        if PERSISTENT:
+            if len(sys.argv)!=3 or not READY.is_file() or json.loads(READY.read_text())["trial"]!=sys.argv[2]:
+                sys.exit("No matching active trial to collect")
         # Harbor invokes this only in the trusted sidecar after stopping main.
         from time import sleep
         os.kill(1, signal.SIGUSR1)

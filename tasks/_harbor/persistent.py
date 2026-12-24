@@ -51,12 +51,19 @@ class PersistentMCP(DockerEnvironment):
 
     async def service_exec(self, command, *, service=None, cwd=None, env=None, timeout_sec=None, user=None):
         if service=="mcp-server":
+            if command=="python tasks/_harbor/serve.py collect":
+                command+=" "+self.session_id
+                result=await self._exec_mcp(command,timeout_sec=timeout_sec or 60)
+                self._collected_active_trial=True
+                return result
             return await self._exec_mcp(command,timeout_sec=timeout_sec or 60)
         return await super().service_exec(command,service=service,cwd=cwd,env=env,timeout_sec=timeout_sec,user=user)
 
     async def service_download_file(self, source_path, target_path, *, service=None):
         if service!="mcp-server":
             return await super().service_download_file(source_path,target_path,service=service)
+        if not getattr(self,"_collected_active_trial",False):
+            raise RuntimeError("No matching active MCP trial collected; refuse stale evidence")
         target=Path(target_path)
         target.parent.mkdir(parents=True,exist_ok=True)
         p=await asyncio.create_subprocess_exec("docker","cp",os.environ["MEME_MCP_CONTAINER"]+":"+source_path,str(target),

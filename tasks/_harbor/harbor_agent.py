@@ -27,7 +27,7 @@ class LunaHarness(BaseAgent):
         result=await environment.exec("HOME=/home/agent python3 -m tasks._harbor.participant "+self.harness,cwd="/opt/memebench")
         (self.logs_dir/"exit-code.txt").write_text(str(result.return_code)+"\n")
         if result.return_code:
-            (self.logs_dir/"diagnostic.txt").write_text((result.stderr or "")[-1500:])
+            (self.logs_dir/"diagnostic.txt").write_text(((result.stderr or "")+"\n"+(result.stdout or ""))[-2000:])
             raise RuntimeError("Existing harness stopped; see private diagnostic")
         receipt=json.loads(result.stdout)
         (self.logs_dir/"inference.json").write_text(json.dumps(receipt))

@@ -74,3 +74,25 @@ benchmarks/copy_trading_modeling/codex+GPT-6.3-Astra-Medium/run.sh \
 The launcher builds the local evaluator from tracked source, not the entire working directory. Harbor writes private trial output to `processing/harbor-jobs/` unless `--jobs-dir` is supplied. Inspect `<job>/<trial>/result.json` and its matching sidecar evidence. A ZeroShot job also writes `batch-plan.json`, `resources.json`, private roster/decision receipts, and `batch-result.json`. Only a complete, unique ordered ledger is eligible for aggregate replay; explicit Harbor deadline timeouts are skips, while infrastructure or provider failures prevent a formal score. Modeling retains its independent fit/live deadline and incomplete-run rules. Keep provider logs, credentials, private roster and per-case data out of published results.
 
 **Kaggle:** this is a local Docker environment, not a registered or hosted Kaggle benchmark. On a supported hosted runner the original Kaggle Datasets belong only in the evaluator container, and the same resource ceilings must be verified there before reporting comparative scores. Do not use local host bind paths or assume a two-container local pass proves hosted dataset delivery, model cancellation, isolated model memory, private artifact retention, or authorized publication. The [hosted admission checklist](../../kaggle-kit/harbor-private-admission.md) remains separate.
+
+### Resume an interrupted ZeroShot cohort
+
+Keep the original native job (including its private roster and saved evidence).
+For a repair that changes only orchestration, not the task, model or scoring rules,
+use the same explicit model/harness, seed and cohort size and add:
+
+```sh
+benchmarks/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/run.sh \
+  --shared /path/to/shared --examples /path/to/examples --seed 42 --size 200 \
+  --resume /path/to/original/native-job
+```
+
+The resume preflight reproduces the full pinned roster byte-for-byte, checks the
+configuration and reviewable infrastructure-only commit difference, validates
+each original timely sealed decision against its native phase, resource,
+provider and verifier receipts, and generates tasks only for missing ordinals.
+A sealed answer requiring verifier recovery blocks duplicate inference rather
+than being silently reissued. Each resumed segment has its own execution
+commit and native artifacts; final replay uses the original release and
+preserves per-case execution lineage. A partial or mixed/unverified ledger
+does not produce a final cohort score.

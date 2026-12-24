@@ -22,6 +22,7 @@ p.add_argument("--examples", type=Path, help="local read-only examples release")
 p.add_argument("--seed", type=int, default=42, help="ZeroShot sampling seed (default: 42)")
 p.add_argument("--size", type=int, help="ZeroShot case count (default: 200; oracle: 3)")
 p.add_argument("--case", type=int, help="optional single synthetic case for diagnosis")
+p.add_argument("--resume",type=Path,help="Resume only missing independent cases from a verified original native job")
 p.add_argument("--dry-run", action="store_true", help="validate the ZeroShot roster and native taskset, without a trial or model")
 p.add_argument("--roster", type=Path, help="private directory containing only the approved V2 roster.json")
 p.add_argument("--roster-sha256", default="")
@@ -51,6 +52,8 @@ if not 1 <= size <= 10000:
 if a.case is not None and (not smoke or not 1 <= a.case <= size):
     p.error("--case is a single synthetic diagnostic within --size")
 real_luna = zero and not smoke and a.model == "gpt-6-luna" and a.agent in ("simple-agent","pi-agent-session","codex-sdk") and effort=="medium"
+if a.resume and (not real_luna or a.case is not None):
+    p.error("Resume requires an existing exact Luna native ZeroShot job")
 if zero and not smoke and not a.dry_run and not real_luna:
     p.error("Only the three exact subscription Luna Medium harnesses have a fixed provider route")
 fixtures = ROOT / "tasks/_harbor/fixture"
@@ -99,9 +102,15 @@ if zero:
         private = job/"private"
         private.mkdir(mode=0o700)
         roster = private/"roster.json"
-        subprocess.run([*evaluator,"-m","tasks.copy_trading_zeroshot.harbor_batch","preflight",
-                        "--commit",commit,"--seed",str(a.seed),"--size",str(size),
-                        "--shared",str(paths[0]),"--examples",str(paths[1]),"--output",str(roster)],cwd=ROOT,check=True)
+        prep=[*evaluator,"-m","tasks.copy_trading_zeroshot.harbor_batch","resume-plan" if a.resume else "preflight",
+              "--commit",commit,"--seed",str(a.seed),"--size",str(size),
+              "--shared",str(paths[0]),"--examples",str(paths[1]),"--output",str(roster)]
+        if a.resume:
+            prep+=["--previous",str(a.resume.resolve(strict=True)),"--entry",str(entry.relative_to(ROOT))]
+        subprocess.run(prep,cwd=ROOT,check=True)
+        if a.resume:
+            ordinals=json.loads((private/"resume.json").read_text())["missing"]
+            if not ordinals:raise SystemExit("Original cohort already has all verified decisions")
         env.update(MEME_ROSTER=str(private),MEME_ROSTER_SHA256=hashlib.sha256(roster.read_bytes()).hexdigest())
 
 # Only tracked task code and the existing public synthetic fixture enter the image;
@@ -213,7 +222,7 @@ if zero:
             with start_mcp(env,job_name,real=real_luna):
                 run_observed([harbor,"run","-c",str(native_path)],env,task_dir,job,expected_trials=len(ordinals))
             reconcile=[*evaluator,"-m","tasks.copy_trading_zeroshot.harbor_batch","reconcile",
-                       "--job",str(job),"--ordinals",",".join(map(str,ordinals)),
+                       "--job",str(job),"--ordinals",",".join(map(str,range(1,size+1) if a.resume else ordinals)),
                        "--shared",str(paths[0]),"--examples",str(paths[1]),
                        "--seed",str(a.seed),"--size",str(size)]
             if smoke:
