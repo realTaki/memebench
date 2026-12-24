@@ -33,11 +33,11 @@ not a measure of hardware compute throughput.
 Use Docker with Compose and the [Kaggle starter](https://github.com/Kaggle/kaggle-benchmark-harbor-starter-template)'s Harbor version: `uv tool install 'harbor==0.15.0'`. Run from the checkout with existing Docker access:
 
 ```sh
-benchmarks/copy_trading_zeroshot/oracle+scripted/run.sh --seed 73 --size 3
-benchmarks/copy_trading_modeling/oracle+scripted/run.sh
+tasks/_harbor/tests/copy_trading_zeroshot/run.sh --seed 73 --size 3
+tasks/_harbor/tests/copy_trading_modeling/run.sh
 ```
 
-These use invented read-only fixtures, no credentials, model calls or real trades. Checked aggregate receipts: [ZeroShot](../../benchmarks/copy_trading_zeroshot/oracle+scripted/qualification.json) and [Modeling](../../benchmarks/copy_trading_modeling/oracle+scripted/qualification.json). ZeroShot runs a native Harbor dataset job with three distinct synthetic trials by default (true, false and a test-only eight-second timeout). Its normal case manifest retains 300 seconds; the oracle never invokes a model. V2 exercises one fit and 200 sequential live decisions (1,800 seconds + 300 seconds total for live). A new MCP client connection per stage/ordinal cannot use its previous scope; the V2 answering process is still one Harbor agent, not 201 isolated model contexts.
+These use invented read-only fixtures, no credentials, model calls or real trades. Checked aggregate receipts: [ZeroShot](tests/copy_trading_zeroshot/qualification.json) and [Modeling](tests/copy_trading_modeling/qualification.json). ZeroShot runs a native Harbor dataset job with three distinct synthetic trials by default (true, false and a test-only eight-second timeout). Its normal case manifest retains 300 seconds; the oracle never invokes a model. V2 exercises one fit and 200 sequential live decisions (1,800 seconds + 300 seconds total for live). A new MCP client connection per stage/ordinal cannot use its previous scope; the V2 answering process is still one Harbor agent, not 201 isolated model contexts.
 
 ### ZeroShot native batch
 

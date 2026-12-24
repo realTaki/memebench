@@ -33,8 +33,13 @@ a = p.parse_args()
 entry = a.entry.resolve(strict=True)
 profile = json.loads(entry.read_text())
 a.task = profile.get("task","copy_trading_zeroshot")
-if a.task not in ("copy_trading_zeroshot", "copy_trading_modeling") or entry.parent.parent != ROOT/"benchmarks"/a.task:
-    p.error("entry must belong to the selected task in benchmarks/")
+if a.task not in ("copy_trading_zeroshot", "copy_trading_modeling"):
+    p.error("unknown Harbor task")
+if profile["harness"] == "oracle":
+    if entry != ROOT/"tasks"/"_harbor"/"tests"/a.task/"config.json":
+        p.error("scripted oracle entries belong to tasks/_harbor/tests/")
+elif entry.parent.parent != ROOT/"benchmarks"/a.task:
+    p.error("model entry must belong to the selected task in benchmarks/")
 if profile.get("orchestrator","harbor") != "harbor":
     p.error("not a Harbor entry")
 a.agent, a.model, effort = profile["harness"], profile["model"], profile["reasoning_effort"]

@@ -20,7 +20,7 @@ class ReplayIntegrationTest(unittest.TestCase):
         from tasks.copy_trading_zeroshot.queue import task_queue
         from tasks.copy_trading_zeroshot.score_run import evaluate, ScoreError
         root = Path(__file__).resolve().parents[2]
-        config = "benchmarks/copy_trading_zeroshot/oracle+scripted/config.json"
+        config = "tasks/_harbor/tests/copy_trading_zeroshot/config.json"
         commit = subprocess.check_output(["git","rev-parse","HEAD"],cwd=root,text=True).strip()
         with TemporaryDirectory() as directory:
             data = Path(directory)
