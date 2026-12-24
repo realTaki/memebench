@@ -41,12 +41,9 @@ def cgroup_limits(pid):
         return None
 
 
-def observe(job):
+def observe(trial):
     # Harbor v0.15 names the Compose project after its trial directory.
-    trials = list(job.glob("harbor__*"))
-    if len(trials) != 1:
-        return None
-    ids = docker("ps", "-q", "--filter", f"label=com.docker.compose.project={trials[0].name.lower()}").splitlines()
+    ids = docker("ps", "-q", "--filter", f"label=com.docker.compose.project={trial.name.lower()}").splitlines()
     if len(ids) != 2:
         return None
     fields = ('{{index .Config.Labels "com.docker.compose.service"}} '
@@ -73,24 +70,34 @@ def verified(services):
     return True
 
 
-def run_observed(cmd, env, cwd, job):
+def run_observed(cmd, env, cwd, job, *, expected_trials=1):
     host = host_profile()
-    observed = None
+    receipts = {}
     with subprocess.Popen(cmd, env=env, cwd=cwd) as process:
-        while observed is None and process.poll() is None:
-            try:
-                observed = observe(job)
-            except subprocess.CalledProcessError:
-                pass  # a service may be starting or stopping
-            if observed is None:
+        while len(receipts) < expected_trials and process.poll() is None:
+            for directory in job.glob("*__*"):
+                if not directory.is_dir() or directory.name in receipts:
+                    continue
+                try:
+                    observed = observe(directory)
+                except subprocess.CalledProcessError:
+                    continue  # a service may be starting or stopping
+                if observed is not None:
+                    receipts[directory.name] = observed
+                    (directory / "resources.json").write_text(json.dumps(observed, indent=2) + "\n")
+            if len(receipts) < expected_trials:
                 time.sleep(.4)
         status = process.wait()
-    profile = {"host": host, "services": observed or {},
-               "resource_limits_verified": observed is not None and verified(observed)}
+    ok = len(receipts) == expected_trials and all(verified(s) for s in receipts.values())
+    profile = {"host": host, "resource_limits_verified": ok}
+    if expected_trials == 1 and len(receipts) == 1:
+        profile["services"] = next(iter(receipts.values()))
+    else:
+        profile.update(expected_trials=expected_trials, trials=receipts)
     job.mkdir(parents=True, exist_ok=True)
     receipt = job / "resources.json"
     receipt.write_text(json.dumps(profile, indent=2) + "\n")
     if status:
         raise subprocess.CalledProcessError(status, cmd)
-    if not profile["resource_limits_verified"]:
+    if not ok:
         raise SystemExit(f"Container resource ceilings not verified: {receipt}")

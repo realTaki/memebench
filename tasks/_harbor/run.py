@@ -8,14 +8,20 @@ import shutil
 import hashlib
 import subprocess
 import tarfile
+import tempfile
+import shlex
 from resources import run_observed
+from zeroshot_job import prepare
 
 ROOT = Path(__file__).resolve().parents[2]
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument("--entry", type=Path, required=True, help="benchmark model + harness config.json")
 p.add_argument("--shared", type=Path, help="local read-only shared release")
 p.add_argument("--examples", type=Path, help="local read-only examples release")
-p.add_argument("--case", type=int, default=1, help="one-based ZeroShot paper/seed-42 item")
+p.add_argument("--seed", type=int, default=42, help="ZeroShot sampling seed (default: 42)")
+p.add_argument("--size", type=int, help="ZeroShot case count (default: 200; oracle: 3)")
+p.add_argument("--case", type=int, help="optional single synthetic case for diagnosis")
+p.add_argument("--dry-run", action="store_true", help="validate the ZeroShot roster and native taskset, without a trial or model")
 p.add_argument("--roster", type=Path, help="private directory containing only the approved V2 roster.json")
 p.add_argument("--roster-sha256", default="")
 p.add_argument("--jobs-dir", type=Path, default=ROOT/"processing/harbor-jobs")
@@ -35,8 +41,16 @@ if not smoke and (not a.model or not a.shared or not a.examples):
     p.error("model runs require an explicit model and both existing release paths")
 if not smoke and a.task == "copy_trading_modeling" and (not a.roster or len(a.roster_sha256) != 64):
     p.error("V2 needs its owner-approved roster and independently pinned digest")
-if not 1 <= a.case <= 200:
-    p.error("ZeroShot case must be 1..200")
+zero = a.task == "copy_trading_zeroshot"
+size = (3 if smoke else 200) if a.size is None else a.size
+if not zero and (a.size is not None or a.case is not None or a.dry_run or a.seed != 42):
+    p.error("seed/size/case/dry-run belong to ZeroShot; Modeling retains its sealed roster")
+if not 1 <= size <= 10000:
+    p.error("size must be between 1 and 10000 and within the eligible pool")
+if a.case is not None and (not smoke or not 1 <= a.case <= size):
+    p.error("--case is a single synthetic diagnostic within --size")
+if zero and not smoke and not a.dry_run:
+    p.error("A real ZeroShot run requires a qualified provider-only route. Local Harbor Docker has no provider domain allowlist; use --dry-run to prepare and verify the native cohort without inference.")
 fixtures = ROOT / "tasks/_harbor/fixture"
 paths = [((a.shared or fixtures/"shared").resolve(strict=True)),
          ((a.examples or fixtures/"examples").resolve(strict=True)),
@@ -48,6 +62,37 @@ if a.roster and set(x.name for x in paths[2].iterdir()) != {"roster.json"}:
 harbor = shutil.which("harbor")
 if not harbor or subprocess.check_output([harbor, "--version"],text=True).strip() != "0.15.0":
     p.error("install Kaggle starter's Harbor CLI first: uv tool install harbor==0.15.0")
+# The same installed Harbor environment already provides pyarrow and the
+# native task parser. Reuse it instead of creating a second Python environment.
+def harbor_python():
+    command = shlex.split(Path(harbor).open().readline().removeprefix("#!").strip())
+    if not command or "python" not in command[-1]:
+        raise SystemExit("Harbor's Python entry point is required for trusted roster checks")
+    return command
+
+jobs = a.jobs_dir.resolve()
+jobs.mkdir(parents=True,exist_ok=True)
+job_name = a.task + "-" + uuid.uuid4().hex[:12]
+job = jobs/job_name
+job.mkdir(mode=0o700)
+task_dir = ROOT/"tasks"/a.task/"harbor"
+env = dict(os.environ, MEME_INPUT_MODE="synthetic" if smoke else "local-release",
+           MEME_SHARED=str(paths[0]), MEME_EXAMPLES=str(paths[1]), MEME_ROSTER=str(paths[2]),
+           MEME_ROSTER_SHA256=a.roster_sha256,
+           MEME_UID=str(os.getuid()), MEME_GID=str(os.getgid()))
+if zero:
+    ordinals = [a.case] if a.case is not None else list(range(1,size+1))
+    evaluator = harbor_python()
+    commit = subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip()
+    if not smoke:
+        private = job/"private"
+        private.mkdir(mode=0o700)
+        roster = private/"roster.json"
+        subprocess.run([*evaluator,"-m","tasks.copy_trading_zeroshot.harbor_batch","preflight",
+                        "--commit",commit,"--seed",str(a.seed),"--size",str(size),
+                        "--shared",str(paths[0]),"--examples",str(paths[1]),"--output",str(roster)],cwd=ROOT,check=True)
+        env.update(MEME_ROSTER=str(private),MEME_ROSTER_SHA256=hashlib.sha256(roster.read_bytes()).hexdigest())
+
 # Only tracked task code and the existing public synthetic fixture enter the image;
 # neither the checkout (which may contain credentials) nor datasets are a build context.
 inputs = subprocess.check_output(["git","ls-files","-z","--",
@@ -89,25 +134,54 @@ def build_agent(args):
     subprocess.run([*args, "-"], input=agent_dockerfile.read_bytes(), check=True)
 
 agent_dockerfile = ROOT/"tasks/_harbor/agent.Dockerfile"
-ensure_image("memebench-mcp:local", h.hexdigest(), build_mcp)
-ensure_image("memebench-agent:local", hashlib.sha256(agent_dockerfile.read_bytes()).hexdigest(), build_agent)
-env = dict(os.environ, MEME_INPUT_MODE="synthetic" if smoke else "local-release",
-           MEME_SHARED=str(paths[0]), MEME_EXAMPLES=str(paths[1]), MEME_ROSTER=str(paths[2]),
-           MEME_ROSTER_SHA256=a.roster_sha256,MEME_CASE=str(a.case),
-           MEME_UID=str(os.getuid()),MEME_GID=str(os.getgid()))
-task_dir = ROOT/"tasks"/a.task/"harbor"
-jobs = a.jobs_dir.resolve()
-jobs.mkdir(parents=True,exist_ok=True)
-job_name = a.task + "-" + uuid.uuid4().hex[:12]
-cmd = [harbor,"run","-p",str(task_dir),"-a",a.agent,"-n","1","-r","0","--job-name",job_name,"-o",str(jobs)]
-if a.model: cmd += ["-m", a.model]
-if effort: cmd += ["--ak", "reasoning_effort="+effort]
-run_observed(cmd, env, task_dir, jobs/job_name)
-# Harbor can return exit zero even when a trial failed during verification.
-trial, = (jobs/job_name).glob("*/result.json")
-rec = json.loads(trial.read_text())
-reward = (rec.get("verifier_result") or {}).get("rewards") or {}
-expected = 1 if a.task=="copy_trading_zeroshot" else 200
-if rec.get("exception_info") or reward.get("scored_cases") != expected:
-    raise SystemExit(f"Harbor trial did not verify: {trial}")
-print(f"{'Synthetic transport check' if smoke else 'Local replay'} verified: {trial}")
+if not a.dry_run:
+    ensure_image("memebench-mcp:local", h.hexdigest(), build_mcp)
+    ensure_image("memebench-agent:local", hashlib.sha256(agent_dockerfile.read_bytes()).hexdigest(), build_agent)
+
+def harbor_cmd(path):
+    cmd = [harbor,"run","-p",str(path),"-a",a.agent,"-n","1","-r","0","--job-name",job_name,"-o",str(jobs)]
+    if a.model: cmd += ["-m", a.model]
+    if effort: cmd += ["--ak", "reasoning_effort="+effort]
+    return cmd
+
+if zero:
+    with tempfile.TemporaryDirectory(prefix="native-taskset-",dir=jobs) as directory:
+        dataset = Path(directory)/"tasks"
+        plan = prepare(task_dir,dataset,ordinals,seed=a.seed,size=size,synthetic=smoke)
+        plan["commit"] = commit
+        if not smoke:
+            data = json.loads(roster.read_text())
+            plan.update(queue_sha256=data["queue_sha256"],roster_sha256=env["MEME_ROSTER_SHA256"],
+                        official_cohort=data["release"] is not None)
+        (job/"batch-plan.json").write_text(json.dumps(plan,indent=2)+"\n")
+        native = {"job_name":job_name,"jobs_dir":str(jobs),"n_attempts":1,"n_concurrent_trials":1,
+                  "retry":{"max_retries":0},
+                  "agents":[{"name":a.agent,"model_name":a.model,
+                             "kwargs":{"reasoning_effort":effort} if effort else {}}],
+                  "tasks":[{"path":str(dataset/c["task"])} for c in plan["cases"]]}
+        native_path = job/"native-job-input.json"
+        native_path.write_text(json.dumps(native,indent=2)+"\n")
+        subprocess.run([*evaluator,"-c",
+                        "import sys;from pathlib import Path;from harbor.models.job.config import JobConfig; "
+                        "from harbor.models.task.task import Task; "
+                        "cfg=JobConfig.model_validate_json(Path(sys.argv[1]).read_text()); "
+                        "tasks=[Task(c.path) for c in cfg.tasks]; "
+                        "assert len(tasks)==int(sys.argv[2]) and cfg.n_concurrent_trials==1; "
+                        "print('Native task descriptors:',len(tasks))",
+                        str(native_path),str(len(ordinals))],check=True,cwd=ROOT)
+        if a.dry_run:
+            print("Dry run verified: "+str(job/"batch-plan.json"))
+        else:
+            run_observed([harbor,"run","-c",str(native_path)],env,task_dir,job,expected_trials=len(ordinals))
+            subprocess.run([*evaluator,"-m","tasks.copy_trading_zeroshot.harbor_batch","reconcile",
+                            "--job",str(job),"--ordinals",",".join(map(str,ordinals)),
+                            "--shared",str(paths[0]),"--examples",str(paths[1]),
+                            "--seed",str(a.seed),"--size",str(size),"--synthetic"],check=True,cwd=ROOT)
+else:
+    run_observed(harbor_cmd(task_dir),env,task_dir,job)
+    trial, = job.glob("*/result.json")
+    rec = json.loads(trial.read_text())
+    reward = (rec.get("verifier_result") or {}).get("rewards") or {}
+    if rec.get("exception_info") or reward.get("scored_cases") != 200:
+        raise SystemExit(f"Harbor trial did not verify: {trial}")
+    print(f"{'Synthetic transport check' if smoke else 'Local replay'} verified: {trial}")

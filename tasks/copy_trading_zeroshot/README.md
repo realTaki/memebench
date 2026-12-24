@@ -2,6 +2,8 @@
 
 [Native Harbor task](harbor/task.toml) · [Benchmark runs](../../benchmarks/copy_trading_zeroshot/) · [Local two-container setup](../_harbor/README.md)
 
+The native ZeroShot job generates one Harbor task per requested case from this template (`--seed 42 --size 200` by default). Each trial starts a fresh Agent and data-sidecar pair with a 300-second Agent phase. The sidecar seals the decision; the completed native job is reconciled into the trusted scorer's unique ordered ledger. See [the native batch and preflight](../_harbor/README.md#zeroshot-native-batch).
+
 Each question has its own five-minute decision budget. The separate [Copy Trading Modeling task](../copy_trading_modeling/README.md) instead provides a 30-minute modeling stage and one five-minute window for all 200 signals. The recipe and harness identifiers below describe versions within ZeroShot, not that separate task.
 
 Install the [shared data](../../datasets/download_datasets.py) and [task examples](../download_tasks.py) independently before running against the pinned release. Task code is part of this repository; the downloader retrieves only the separately published example table.

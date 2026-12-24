@@ -6,7 +6,6 @@ import sys
 import os
 from contextlib import AsyncExitStack, asynccontextmanager
 from pathlib import Path
-from time import monotonic
 
 from mcp import types
 from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
@@ -33,7 +32,6 @@ def response(data):
                                 structuredContent={"result": data})
 
 
-first_access = [None]
 managers = {}
 
 
@@ -47,7 +45,7 @@ async def life(app):
 
     if TASK == "copy_trading_zeroshot":
         from tasks.copy_trading_zeroshot.harbor_service import build_servers
-        endpoints, grade = build_servers(FIXTURE, persist, response, first_access)
+        endpoints, grade = build_servers(FIXTURE, persist, response)
     elif TASK == "copy_trading_modeling":
         from tasks.copy_trading_modeling.harbor_service import build_servers
         endpoints, grade = build_servers(FIXTURE, persist, response)
@@ -70,10 +68,6 @@ async def life(app):
 async def app(scope, receive, send):
     path = scope.get("path")
     if scope["type"] == "http" and path in managers:
-        if first_access[0] is None:
-            first_access[0] = monotonic()
-        if TASK == "copy_trading_zeroshot" and monotonic() >= first_access[0]+300:
-            return await PlainTextResponse("Expired",status_code=410)(scope,receive,send)
         return await managers[path].handle_request(scope, receive, send)
     return await status(scope, receive, send)
 
