@@ -120,6 +120,7 @@ async function main() {
     if(localTrace)hidden.push(localTrace.path);
     if(completion)hidden.push(completion.path);
     const journal=join(root,'meter.jsonl');
+    const nativeEvents={command_execution:0,file_change:0};
     const budget=Number.isSafeInteger(job.case_timeout_seconds) && job.case_timeout_seconds>0 ? job.case_timeout_seconds : 300;
     const summarize=()=>{
       if(!existsSync(journal))return {usage:undefined,timeout:false};
@@ -134,10 +135,11 @@ async function main() {
       deadlineMs:budget*1000,caseDeadlineNs:completion?.deadline_ns,
       onParentCompleted:(result,completedNs)=>sealCompletion(completion,completedNs,{follow:result.prediction,usage:summarize().usage,auth:authMetadata,auth_mode:authMetadata.mode}),
       preflight:signal=>inventory(canonical,binding,signal),canonical,trace:localTrace?.write,caseTimeoutSeconds:budget,
+      onNative:(_role,type)=>{if(Object.hasOwn(nativeEvents,type))nativeEvents[type]++;},
       launchRole:(role,spec,opts,signal)=>makeLauncher(Codex,{env,hidden,signal,root,provider,authMode:auth.mode})(role,spec,opts)});
     // Legacy binary comparator: predict positive source cash flow => paper follow.
     localTrace?.write({event:'decision',status:'answered',follow:p.prediction});
-    process.stdout.write(JSON.stringify({follow:p.prediction,usage:summarize().usage,auth:authMetadata,auth_mode:authMetadata.mode})+'\n');
+    process.stdout.write(JSON.stringify({follow:p.prediction,usage:summarize().usage,auth:authMetadata,auth_mode:authMetadata.mode,native_events:nativeEvents})+'\n');
     }catch(e){
       const terminal=summarize();
       localTrace?.write({event:'decision',status:terminal.timeout?'timeout':'error',follow:terminal.timeout?false:null});

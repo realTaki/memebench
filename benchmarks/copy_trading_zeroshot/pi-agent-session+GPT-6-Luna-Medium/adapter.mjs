@@ -149,6 +149,7 @@ async function main() {
   const base=step5?step5Base():undefined;
   const scratch = await mkdtemp(path.join(tmpdir(),'memebench-pi-'));
   const sessions=[], turns=new Map(), reports=new Map();
+  const nativeEvents={read:0,bash:0,write:0,edit:0,compaction_start:0,compaction_completed:0};
   // Python sees the owner config; the model receives no command lines, paths, environment or labels.
   const childEnv={...process.env};
   for(const name of Object.keys(childEnv))
@@ -346,8 +347,9 @@ async function main() {
       for(const t of native)assert.equal(s.getToolDefinition(t.name).execute,t.execute);
       // Rejected model inputs and missing private notes go back to the
       // session. They are diagnostics, not a permanent veto on its decision.
-      s.subscribe(e=>{if(e.type==='compaction_start')compacting=true;
-        if(e.type==='compaction_end')compacting=false;
+      s.subscribe(e=>{if(e.type==='compaction_start'){compacting=true;nativeEvents.compaction_start++;}
+        if(e.type==='compaction_end'){compacting=false;if(e.result&&!e.aborted)nativeEvents.compaction_completed++;}
+        if(e.type==='tool_execution_end'&&['read','bash','write','edit'].includes(e.toolName))nativeEvents[e.toolName]++;
         trace.event(role,e,names);if(e.type==='tool_execution_end'&&e.isError){
         failedTools.set(role,(failedTools.get(role)??0)+1);
         if(toolFailureKinds.length<32) toolFailureKinds.push({role,
@@ -367,7 +369,7 @@ async function main() {
       assert.equal(m?.role,'assistant');stage('stop-reason');assert.equal(m.stopReason,'stop','Pi returned no completed decision');
       // Only this session has finished. Its own receipts must be complete
       // before handing analysis (or an empty-analysis error) to the parent.
-      stage('metering');assert.equal(state.unmetered,0,'Incomplete Pi usage');
+      stage('metering');if(!harbor)assert.equal(state.unmetered,0,'Incomplete Pi usage');
       const text=m.content.filter(x=>x.type==='text').map(x=>x.text).join('');
       state.stats.text_chars=text.length;
       if(role!=='main'){
@@ -440,7 +442,7 @@ async function main() {
       for(const r of roles)assert.equal(reports.get(r).analysis,'Assessment from '+r);
     }
     trace.finish('decided',out.prediction,usage());
-    console.log(JSON.stringify(test?{follow:out.prediction,auth_mode:authMode,sessions:sessions.length,consulted_specialists:reports.size,scratch_tools:3,model_requests:0}:{status:'decided',auth_mode:authMode,follow:out.prediction,usage:usage()}));
+    console.log(JSON.stringify(test?{follow:out.prediction,auth_mode:authMode,sessions:sessions.length,consulted_specialists:reports.size,scratch_tools:3,model_requests:0}:{status:'decided',auth_mode:authMode,follow:out.prediction,usage:usage(),native_events:nativeEvents}));
   } catch(error) {
     trace.finish(timedOut?'timeout':'error',timedOut?false:null,usage());
     if(!timedOut && relayFailure) {

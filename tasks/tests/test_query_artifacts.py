@@ -29,3 +29,15 @@ class QueryArtifacts(unittest.TestCase):
                 self.assertNotIn('MEME_AUTH_FILE',compose)
                 self.assertNotIn(f'${{MEME_QUERY_ROOT:?}}/case-{3-i:03d}',compose)
                 self.assertIn('/evidence/query-audit.jsonl',(p/'task.toml').read_text())
+
+    def test_actual_cache_usage_missing_is_not_zero(self):
+        from tasks._harbor.meter import summarize
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp)/'p.jsonl'
+            rows=[{'event':'http','request':'a'}, {'event':'http','request':'b'}, {'event':'http','request':'c'},
+                  {'event':'response.completed','request':'a','model':'gpt-6-luna','usage':{'input_tokens':100,'cached_input_tokens':75,'output_tokens':5}},
+                  {'event':'response.incomplete','request':'b','model':'gpt-6-luna','usage':{'input_tokens':200,'output_tokens':6}}]
+            p.write_text('\n'.join(json.dumps(r) for r in rows))
+            report=summarize([p,p])
+            self.assertEqual((report['http_requests'],report['terminal_responses'],report['missing_terminal_responses']),(3,2,1))
+            self.assertEqual((report['cache_metered_responses'],report['cache_missing_responses'],report['cache_token_hit_rate']),(1,1,.75))

@@ -90,7 +90,11 @@ def run(harness):
         result=asyncio.run(decision("submit_follow",{"follow":parsed["follow"]}))
         if result!={"accepted":True}:raise ValueError("MCP submission not sealed")
         # No prompt, private case, credentials or provider payload in output.
-        print(json.dumps({"harness":harness,"follow":parsed["follow"],"auth_mode":parsed["auth_mode"],"usage":parsed["usage"]}))
+        counts=parsed.get("native_events",{})
+        allowed={"read","bash","write","edit","compaction_start","compaction_completed","command_execution","file_change"}
+        counts={k:v for k,v in counts.items() if k in allowed and type(v) is int and v>=0} if isinstance(counts,dict) else {}
+        if harness=="simple-agent":counts["local_shell"]=sum(line=="MEME_NATIVE_TOOL local_shell" for line in proc.stderr.splitlines())
+        print(json.dumps({"harness":harness,"follow":parsed["follow"],"auth_mode":parsed["auth_mode"],"usage":parsed["usage"],"native_events":counts}))
 
 if __name__=="__main__":
     if sys.argv[1]=="binding":print(binding(sys.argv[2]))

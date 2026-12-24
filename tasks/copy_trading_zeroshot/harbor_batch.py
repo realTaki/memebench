@@ -415,6 +415,14 @@ def reconcile_job(job, ordinals, *, roster=None, synthetic=False, entry=None, sh
                "status_counts": {status: sum(r["status"] == status for r in ledger) for status in ("answered", "timeout", "no_answer")},
                "cases": sorted(details, key=lambda d: d["item"]),
                "ledger_sha256": sha256((private/"decisions.json").read_bytes()).hexdigest()}
+    if not synthetic and entry["system"].get("evaluation_protocol")=="local-query-artifact-native-v2":
+        from tasks._harbor.meter import summarize
+        summary["evaluation_protocol"]="local-query-artifact-native-v2"
+        meter_paths=list(job.glob("*__*/artifacts/evidence/provider.jsonl"))
+        if resume.is_file():
+            for prior_job in json.loads(resume.read_text())["prior_jobs"]:
+                meter_paths.extend(Path(prior_job).glob("*__*/artifacts/evidence/provider.jsonl"))
+        summary["provider_usage"]=summarize(meter_paths)
     if resume.is_file():
         summary["roster_commit"]=roster["commit"]
         summary["resumed"]=True

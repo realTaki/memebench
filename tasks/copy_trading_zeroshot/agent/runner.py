@@ -58,6 +58,8 @@ def local_specs(specs):
 def local_shell(command):
     # Only available inside the credential-free, network-isolated Agent. The
     # common Harbor deadline owns process lifetime and container teardown.
+    import sys
+    print("MEME_NATIVE_TOOL local_shell",file=sys.stderr,flush=True)
     folder=Path("/work")
     stamp=uuid4().hex
     stdout,stderr=folder/(stamp+".stdout"),folder/(stamp+".stderr")

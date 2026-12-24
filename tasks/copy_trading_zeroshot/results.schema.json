@@ -126,6 +126,10 @@
           "type": "string",
           "minLength": 1
         },
+        "evaluation_protocol": {
+          "const": "local-query-artifact-native-v2",
+          "description": "Native local-data evaluation cohort, distinct from earlier inline-page experiments."
+        },
         "auth_mode": {
           "enum": [
             "api_key",
