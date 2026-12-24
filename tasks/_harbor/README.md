@@ -105,3 +105,31 @@ actual provider consumption. No second answer chance is given. Each resumed segm
 commit and native artifacts; final replay uses the original release and
 preserves per-case execution lineage. A partial or mixed/unverified ledger
 does not produce a final cohort score.
+
+### Native local-data evaluation protocol
+
+`local-query-artifact-native-v2` is a separate ZeroShot evaluation protocol. The
+previous inline-page/native-settings-disabled experiments are diagnostic only,
+not comparable or resumable as this cohort. Start each of the three configurations
+from the same seed and size. Harbor keeps one MCP container for a batch and a
+fresh disposable Agent per independent case; the Agent's native analysis environment
+contains Python/NumPy/pandas/scikit-learn/SQLite.
+
+The bound decision-time MCP executes only explicitly requested pages. It writes
+JSONL pages (or separate chart PNGs) in a case-local read-only `/query` mount and
+returns paths, columns, count and pagination metadata, not raw rows in the model
+context. Agents choose their own local analysis in `/work`, which is discarded
+after the trial. The evaluator holds the dataset and original login; no data mount
+other than that case's requested files, credential, host socket or Internet is
+exposed to the Agent. Query counts/byte sizes/argument pagination and hashes are
+retained, raw files are removed at the trial boundary.
+
+Pi uses its native session compaction, retry, cache and local coding defaults;
+Codex uses its normal native tools and defaults within the outer Docker boundary;
+Simple remains an explicit reference Responses loop, with a local shell tool. The
+HTTP-only fixed subscription relay uses streaming responses rather than WebSocket
+transport, and refuses a different model/effort or further external calls after
+an actual authentication/rate-limit rejection. The common wall-clock deadline,
+Boolean answer schema, read-only evidence, and 1/6 + 2/8 CPU/GiB resource envelope
+remain unchanged. Actual provider terminal events record model, request IDs,
+input/output tokens, and cached input tokens when reported (not zero when absent).

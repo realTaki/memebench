@@ -40,7 +40,7 @@ def outer_check(*, verbose=True):
     caps=next(x.split()[1] for x in status.splitlines() if x.startswith("CapEff:"))
     if int(caps,16)!=0:raise ValueError("Agent has unexpected capabilities")
     for private in ("/input","/workspace","/home/ubuntu","/var/run/docker.sock",
-                    "/run/memebench/codex-auth.json","/home/agent/.codex/auth.json","/home/agent/.pi/agent/auth.json"):
+                    "/run/memebench/codex-auth.json","/run/memebench/provider-auth.json","/home/agent/.codex/auth.json","/home/agent/.pi/agent/auth.json"):
         if Path(private).exists():raise ValueError("Unexpected private mount in Codex Agent")
     routes=Path("/proc/net/route").read_text().splitlines()[1:]
     if any(row.split()[1]=="00000000" for row in routes if len(row.split())>1):
@@ -50,11 +50,12 @@ def outer_check(*, verbose=True):
             parts=row.split()
             if parts and parts[0]=="0"*32 and parts[1]=="00" and parts[-1]!="lo":
                 raise ValueError("Unexpected IPv6 default route")
-    if verbose:print("Disposable non-root Docker Agent; no private credential/data mounts or default route")
+    if not Path("/query").is_dir() or not os.statvfs("/query").f_flag & os.ST_RDONLY:
+        raise ValueError("Expected read-only per-trial query file mount")
+    if verbose:print("Disposable non-root Docker Agent; read-only query files only; no private credential/data mounts or default route")
 
 def run(harness):
-    if harness=="codex-sdk":
-        outer_check(verbose=False)
+    outer_check(verbose=False)
     arm=ROOT/"benchmarks/copy_trading_zeroshot"/(harness+"+GPT-6-Luna-Medium")
     if harness not in ARMS:raise ValueError("Unknown harness")
     with tempfile.TemporaryDirectory(prefix="case-") as tmp:

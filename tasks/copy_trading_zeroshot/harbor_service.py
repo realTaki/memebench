@@ -34,7 +34,10 @@ def build_servers(fixture, persist, response, shared_task=None):
             raise ValueError("Trial seed or size differs from roster")
         release, sid = roster["release"], sample["sample_id"]
     binding = uuid4().hex
-    roles = {role: create_server(task, sample, role, run_binding=binding)
+    query_root=Path("/queries")/f"case-{ordinal:03d}" if os.getenv("MEME_QUERY_ARTIFACTS")=="1" else None
+    query_audit=Path("/evidence/query-audit.jsonl") if query_root is not None else None
+    if query_audit is not None:query_audit.touch()
+    roles = {role: create_server(task, sample, role, run_binding=binding,artifact_root=query_root,artifact_audit=query_audit)
              for role in ("coin", "wallet", "timing")}
     decision = Server("copy-trading-zeroshot")
     # Never expose the evaluator-only sample ID, release, or outcome to main.

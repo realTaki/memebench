@@ -30,29 +30,55 @@ async def relay(request: Request):
     request_id=uuid4().hex
     headers={k:v for k,v in request.headers.items() if k.lower() not in EXCLUDED}
     headers["accept-encoding"]="identity"
-    if os.getenv("MEME_PROVIDER_AUTH")=="codex-store":
+    if os.getenv("MEME_PROVIDER_AUTH") in ("codex-store","pi-store"):
         # The local marker is not a real credential. The original subscription
         # token stays in the evaluator-only read-only OAuth file.
         if request.headers.get("authorization")!="Bearer memebench-container-relay":
             return PlainTextResponse("Invalid local relay marker",status_code=403)
-        auth=json.loads(Path("/run/memebench/codex-auth.json").read_text())
-        tokens=auth.get("tokens",{})
-        access=tokens.get("access_token")
-        if auth.get("auth_mode")!="chatgpt" or not isinstance(access,str) or not access:
+        auth=json.loads(Path("/run/memebench/provider-auth.json").read_text())
+        if os.getenv("MEME_PROVIDER_AUTH")=="codex-store":
+            tokens=auth.get("tokens",{}); access=tokens.get("access_token"); account=tokens.get("account_id")
+            valid=auth.get("auth_mode")=="chatgpt"
+        else:
+            tokens=auth.get("openai-codex",{}); access=tokens.get("access"); account=tokens.get("accountId")
+            valid=tokens.get("type")=="oauth"
+        if not valid or not isinstance(access,str) or not access:
             return PlainTextResponse("Existing Codex subscription OAuth absent",status_code=401)
         headers["authorization"]="Bearer "+access
-        if isinstance(tokens.get("account_id"),str):
-            headers["chatgpt-account-id"]=tokens["account_id"]
+        if isinstance(account,str):
+            headers["chatgpt-account-id"]=account
         headers.setdefault("openai-beta","responses=experimental")
+    body=await request.body()
+    try:
+        encoding=request.headers.get("content-encoding","").lower()
+        if encoding=="zstd":
+            import pyarrow as pa
+            decoded=pa.CompressedInputStream(pa.BufferReader(body),"zstd").read()
+        elif encoding=="gzip":
+            import gzip
+            decoded=gzip.decompress(body)
+        elif encoding in ("","identity"):decoded=body
+        else:return PlainTextResponse("Unsupported provider payload encoding",status_code=400)
+        parsed=json.loads(decoded)
+    except (ValueError,TypeError,OSError):return PlainTextResponse("Invalid provider request",status_code=400)
+    if parsed.get("model")!="gpt-6-luna" or (parsed.get("reasoning") or {}).get("effort")!="medium":
+        return PlainTextResponse("This benchmark requires the configured Luna Medium model",status_code=400)
+    # Stop subsequent external calls after an actual subscription rejection;
+    # native transport retries cannot expand the authorized subscription scope.
+    halted=Path("/evidence/provider-rejected")
+    if halted.exists():return PlainTextResponse("Subscription rejected during current job",status_code=403)
     client=httpx.AsyncClient(timeout=httpx.Timeout(300,connect=15),follow_redirects=False,trust_env=False)
     try:
-        response=await client.send(client.build_request("POST",ENDPOINT,headers=headers,content=await request.body()),stream=True)
+        response=await client.send(client.build_request("POST",ENDPOINT,headers=headers,content=body),stream=True)
     except httpx.HTTPError:
         await client.aclose()
         record({"event":"transport_error","request":request_id},active)
         return PlainTextResponse("Provider transport unavailable",status_code=502)
+    if response.status_code in (401,403,429):halted.touch()
     # Keep actual status and optional documented/rate-limit response metadata.
-    record({"event":"http","request":request_id,"status":response.status_code,
+    items=parsed.get("input")
+    record({"event":"http","request":request_id,"status":response.status_code,"payload_bytes":len(decoded),
+            "input_items":len(items) if isinstance(items,list) else None,
             "quota":{k:response.headers[k] for k in ("x-codex-primary-used-percent","x-codex-secondary-used-percent") if k in response.headers}},active)
     async def stream():
         buf=b""
@@ -73,7 +99,9 @@ async def relay(request: Request):
                         record({"event":event["type"],"request":request_id,"model":terminal.get("model"),"status":terminal.get("status"),
                                 "incomplete_reason": (terminal.get("incomplete_details") or {}).get("reason")
                                     if (terminal.get("incomplete_details") or {}).get("reason") in ("max_output_tokens","content_filter") else None,
-                                "usage":{k:usage[k] for k in ("input_tokens","output_tokens","total_tokens") if isinstance(usage.get(k),int)}},active)
+                                "usage":{**{k:usage[k] for k in ("input_tokens","output_tokens","total_tokens") if isinstance(usage.get(k),int)},
+                                    **({"cached_input_tokens":usage["input_tokens_details"]["cached_tokens"]}
+                                        if isinstance(usage.get("input_tokens_details"),dict) and isinstance(usage["input_tokens_details"].get("cached_tokens"),int) else {})}},active)
                 # Bounded line buffer: provider payload/response text never persisted.
                 if len(buf)>8_000_000:buf=b""
                 yield chunk

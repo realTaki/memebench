@@ -97,7 +97,7 @@ async function main() {
       ...(process.env.XDG_RUNTIME_DIR?{XDG_RUNTIME_DIR:process.env.XDG_RUNTIME_DIR}:{}),BENCH_CODEX_BIN:bin};
     const step5=job.model==='step-5';
     const provider=step5?{base_url:step5Base(),name:'MEMEBench Step 5',env_key:'STEP5_API_KEY',wire_api:'responses',request_max_retries:0,stream_max_retries:0}
-      :harbor?{base_url:'http://mcp-server:8000/backend-api/codex',name:'MEMEBench subscription transport',env_key:'MEMEBENCH_LOCAL_RELAY',wire_api:'responses',request_max_retries:0,stream_max_retries:0}:null;
+      :harbor?{base_url:'http://mcp-server:8000/backend-api/codex',name:'MEMEBench subscription transport',env_key:'MEMEBENCH_LOCAL_RELAY',wire_api:'responses'}:null;
     if(harbor && auth.mode==='oauth'){
       env.CODEX_HOME=join(root,'outer-codex-home');
       mkdirSync(env.CODEX_HOME,{mode:0o700});

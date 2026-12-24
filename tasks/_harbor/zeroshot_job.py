@@ -6,7 +6,7 @@ import shutil
 COUNT = 200
 
 
-def prepare(template, destination, ordinals, *, seed=42, size=COUNT, synthetic=False, persistent=False, provider=False, agent_image="memebench-agent:local", agent_auth=True):
+def prepare(template, destination, ordinals, *, seed=42, size=COUNT, synthetic=False, persistent=False, provider=False, agent_image="memebench-agent:local", agent_auth=True, query_files=False):
     destination.mkdir(parents=True, exist_ok=True)
     plan = []
     for i in ordinals:
@@ -23,6 +23,8 @@ def prepare(template, destination, ordinals, *, seed=42, size=COUNT, synthetic=F
         if provider:
             text=text.replace('artifacts = [{source="/evidence/result.json",service="mcp-server"}]',
               'artifacts = [{source="/evidence/result.json",service="mcp-server"},{source="/evidence/provider.jsonl",service="mcp-server"}]')
+        if query_files:
+            text=text.replace('{source="/evidence/provider.jsonl",service="mcp-server"}]','{source="/evidence/provider.jsonl",service="mcp-server"},{source="/evidence/query-audit.jsonl",service="mcp-server"}]')
         manifest.write_text(text)
         compose = target / "environment/docker-compose.yaml"
         yml=compose.read_text()
@@ -44,6 +46,14 @@ def prepare(template, destination, ordinals, *, seed=42, size=COUNT, synthetic=F
     pull_policy: never
     networks: [evidence]
 """
+            if query_files:
+                yml+=f'''    volumes:
+      - type: bind
+        source: ${{MEME_QUERY_ROOT:?}}/{name}
+        target: /query
+        read_only: true
+        bind: {{"create_host_path": false}}
+'''
             if provider and agent_auth:
                 yml+="""    volumes:
       - type: bind

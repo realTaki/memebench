@@ -54,6 +54,8 @@ if a.case is not None and (not smoke or not 1 <= a.case <= size):
 real_luna = zero and not smoke and a.model == "gpt-6-luna" and a.agent in ("simple-agent","pi-agent-session","codex-sdk") and effort=="medium"
 if a.resume and (not real_luna or a.case is not None):
     p.error("Resume requires an existing exact Luna native ZeroShot job")
+if a.resume and json.loads((a.resume.resolve(strict=True)/"batch-plan.json").read_text()).get("evaluation_protocol")!="local-query-artifact-native-v2":
+    p.error("Old inline-page runs are diagnostic and cannot be mixed with the native local-query cohort")
 if zero and not smoke and not a.dry_run and not real_luna:
     p.error("Only the three exact subscription Luna Medium harnesses have a fixed provider route")
 fixtures = ROOT / "tasks/_harbor/fixture"
@@ -91,10 +93,8 @@ if real_luna:
     auth=Path.home()/auth_rel
     if not auth.is_file() or auth.stat().st_mode & 0o077:
         p.error("Existing private subscription login file required")
-    env.update(MEME_AUTH_FILE=str(auth),MEME_AUTH_TARGET="/home/agent/"+auth_rel)
-    if a.agent=="codex-sdk":
-        # The trusted sidecar, not a shell-visible participant, owns OAuth.
-        env["MEME_CODEX_OUTER"]="1"
+    env.update(MEME_AUTH_FILE=str(auth),MEME_PROVIDER_AUTH="codex-store" if a.agent=="codex-sdk" else "pi-store",
+               MEME_QUERY_ARTIFACTS="1",MEME_QUERY_ROOT=str(job/"private"/"query-files"))
 if zero and smoke:
     (job/"private").mkdir(mode=0o700)
 if zero:
@@ -194,8 +194,9 @@ def harbor_cmd(path):
 if zero:
     with tempfile.TemporaryDirectory(prefix="native-taskset-",dir=jobs) as directory:
         dataset = Path(directory)/"tasks"
-        plan = prepare(task_dir,dataset,ordinals,seed=a.seed,size=size,synthetic=smoke,persistent=True,provider=real_luna, agent_image=agent_image, agent_auth=a.agent!="codex-sdk")
+        plan = prepare(task_dir,dataset,ordinals,seed=a.seed,size=size,synthetic=smoke,persistent=True,provider=real_luna, agent_image=agent_image, agent_auth=False,query_files=real_luna)
         plan["commit"] = commit
+        if real_luna:plan["evaluation_protocol"]="local-query-artifact-native-v2"
         if not smoke:
             data = json.loads(roster.read_text())
             plan.update(queue_sha256=data["queue_sha256"],roster_sha256=env["MEME_ROSTER_SHA256"],
@@ -244,7 +245,7 @@ if zero:
                     "provider":"openai-codex","requested_model":a.model,"returned_model":next(iter(observed)),
                     "server_revision":None,"harness":a.agent,"harness_version":
                     "0.174.0" if a.agent=="codex-sdk" else "1.8.0",
-                    "reasoning_effort":effort,"auth_mode":"subscription_oauth"}}
+                    "reasoning_effort":effort,"auth_mode":"subscription_oauth","evaluation_protocol":"local-query-artifact-native-v2"}}
                 metadata_path=job/"system.json"
                 metadata_path.write_text(json.dumps(metadata))
                 reconcile+=["--entry",str(metadata_path)]

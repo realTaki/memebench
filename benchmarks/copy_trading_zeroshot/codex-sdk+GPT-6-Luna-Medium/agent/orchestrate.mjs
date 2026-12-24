@@ -115,7 +115,7 @@ export function mcpSpec({role,python,pyPath,socket,rolesConfig,binding,home,dead
     env:{PATH:'/usr/bin:/bin',HOME:home,PYTHONPATH:pyPath,OPENBLAS_NUM_THREADS:'1',OMP_NUM_THREADS:'1',...(caseDeadlineNs?{MEMEBENCH_CASE_DEADLINE_NS:caseDeadlineNs}:{})},
     required:true, startup_timeout_sec:Math.max(1,Math.ceil(deadlineMs/1000)),tool_timeout_sec:Math.max(1,Math.ceil(deadlineMs/1000)),
     enabled_tools:role==='parent'?parentTools:toolsByRole[role],
-    tools:Object.fromEntries((role==='parent'?parentTools:toolsByRole[role]).map(name=>[name,{approval_mode:'approve',output_token_limit:pageBytes}]))};
+    tools:Object.fromEntries((role==='parent'?parentTools:toolsByRole[role]).map(name=>[name,{approval_mode:'approve',...(process.env.MEMEBENCH_HARBOR==="1"?{}:{output_token_limit:pageBytes})}]))};
 }
 // Launcher consumes an owner's already-reserved case and an isolated launcher factory.
 // Its own journal is exclusive and append-only; the outer scheduler owns recovery.

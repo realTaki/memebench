@@ -2,6 +2,10 @@
 import base64
 import inspect
 import json
+import os
+import subprocess
+from pathlib import Path
+from uuid import uuid4
 from copy import deepcopy
 
 import anyio
@@ -42,6 +46,28 @@ def strict_parameters(schema):
                 prop["enum"] = [*prop["enum"], None]
     result["required"] = list(props)
     return result
+
+
+def local_specs(specs):
+    if os.getenv("MEMEBENCH_HARBOR")!="1":return specs
+    return {**specs,"local_shell":{"name":"local_shell",
+        "description":"Run a local shell command in the disposable case workspace /work. Query files are read-only under /query. Python, NumPy, pandas, scikit-learn and SQLite are available. Returns output paths and a short preview; inspect files locally as needed.",
+        "input_schema":{"type":"object","properties":{"command":{"type":"string","minLength":1}},"required":["command"],"additionalProperties":False}}}
+
+
+def local_shell(command):
+    # Only available inside the credential-free, network-isolated Agent. The
+    # common Harbor deadline owns process lifetime and container teardown.
+    folder=Path("/work")
+    stamp=uuid4().hex
+    stdout,stderr=folder/(stamp+".stdout"),folder/(stamp+".stderr")
+    with stdout.open("wb") as out, stderr.open("wb") as err:
+        proc=subprocess.run(["/bin/sh","-c",command],cwd=folder,stdout=out,stderr=err)
+    def preview(path):
+        with path.open("rb") as f:return f.read(8192).decode(errors="replace")
+    return {"exit_code":proc.returncode,"stdout_path":str(stdout),"stderr_path":str(stderr),
+            "stdout_bytes":stdout.stat().st_size,"stderr_bytes":stderr.stat().st_size,
+            "stdout_preview":preview(stdout),"stderr_preview":preview(stderr)}
 
 
 def wire_tools(specs, *, strict=False):
@@ -154,10 +180,22 @@ async def tool_output(call, specs, tools, *, delegated=False, strict=False, trac
     except _ArgumentError as exc:
         return _rejection(exc, trace)
     trace_emit(trace, "tool_dispatch")
+    if name=="local_shell" and os.getenv("MEMEBENCH_HARBOR")=="1":
+        out=await anyio.to_thread.run_sync(local_shell,args["command"])
+        return _ToolParts([{"type":"input_text","text":json.dumps(out,ensure_ascii=False)}],page_received=True)
     # No filters/identity are rebased here: bound tools enforce timestamp, block,
     # pagination, and the fixed sample. Validation/read failures are sanitized.
     try:
-        raw = project_page(name,await tools.call(name,**args),allow_reply_text=tools.observation["allow_reply_text"])
+        raw = await tools.call(name,**args)
+        if isinstance(raw,dict) and raw.get("format")=="memebench-query-v1":
+            import re
+            paths=[raw.get("path"),*raw.get("images",[])]
+            if (set(raw)!={"format","path","rows","count","next_offset","columns","images","bytes"}
+                or any(not isinstance(path,str) or not re.fullmatch(r"/query/[a-f0-9]{32}(?:-\d+)?\.(?:jsonl|png)",path) for path in paths)):
+                raise Stop("Invalid trial query artifact receipt")
+            trace_emit(trace,"tool_result",status="query_file_received")
+            return _ToolParts([{"type":"input_text","text":json.dumps(raw,ensure_ascii=False,allow_nan=False)}],page_received=True)
+        raw = project_page(name,raw,allow_reply_text=tools.observation["allow_reply_text"])
     except EvidenceWithheld:
         # A deliberately hidden page is not evidence of zero observations.
         trace_emit(trace, "tool_result", status="withheld")
@@ -264,7 +302,7 @@ async def _invoke_send(send, payload):
 
 async def _run_role(*, role, system, user, tools, model, effort, send, delegated=False,
                     prompt=None, strict=False, trace=None, case_timeout_seconds=300):
-    specs = role_registry(role, tools)
+    specs = local_specs(role_registry(role, tools))
     if delegated:
         # The coordinator authors the subagent prompt (including any time budget).
         user = delegated_user_prompt(prompt, user) if prompt else delegated_observation(role, user)
@@ -401,7 +439,7 @@ async def run_parent(handles, *, model, effort, auth_mode, send, prediction_prot
     requests = 0
     # Reuse an already wrapped, sample-bound endpoint. This preserves Q1 masks.
     source = handles["coin"]
-    specs = delegated_specs(role_registry("coin", source))
+    specs = local_specs(delegated_specs(role_registry("coin", source)))
     strict = strict_tool_arguments
     context = [{"role": "user", "content": case_observation(source.observation["user"])}]
     functions = {"ask_" + r: r for r in ROLE_TOOLS}

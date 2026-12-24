@@ -103,6 +103,7 @@ def body_role(body):
     groups=body.get("tools",[])
     if not groups or groups[0].get("name")=="specialists":return "parent"
     names={t["name"] for g in groups for t in g["tools"]}
+    if os.getenv("MEMEBENCH_HARBOR")=="1":names.discard("local_shell")
     for role,tools in ROLE_TOOLS.items():
         if names==set(tools) and (body["instructions"]==MODERN_SYSTEM[role] or body["instructions"].startswith(MODERN_SYSTEM[role]+"\n")):return role
     raise Stop("Unrecognized canonical role tool set")
@@ -172,6 +173,8 @@ def main(*, wrap_handles=None):
     meter={"requests":0,"metered_requests":0}
     checkpoint={"phase":"mcp_setup","role":None}
     lock=threading.Lock()
+    from uuid import uuid4
+    sessions={}
     def send(body):
         role = body_role(body)
         with lock:
@@ -179,6 +182,8 @@ def main(*, wrap_handles=None):
             remaining=int((deadline-time.monotonic())*1000)
             if remaining<=0:raise CaseTimeout("Case deadline exceeded")
             env=dict(os.environ,MEMEBENCH_CASE_REMAINING_MS=str(remaining),MEMEBENCH_SIMPLE_AUTH=mode)
+            if os.getenv("MEMEBENCH_HARBOR")=="1":
+                env["MEMEBENCH_SESSION_ID"]=sessions.setdefault(role,uuid4().hex)
             if key is not None:
                 env["OPENAI_API_KEY"]=key
             meter["requests"]+=1

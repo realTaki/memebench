@@ -31,6 +31,7 @@ const menus = {parent:["ask_coin","ask_wallet","ask_timing"],coin:tools,wallet:t
 export function validateBody(body, variant, role, mode="oauth") {
   if (!["oauth","api-key"].includes(mode)) throw Error("Unknown Simple auth mode");
   if (variant!=="simple_agent" || typeof role!=="string" || !Object.hasOwn(menus,role)) throw Error("Role not authorized");
+  const harbor=process.env.MEMEBENCH_HARBOR==="1";
   const keys = ["model","reasoning","instructions","stream","store","include","text","tool_choice","tools","input"];
   if (!body || typeof body!=="object" || Object.keys(body).some(k=>!keys.includes(k)) ||
     !SIMPLE_MODELS.includes(body.model) || ([ASTRA_63,TERRA_61].includes(body.model) && mode!=="oauth") || body.reasoning?.effort!=="medium" || Object.keys(body.reasoning).length!==1 ||
@@ -45,7 +46,8 @@ export function validateBody(body, variant, role, mode="oauth") {
         fmt?.schema?.type !== "object" || fmt?.schema?.additionalProperties !== false)
       throw Error("Invalid Simple structured output schema");
   }
-  const groups=role==="parent"?[["specialists",menus.parent],["memebench",tools]]:[["memebench",tools]];
+  const available=harbor?[...tools,"local_shell"]:tools;
+  const groups=role==="parent"?[["specialists",menus.parent],["memebench",available]]:[["memebench",available]];
   if(!Array.isArray(body.tools) || body.tools.length!==groups.length) throw Error("Unexpected tool set");
   for(const [index,[name,allowed]] of groups.entries()){
     const ns=body.tools[index];
@@ -157,9 +159,10 @@ export async function invoke(body,variant,role,token,fetchOnce=globalThis.fetch,
   const endpoint=mode==="oauth"?"https://chatgpt.com/backend-api/codex/responses":"https://api.openai.com/v1/responses";
   try {
     const answer = await selectedStream(model,{messages:[]},{
-      apiKey:token,reasoningEffort:"medium",transport:"sse",cacheRetention:"none",maxRetries:0,
+      apiKey:token,reasoningEffort:"medium",transport:"sse",...(process.env.MEMEBENCH_HARBOR==="1"?{}:{cacheRetention:"none",maxRetries:0}),
       timeoutMs:deadlineMs,signal:AbortSignal.timeout(deadlineMs),
-      onPayload:()=>body,
+      ...(process.env.MEMEBENCH_HARBOR==="1"&&process.env.MEMEBENCH_SESSION_ID?{sessionId:process.env.MEMEBENCH_SESSION_ID}:{}),
+      onPayload:p=>process.env.MEMEBENCH_HARBOR==="1"?{...p,...body}:body,
       onProviderStreamEvent:(e)=>{
         if (PROVIDER_EVENTS.has(e?.type)) {
           eventType=e.type;
@@ -170,18 +173,21 @@ export async function invoke(body,variant,role,token,fetchOnce=globalThis.fetch,
         if(e.type==="response.completed" || e.type==="response.done") terminal=e.response;
       },
       fetch:async (url,init)=>{
-        if (++attempts!==1 || String(url)!==endpoint ||
+        ++attempts;
+        if ((process.env.MEMEBENCH_HARBOR!=="1" && attempts!==1) || String(url)!==endpoint ||
             init.method!=="POST") throw Error("Unexpected destination or retry");
         const actualUrl=process.env.MEMEBENCH_HARBOR==="1"
           ? "http://mcp-server:8000/backend-api/codex/responses" : url;
-        const response = await fetchOnce(actualUrl,{...init,redirect:"error"});
+        const headers=new Headers(init.headers);
+        if(process.env.MEMEBENCH_HARBOR==="1")headers.set("authorization","Bearer memebench-container-relay");
+        const response = await fetchOnce(actualUrl,{...init,headers,redirect:"error"});
         httpStatus=Number.isInteger(response.status) && response.status>=100 && response.status<=599 ? response.status : null;
         noteStatus(response.status);
         return response;
       },
     }).result();
     stopReason=enumValue(answer.stopReason,STOP_REASONS);
-    if (attempts!==1 || answer.stopReason==="error" || answer.stopReason==="aborted" ||
+    if ((!attempts || (process.env.MEMEBENCH_HARBOR!=="1" && attempts!==1)) || answer.stopReason==="error" || answer.stopReason==="aborted" ||
         terminal?.status!=="completed" || !Array.isArray(terminal.output)) throw new ProviderResponseError(diagnostic("incomplete_response"));
     // The SDK initializes some counters to 0 when usage is absent. Preserve
     // missing vs zero from the provider's terminal event instead of guessing.
@@ -201,7 +207,8 @@ if (import.meta.url===pathToFileURL(process.argv[1]??"").href) {
     const body=await readInput();
     const mode=authMode();
     validateBody(body,variant,role,mode); // reject invalid body before touching credentials
-    const token=mode==="oauth"?await resolveNativeOAuth():apiKey();
+    const marker='eyJhbGciOiJub25lIn0.'+Buffer.from(JSON.stringify({'https://api.openai.com/auth':{chatgpt_account_id:'memebench-relay'}})).toString('base64')+'.memebench';
+    const token=mode==="oauth"?(process.env.MEMEBENCH_HARBOR==="1"?marker:await resolveNativeOAuth()):apiKey();
     const result=await invoke(body,variant,role,token,globalThis.fetch,(s)=>{status=s;}, Number(process.env.MEMEBENCH_CASE_REMAINING_MS),mode);
     const encoded=JSON.stringify(result);
     process.stdout.write(encoded);

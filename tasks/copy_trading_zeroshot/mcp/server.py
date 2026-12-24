@@ -88,7 +88,7 @@ def parameter_hint(violation, schema):
 
 
 def create_server(task, sample, role, *, allow_reply_text=True, run_binding=None, chart_diagnostics=False,
-                  record_call=None):
+                  record_call=None, artifact_root=None, artifact_audit=None):
     """Bind a trusted issued sample with existing task/role policy, not client input."""
     def capture(*,system,user,tools):
         if system == ROLE_PROMPTS[role].SYSTEM:
@@ -97,6 +97,12 @@ def create_server(task, sample, role, *, allow_reply_text=True, run_binding=None
     system,user,tools=task.run_with_tool(capture,sample,role=role)
     specs = {s["name"]:s for s in tools.tool_schemas}
     validators={k:InputValidator(s["input_schema"], format_checker=INPUT_FORMATS) for k,s in specs.items()}
+    if artifact_root is not None:
+        from .query_artifacts import materialize
+        if artifact_audit is None or not artifact_root.is_dir():
+            raise ValueError("Query artifact mount not ready")
+        for spec in specs.values():
+            spec["description"] += " The requested page is saved as a read-only JSONL file under /query; response includes path, rows, columns, count and next_offset. Chart image paths are provided separately. Analyze files locally."
     registered = [
         types.Tool(name=s["name"],description=s["description"],inputSchema=s["input_schema"],
                    annotations=types.ToolAnnotations(readOnlyHint=True, destructiveHint=False,
@@ -158,6 +164,9 @@ def create_server(task, sample, role, *, allow_reply_text=True, run_binding=None
             _check_output(page)
             phase="serialize"
             serial=json.dumps(page,ensure_ascii=False,allow_nan=False,default=str)
+            if artifact_root is not None:
+                receipt=materialize(artifact_root, artifact_audit, name, arguments, page)
+                return types.CallToolResult(content=[types.TextContent(type="text",text=json.dumps(receipt,ensure_ascii=False))],structuredContent=receipt)
             if len(serial.encode())>MAX_PAGE_BYTES:
                 return deny("page_size", message="Page too large. Lower limit, then page via next_offset.")
             return types.CallToolResult(content=[types.TextContent(type="text",text="Read-only evidence page in structuredContent.")],

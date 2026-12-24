@@ -55,6 +55,11 @@ class PersistentMCP(DockerEnvironment):
                 command+=" "+self.session_id
                 result=await self._exec_mcp(command,timeout_sec=timeout_sec or 60)
                 self._collected_active_trial=True
+                # Agent has stopped; only query counts/hashes remain. Do not
+                # accumulate raw pages across 200 disposable trials.
+                if os.getenv("MEME_QUERY_ARTIFACTS")=="1":
+                    case=self.session_id.split("__",1)[0]
+                    shutil.rmtree(Path(os.environ["MEME_QUERY_ROOT"])/case,ignore_errors=True)
                 return result
             return await self._exec_mcp(command,timeout_sec=timeout_sec or 60)
         return await super().service_exec(command,service=service,cwd=cwd,env=env,timeout_sec=timeout_sec,user=user)

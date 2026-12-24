@@ -75,7 +75,7 @@ export function makeLauncher(Codex, {env, hidden, signal, root, provider=null, a
     // the trusted relay owns OAuth, and never exposes it to shell commands.
     const overrides=[...(outer?['sandbox_mode="danger-full-access"']:[...sandboxOverrides(cwd,bin),`default_permissions="${profile}"`]),
       'approval_policy="never"','web_search="disabled"',
-      'features.multi_agent=false','features.plugins=false','shell_environment_policy.inherit="none"','project_root_markers=[]','project_doc_max_bytes=0',
+      ...(!outer?['features.multi_agent=false','features.plugins=false','shell_environment_policy.inherit="none"','project_root_markers=[]','project_doc_max_bytes=0']:[]),
       'projects='+toml({[cwd]:{trust_level:'trusted'}}),
       ...(authMode==='oauth'?['cli_auth_credentials_store="file"']:[]),
       ...(outer?['features.responses_websockets=false']:[]),

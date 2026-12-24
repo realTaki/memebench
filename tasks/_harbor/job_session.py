@@ -1,5 +1,5 @@
 """Disposable, job-owned MCP server and network."""
-import contextlib,subprocess,time
+import contextlib,subprocess,time,shutil
 from pathlib import Path
 
 @contextlib.contextmanager
@@ -19,10 +19,15 @@ def start_mcp(env, job_name, *, real):
         for key in ("MEME_INPUT_MODE","MEME_ROSTER_SHA256","MEME_SEED","MEME_SIZE"):
             opts+=["-e",key+"="+env[key]]
         opts+=["-e","MEME_TASK=copy_trading_zeroshot","-e","MEME_PERSISTENT=1"]
-        if real:opts+=["-e","MEME_PROVIDER=subscription"]
-        if env.get("MEME_CODEX_OUTER")=="1":
-            opts+=["-e","MEME_PROVIDER_AUTH=codex-store","--mount",
-                   f"type=bind,source={env['MEME_AUTH_FILE']},target=/run/memebench/codex-auth.json,readonly"]
+        if real:
+            store=env["MEME_PROVIDER_AUTH"]
+            opts+=["-e","MEME_PROVIDER=subscription","-e","MEME_PROVIDER_AUTH="+store,"--mount",
+                   f"type=bind,source={env['MEME_AUTH_FILE']},target=/run/memebench/provider-auth.json,readonly"]
+        if env.get("MEME_QUERY_ARTIFACTS")=="1":
+            query_root=Path(env["MEME_QUERY_ROOT"])
+            query_root.mkdir(mode=0o700)
+            for i in range(1,int(env["MEME_SIZE"])+1):(query_root/f"case-{i:03d}").mkdir(mode=0o700)
+            opts+=["-e","MEME_QUERY_ARTIFACTS=1","--mount",f"type=bind,source={query_root},target=/queries"]
         for key,dst in (("MEME_SHARED","shared"),("MEME_EXAMPLES","examples"),("MEME_ROSTER","roster")):
             opts+=["--mount",f"type=bind,source={env[key]},target=/input/{dst},readonly"]
         evidence=Path(env["MEME_JOB_EVIDENCE"])
@@ -43,3 +48,4 @@ def start_mcp(env, job_name, *, real):
     finally:
         subprocess.run(["docker","rm","-f",name],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         subprocess.run(["docker","network","rm",network],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        if env.get("MEME_QUERY_ARTIFACTS")=="1":shutil.rmtree(env["MEME_QUERY_ROOT"],ignore_errors=True)

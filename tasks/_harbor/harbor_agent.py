@@ -18,11 +18,7 @@ class LunaHarness(BaseAgent):
     async def setup(self, environment):
         # Preflight only runtime dependency and existing login file. No case or
         # model request until Harbor starts its timed Agent run.
-        if self.harness=="codex-sdk":
-            result=await environment.exec("HOME=/home/agent python3 -m tasks._harbor.participant outer-check && node --version")
-        else:
-            auth="/home/agent/.pi/agent/auth.json"
-            result=await environment.exec("test -r "+auth+" && node --version && python3 -c 'import mcp'")
+        result=await environment.exec("HOME=/home/agent python3 -m tasks._harbor.participant outer-check && node --version")
         if result.return_code:raise RuntimeError("Prebuilt Agent/runtime or subscription login absent")
         (self.logs_dir/"setup.txt").write_text(result.stdout or "")
 

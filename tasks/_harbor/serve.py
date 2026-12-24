@@ -78,9 +78,9 @@ async def life(app):
                     prior=json.loads(READY.read_text())
                     archive=Path("/evidence/receipts")/prior["trial"]
                     archive.mkdir(parents=True,exist_ok=True)
-                    for path in (RESULT,Path("/evidence/decision.json"),Path("/evidence/provider.jsonl")):
+                    for path in (RESULT,Path("/evidence/decision.json"),Path("/evidence/provider.jsonl"),Path("/evidence/query-audit.jsonl")):
                         if path.is_file():path.replace(archive/path.name)
-                for path in (RESULT,READY,FAILED,Path("/evidence/incomplete"),Path("/evidence/provider.jsonl")):
+                for path in (RESULT,READY,FAILED,Path("/evidence/incomplete"),Path("/evidence/provider.jsonl"),Path("/evidence/query-audit.jsonl")):
                     path.unlink(missing_ok=True)
                 grade=None
                 endpoints, grade=build_servers(FIXTURE,persist,response,shared_task=task)
