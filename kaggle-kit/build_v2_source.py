@@ -68,7 +68,7 @@ def package(path, *, expected_commit=None):
     (mapping,) = (node for node in tree.body if isinstance(node, ast.Assign)
                   and any(isinstance(t, ast.Name) and t.id == "MODULES" for t in node.targets))
     modules = ast.literal_eval(mapping.value)
-    files = {"LICENSE", "kaggle-kit/mount.py", "tasks/download_datasets.py",
+    files = {"LICENSE", "kaggle-kit/mount.py", "tasks/input_releases.py",
              "tasks/copy_trading_zeroshot/agent/topics.json", "tasks/copy_trading_zeroshot/results.schema.json"}
     files.update(f"tasks/copy_trading_zeroshot/{folder}{name}.py"
                  for folder, names in modules.items() for name in names.split())

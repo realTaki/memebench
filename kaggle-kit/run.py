@@ -149,7 +149,7 @@ def execute(args):
         print("Offline synthetic MCP smoke passed. No model called; no score exported.")
         return
     from tasks.copy_trading_zeroshot.release import COHORTS, PROTOCOL, dataset_identity
-    from tasks.download_datasets import DATASET, VERSION, TASK_DATASET, TASK_VERSION
+    from tasks.input_releases import DATASET, VERSION, TASK_DATASET, TASK_VERSION
     require(args.dataset and args.dataset_version == VERSION and args.task_dataset_version == TASK_VERSION,
             f"Use {DATASET} V{VERSION} and {TASK_DATASET} V{TASK_VERSION}; use original checkouts for archives.")
     require(args.count in COHORTS, "Use the agreed 200- or 500-case paper cohort.")

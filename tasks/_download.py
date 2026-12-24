@@ -1,27 +1,14 @@
-#!/usr/bin/env python3
-"""Install benchmark data or opt-in label recipe assets from a pinned Kaggle release."""
+"""Shared Kaggle file inventory and non-overwriting installer."""
 import argparse
 import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
-import sys
 import tempfile
 
-DATASET = "takiwang/memebench"
-VERSION = 1
-TASK_DATASET = "takiwang/memebench-copytrading-task"
-TASK_VERSION = 1
-SAMPLE = "tasks/copy_trading/examples.parquet"
-ROOT = Path(__file__).resolve().parents[1]
-REQUIRED = (
-    SAMPLE,
-    "launches/launches.parquet", "replies/replies.parquet", "tokens/tokens.parquet",
-    "transfers/transfers.parquet", "trading/coin.index", "trading/trader.index",
-    "trading/trading.parquet",
-)
-RECIPES = ("replies/repro_decisions.py", "replies/repro_responses.py")
+from tasks.input_releases import RECIPES
+
 RECEIPT = ".memebench-kaggle.json"
 
 
@@ -34,6 +21,10 @@ def inventory(handle):
     while True:
         args = ("--page-token", token) if token else ()
         raw = cli("files", handle, "--page-size", "200", "--format", "json", *args).strip()
+        # Kaggle CLI 2.2.5 prints its upgrade notice to stdout even with
+        # --format json; do not confuse the notice with the file inventory.
+        raw = "\n".join(line for line in raw.splitlines()
+                        if not line.startswith("Warning: Looks like you're using an outdated `kaggle` version")).strip()
         token = ""
         if raw.startswith("Next Page Token = "):
             header, _, raw = raw.partition("\n")
@@ -50,16 +41,12 @@ def inventory(handle):
         seen.add(token)
 
 
-def plan(shared_handle, task_handle, *, with_recipes=False):
-    shared, task = inventory(shared_handle), inventory(task_handle)
-    shared_names = REQUIRED[1:] + (RECIPES if with_recipes else ())
-    missing = [f"{shared_handle}: {n}" for n in shared_names if n not in shared]
-    if "examples.parquet" not in task:
-        missing.append(f"{task_handle}: examples.parquet")
+def plan(handle, names):
+    files = inventory(handle)
+    missing = [n for n in names if n not in files]
     if missing:
-        raise ValueError("Missing release files: " + ", ".join(missing))
-    return {**{n: (shared_handle, n, shared[n]) for n in shared_names},
-            SAMPLE: (task_handle, "examples.parquet", task["examples.parquet"])}
+        raise ValueError(f"{handle} missing: " + ", ".join(missing))
+    return {name: (handle, name, files[name]) for name in names}
 
 
 def safe_path(root, name):
@@ -83,10 +70,18 @@ def install(items, dest):
     paths = {n: safe_path(dest, n) for n in items}
     record = {"files": {n: {"dataset": handle, "path": remote, "bytes": size}
                         for n, (handle, remote, size) in items.items()}}
-    if receipt.exists() and json.loads(receipt.read_text()) == record and all(
-        paths[n].is_file() and paths[n].stat().st_size == size for n, (_, _, size) in items.items()
-    ):
-        print("Already installed at", dest)
+    # A prior unified installation may already contain both releases. Reuse
+    # complete files without rewriting them; the actual evaluator still
+    # verifies release identity and content before grading.
+    if all(paths[n].is_file() and paths[n].stat().st_size == size
+           for n, (_, _, size) in items.items()):
+        previous = json.loads(receipt.read_text()).get("files", {}) if receipt.is_file() else {}
+        for n, spec in record["files"].items():
+            if n in previous and previous[n] != spec:
+                raise ValueError(f"Installed release differs for {n}; use another --dest.")
+        verified = all(previous.get(n) == spec for n, spec in record["files"].items())
+        status = "installer receipt matches" if verified else "file sizes match; verify release before use"
+        print(f"Already present at {dest} ({status})")
         return
     for p in [receipt, *paths.values()]:
         if p.exists():
@@ -128,36 +123,36 @@ def install(items, dest):
     print("Installed at", dest)
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--version", type=int, default=VERSION, help="shared Kaggle data version (default: %(default)s)")
-    parser.add_argument("--task-version", type=int, default=TASK_VERSION, help="copy-trading task version (default: %(default)s)")
-    parser.add_argument("--dest", type=Path, default=ROOT / "datasets", help="dataset root (default: repo datasets/)")
-    parser.add_argument("--dry-run", action="store_true", help="list the data plan, without writing or downloading files")
-    parser.add_argument("--with-recipes", action="store_true",
-                        help="include both standalone labeling recipes (never execute them)")
+def main(description, dataset, version, dest, files, *, recipes=(), argv=None):
+    parser = argparse.ArgumentParser(description=description)
+    parser.add_argument("--version", type=int, default=version,
+                        help="Kaggle release version (default: %(default)s)")
+    parser.add_argument("--dest", type=Path, default=dest,
+                        help="release destination (default: %(default)s)")
+    parser.add_argument("--dry-run", action="store_true",
+                        help="list remote metadata without downloading files")
+    if recipes:
+        parser.add_argument("--with-recipes", action="store_true",
+                            help="include standalone labeling recipes (never execute them)")
     args = parser.parse_args(argv)
-    if args.version < 1 or args.task_version < 1:
+    if args.version < 1:
         parser.error("Kaggle versions must be positive")
     try:
-        shared_handle = f"{DATASET}/{args.version}"
-        task_handle = f"{TASK_DATASET}/{args.task_version}"
-        print("Checking", shared_handle, "and", task_handle, flush=True)
-        items = plan(shared_handle, task_handle, with_recipes=args.with_recipes)
-        print(f"{len(items)} data files, {sum(s for _, _, s in items.values()) / 2**30:.2f} GiB -> {args.dest}")
+        handle = f"{dataset}/{args.version}"
+        names = tuple(files) + (tuple(recipes) if getattr(args, "with_recipes", False) else ())
+        print("Checking", handle, flush=True)
+        items = plan(handle, names)
+        print(f"{len(items)} files, {sum(s for _, _, s in items.values()) / 2**30:.2f} GiB -> {args.dest}")
         if args.dry_run:
             needed = required_space(items)
-            print(f"Conservative free-space requirement: {needed:,} bytes ({needed / 2**30:.2f} GiB), "
-                  "including the largest temporary zip.")
-            for local_name, (handle, remote_name, _) in items.items():
-                print(f"{handle}:{remote_name} -> {local_name}")
+            print(f"Conservative free-space requirement for a fresh install: {needed:,} bytes")
+            for local_name, (source, remote_name, size) in items.items():
+                target = args.dest / local_name
+                status = " (already present; size matches)" if target.is_file() and target.stat().st_size == size else ""
+                print(f"{source}:{remote_name} -> {target}{status}")
         else:
             install(items, args.dest)
     except FileNotFoundError as exc:
         parser.exit(1, f"{exc}. Install the Kaggle CLI: python -m pip install 'kaggle>=2.2.5'.\n")
     except (ValueError, KeyError, OSError, subprocess.CalledProcessError) as exc:
         parser.exit(1, f"Download stopped: {exc}\n")
-
-
-if __name__ == "__main__":
-    main()

@@ -6,7 +6,7 @@ from pathlib import Path
 
 from tasks.copy_trading_zeroshot.inputs import input_path
 from tasks.copy_trading_zeroshot.release import FILES, MountError, verify_files
-from tasks.download_datasets import SAMPLE
+from tasks.input_releases import SAMPLE
 
 _INPUT = Path("/kaggle/input")
 

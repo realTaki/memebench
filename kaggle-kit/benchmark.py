@@ -56,7 +56,7 @@ def preflight(shared_path=None, task_path=None, *, local=False):
     from tasks.copy_trading_zeroshot import CopyTrading
     from tasks.copy_trading_zeroshot.queue import task_queue
     from tasks.copy_trading_zeroshot.release import COHORTS, verify_cohort_data
-    from tasks.download_datasets import DATASET, TASK_DATASET, TASK_VERSION, VERSION
+    from tasks.input_releases import DATASET, TASK_DATASET, TASK_VERSION, VERSION
 
     shared, task_root = resolve_mount(
         shared_path if shared_path is not None else _attached_dataset(DATASET),

@@ -20,7 +20,7 @@ import pyarrow.parquet as pq
 
 from tasks.copy_trading_zeroshot.inputs import TASK_FILENAME, task_directory
 from tasks.copy_trading_zeroshot.release import FILES, dataset_identity
-from tasks.download_datasets import SAMPLE
+from tasks.input_releases import SAMPLE
 
 COUNT = 200
 FIT_NS = 1_800 * 10**9

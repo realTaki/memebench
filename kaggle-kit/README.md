@@ -89,7 +89,7 @@ logic. Changes to the agent or protocol require a separate comparison.
 For Simple Luna, [sign in to Pi using Codex OAuth](../benchmarks/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/agent/README.md)
 in a private local environment with the documented Python and Node dependencies.
 Use a clean checkout, pass the agreed source SHA, and point `DATASET` to the unified local root
-installed by `tasks/download_datasets.py`. To reproduce V8–V10 runs, use their
+installed by [the two separate downloaders](../README.md#run-with-authorized-benchmark-data). To reproduce V8–V10 runs, use their
 original pinned checkout and matching archived dataset.
 
 ```sh
@@ -108,8 +108,8 @@ files on the machine that owns the login.
 
 On a compatible local Python environment with `pyarrow==26.0.1`,
 `mcp==1.30.0` and `jsonschema`, use a clean checkout and your local copies
-of the two pinned V1 inputs. For the unified layout created by
-`tasks/download_datasets.py`:
+of the two pinned V1 inputs. For the default local layout created by
+[`datasets/download_datasets.py`](../datasets/download_datasets.py) and [`tasks/download_tasks.py`](../tasks/download_tasks.py):
 
 ```sh
 python kaggle-kit/run.py --mode local-readiness --commit "$(git rev-parse HEAD)" \

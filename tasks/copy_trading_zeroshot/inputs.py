@@ -1,7 +1,7 @@
 """Input provenance shared by the task, role servers and offline scorers."""
 from pathlib import Path
 
-from tasks.download_datasets import REQUIRED, SAMPLE
+from tasks.input_releases import REQUIRED, SAMPLE
 
 
 TASK_FILENAME = Path(SAMPLE).name

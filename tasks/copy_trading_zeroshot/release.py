@@ -15,7 +15,7 @@ import pyarrow.parquet as pq
 from tasks.copy_trading_zeroshot.inputs import MountError, TASK_FILENAME, check_dataset_inputs, task_directory
 from tasks.copy_trading_zeroshot.mcp._data._history_layout import footer_fingerprint
 from tasks.copy_trading_zeroshot.mcp._data._row_index_format import HEADER
-from tasks.download_datasets import DATASET, REQUIRED, SAMPLE, TASK_DATASET, TASK_VERSION, VERSION
+from tasks.input_releases import DATASET, REQUIRED, SAMPLE, TASK_DATASET, TASK_VERSION, VERSION
 
 PROTOCOL = "launch-identity-raw-v2"
 TOKENS = "6b18496664b46b5d6f3447eec392b78d78155b92ef5d4d207dd24ff8d64fc07c"

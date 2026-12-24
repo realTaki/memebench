@@ -28,13 +28,20 @@ For a local download from the code checkout:
 
 ```sh
 python3 -m pip install 'kaggle>=2.2.5' pyarrow
-python3 tasks/download_datasets.py --version 1 --task-version 1 --dry-run
-python3 tasks/download_datasets.py --version 1 --task-version 1
+# Shared data: default destination datasets/
+python3 datasets/download_datasets.py --version 1 --dry-run
+python3 datasets/download_datasets.py --version 1
+
+# Task examples: default destination datasets/tasks/copy_trading/
+python3 tasks/download_tasks.py --version 1 --dry-run
+python3 tasks/download_tasks.py --version 1
 ```
 
-The script downloads the canonical files from both pinned releases into this checkout's `datasets/`. If Kaggle asks for authentication, [configure the Kaggle CLI](https://github.com/Kaggle/kaggle-cli#authentication) first. Specify `--dest /path/to/data` to install elsewhere. The dry run checks both file lists without transferring data. Existing local data is not overwritten. Allow the disk space reported by the dry run.
+The two downloaders are independent: [shared data](datasets/download_datasets.py) reads Kaggle `takiwang/memebench/1` (seven canonical files, optionally two labeling recipes); [task examples](tasks/download_tasks.py) reads `takiwang/memebench-copytrading-task/1` (`examples.parquet`). The latter release is shared by ZeroShot and the Modeling evaluator. Modeling's private temporal roster is supplied separately; there is no separately published Modeling task dataset. Task code is in this GitHub checkout.
 
-Use the dataset directory in the chosen task's trusted MCP launcher, or pass the custom directory selected with `--dest`. Mount the dataset only on the trusted server, not the agent. No Python module is loaded from the downloaded dataset. For an already mounted compatible Kaggle dataset, pass the shared mount as `--dataset` and the task mount as `--task-dataset`; no download is needed.
+Each script accepts its own `--version` and `--dest /path/to/mount` (the task destination is the exact directory containing `examples.parquet`). The default task-data path preserves the existing V1 release layout; no duplicate copy is required. [Configure the Kaggle CLI](https://github.com/Kaggle/kaggle-cli#authentication) if needed. Each dry run checks only its own release metadata without downloading files. Existing matching-size files are reused without overwriting them; run the evaluator's release verification before use.
+
+Use the shared and task directories in the chosen task's trusted MCP launcher; when either destination is customized, pass the exact mounts using the launcher's shared-data and task-data options (for native Harbor, `--shared` and `--examples`). Mount data only on the trusted server, not the agent. No Python module is loaded from the downloaded dataset. For an already mounted compatible Kaggle dataset, pass the shared mount as `--dataset` and the task mount as `--task-dataset`; no download is needed.
 
 ## Benchmark results and research experiments
 

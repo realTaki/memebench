@@ -80,7 +80,7 @@ def validate_sources(commit):
     def git(*args):
         return subprocess.check_output(["git", "-C", str(ROOT), *args])
     names = git("ls-tree", "-r", "--name-only", commit, "tasks/copy_trading_modeling",
-                "tasks/copy_trading_zeroshot", "tasks/download_datasets.py", "kaggle-kit/compatibility/synthetic_cases.py",
+                "tasks/copy_trading_zeroshot", "tasks/input_releases.py", "kaggle-kit/compatibility/synthetic_cases.py",
                 "kaggle-kit/compatibility/official_v063_mocks.py").decode().splitlines()
     selected = [n for n in names if n.endswith(".py")]
     for required in ("tasks/copy_trading_modeling/hosted_isolation.py", "tasks/copy_trading_modeling/watchdog.py",

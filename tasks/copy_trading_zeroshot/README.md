@@ -4,6 +4,8 @@
 
 Each question has its own five-minute decision budget. The separate [Copy Trading Modeling task](../copy_trading_modeling/README.md) instead provides a 30-minute modeling stage and one five-minute window for all 200 signals. The recipe and harness identifiers below describe versions within ZeroShot, not that separate task.
 
+Install the [shared data](../../datasets/download_datasets.py) and [task examples](../download_tasks.py) independently before running against the pinned release. Task code is part of this repository; the downloader retrieves only the separately published example table.
+
 Predict the source wallet’s observed closed-position USD swap-cash-flow category for a token. Positions must satisfy the task’s closed-quantity and pricing requirements. The benchmark target is distinct from a copy/follow decision or the return on a fixed-dollar follower wager.
 
 - **Three-class protocol (`source_outcome3_v2`):** predict exactly one of `profit`, `loss`, or `break_even`. The evaluator compares it directly with the stored canonical `outcome` label; it does not recompute or round labels. The canonical label recipe uses `abs(net USD swap cash flow) <= 1e-8 USD` for numerical-zero break-even. Missing evidence is not a fourth category or a synonym for break-even.

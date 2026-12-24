@@ -27,7 +27,7 @@ def build(*, preflight=False):
     def read(name):
         return subprocess.check_output(["git", "show", f"{commit}:{name}"], cwd=ROOT).decode()
 
-    files = ["LICENSE", "kaggle-kit/mount.py", "tasks/download_datasets.py", "tasks/copy_trading_zeroshot/agent/topics.json",
+    files = ["LICENSE", "kaggle-kit/mount.py", "tasks/input_releases.py", "tasks/copy_trading_zeroshot/agent/topics.json",
              "tasks/copy_trading_zeroshot/results.schema.json"]
     files.extend(f"tasks/copy_trading_zeroshot/{folder}{module}.py"
                  for folder, modules in MODULES.items() for module in modules.split())

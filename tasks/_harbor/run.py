@@ -50,7 +50,7 @@ if not harbor or subprocess.check_output([harbor, "--version"],text=True).strip(
 # Only tracked task code and the existing public synthetic fixture enter the image;
 # neither the checkout (which may contain credentials) nor datasets are a build context.
 inputs = subprocess.check_output(["git","ls-files","-z","--",
-        "tasks/copy_trading_zeroshot","tasks/copy_trading_modeling","tasks/download_datasets.py","kaggle-kit/mount.py",
+        "tasks/copy_trading_zeroshot","tasks/copy_trading_modeling","tasks/input_releases.py","kaggle-kit/mount.py",
         "kaggle-kit/compatibility/synthetic_cases.py","tasks/_harbor/serve.py",
         "tasks/_harbor/Dockerfile","LICENSE"],cwd=ROOT).decode().split("\0")
 inputs = [s for s in inputs if s and "/harbor/" not in s and

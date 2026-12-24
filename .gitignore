@@ -1,4 +1,5 @@
-/datasets/
+/datasets/*
+!/datasets/download_datasets.py
 # Intermediate local artifacts (legacy path also blocked from Git).
 /processing/
 /dot-data-processing/
