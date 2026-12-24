@@ -1,6 +1,6 @@
 # Copy Trading ZeroShot
 
-The effective [Harbor task instruction](harbor/instruction.md) fixes paper-aligned-copy-pnl-v1: maximize simulated realized copy-trade USD P&L, with one Boolean follow decision. Historical binary profit-sign and relay results remain distinct conditions.
+The effective [Harbor task instruction](harbor/instruction.md) fixes paper-aligned-copy-pnl-v2: maximize simulated realized copy-trade USD P&L, with one Boolean follow decision. Historical binary profit-sign and relay results remain distinct conditions.
 
 [Native Harbor task](harbor/task.toml) · [Benchmark runs](../../benchmarks/copy_trading_zeroshot/) · [Local two-container setup](../_harbor/README.md)
 

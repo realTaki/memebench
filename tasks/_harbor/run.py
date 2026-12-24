@@ -16,9 +16,10 @@ import sys
 from resources import run_observed
 from zeroshot_job import prepare
 from job_session import start_mcp
+from network import provider_routes,compose_egress
 
 DIRECT_PROTOCOL="local-query-artifact-native-direct-pnl-v4"
-TASK_PROMPT_VERSION="paper-aligned-copy-pnl-v1"
+TASK_PROMPT_VERSION="paper-aligned-copy-pnl-v2"
 
 ROOT = Path(__file__).resolve().parents[2]
 p = argparse.ArgumentParser(description=__doc__)
@@ -105,7 +106,8 @@ if real_luna and not a.dry_run:
     auth=Path.home()/auth_rel
     if not auth.is_file() or auth.stat().st_mode & 0o077:
         p.error("Existing private subscription login file required")
-    env.update(MEME_AUTH_FILE=str(auth),
+    routes=provider_routes()
+    env.update(MEME_PROVIDER_ROUTES=json.dumps(routes),MEME_AUTH_FILE=str(auth),
                MEME_QUERY_ARTIFACTS="1",MEME_QUERY_ROOT=str(job/"private"/"query-files"),
                MEME_AGENT_TELEMETRY=str(job/"private"/"agent-telemetry"))
 if zero and smoke:
@@ -262,7 +264,7 @@ if zero:
     retry_job=None
     with tempfile.TemporaryDirectory(prefix="native-taskset-",dir=jobs) as directory:
         dataset = Path(directory)/"tasks"
-        plan = prepare(task_dir,dataset,ordinals,seed=a.seed,size=size,synthetic=smoke,persistent=True,provider=real_luna, agent_image=agent_image, agent_auth=real_luna,query_files=real_luna)
+        plan = prepare(task_dir,dataset,ordinals,seed=a.seed,size=size,synthetic=smoke,persistent=True,provider=real_luna, agent_image=agent_image, agent_auth=real_luna,query_files=real_luna,egress=compose_egress(json.loads(env.get("MEME_PROVIDER_ROUTES","{}"))))
         plan["commit"] = commit
         if real_luna:
             digest=hashlib.sha256((task_dir/"instruction.md").read_bytes()).hexdigest()
@@ -276,6 +278,8 @@ if zero:
             data = json.loads(roster.read_text())
             plan.update(queue_sha256=data["queue_sha256"],roster_sha256=env["MEME_ROSTER_SHA256"],paper_sample=data["paper_only"],
                         official_cohort=data["release"] is not None)
+        if real_luna:
+            plan["network_policy"]="native-provider-ipv4-https-and-mcp"
         if env.get("MEME_SHARED_MCP_NAME"):
             plan["execution_topology"]="two-agents-shared-mcp"
         (job/"batch-plan.json").write_text(json.dumps(plan,indent=2)+"\n")
@@ -373,17 +377,16 @@ else:
         bind: {create_host_path: false}
     depends_on:""")
             compose.write_text(yml)
-        if env.get("MEME_SHARED_MCP_NAME"):
-            yml=compose.read_text().split("    depends_on:",1)[0]
-            compose.write_text(yml+"""networks:
+        yml=compose.read_text().split("    depends_on:",1)[0]
+        yml=yml.replace("    networks: [evidence]\n","    networks: [evidence]\n"+compose_egress(json.loads(env.get("MEME_PROVIDER_ROUTES","{}"))),1)
+        compose.write_text(yml+"""networks:
   evidence:
     external: true
     name: ${MEME_EVIDENCE_NETWORK:?}
 """)
         native={"job_name":job_name,"jobs_dir":str(jobs),"n_attempts":1,"n_concurrent_trials":1,"retry":{"max_retries":0},
                 "agents":[{"name":"oracle"}] if smoke else [{"import_path":"tasks._harbor.harbor_agent:LunaModelingHarness","model_name":a.model,"kwargs":{"harness":a.agent,"seed":a.seed,"size":size,"runtime_auth_file":auth_rel,"task_instruction_version":TASK_PROMPT_VERSION,"task_instruction_sha256":digest}}],"tasks":[{"path":str(task)}]}
-        if env.get("MEME_SHARED_MCP_NAME"):
-            native["environment"]={"import_path":"tasks._harbor.persistent:PersistentMCP"}
+        native["environment"]={"import_path":"tasks._harbor.persistent:PersistentMCP"}
         native_path=job/"native-job-input.json";native_path.write_text(json.dumps(native,indent=2)+"\n")
         plan={"schema":"memebench-native-modeling-plan-v1","commit":commit,"seed":a.seed,"size":size,"fit_seconds":1800,
               "shared_live_seconds":30*size,"agent_timeout_seconds":1800+30*size,"native_trials":1,"synthetic":smoke,
@@ -391,13 +394,15 @@ else:
               "artifact_hashes":{str(f.relative_to(task)):hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(task.rglob("*")) if f.is_file()}}
         if not smoke:
             doc=json.loads(roster.read_text());plan.update(cutoff=doc["cutoff"],ordered_identity_sha256=doc["ordered_identity_sha256"],evaluation_protocol=DIRECT_PROTOCOL,task_instruction_version=TASK_PROMPT_VERSION,task_instruction_sha256=digest)
+        if real_luna:
+            plan["network_policy"]="native-provider-ipv4-https-and-mcp"
         if env.get("MEME_SHARED_MCP_NAME"):
             plan["execution_topology"]="two-agents-shared-mcp"
         (job/"batch-plan.json").write_text(json.dumps(plan,indent=2)+"\n")
         subprocess.run([*evaluator,"-c","import sys;from pathlib import Path;from harbor.models.job.config import JobConfig;from harbor.models.task.task import Task;cfg=JobConfig.model_validate_json(Path(sys.argv[1]).read_text());assert len(cfg.tasks)==1 and cfg.n_concurrent_trials==1;t=Task(cfg.tasks[0].path);import hashlib;kw=cfg.agents[0].kwargs;assert 'task_instruction_sha256' not in kw or hashlib.sha256(t.instruction.encode()).hexdigest()==kw['task_instruction_sha256']",str(native_path)],check=True,cwd=ROOT)
         if a.dry_run:
             print("Dry run verified: "+str(job/"batch-plan.json"));sys.exit(0)
-        with (start_mcp(env,job_name,real=real_luna,task=a.task) if env.get("MEME_SHARED_MCP_NAME") else contextlib.nullcontext()):
+        with start_mcp(env,job_name,real=real_luna,task=a.task):
             run_observed([harbor,"run","-c",str(native_path)],env,task_dir,job)
     trial, = job.glob("*/result.json");rec=json.loads(trial.read_text())
     reward=(rec.get("verifier_result") or {}).get("rewards") or {}

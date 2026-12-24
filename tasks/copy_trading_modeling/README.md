@@ -1,6 +1,6 @@
 # Copy Trading Modeling
 
-The effective [task instruction](harbor/instruction.md) is the single versioned paper-aligned-copy-pnl-v1 source; maximize simulated realized copy-trade USD P&L. Earlier prediction-oriented and relay runs remain separate historical conditions.
+The effective [task instruction](harbor/instruction.md) is the single versioned paper-aligned-copy-pnl-v2 source; maximize simulated realized copy-trade USD P&L. Earlier prediction-oriented and relay runs remain separate historical conditions.
 
 [Native Harbor task](harbor/task.toml) · [Benchmark configurations](../../benchmarks/copy_trading_modeling/) · [Harbor runtime](../_harbor/README.md)
 

@@ -1,0 +1,13 @@
+{
+  "date_utc": "2026-12-24T23:09Z",
+  "model_calls": 0,
+  "credentials_mapped": false,
+  "mcp_http_status": 200,
+  "official_provider_tls": "TLSv1.3",
+  "official_oauth_tls": "TLSv1.3",
+  "arbitrary_dns": "blocked",
+  "arbitrary_public_ip_https": "blocked",
+  "policy_scope": "single job-owned bridge, direct provider IP:443 + own MCP, not TLS path filtering",
+  "result_sha256": "29926d2f98a36e3c7641e3c362a61c06169b11a4b0f74a35a3bcd2acc2651a1f",
+  "policy_sha256": "e734b750258c6888374a0f0dcbade92cb695f609a4bbd561fd4b75337c47ccdb"
+}

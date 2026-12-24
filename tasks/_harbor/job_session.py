@@ -1,5 +1,9 @@
 """Disposable, job-owned MCP server and network."""
-import contextlib,subprocess,time,shutil
+import contextlib,subprocess,time,shutil,json
+if __package__:
+    from .network import bridge_egress
+else:
+    from network import bridge_egress
 from pathlib import Path
 
 @contextlib.contextmanager
@@ -10,8 +14,6 @@ def start_mcp(env, job_name, *, real, task="copy_trading_zeroshot"):
         with start_shared_lane(env,job_name,real=real,task=task):
             yield
         return
-    if task!="copy_trading_zeroshot":
-        raise ValueError("Standalone Modeling uses its native Compose sidecar")
     network=job_name+"-evidence"
     name=job_name+"-mcp"
     def docker(*args, **kw):
@@ -22,18 +24,19 @@ def start_mcp(env, job_name, *, real, task="copy_trading_zeroshot"):
               "--log-driver","json-file","--log-opt","max-size=8m","--log-opt","max-file=2",
               "--cpus","2","--memory","8g","--memory-swap","8g",
               "--user",env["MEME_UID"]+":"+env["MEME_GID"]]
-        for key in ("MEME_INPUT_MODE","MEME_ROSTER_SHA256","MEME_SEED","MEME_SIZE"):
+        for key in ("MEME_INPUT_MODE","MEME_ROSTER_SHA256","MEME_SEED","MEME_SIZE","MEME_PAPER_SAMPLE"):
             opts+=["-e",key+"="+env[key]]
-        opts+=["-e","MEME_TASK=copy_trading_zeroshot","-e","MEME_PERSISTENT=1"]
-        if env.get("MEME_QUERY_ARTIFACTS")=="1":
+        opts+=["-e","MEME_TASK="+task,"-e","MEME_PERSISTENT="+("1" if task=="copy_trading_zeroshot" else "0")]
+        if env.get("MEME_QUERY_ARTIFACTS")=="1" or task=="copy_trading_modeling":
             query_root=Path(env["MEME_QUERY_ROOT"])
-            query_root.mkdir(mode=0o700)
-            for i in range(1,int(env["MEME_SIZE"])+1):(query_root/f"case-{i:03d}").mkdir(mode=0o700)
-            opts+=["-e","MEME_QUERY_ARTIFACTS=1","--mount",f"type=bind,source={query_root},target=/queries"]
+            query_root.mkdir(mode=0o700,exist_ok=True)
+            if task=="copy_trading_zeroshot":
+                for i in range(1,int(env["MEME_SIZE"])+1):(query_root/f"case-{i:03d}").mkdir(mode=0o700)
+            opts+=["-e","MEME_QUERY_ARTIFACTS="+env.get("MEME_QUERY_ARTIFACTS","0"),"--mount",f"type=bind,source={query_root},target=/queries"]
         for key,dst in (("MEME_SHARED","shared"),("MEME_EXAMPLES","examples"),("MEME_ROSTER","roster")):
             opts+=["--mount",f"type=bind,source={env[key]},target=/input/{dst},readonly"]
         evidence=Path(env["MEME_JOB_EVIDENCE"])
-        evidence.mkdir(mode=0o700)
+        evidence.mkdir(mode=0o700,exist_ok=True)
         opts+=["--mount",f"type=bind,source={evidence},target=/evidence"]
         docker(*opts,"memebench-mcp:local","python","tasks/_harbor/serve.py")
         deadline=time.monotonic()+120
@@ -44,12 +47,13 @@ def start_mcp(env, job_name, *, real, task="copy_trading_zeroshot"):
             if p.returncode==0:break
             time.sleep(.5)
         else:raise RuntimeError("Persistent MCP did not become ready")
-        env.update(MEME_MCP_CONTAINER=name,MEME_EVIDENCE_NETWORK=network)
-        yield
+        env.update(MEME_MCP_CONTAINER=name,MEME_EVIDENCE_NETWORK=network,MEME_TASK_MODE=task)
+        with bridge_egress(network,json.loads(env.get("MEME_PROVIDER_ROUTES","{}")),evidence/"egress.json"):
+            yield
     finally:
         subprocess.run(["docker","rm","-f",name],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         subprocess.run(["docker","network","rm",network],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-        if env.get("MEME_QUERY_ARTIFACTS")=="1":shutil.rmtree(env["MEME_QUERY_ROOT"],ignore_errors=True)
+        if task=="copy_trading_zeroshot" and env.get("MEME_QUERY_ARTIFACTS")=="1":shutil.rmtree(env["MEME_QUERY_ROOT"],ignore_errors=True)
 
 
 def _docker(*args, **kwargs):
@@ -169,7 +173,8 @@ def start_shared_lane(env, job_name, *, real, task):
         wait_lane(name,ip)
         env.update(MEME_MCP_CONTAINER=name,MEME_EVIDENCE_NETWORK=network,MEME_MCP_LANE=lane,
             MEME_MCP_LANE_IP=ip,MEME_TASK_MODE=task)
-        yield
+        with bridge_egress(network,json.loads(env.get("MEME_PROVIDER_ROUTES","{}")),evidence/"egress.json"):
+            yield
     finally:
         # Other trials may still be running in the same cgroup.
         if config.exists():stop_lane(name,lane)

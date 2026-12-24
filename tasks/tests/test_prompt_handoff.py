@@ -13,6 +13,17 @@ from tasks._harbor.harbor_agent import LunaHarness,LunaModelingHarness
 TASKS=Path(__file__).resolve().parents[1]
 
 class Handoff(unittest.TestCase):
+    def test_same_sanitized_optional_templates(self):
+        header="## Optional reference method and prompt templates (sanitized examples)"
+        appendices=[(TASKS/mode/"harbor/instruction.md").read_text().split(header,1)[1]
+                    for mode in ("copy_trading_zeroshot","copy_trading_modeling")]
+        self.assertEqual(*appendices)
+        self.assertEqual(appendices[0].count("```text"),6)
+        self.assertIn("ignore",appendices[0])
+        self.assertIn("no filled-in examples",appendices[0])
+        for reference in ("http://","https://","arxiv","ssrn","github"):
+            self.assertNotIn(reference,appendices[0].lower())
+
     def test_real_harbor_instruction_argument_is_forwarded(self):
         for mode,Agent in (("copy_trading_zeroshot",LunaHarness),("copy_trading_modeling",LunaModelingHarness)):
             task=Task(TASKS/mode/"harbor")
@@ -24,7 +35,7 @@ class Handoff(unittest.TestCase):
                         expected=sha256(text.encode()).hexdigest()
                         # Exercise the actual Harbor agent run() path without a model/environment.
                         a=object.__new__(Agent)
-                        a.logs_dir=Path(tmp);a.harness=h;a.task_instruction_version="paper-aligned-copy-pnl-v1";a.task_instruction_sha256=expected
+                        a.logs_dir=Path(tmp);a.harness=h;a.task_instruction_version="paper-aligned-copy-pnl-v2";a.task_instruction_sha256=expected
                         a.seed=42;a.size=200
                         class Env:
                             async def exec(self,command,cwd=None):

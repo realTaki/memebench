@@ -147,7 +147,7 @@ RESUME_CHANGES = {
     "tasks/_harbor/serve.py", "tasks/_harbor/persistent.py",
     "tasks/_harbor/resources.py", "tasks/_harbor/harbor_agent.py",
     "tasks/_harbor/provider_recovery.py", "tasks/tests/test_harbor_provider_recovery.py",
-    "tasks/_harbor/run.py", "tasks/_harbor/job_session.py", "tasks/_harbor/meter.py",
+    "tasks/_harbor/run.py", "tasks/_harbor/job_session.py", "tasks/_harbor/meter.py", "tasks/_harbor/network.py",
     "benchmarks/copy_trading_zeroshot/codex-sdk+GPT-6-Luna-Medium/agent/native-meter.mjs",
     "tasks/_harbor/tests/run_shared.sh", "tasks/_harbor/tests/shared-qualification.json",
     "benchmarks/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/agent/direct.test.mjs",
