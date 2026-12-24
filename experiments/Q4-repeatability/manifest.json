@@ -1,0 +1,47 @@
+{
+  "question": "Q4-repeatability",
+  "status": "planned_offline_only",
+  "evaluation_protocol": "local-query-artifact-native-direct-pnl-v4",
+  "task_instruction_version": "paper-aligned-copy-pnl-v2",
+  "seed": 42,
+  "size": 200,
+  "paper_sample": true,
+  "repetitions": 3,
+  "dataset": {
+    "ref": "takiwang/memebench",
+    "version": 1,
+    "task": {
+      "ref": "takiwang/memebench-copytrading-task",
+      "version": 1
+    }
+  },
+  "model": "gpt-6-luna",
+  "reasoning_effort": "medium",
+  "auth_mode": "subscription_oauth",
+  "conditions": {
+    "copy_trading_zeroshot": {
+      "case_timeout_seconds": 300,
+      "configurations": [
+        "benchmarks/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/config.json",
+        "benchmarks/copy_trading_zeroshot/pi-agent-session+GPT-6-Luna-Medium/config.json",
+        "benchmarks/copy_trading_zeroshot/codex-sdk+GPT-6-Luna-Medium/config.json"
+      ]
+    },
+    "copy_trading_modeling": {
+      "fit_seconds": 1800,
+      "shared_live_seconds": 6000,
+      "configurations": [
+        "benchmarks/copy_trading_modeling/simple-agent+GPT-6-Luna-Medium/config.json",
+        "benchmarks/copy_trading_modeling/pi-agent-session+GPT-6-Luna-Medium/config.json",
+        "benchmarks/copy_trading_modeling/codex-sdk+GPT-6-Luna-Medium/config.json"
+      ]
+    }
+  },
+  "priority": [
+    {
+      "task": "copy_trading_modeling",
+      "harness": "simple-agent",
+      "reason": "Repeat the observed all-skip decision behavior without retuning."
+    }
+  ]
+}

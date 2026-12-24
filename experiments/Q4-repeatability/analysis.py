@@ -1,0 +1,258 @@
+"""Compare three independent native receipts, replaying with the existing scorer.
+
+Input artifacts remain private. No provider call, new inference, task runner,
+or modification of any completed run is performed here.
+"""
+import argparse
+from collections import defaultdict
+from hashlib import sha256
+from itertools import combinations
+import json
+import math
+from pathlib import Path
+from statistics import pstdev
+import subprocess
+import sys
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+sys.path.insert(0, str(ROOT))
+
+from tasks.copy_trading_zeroshot.score_run import FIELDS, replay_metrics
+from tasks.copy_trading_zeroshot.release import dataset_identity, verify_files, COHORTS
+from tasks.copy_trading_zeroshot.inputs import TASK_FILENAME
+
+DESIGN = json.loads((HERE / "manifest.json").read_text())
+
+
+def need(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def read(path):
+    raw = path.read_bytes()
+    return json.loads(raw), sha256(raw).hexdigest()
+
+
+def source_bytes(commit, path):
+    return subprocess.check_output(["git", "show", f"{commit}:{path}"], cwd=ROOT)
+
+
+def source_signature(commit, config):
+    """Same executable source despite a Q4-only documentation commit.
+
+    Include canonical task/evaluator/Harbor code, dependency locks, and both
+    task-specific and shared implementations of this model/Harness.
+    """
+    path = Path(config)
+    name = path.parent.name
+    selected = ["tasks", "package.json", "package-lock.json",
+                "kaggle-kit/mount.py", "kaggle-kit/compatibility/synthetic_cases.py",
+                "benchmarks/copy_trading_zeroshot/_shared"]
+    for task in DESIGN["conditions"]:
+        prefix = Path("benchmarks") / task / name
+        paths = subprocess.check_output(["git", "ls-tree", "-r", "--name-only", commit,
+                                         "--", str(prefix)], cwd=ROOT, text=True).splitlines()
+        # Runtime source lives at the profile root and agent/; historical
+        # result directories aren't part of the built participant image.
+        selected.extend(f for f in paths
+                        if (len(Path(f).relative_to(prefix).parts) == 1 and Path(f).suffix in (".py",".mjs",".sh",".json",".toml",".Dockerfile"))
+                        or Path(f).relative_to(prefix).parts[0] == "agent")
+    tree = subprocess.check_output(["git", "ls-tree", "-r", "-z", commit,
+                                    "--", *sorted(set(selected))], cwd=ROOT)
+    return sha256(tree).hexdigest()
+
+
+def freeze_identity(job, task, config):
+    plan, _ = read(job / "batch-plan.json")
+    b, batch_hash = read(job / "batch-result.json")
+    need(plan.get("configuration") == config, f"{job.name}: profile mismatch")
+    need(plan["synthetic"] is False and (plan["seed"],plan["size"],plan["paper_sample"])
+         == (DESIGN["seed"],DESIGN["size"],DESIGN["paper_sample"]), "Wrong real cohort")
+    need(plan["evaluation_protocol"] == DESIGN["evaluation_protocol"]
+         and plan["task_instruction_version"] == DESIGN["task_instruction_version"], "Protocol or prompt mismatch")
+    profile = json.loads(source_bytes(plan["commit"], config))
+    need(profile["model"] == DESIGN["model"] and profile["reasoning_effort"] == DESIGN["reasoning_effort"],
+         "Model/effort differs from the Q4 design")
+    mcp_commit = plan.get("mcp_source_commit", plan["commit"])
+    profile_hash = sha256(source_bytes(plan["commit"], config)).hexdigest()
+    common = {"commit": plan["commit"], "mcp_source_commit": mcp_commit,
+              "source_sha256": source_signature(plan["commit"], config),
+              "mcp_source_sha256": source_signature(mcp_commit, config),
+              "profile_sha256":profile_hash, "configuration":config,
+              "task_instruction_sha256": plan["task_instruction_sha256"],
+              "task_instruction_version": plan["task_instruction_version"],
+              "evaluation_protocol":plan["evaluation_protocol"],
+              "roster_sha256":plan["roster_sha256"],
+              "execution_topology":plan.get("execution_topology","single-agent-job"),
+              "network_policy":plan.get("network_policy")}
+    usage = b.get("provider_usage",{})
+    if task=="copy_trading_zeroshot":
+        need(b["synthetic"] is False and b["scored_cases"]==DESIGN["size"]
+             and b["official_cohort"] is True, "Incomplete or nonofficial ZeroShot receipt")
+        agg, _ = read(job/"aggregate.json"); system=agg["system"]
+        need(agg["code_commit"]==plan["commit"] and agg["configuration"]["sha256"]==profile_hash
+             and agg["dataset"]==DESIGN["dataset"] and agg["metrics"]==b["metrics"], "Aggregate provenance mismatch")
+        need(system["harness"]==profile["harness"] and system["requested_model"]==profile["model"]
+             and system["reasoning_effort"]==profile["reasoning_effort"]
+             and system["auth_mode"]==DESIGN["auth_mode"], "Harness/provider mismatch")
+        need(plan.get("evidence_projection","full")=="full", "Q4 uses unmasked evidence")
+        need(not b.get("resumed") and not b.get("invalidated_infrastructure_attempts"),
+             "Repeatability requires fresh repetitions; preserve a recovered run separately")
+        roster, roster_hash=read(job/"private/roster.json")
+        ledger, ledger_hash=read(job/"private/decisions.json")
+        need(ledger_hash==b["ledger_sha256"] and roster_hash==plan["roster_sha256"],"Private receipt hash mismatch")
+        ordered=roster["queue_sha256"]
+        need(ordered==plan["queue_sha256"]==COHORTS[200][1],"Different ZeroShot roster")
+        trials=[case["trial_id"] for case in b["cases"]]
+        returned=system["returned_model"]; metrics=b["metrics"]
+        cases=roster["cases"]
+        for index,(case,row) in enumerate(zip(cases,ledger,strict=True),1):
+            need(case["item"]==row["item"]==index and case["sample_id"]==row["sample_id"],
+                 "ZeroShot ledger does not match issued case")
+            need(row["status"] in ("answered","timeout","no_answer") and type(row["follow"]) is bool
+                 and (row["status"]=="answered" or not row["follow"]), "Invalid ZeroShot status")
+    else:
+        need(b["plan"]==plan and b["resource_limits_verified"] is True,"Modeling receipt disagrees with plan")
+        rec=b["receipt"]
+        need(not rec["synthetic"] and rec["decisions"]==DESIGN["size"]
+             and rec["fit_limit_seconds"]==1800 and rec["shared_live_limit_seconds"]==6000,
+             "Incomplete or wrong Modeling fit/live receipt")
+        need(b["provider_identity"]["requested_model"]==profile["model"]
+             and b["provider_identity"]["transport"]=="native-direct", "Modeling native provider mismatch")
+        roster,roster_hash=read(job/"private/roster/roster.json")
+        need(roster_hash==plan["roster_sha256"]==rec["roster_sha256"],"Modeling roster hash mismatch")
+        ledger_path=job/"private/mcp-evidence/ledger/decisions.jsonl"
+        raw=ledger_path.read_bytes();ledger_hash=sha256(raw).hexdigest()
+        ledger=[json.loads(line) for line in raw.splitlines()]
+        cases=roster["cases"]
+        ordered=roster["ordered_identity_sha256"]
+        need(ordered==plan["ordered_identity_sha256"] and roster["cutoff"]==plan["cutoff"]==rec["cutoff"],
+             "Modeling cutoff/roster mismatch")
+        common["cutoff"]=rec["cutoff"]
+        trials=[b["trial_id"]]
+        returned=b["provider_identity"]["returned_model"];metrics=rec["metrics"]
+        for index,(case,row) in enumerate(zip(cases,ledger,strict=True),1):
+            need(case["ordinal"]==row["ordinal"]==index and sha256(bytes.fromhex(row["sample_id"])).hexdigest()==case["opaque_id_sha256"]
+                 and type(row["follow"]) is bool, "Modeling ledger does not match issued case")
+            row["status"]="answered"
+    need(roster["dataset"]==DESIGN["dataset"]==dataset_identity() and len(cases)==len(ledger)==DESIGN["size"],
+         "Wrong dataset or incomplete ledger")
+    need(len(set(trials))==len(trials) and len(trials)==(200 if task.endswith("zeroshot") else 1),
+         "Missing independent native trial identities")
+    need(returned is None and profile["harness"]=="codex-sdk"
+         and usage.get("requested_models")==[profile["model"]] and usage.get("native_turns_completed",0)>0
+         or isinstance(returned,str) and (returned==profile["model"] or returned.startswith(profile["model"]+"-20")),
+         "Missing exact native model evidence")
+    common.update(ordered_identity_sha256=ordered, returned_model=returned)
+    return {"identity":common, "job":job.name,"trials":trials,"ledger":ledger,"cases":cases,
+            "batch_sha256":batch_hash,"ledger_sha256":ledger_hash,"metrics":metrics,
+            "usage":usage}
+
+
+def paired(a,b,answered_only=False):
+    pairs=[(x,y) for x,y in zip(a,b,strict=True)
+           if not answered_only or x["status"]==y["status"]=="answered"]
+    flips=[(x["follow"],y["follow"]) for x,y in pairs]
+    n=len(flips);same=sum(x==y for x,y in flips)
+    return {"n":n,"agreement":same,"agreement_rate_pct":100*same/n if n else None,
+            "follow_to_skip":sum(x and not y for x,y in flips),"skip_to_follow":sum(not x and y for x,y in flips)}
+
+
+def statistics(values):
+    valid=[v for v in values if v is not None]
+    return {"values":values,"valid_repetitions":len(valid),
+            "min":min(valid) if valid else None,"max":max(valid) if valid else None,
+            "population_std":pstdev(valid) if valid else None}
+
+
+def analyze(ledgers, rows):
+    """Score the exact same ordered replay rows, never a new model or strategy."""
+    need(len(ledgers)==3 and len(rows)>0 and all(len(l)==len(rows) for l in ledgers),"Three complete matched repetitions required")
+    ids=[r["sample_id"].hex() for r in rows]
+    need(len(set(ids))==len(ids),"Duplicate replay identity")
+    for ledger in ledgers:
+        need([r["sample_id"] for r in ledger]==ids and all(type(r["follow"]) is bool
+             and r["status"] in ("answered","timeout","no_answer")
+             and (r["status"]=="answered" or not r["follow"]) for r in ledger),"Invalid matched decisions")
+    baseline,_=replay_metrics((sid,True,row) for sid,row in zip(ids,rows,strict=True))
+    metrics=[]
+    for ledger in ledgers:
+        m,_=replay_metrics((sid,d["follow"],row) for sid,d,row in zip(ids,ledger,rows,strict=True))
+        m["follow_rate_pct"]=100*m["followed_cases"]/len(rows)
+        metrics.append(m)
+    triples=list(zip(*ledgers,strict=True))
+    all_answered=[t for t in triples if all(x["status"]=="answered" for x in t)]
+    def agreement(triples):
+        n=len(triples);same=sum(len({r["follow"] for r in t})==1 for t in triples)
+        return {"n":n,"agreement":same,"agreement_rate_pct":100*same/n if n else None}
+    return {"three_way_scored_action":agreement(triples),"three_way_answered_only":agreement(all_answered),
+            "pairs":{f"R{i+1}-R{j+1}":{"scored_action":paired(ledgers[i],ledgers[j]),
+                     "answered_only":paired(ledgers[i],ledgers[j],True)} for i,j in combinations(range(3),2)},
+            "all_follow_baseline":baseline,"repetitions":[{**m,
+                "pnl_delta_vs_all_follow_usd":m["realized_pnl_usd"]-baseline["realized_pnl_usd"],
+                "roi_delta_vs_all_follow_pp":m["return_pct"]-baseline["return_pct"] if m["return_pct"] is not None and baseline["return_pct"] is not None else None,
+                "status_counts":{s:sum(x["status"]==s for x in ledger) for s in ("answered","timeout","no_answer")}}
+                for m,ledger in zip(metrics,ledgers,strict=True)],
+            "variation":{k:statistics([m[k] for m in metrics]) for k in
+                         ("followed_cases","follow_rate_pct","gross_buy_usd","realized_pnl_usd","return_pct")}},triples
+
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--task",choices=DESIGN["conditions"],required=True)
+    p.add_argument("--harness",choices=["simple-agent","pi-agent-session","codex-sdk"],required=True)
+    p.add_argument("--shared",type=Path,required=True);p.add_argument("--examples",type=Path,required=True)
+    p.add_argument("--condition-record",type=Path,required=True,help="Private prelaunch freeze and repetition attestations")
+    p.add_argument("--jobs",nargs=3,type=Path,required=True)
+    p.add_argument("--output",type=Path,required=True);p.add_argument("--case-output",type=Path,help="Optional private per-question agreement")
+    a=p.parse_args()
+    config=next(c for c in DESIGN["conditions"][a.task]["configurations"] if f"/{a.harness}+" in c)
+    condition,_=read(a.condition_record)
+    need(condition["configuration"]==config and len(condition["repetitions"])==3,"Missing predeclared repetition condition")
+    runs=[freeze_identity(j.resolve(),a.task,config) for j in a.jobs]
+    first=runs[0]["identity"]
+    frozen_keys=("profile_sha256","source_sha256","mcp_source_sha256","task_instruction_sha256",
+                 "ordered_identity_sha256","execution_topology","network_policy")
+    need(all(first[k]==condition[k] for k in frozen_keys),"Run differs from the prelaunch freeze")
+    keys=set(first)-{"commit","mcp_source_commit","roster_sha256"}
+    # Roster document can include a docs-only commit; ordered identity and
+    # the exact verified row coordinates still must match across repetitions.
+    need(all(all(r["identity"][k]==first[k] for k in keys) and r["cases"]==runs[0]["cases"] for r in runs),
+         "Repetitions differ in source/profile/prompt/roster/model/condition")
+    trials=[t for r in runs for t in r["trials"]]
+    need(len(set(trials))==len(trials) and len({r["job"] for r in runs})==3,"Repeated native job/trial reused")
+    for i,(r,record) in enumerate(zip(runs,condition["repetitions"],strict=True),1):
+        need(record["repetition"]==i and record["job"]==r["job"] and record["fresh_context"] is True
+             and record["fresh_mcp_and_workspace"] is True and isinstance(record["peer_overlap"],list),
+             "Missing actual independent run/peer record")
+        need(not record.get("reused_core_run") or i==1,"Only first exact core run may be reused")
+    verify_files(a.shared,a.examples)
+    import pyarrow.parquet as pq
+    locations=defaultdict(list);rows=[None]*DESIGN["size"]
+    for i,c in enumerate(runs[0]["cases"]):locations[c["row_group"]].append((i,c["offset"]))
+    with pq.ParquetFile(a.examples/TASK_FILENAME) as f:
+        for group,entries in locations.items():
+            table=f.read_row_group(group,columns=list(FIELDS))
+            for (i,_),row in zip(entries,table.take([o for i,o in entries]).to_pylist(),strict=True):rows[i]=row
+    summary,triples=analyze([r["ledger"] for r in runs],rows)
+    for r,metrics in zip(runs,summary["repetitions"],strict=True):
+        for k in ("scored_cases","followed_cases","gross_buy_usd","realized_pnl_usd","return_pct"):
+            expected=r["metrics"][k];actual=metrics[k]
+            need(actual==expected or actual is not None and expected is not None and math.isclose(actual,expected,rel_tol=1e-9,abs_tol=1e-9),
+                 "Canonical replay disagrees with native verified result")
+    public_condition={k:condition[k] for k in ("configuration",*frozen_keys)}
+    public_condition["repetitions"]=[{k:r.get(k) for k in ("repetition","job","fresh_context","fresh_mcp_and_workspace","peer_overlap","reused_core_run")} for r in condition["repetitions"]]
+    public={"experiment":"Q4-repeatability","task":a.task,"harness":a.harness,"model":DESIGN["model"],
+            "scope":"three independent repetitions, not a model ranking","condition":public_condition,
+            "receipt_hashes":[{k:r[k] for k in ("job","batch_sha256","ledger_sha256","usage")} | {"identity":r["identity"]} for r in runs],
+            **summary}
+    a.output.write_text(json.dumps(public,indent=2,allow_nan=False)+"\n")
+    if a.case_output is not None:
+        a.case_output.write_text(json.dumps([{"ordinal":i,"actions":[r["follow"] for r in t],"status":[r["status"] for r in t],
+                "all_agree":len({r["follow"] for r in t})==1} for i,t in enumerate(triples,1)],indent=2)+"\n")
+
+
+if __name__=="__main__":
+    main()
