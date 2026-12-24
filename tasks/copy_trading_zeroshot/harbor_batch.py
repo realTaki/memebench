@@ -333,6 +333,69 @@ def reviewed_infrastructure(job,directory,trial,record):
             "meter_path":str(directory/"artifacts/evidence/provider.jsonl")}
 
 
+def reviewed_host_swap(job,directory,trial):
+    """Check the hash-bound historical host observation, never rewrite cgroup receipts."""
+    path=job/"private/resource-swap-review.json"
+    if not path.is_file():return None
+    review=json.loads(path.read_text())
+    if review.get("schema")!="memebench-no-host-swap-review-v1":raise ValueError("Invalid swap review")
+    digest=review["resource_sha256"].get(directory.name)
+    if digest is None:return None
+    if sha256((directory/"resources.json").read_bytes()).hexdigest()!=digest:
+        raise ValueError("Original resource receipt changed")
+    evidence=job/"private/no-host-swap-evidence.json"
+    if sha256(evidence.read_bytes()).hexdigest()!=review["evidence_sha256"]:
+        raise ValueError("Historical swap evidence changed")
+    observed=json.loads(evidence.read_text())
+    if (observed.get("swap_total_bytes_at_review")!=0 or observed.get("active_swap_units")!=0 or
+        observed.get("kernel_swap_events")!=[]):
+        raise ValueError("Host swap was not verified unavailable")
+    samples=observed["samples"]
+    moments=[_instant(row["at"]) for row in samples]
+    if (not moments or moments!=sorted(moments) or any(row["free_kib"] or row["used_kib"] for row in samples)
+        or any((b-a).total_seconds()>900 for a,b in zip(moments,moments[1:]))):
+        raise ValueError("Historical swap samples not continuously zero")
+    phase=trial.get("agent_execution") or {}
+    if not phase or not moments[0]<=_instant(phase["started_at"])<=_instant(phase["finished_at"])<=moments[-1]:
+        raise ValueError("Trial not covered by historical zero-swap samples")
+    return 0
+
+
+def reviewed_provider_failure(job,directory,trial,record):
+    """Retain one explicitly reviewed upstream failed terminal separately from scoring."""
+    path=job/"private/provider-infrastructure-review.json"
+    if not path.is_file():return None
+    r=json.loads(path.read_text())
+    if r.get("schema")!="memebench-provider-failure-review-v1":raise ValueError("Invalid provider review")
+    if r.get("trial_id")!=trial["id"] or r.get("item")!=record["item"]:return None
+    next_trial=r["next_trial_cancelled_before_agent"]
+    if not re.fullmatch(r"case-\d+__[a-zA-Z0-9]+",next_trial):raise ValueError("Invalid reviewed trial")
+    relative=directory.name+"/artifacts/evidence/"
+    required={directory.name+"/result.json",directory.name+"/resources.json",directory.name+"/agent/diagnostic.txt",
+              directory.name+"/agent/exit-code.txt",relative+"result.json",relative+"provider.jsonl",
+              relative+"query-events.jsonl",relative+"query-audit.jsonl",next_trial+"/result.json","stopped.json"}
+    if set(r["artifact_hashes"])!=required or any(sha256((job/f).read_bytes()).hexdigest()!=h for f,h in r["artifact_hashes"].items()):
+        raise ValueError("Original provider failure evidence changed")
+    meter=job/(relative+"provider.jsonl")
+    rows=[json.loads(l) for l in meter.read_text().splitlines()]
+    terms=[x for x in rows if x["event"] in ("response.completed","response.done","response.incomplete","response.failed")]
+    next_result=json.loads((job/next_trial/"result.json").read_text())
+    diagnostics=(directory/"agent/diagnostic.txt").read_text()
+    if (record["status"]!="unanswered" or record.get("follow") is not None or record.get("submitted_at") is not None
+        or r.get("decision")!="invalid_infrastructure_diagnostic_retry_once" or
+        r.get("reason")!="upstream_http_200_response_failed_terminal" or r.get("failed_terminal_usage")!="not_reported" or
+        not terms or terms[-1]["event"]!="response.failed" or terms[-1].get("status")!="failed" or terms[-1].get("usage")!={}
+        or len(terms)!=r["actual_http_requests"] or any(x.get("status")!=200 for x in rows if x["event"]=="http")
+        or {x.get("model") for x in terms}!={"gpt-6-luna"} or '"reason": "provider_error"' not in diagnostics
+        or next_result.get("agent_execution") is not None):
+        raise ValueError("Missing matching unsealed upstream failed terminal evidence")
+    phase=trial["agent_execution"]
+    return {"item":record["item"],"job":job.name,"trial":directory.name,"trial_id":trial["id"],
+            "reason":r["reason"],"review_sha256":sha256(path.read_bytes()).hexdigest(),
+            "actual_provider_requests":len(terms),"previous_agent_seconds":(_instant(phase["finished_at"])-_instant(phase["started_at"])).total_seconds(),
+            "meter_path":str(meter),"failed_terminal_usage":"not_reported"}
+
+
 def read_verified_prior(jobs, roster, entry, *, current_commit):
     """Extract only matching, sealed, resource-verified native trials.
     A timely sealed answer that needs grader repair blocks duplicate inference.
@@ -372,7 +435,7 @@ def read_verified_prior(jobs, roster, entry, *, current_commit):
                 if record.get("status")=="submitted":raise ValueError("Prior sealed answer needs native phase recovery; do not rerun")
                 continue
             result=json.loads(result_path.read_text())
-            invalid=reviewed_infrastructure(job,directory,result,record)
+            invalid=reviewed_infrastructure(job,directory,result,record) or reviewed_provider_failure(job,directory,result,record)
             if invalid is not None:
                 invalidated.append(invalid)
                 continue
@@ -385,7 +448,7 @@ def read_verified_prior(jobs, roster, entry, *, current_commit):
                                     participant_no_answer=noanswer,reviewed_legacy=bool(historical))
                 reward=(result.get("verifier_result") or {}).get("rewards")
                 resource=json.loads((directory/"resources.json").read_text())
-                if not verified(resource) or any(v.get("kernel_cgroup") is None for v in resource.values()):
+                if not verified(resource,reviewed_host_swap_total_bytes=reviewed_host_swap(job,directory,result)) or any(v.get("kernel_cgroup") is None for v in resource.values()):
                     raise ValueError("Prior trial's cgroup receipt missing or invalid")
                 if not historical and (reward is None or reward.get("scored_cases")!=int(record["status"]=="submitted")):
                     raise ValueError("Prior native verifier missing")

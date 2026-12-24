@@ -38,5 +38,26 @@ class HarborResourcesTest(unittest.TestCase):
         self.assertFalse(verified(receipt))
 
 
+    def test_kernel_max_swap_requires_observed_absence_of_host_swap(self):
+        baseline={name:{"cpus":cpu,"memory_bytes":ram,"memory_and_swap_bytes":ram,
+                        "kernel_cgroup":{"cpus":cpu,"memory_bytes":ram,"swap_bytes":0}}
+                  for name,(cpu,ram) in LIMITS.items()}
+        mcp=baseline["mcp-server"]["kernel_cgroup"]
+        mcp["swap_bytes"]=None
+        self.assertFalse(verified(baseline))
+        self.assertTrue(verified(baseline,reviewed_host_swap_total_bytes=0))
+        self.assertFalse(verified(baseline,reviewed_host_swap_total_bytes=GIB))
+        mcp["host_swap_total_bytes"]=0
+        self.assertTrue(verified(baseline))
+        self.assertIsNone(mcp["swap_bytes"]) # raw kernel max is never rewritten
+        mcp["host_swap_total_bytes"]=GIB
+        self.assertFalse(verified(baseline,reviewed_host_swap_total_bytes=0))
+        mcp["host_swap_total_bytes"]=0
+        mcp["cpus"]=3
+        self.assertFalse(verified(baseline))
+        mcp["cpus"]=2;mcp["memory_bytes"]=9*GIB
+        self.assertFalse(verified(baseline))
+
+
 if __name__ == "__main__":
     unittest.main()

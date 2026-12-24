@@ -14,6 +14,14 @@ def docker(*args):
     return subprocess.check_output(["docker", *args], text=True, stderr=subprocess.DEVNULL).strip()
 
 
+def host_swap_total_bytes():
+    try:
+        return int(next(x.split()[1] for x in Path("/proc/meminfo").read_text().splitlines()
+                        if x.startswith("SwapTotal:")))*1024
+    except (OSError,ValueError,StopIteration,IndexError):
+        return None
+
+
 def host_profile():
     try:
         fields = json.loads(subprocess.check_output(["lscpu", "-J"], text=True))["lscpu"]
@@ -22,7 +30,7 @@ def host_profile():
         model = platform.processor() or "unknown"
     return {"architecture": platform.machine(), "cpu_model": model,
             "available_logical_cpus": len(os.sched_getaffinity(0)),
-            "parallel_trials": 1}
+            "parallel_trials": 1, "swap_total_bytes": host_swap_total_bytes()}
 
 
 def cgroup_limits(pid):
@@ -36,7 +44,8 @@ def cgroup_limits(pid):
         swap = (root / "memory.swap.max").read_text().strip()
         return {"cpus": None if quota == "max" else int(quota) / int(period),
                 "memory_bytes": None if ram == "max" else int(ram),
-                "swap_bytes": None if swap == "max" else int(swap)}
+                "swap_bytes": None if swap == "max" else int(swap),
+                "host_swap_total_bytes": host_swap_total_bytes()}
     except (OSError, ValueError, StopIteration):
         return None
 
@@ -63,14 +72,20 @@ def observe(trial):
     return services if set(services) == set(LIMITS) else None
 
 
-def verified(services):
+def verified(services, *, reviewed_host_swap_total_bytes=None):
     for name, (cpus, memory) in LIMITS.items():
         row = services[name]
         if (row["cpus"], row["memory_bytes"], row["memory_and_swap_bytes"]) != (cpus, memory, memory):
             return False
         kernel = row["kernel_cgroup"]
-        if kernel is not None and (kernel["cpus"], kernel["memory_bytes"], kernel["swap_bytes"]) != (cpus, memory, 0):
-            return False
+        if kernel is not None:
+            if (kernel["cpus"],kernel["memory_bytes"])!=(cpus,memory) or "swap_bytes" not in kernel:
+                return False
+            # A raw kernel max remains null. Effective available swap is
+            # zero only when the host independently attests no swap exists.
+            host_swap=kernel.get("host_swap_total_bytes",reviewed_host_swap_total_bytes)
+            if kernel["swap_bytes"]!=0 and not (kernel["swap_bytes"] is None and host_swap==0):
+                return False
     return True
 
 
