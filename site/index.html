@@ -7,8 +7,8 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Copy trading leaderboard · MEMEBench</title>
-  <link rel="stylesheet" href="assets/site.css?v=dc3e4850aa6c">
-  <script src="assets/leaderboard.js?v=6b3e8eac36eb" defer></script>
+  <link rel="stylesheet" href="assets/site.css?v=dfce8c7fdca8">
+  <script src="assets/leaderboard.js?v=fbb501105f67" defer></script>
 </head>
 <body class="leaderboard">
   <a class="skip" href="#main">Skip to content</a>
@@ -57,7 +57,7 @@
           </aside>
         </div>
         <figcaption>
-          <span>Same 200 seed-42 cases. Solid markers: V9. Open markers: native Harbor (local).</span>
+          <span>Same 200 seed-42 cases. Solid markers: V9. Open markers: Harbor relay (historical).</span>
           <span id="measure"></span>
           <span id="fx-note" hidden>Step-5 uses a fixed conversion of 1 CNY ≈ US$0.149676 (<a href="https://www.bankofcanada.ca/rates/exchange/daily-exchange-rates/">Bank of Canada, 11 Dec 2026</a>, 0.2151 ÷ 1.4371). Reports retain CNY.</span>
           <span id="omitted" role="status"></span>
@@ -116,9 +116,9 @@
           </dl>
           <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/v9-paper-seed42-200/report.md">View report<span class="sr"> for Simple Agent + GPT-6 Luna</span></a>
         </article>
-        <article data-protocol="native-harbor" data-cases="200" data-arm="simple-agent+GPT-6-Luna-Medium+Native-Harbor" data-copied="77" data-invested="168.95235360729257" data-pnl="6.599927331125068" data-roi="3.9063837763785925" data-currency="USD" data-cost="0.82165821" data-low="0.82165821" data-high="0.82165821">
+        <article data-protocol="harbor-relay" data-cases="200" data-arm="simple-agent+GPT-6-Luna-Medium+Harbor-Relay-Historical" data-copied="77" data-invested="168.95235360729257" data-pnl="6.599927331125068" data-roi="3.9063837763785925" data-currency="USD" data-cost="0.82165821" data-low="0.82165821" data-high="0.82165821">
           <h3>Simple Agent</h3>
-          <p>GPT-6 Luna · Medium · Native Harbor</p>
+          <p>GPT-6 Luna · Medium · Harbor relay (historical)</p>
           <dl>
             <div class="primary-stat positive"><dt>Realized P&amp;L</dt><dd>+$6.60</dd></div>
             <div class="primary-stat positive"><dt>ROI</dt><dd>+3.91%</dd></div>
@@ -126,8 +126,8 @@
             <div><dt>Capital</dt><dd>$168.95</dd></div>
             <div><dt>Cost/task</dt><dd>0.41¢</dd></div>
           </dl>
-          <p class="cost-explainer">Local run; same V9 API base rates, accepted attempts only.</p>
-          <a href="https://github.com/realTaki/memebench/blob/b5da6fb82d033d24d4e209fb5530768f070137cf/benchmarks/copy_trading_zeroshot/native-local-luna-medium-seed42-200.md#results">View report<span class="sr"> for Simple Agent + native Harbor</span></a>
+          <p class="cost-explainer">Local relay run; same V9 API base rates, accepted attempts only.</p>
+          <a href="https://github.com/realTaki/memebench/blob/b5da6fb82d033d24d4e209fb5530768f070137cf/benchmarks/copy_trading_zeroshot/native-local-luna-medium-seed42-200.md#results">View report<span class="sr"> for Simple Agent + historical Harbor relay</span></a>
         </article>
         <article data-cases="200" data-arm="pi-agent-session+GPT-6-Luna-Medium" data-copied="4" data-invested="6.661739130434782" data-pnl="0.311848306976597" data-roi="4.681184610665534" data-currency="USD" data-cost="1.09780724" data-low="1.09780724" data-high="1.09780724">
           <h3>Pi</h3>
@@ -142,9 +142,9 @@
           <p class="cost-explainer">Estimated at API list prices, not a subscription charge.</p>
           <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/pi-agent-session+GPT-6-Luna-Medium/v9-paper-seed42-200/report.md">View report<span class="sr"> for Pi + GPT-6 Luna</span></a>
         </article>
-        <article data-protocol="native-harbor" data-cases="200" data-arm="pi-agent-session+GPT-6-Luna-Medium+Native-Harbor" data-copied="104" data-invested="220.49883999390872" data-pnl="3.353444333108519" data-roi="1.520844433105026" data-currency="USD" data-cost="0.71432263" data-low="0.71432263" data-high="0.71432263">
+        <article data-protocol="harbor-relay" data-cases="200" data-arm="pi-agent-session+GPT-6-Luna-Medium+Harbor-Relay-Historical" data-copied="104" data-invested="220.49883999390872" data-pnl="3.353444333108519" data-roi="1.520844433105026" data-currency="USD" data-cost="0.71432263" data-low="0.71432263" data-high="0.71432263">
           <h3>Pi</h3>
-          <p>GPT-6 Luna · Medium · Native Harbor</p>
+          <p>GPT-6 Luna · Medium · Harbor relay (historical)</p>
           <dl>
             <div class="primary-stat positive"><dt>Realized P&amp;L</dt><dd>+$3.35</dd></div>
             <div class="primary-stat positive"><dt>ROI</dt><dd>+1.52%</dd></div>
@@ -152,8 +152,8 @@
             <div><dt>Capital</dt><dd>$220.50</dd></div>
             <div><dt>Cost/task</dt><dd>0.36¢</dd></div>
           </dl>
-          <p class="cost-explainer">Local run; same V9 API base rates, accepted attempts only.</p>
-          <a href="https://github.com/realTaki/memebench/blob/b5da6fb82d033d24d4e209fb5530768f070137cf/benchmarks/copy_trading_zeroshot/native-local-luna-medium-seed42-200.md#results">View report<span class="sr"> for Pi + native Harbor</span></a>
+          <p class="cost-explainer">Local relay run; same V9 API base rates, accepted attempts only.</p>
+          <a href="https://github.com/realTaki/memebench/blob/b5da6fb82d033d24d4e209fb5530768f070137cf/benchmarks/copy_trading_zeroshot/native-local-luna-medium-seed42-200.md#results">View report<span class="sr"> for Pi + historical Harbor relay</span></a>
         </article>
         <article data-cases="200" data-arm="codex-sdk+GPT-6-Luna-Medium" data-copied="6" data-invested="25.394751495902888" data-pnl="-4.489685393902479" data-roi="-17.679579950317024" data-currency="USD" data-cost="2.16575262" data-low="2.16575262" data-high="2.16575262">
           <h3>Codex</h3>
@@ -168,9 +168,9 @@
           <p class="cost-explainer">Estimated at API list prices, not a subscription charge.</p>
           <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/codex-sdk+GPT-6-Luna-Medium/v9-paper-seed42-200/report.md">View report<span class="sr"> for Codex + GPT-6 Luna</span></a>
         </article>
-        <article data-protocol="native-harbor" data-cases="200" data-arm="codex-sdk+GPT-6-Luna-Medium+Native-Harbor" data-copied="109" data-invested="211.10865779844858" data-pnl="21.82816183977716" data-roi="10.339775766381464" data-currency="USD" data-cost="0.96383772" data-low="0.96383772" data-high="0.96383772">
+        <article data-protocol="harbor-relay" data-cases="200" data-arm="codex-sdk+GPT-6-Luna-Medium+Harbor-Relay-Historical" data-copied="109" data-invested="211.10865779844858" data-pnl="21.82816183977716" data-roi="10.339775766381464" data-currency="USD" data-cost="0.96383772" data-low="0.96383772" data-high="0.96383772">
           <h3>Codex</h3>
-          <p>GPT-6 Luna · Medium · Native Harbor</p>
+          <p>GPT-6 Luna · Medium · Harbor relay (historical)</p>
           <dl>
             <div class="primary-stat positive"><dt>Realized P&amp;L</dt><dd>+$21.83</dd></div>
             <div class="primary-stat positive"><dt>ROI</dt><dd>+10.34%</dd></div>
@@ -178,8 +178,8 @@
             <div><dt>Capital</dt><dd>$211.11</dd></div>
             <div><dt>Cost/task</dt><dd>0.48¢</dd></div>
           </dl>
-          <p class="cost-explainer">Local run; same V9 API base rates, accepted attempts only.</p>
-          <a href="https://github.com/realTaki/memebench/blob/b5da6fb82d033d24d4e209fb5530768f070137cf/benchmarks/copy_trading_zeroshot/native-local-luna-medium-seed42-200.md#results">View report<span class="sr"> for Codex + native Harbor</span></a>
+          <p class="cost-explainer">Local relay run; same V9 API base rates, accepted attempts only.</p>
+          <a href="https://github.com/realTaki/memebench/blob/b5da6fb82d033d24d4e209fb5530768f070137cf/benchmarks/copy_trading_zeroshot/native-local-luna-medium-seed42-200.md#results">View report<span class="sr"> for Codex + historical Harbor relay</span></a>
         </article>
         <article data-cases="200" data-arm="codex-sdk+GPT-6.2-Sol-Medium" data-copied="35" data-invested="67.81000989930187" data-pnl="14.662353095624052" data-roi="21.622697176121495" data-currency="USD" data-cost="35.8947632" data-low="35.8947632" data-high="36.0711694">
           <h3>Codex</h3>

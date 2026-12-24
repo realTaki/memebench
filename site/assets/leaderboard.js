@@ -243,9 +243,9 @@
     for (const entry of runs) {
       const d = entry.dataset;
       const {model, harness} = labels(entry);
-      const protocol = d.protocol === "native-harbor" ? "native-harbor" : "v9";
+      const protocol = d.protocol === "harbor-relay" ? "harbor-relay" : "v9";
       const name = harness + " · " + model.replace(/^GPT-/, "") +
-        (protocol === "native-harbor" ? " · Harbor" : model === "GPT-6 Luna" ? " · V9" : "");
+        (protocol === "harbor-relay" ? " · Harbor relay" : model === "GPT-6 Luna" ? " · V9" : "");
       const n = number(d.cases);
       const rate = usdRates.get(d.currency);
       const centsPerTask = value => value !== null && value >= 0 && n > 0 && rate !== undefined
