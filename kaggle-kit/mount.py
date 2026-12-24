@@ -4,8 +4,8 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from tasks.copy_trading.inputs import input_path
-from tasks.copy_trading.release import FILES, MountError, verify_files
+from tasks.copy_trading_zeroshot.inputs import input_path
+from tasks.copy_trading_zeroshot.release import FILES, MountError, verify_files
 from tasks.download_datasets import SAMPLE
 
 _INPUT = Path("/kaggle/input")

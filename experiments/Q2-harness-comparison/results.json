@@ -23,7 +23,7 @@
       "invested_usd": 53.10457539473229,
       "pnl_usd": 2.155057382800413,
       "roi_pct": 4.0581388077799865,
-      "source_report": "benchmarks/copy_trading/simple-agent+GPT-6-Luna-Medium/v9-paper-seed42-200/report.md"
+      "source_report": "benchmarks/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/v9-paper-seed42-200/report.md"
     },
     "Pi": {
       "cases": 200,
@@ -32,7 +32,7 @@
       "invested_usd": 6.661739130434782,
       "pnl_usd": 0.311848306976597,
       "roi_pct": 4.681184610665534,
-      "source_report": "benchmarks/copy_trading/pi-agent-session+GPT-6-Luna-Medium/v9-paper-seed42-200/report.md"
+      "source_report": "benchmarks/copy_trading_zeroshot/pi-agent-session+GPT-6-Luna-Medium/v9-paper-seed42-200/report.md"
     },
     "Codex": {
       "cases": 200,
@@ -41,7 +41,7 @@
       "invested_usd": 25.394751495902888,
       "pnl_usd": -4.489685393902479,
       "roi_pct": -17.679579950317024,
-      "source_report": "benchmarks/copy_trading/codex-sdk+GPT-6-Luna-Medium/v9-paper-seed42-200/report.md"
+      "source_report": "benchmarks/copy_trading_zeroshot/codex-sdk+GPT-6-Luna-Medium/v9-paper-seed42-200/report.md"
     }
   },
   "paired_comparisons": {

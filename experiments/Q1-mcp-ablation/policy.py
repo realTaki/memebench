@@ -1,5 +1,5 @@
 """Q1 one-category masks applied to valid MCP pages before any role sees them."""
-from tasks.copy_trading.agent.contract import EvidenceWithheld, ROLE_TOOLS, project_page
+from tasks.copy_trading_zeroshot.agent.contract import EvidenceWithheld, ROLE_TOOLS, project_page
 
 ARMS = ("full", "no-name-symbol", "no-comments", "no-derived-finance", "no-basic-metadata")
 IDENTITY = frozenset(("name", "symbol"))

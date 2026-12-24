@@ -1,0 +1,41 @@
+schema_version = "1.1"
+artifacts = [{source="/evidence/result.json",service="mcp-server"}]
+
+[task]
+name = "memebench/copy-trading-zeroshot"
+
+[agent]
+timeout_sec = 300.0
+user = "agent"
+
+[verifier]
+timeout_sec = 60.0
+environment_mode = "separate"
+
+[[verifier.collect]]
+service = "mcp-server"
+command = "python tasks/_harbor/serve.py collect"
+
+[environment]
+cpus = 1
+memory_mb = 1024
+
+[[environment.mcp_servers]]
+name = "decision"
+transport = "streamable-http"
+url = "http://mcp-server:8000/mcp"
+
+[[environment.mcp_servers]]
+name = "coin"
+transport = "streamable-http"
+url = "http://mcp-server:8000/coin/mcp"
+
+[[environment.mcp_servers]]
+name = "wallet"
+transport = "streamable-http"
+url = "http://mcp-server:8000/wallet/mcp"
+
+[[environment.mcp_servers]]
+name = "timing"
+transport = "streamable-http"
+url = "http://mcp-server:8000/timing/mcp"

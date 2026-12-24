@@ -1,0 +1,20 @@
+{
+  "kind": "local-synthetic-qualification",
+  "leaderboard_eligible": false,
+  "harbor": "0.15.0",
+  "agent": "oracle",
+  "model": null,
+  "provider_calls": 0,
+  "task": "copy_trading_modeling",
+  "finished_utc": "2026-12-24T01:39:00.347087Z",
+  "trial_id": "9b118ea1-ac06-4014-80ae-c14d6e7cdeeb",
+  "scored_cases": 200,
+  "exceptions": 0,
+  "verifier": "separate",
+  "evidence_sha256": "6ff26fd2240c5637c595f0f39f816bfee774867ea251806404f0c6f53350687c",
+  "decisions": 200,
+  "fit_elapsed_ns": 10228091,
+  "live_elapsed_ns": 8931415052,
+  "fit_state_verified": true,
+  "distinct_fit_history_rows_exposed": 1
+}

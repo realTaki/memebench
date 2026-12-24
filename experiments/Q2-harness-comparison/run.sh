@@ -35,7 +35,7 @@ done
 export PYTHON="${PYTHON:-python3}"
 export PYTHONDONTWRITEBYTECODE=1
 unset OPENAI_API_KEY CODEX_API_KEY
-canonical="$here/../../benchmarks/copy_trading/$arm/run.sh"
+canonical="$here/../../benchmarks/copy_trading_zeroshot/$arm/run.sh"
 if [ "$mode" = preview ]; then
     exec "$canonical" --dataset "$data" --seed 42 --count 200 --paper-only --case-timeout 300 --preview "$@"
 fi

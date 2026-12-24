@@ -1,6 +1,6 @@
 {
   "arm": "codex-sdk",
-  "benchmark_config": "benchmarks/copy_trading/codex-sdk+GPT-6-Luna-Medium/config.json",
+  "benchmark_config": "benchmarks/copy_trading_zeroshot/codex-sdk+GPT-6-Luna-Medium/config.json",
   "harness": "codex-sdk",
   "model": "gpt-6-luna",
   "reasoning_effort": "medium",

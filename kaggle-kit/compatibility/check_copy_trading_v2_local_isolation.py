@@ -79,12 +79,12 @@ def encode(data):
 def validate_sources(commit):
     def git(*args):
         return subprocess.check_output(["git", "-C", str(ROOT), *args])
-    names = git("ls-tree", "-r", "--name-only", commit, "tasks/copy_trading_v2",
-                "tasks/copy_trading", "tasks/download_datasets.py", "kaggle-kit/compatibility/synthetic_cases.py",
+    names = git("ls-tree", "-r", "--name-only", commit, "tasks/copy_trading_modeling",
+                "tasks/copy_trading_zeroshot", "tasks/download_datasets.py", "kaggle-kit/compatibility/synthetic_cases.py",
                 "kaggle-kit/compatibility/official_v063_mocks.py").decode().splitlines()
     selected = [n for n in names if n.endswith(".py")]
-    for required in ("tasks/copy_trading_v2/hosted_isolation.py", "tasks/copy_trading_v2/watchdog.py",
-                     "kaggle-kit/compatibility/synthetic_cases.py", "tasks/copy_trading_v2/hosted_task.py"):
+    for required in ("tasks/copy_trading_modeling/hosted_isolation.py", "tasks/copy_trading_modeling/watchdog.py",
+                     "kaggle-kit/compatibility/synthetic_cases.py", "tasks/copy_trading_modeling/hosted_task.py"):
         if required not in selected:
             raise ValueError("integration component not in the given source revision: "+required)
     for n in selected:
@@ -133,11 +133,11 @@ def main():
     from mcp.shared.memory import create_connected_server_and_client_session
     from official_v063_mocks import MockedChat
     from synthetic_cases import FakeEvaluation, fixture
-    from tasks.copy_trading_v2.hosted_receipt import RAW_COMPLETED,audit,private_json
-    from tasks.copy_trading_v2.hosted_task import PrivateHost,kaggle_ci_parent,make_kaggle_task
-    from tasks.copy_trading_v2.hosted_isolation import ApprovedScript,LinuxScorerBoundary,ScorerFiles
-    from tasks.copy_trading_v2.intake import COUNT,LIVE_NS,Rejected
-    from tasks.copy_trading_v2.session import Session
+    from tasks.copy_trading_modeling.hosted_receipt import RAW_COMPLETED,audit,private_json
+    from tasks.copy_trading_modeling.hosted_task import PrivateHost,kaggle_ci_parent,make_kaggle_task
+    from tasks.copy_trading_modeling.hosted_isolation import ApprovedScript,LinuxScorerBoundary,ScorerFiles
+    from tasks.copy_trading_modeling.intake import COUNT,LIVE_NS,Rejected
+    from tasks.copy_trading_modeling.session import Session
 
     assert kbench.__version__==importlib.metadata.version("kaggle_benchmarks")=="0.6.3"
     assert type(kbench.client) is InMemoryClient and not kbench.llms and not kbench.config.enable_caching

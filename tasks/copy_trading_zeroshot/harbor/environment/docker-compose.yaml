@@ -1,0 +1,37 @@
+services:
+  main:
+    networks: [default, evidence]
+    depends_on:
+      mcp-server:
+        condition: service_healthy
+  mcp-server:
+    image: ${MEME_SIDECAR_IMAGE:?use the benchmark launcher}
+    networks: [evidence]
+    user: "${MEME_UID:?}:${MEME_GID:?}"
+    pull_policy: never
+    command: ["python","tasks/_harbor/serve.py"]
+    environment:
+      MEME_TASK: copy_trading_zeroshot
+      MEME_INPUT_MODE: ${MEME_INPUT_MODE:?}
+      MEME_CASE: ${MEME_CASE:-1}
+      MEME_ROSTER_SHA256: ${MEME_ROSTER_SHA256:-}
+    volumes:
+      - type: bind
+        source: ${MEME_SHARED:?}
+        target: /input/shared
+        read_only: true
+        bind: {"create_host_path": false}
+      - type: bind
+        source: ${MEME_EXAMPLES:?}
+        target: /input/examples
+        read_only: true
+        bind: {"create_host_path": false}
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://localhost:8000/health',timeout=2)"]
+      interval: 2s
+      timeout: 4s
+      retries: 30
+
+networks:
+  evidence:
+    internal: true

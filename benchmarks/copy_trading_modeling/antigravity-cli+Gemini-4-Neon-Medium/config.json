@@ -1,0 +1,7 @@
+{
+  "task": "copy_trading_modeling",
+  "orchestrator": "harbor",
+  "harness": "antigravity-cli",
+  "model": "google/gemini-4-neon",
+  "reasoning_effort": "medium"
+}

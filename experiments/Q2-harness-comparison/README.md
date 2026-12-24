@@ -25,12 +25,12 @@ The follow-rate contrasts against Simple are clearer than the economic contrasts
 - Pi/Codex cases 1–5 ran at d73c187 and cases 6–200 at 077cc43. The early Pi 64-turn cap and Codex 2.5-second reserve were not reached: at most nine total requests and 39.31 seconds. Original execution receipts remain intact.
 - One execution error per arm was replaced by a successful same-protocol attempt. The comparison describes selected valid decisions, not uncorrected run reliability.
 
-The selected results and original protocol details are in the [Simple](../../benchmarks/copy_trading/simple-agent+GPT-6-Luna-Medium/v9-paper-seed42-200/report.md), [Pi](../../benchmarks/copy_trading/pi-agent-session+GPT-6-Luna-Medium/v9-paper-seed42-200/report.md), and [Codex](../../benchmarks/copy_trading/codex-sdk+GPT-6-Luna-Medium/v9-paper-seed42-200/report.md) reports. The comparison reuses those official 200-case results; no inference was repeated. Historical results are excluded. The validated aggregate and interval values are in [results.json](results.json).
+The selected results and original protocol details are in the [Simple](../../benchmarks/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/v9-paper-seed42-200/report.md), [Pi](../../benchmarks/copy_trading_zeroshot/pi-agent-session+GPT-6-Luna-Medium/v9-paper-seed42-200/report.md), and [Codex](../../benchmarks/copy_trading_zeroshot/codex-sdk+GPT-6-Luna-Medium/v9-paper-seed42-200/report.md) reports. The comparison reuses those official 200-case results; no inference was repeated. Historical results are excluded. The validated aggregate and interval values are in [results.json](results.json).
 
 ## Reproduce on a single pinned checkout
 
 Each harness directory contains the pinned configuration and a run entry
-that reuses the official benchmark launcher. With the [pinned release](../../tasks/copy_trading/README.md#release-check) and
+that reuses the official benchmark launcher. With the [pinned release](../../tasks/copy_trading_zeroshot/README.md#release-check) and
 subscription login:
 
 ```sh

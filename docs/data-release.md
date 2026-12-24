@@ -2,7 +2,7 @@
 
 **Status:** Current runs use [shared MEMEBench V1](https://www.kaggle.com/datasets/takiwang/memebench/versions/1) and [CopyTrading examples V1](https://www.kaggle.com/datasets/takiwang/memebench-copytrading-task/versions/1). The
 [V8 release](https://www.kaggle.com/datasets/takiwang/meme-bench?datasetVersionNumber=8)
-is archival. For new contributions check the [release contract](../tasks/copy_trading/README.md#release-check)
+is archival. For new contributions check the [release contract](../tasks/copy_trading_zeroshot/README.md#release-check)
 against both exact numbered inputs in Kaggle. The owner confirmed permission for the original
 fields and historical versions before changing the dataset-level visibility.
 The existing Kaggle license setting is unchanged. The code license does not

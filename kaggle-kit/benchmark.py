@@ -53,9 +53,9 @@ def _attached_dataset(ref):
 
 def preflight(shared_path=None, task_path=None, *, local=False):
     from mount import resolve_mount
-    from tasks.copy_trading import CopyTrading
-    from tasks.copy_trading.queue import task_queue
-    from tasks.copy_trading.release import COHORTS, verify_cohort_data
+    from tasks.copy_trading_zeroshot import CopyTrading
+    from tasks.copy_trading_zeroshot.queue import task_queue
+    from tasks.copy_trading_zeroshot.release import COHORTS, verify_cohort_data
     from tasks.download_datasets import DATASET, TASK_DATASET, TASK_VERSION, VERSION
 
     shared, task_root = resolve_mount(
@@ -83,8 +83,8 @@ import kaggle_benchmarks as kbench
 from mcp.shared.memory import create_connected_server_and_client_session
 from pydantic import BaseModel, StrictBool
 
-from tasks.copy_trading.mcp.server import create_server
-from tasks.copy_trading.score_run import replay_issued
+from tasks.copy_trading_zeroshot.mcp.server import create_server
+from tasks.copy_trading_zeroshot.score_run import replay_issued
 
 
 class Decision(BaseModel, extra="forbid"):

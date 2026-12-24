@@ -8,11 +8,11 @@ import subprocess
 import pyarrow.parquet as pq
 
 from policy import ARMS, mask_page
-from tasks.copy_trading import CopyTrading
-from tasks.copy_trading.mcp._data._history_layout import dataset_directory
-from tasks.copy_trading.mcp._data.token_metadata import escaped_launch_text
-from tasks.copy_trading.queue import task_queue
-from tasks.copy_trading.release import COHORTS, TOKENS, verify_files
+from tasks.copy_trading_zeroshot import CopyTrading
+from tasks.copy_trading_zeroshot.mcp._data._history_layout import dataset_directory
+from tasks.copy_trading_zeroshot.mcp._data.token_metadata import escaped_launch_text
+from tasks.copy_trading_zeroshot.queue import task_queue
+from tasks.copy_trading_zeroshot.release import COHORTS, TOKENS, verify_files
 
 ROOT = Path(__file__).resolve().parents[2]
 VISIBLE, COHORT, METADATA = COHORTS[200]

@@ -1,0 +1,7 @@
+{
+  "task": "copy_trading_modeling",
+  "orchestrator": "harbor",
+  "harness": "oracle",
+  "model": null,
+  "reasoning_effort": null
+}

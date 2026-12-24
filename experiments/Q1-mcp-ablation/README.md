@@ -24,8 +24,8 @@ can still provide indirect clues. Tool use is the agent's choice.
 
 ## Reproduce
 
-Use the [Simple runner's prerequisites and Pi login](../../benchmarks/copy_trading/simple-agent+GPT-6-Luna-Medium/agent/README.md).
-Use the [pinned public input](../../tasks/copy_trading/README.md#release-check)
+Use the [Simple runner's prerequisites and Pi login](../../benchmarks/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/agent/README.md).
+Use the [pinned public input](../../tasks/copy_trading_zeroshot/README.md#release-check)
 once the exact version is available. V10 retains the same 500-case paper queue but changes some token metadata pages.
 Keep each execution on its exact source commit and dataset. Score earlier
 runs with their original checkout and data version.

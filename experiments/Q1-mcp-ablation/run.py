@@ -12,7 +12,7 @@ sys.path.insert(0, str(ROOT))
 from policy import ARMS
 from audit import check
 
-RUNNER = ROOT / "benchmarks/copy_trading/simple-agent+GPT-6-Luna-Medium/run.sh"
+RUNNER = ROOT / "benchmarks/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/run.sh"
 
 
 def main():

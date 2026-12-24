@@ -5,8 +5,8 @@ import json
 
 import pyarrow as pa
 
-from tasks.copy_trading_v2.fit_data import FitData, FitEvent
-from tasks.copy_trading_v2.intake import Binding, COUNT, Roster
+from tasks.copy_trading_modeling.fit_data import FitData, FitEvent
+from tasks.copy_trading_modeling.intake import Binding, COUNT, Roster
 
 
 def fixture():

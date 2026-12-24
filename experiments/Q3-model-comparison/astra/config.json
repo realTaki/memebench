@@ -1,6 +1,6 @@
 {
   "arm": "astra",
-  "benchmark_config": "benchmarks/copy_trading/simple-agent+GPT-6.3-Astra-Medium/config.json",
+  "benchmark_config": "benchmarks/copy_trading_zeroshot/simple-agent+GPT-6.3-Astra-Medium/config.json",
   "harness": "simple-agent",
   "model": "gpt-6.3-astra",
   "reasoning_effort": "medium",

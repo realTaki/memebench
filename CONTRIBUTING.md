@@ -22,7 +22,7 @@ Open an [evaluation proposal](https://github.com/realTaki/memebench/issues/new?t
 or join an existing one. Specify the model, harness, question, expected cost and
 sample count before running. Use seed 42, paper-only and
 200 cases for the main comparison. The 500-case extension is separate.
-Other pilots are exploratory. See the [preflight](tasks/copy_trading/README.md#release-check).
+Other pilots are exploratory. See the [preflight](tasks/copy_trading_zeroshot/README.md#release-check).
 
 Pin these in a publishable run configuration at a full Git commit:
 
@@ -43,7 +43,7 @@ Pin these in a publishable run configuration at a full Git commit:
   `web_fetch` and other external retrieval are disabled for the answering agent.
   Provider inference access remains available to the trusted transport.
 
-Use [the task instructions](tasks/copy_trading/README.md) and
+Use [the task instructions](tasks/copy_trading_zeroshot/README.md) and
 [the comparison contract](docs/benchmark-comparison.md) for the runner and MCP
 boundary. Keep the dataset, labels, scorer and credentials on the trusted side;
 the answering agent receives only its issued observation and role-bound tools.
@@ -78,7 +78,7 @@ The Kit links to the current template and both pinned V1 datasets.
 3. Use the selected arm's documented `run.sh` entry point. Check its `--preview`
    privately first; preview contains sample identifiers. Execute the planned
    queue, then score the frozen decisions with the pinned trusted evaluator
-   through `python -m tasks.copy_trading.score_run` (see its `--help`).
+   through `python -m tasks.copy_trading_zeroshot.score_run` (see its `--help`).
 4. Preserve detailed logs, decisions, tool failures and token usage in private
    `log/` or `processing/` storage outside public Kaggle outputs and Git. The
    notebook should save only its safe setup summary and aggregate `results.json`
@@ -95,7 +95,7 @@ agent. Prepare a private metadata JSON using the public schema's fields except
 `follow-bool-v1` and score `wallet-coin-replay-gross-buy-v1`:
 
 ```sh
-python -m tasks.copy_trading.score_run --dataset "$DATASET" \
+python -m tasks.copy_trading_zeroshot.score_run --dataset "$DATASET" \
   --ledger /private/decisions.jsonl --metadata /private/run-metadata.json \
   --output /kaggle/working/results.json
 ```
@@ -115,7 +115,7 @@ at their actual scope, including contrary findings.
 
 ## 3. Submit the aggregate result
 
-Open a PR titled `[Result] copy_trading / <harness> / <model>` with:
+Open a PR titled `[Result] copy_trading_zeroshot / <harness> / <model>` with:
 
 - The proposal issue and a short finding, including its limitations.
 - A link to the exact numbered Kaggle Notebook execution, its `owner/slug/version`
@@ -124,14 +124,14 @@ Open a PR titled `[Result] copy_trading / <harness> / <model>` with:
   when the version number becomes known. Reviewers must have authorized access
   to that version and its saved outputs.
 - The notebook-generated `results.json`, conforming to the
-  [contribution result schema](tasks/copy_trading/results.schema.json), plus its
+  [contribution result schema](tasks/copy_trading_zeroshot/results.schema.json), plus its
   SHA-256 in the PR description. Keep the hash outside the JSON it hashes.
 - A safe pinned configuration file and instructions for rerunning and rescoring.
   Its source path and SHA-256 go in `results.json`; include all settings listed
   above, including the scorer's implementation/revision and cohort policy.
 
 Place a new result under
-`benchmarks/copy_trading/<harness>+<model>-<tier>/<run-name>/results.json`.
+`benchmarks/copy_trading_zeroshot/<harness>+<model>-<tier>/<run-name>/results.json`.
 Keep prior accepted runs distinct. Add a narrow allowlist entry in
 `benchmarks/.gitignore` for the submitted report/configuration/result files;
 leave operational outputs ignored. The schema is for **new contribution

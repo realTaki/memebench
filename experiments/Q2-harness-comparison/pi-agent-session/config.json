@@ -1,6 +1,6 @@
 {
   "arm": "pi-agent-session",
-  "benchmark_config": "benchmarks/copy_trading/pi-agent-session+GPT-6-Luna-Medium/config.json",
+  "benchmark_config": "benchmarks/copy_trading_zeroshot/pi-agent-session+GPT-6-Luna-Medium/config.json",
   "harness": "pi-agent-session",
   "model": "gpt-6-luna",
   "reasoning_effort": "medium",

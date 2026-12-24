@@ -21,8 +21,8 @@ outcomes; the original trades, labels and per-case traces stay private.
 ## Evidence available now
 
 * [Pinned source](https://github.com/realTaki/memebench/tree/3a9b28afb81ef5fb9bd80cdc5086a9c7ea0ac9b2),
-  [protocol and isolation](../tasks/copy_trading_v2/README.md),
-  [SDK stage-tool adapter](../tasks/copy_trading_v2/kaggle_tools.py), and
+  [protocol and isolation](../tasks/copy_trading_modeling/README.md),
+  [SDK stage-tool adapter](../tasks/copy_trading_modeling/kaggle_tools.py), and
   [host cancellation contract](compatibility/hosted_cancellation/README.md).
 * The owner-held source archive for that commit is 655,360 bytes, 60 source
   files plus a manifest, SHA-256

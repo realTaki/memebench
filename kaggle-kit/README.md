@@ -28,11 +28,11 @@ The current protocol uses a 300-second case deadline and no specialist turn or t
    Use smoke mode if either release is unavailable. Keep the saved execution accessible to reviewers.
 3. Set `MODE = "preview"` and run the notebook. Compare the printed commit,
    settings and queue SHA-256 with the agreed run. The Kit calls the selected
-   [benchmark launcher](../benchmarks/copy_trading/) with seed 42, paper-only,
+   [benchmark launcher](../benchmarks/copy_trading_zeroshot/) with seed 42, paper-only,
    Medium, 300 seconds per case and the analyst protocol of the pinned checkout.
    Keep this release separate from V9 results.
    Use 200 for the main comparison or 500 for a separate extended run.
-   The [release check](../tasks/copy_trading/release.py) hashes the token and
+   The [release check](../tasks/copy_trading_zeroshot/release.py) hashes the token and
    launch files, checks remaining data headers or footers, and verifies the
    order and point-in-time metadata returned for every case. Expect 200/200
    or 499/500 available name/symbol pairs, including the escaped pair. All cases remain in the queue.
@@ -76,7 +76,7 @@ raw logs are temporary and must stay out of saved output. For a private Codex ru
 status. These are review signals, not proof of access. Command text and
 output are not included in the command audit.
 
-The trusted [scorer](../tasks/copy_trading/score_run.py) checks the full ordered
+The trusted [scorer](../tasks/copy_trading_zeroshot/score_run.py) checks the full ordered
 ledger, then exports **only** `/kaggle/working/results.json`. Inspect saved
 cells and files. Submit the downloaded file unchanged, its SHA-256, the
 numbered run link and declared provider in a [result PR](../CONTRIBUTING.md#3-submit-the-aggregate-result).
@@ -86,7 +86,7 @@ logic. Changes to the agent or protocol require a separate comparison.
 
 ## Optional local subscription
 
-For Simple Luna, [sign in to Pi using Codex OAuth](../benchmarks/copy_trading/simple-agent+GPT-6-Luna-Medium/agent/README.md)
+For Simple Luna, [sign in to Pi using Codex OAuth](../benchmarks/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/agent/README.md)
 in a private local environment with the documented Python and Node dependencies.
 Use a clean checkout, pass the agreed source SHA, and point `DATASET` to the unified local root
 installed by `tasks/download_datasets.py`. To reproduce V8–V10 runs, use their
@@ -131,7 +131,7 @@ local readiness result is neither a hosted check nor a full-roster result.
 
 ## Kaggle Community Benchmark
 
-The [Copy-trading-zeroshot source](benchmark.py) sets a five-minute model-request timeout for each question. Its historical SDK registration name is `MEMEBench Copy Trading`. For the separate 30-minute fit and five-minute batch task, see [Copy-trading-v2](../tasks/copy_trading_v2/README.md).
+The [Copy Trading ZeroShot source](benchmark.py) sets a five-minute model-request timeout for each question. Its historical SDK registration name is `MEMEBench Copy Trading`. For the separate 30-minute fit and five-minute batch task, see [Copy Trading Modeling](../tasks/copy_trading_modeling/README.md).
 
 The ZeroShot task draws the 200 paper cases with seed 42
 from the same split V1 inputs as the Kit. It checks ordered sample IDs and

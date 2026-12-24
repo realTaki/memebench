@@ -12,9 +12,9 @@ sys.path.insert(0, str(ROOT))
 from policy import ARMS
 from audit import check
 from paired import paired_summary
-from tasks.copy_trading.inputs import input_path
-from tasks.copy_trading.release import dataset_identity
-from tasks.copy_trading.score_run import evaluate, SCHEMA_VERSION, PREDICTION, SCORING, load_json
+from tasks.copy_trading_zeroshot.inputs import input_path
+from tasks.copy_trading_zeroshot.release import dataset_identity
+from tasks.copy_trading_zeroshot.score_run import evaluate, SCHEMA_VERSION, PREDICTION, SCORING, load_json
 
 
 def main():

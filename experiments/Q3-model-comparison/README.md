@@ -2,7 +2,7 @@
 
 Compare GPT-6 Luna, GPT-6.2 Sol and GPT-6.3 Astra, all at Medium.
 Keep the Simple agent, revised task prompts and the full set of 18 point-in-time
-MCP tools fixed. Use the same [pinned](../../tasks/copy_trading/README.md#release-check) paper-only queue, seed 42, 200 cases, a
+MCP tools fixed. Use the same [pinned](../../tasks/copy_trading_zeroshot/README.md#release-check) paper-only queue, seed 42, 200 cases, a
 300-second case budget and the same personal subscription OAuth login.
 No web search. Q1 changes the evidence; Q3 leaves it intact.
 
@@ -29,7 +29,7 @@ mkdir -p log
 python score.py /path/to/mounted-data log > results.local.json
 ```
 
-Use the [Simple runner's prerequisites and Pi OAuth login](../../benchmarks/copy_trading/simple-agent+GPT-6-Luna-Medium/agent/README.md).
+Use the [Simple runner's prerequisites and Pi OAuth login](../../benchmarks/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/agent/README.md).
 The scorer validates each ledger against the same 200 IDs, reports follow rate,
 gross invested, cumulative P&L, ROI and paired decision flips versus Luna.
 Timeouts count as skips and execution errors must be repaired before scoring.

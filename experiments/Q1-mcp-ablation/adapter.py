@@ -12,7 +12,7 @@ if __name__ == "__main__":
     arm = os.environ.get("MEMEBENCH_Q1_ARM")
     if arm not in ARMS or os.environ.get("MEMEBENCH_SIMPLE_AUTH") != "oauth":
         sys.exit("Q1 requires a registered treatment and subscription OAuth")
-    path = ROOT / "benchmarks/copy_trading/simple-agent+GPT-6-Luna-Medium/agent/adapter.py"
+    path = ROOT / "benchmarks/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/agent/adapter.py"
     spec = spec_from_file_location("canonical_simple", path)
     adapter = module_from_spec(spec)
     spec.loader.exec_module(adapter)

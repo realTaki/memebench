@@ -144,11 +144,11 @@ def execute(args):
     tmp = Path(tempfile.mkdtemp(prefix="memebench-kaggle-", dir="/tmp"))
     env = child_env(tmp)
     if args.mode == "smoke":
-        stage("Offline smoke", [sys.executable, "-m", "tasks.copy_trading.synthetic_example"], env, tmp)
+        stage("Offline smoke", [sys.executable, "-m", "tasks.copy_trading_zeroshot.synthetic_example"], env, tmp)
         shutil.rmtree(tmp)
         print("Offline synthetic MCP smoke passed. No model called; no score exported.")
         return
-    from tasks.copy_trading.release import COHORTS, PROTOCOL, dataset_identity
+    from tasks.copy_trading_zeroshot.release import COHORTS, PROTOCOL, dataset_identity
     from tasks.download_datasets import DATASET, VERSION, TASK_DATASET, TASK_VERSION
     require(args.dataset and args.dataset_version == VERSION and args.task_dataset_version == TASK_VERSION,
             f"Use {DATASET} V{VERSION} and {TASK_DATASET} V{TASK_VERSION}; use original checkouts for archives.")
@@ -160,7 +160,7 @@ def execute(args):
         raise KitError(str(e)) from None
     task_args = ["--task-dataset", str(task_dataset)] if task_dataset is not None else []
     model, key = ARMS[args.arm]
-    config_path = Path("benchmarks/copy_trading") / args.arm / "config.json"
+    config_path = Path("benchmarks/copy_trading_zeroshot") / args.arm / "config.json"
     config = (ROOT / config_path).read_bytes()
     specification = json.loads(config)
     harness = args.arm.split("+", 1)[0]
@@ -178,7 +178,7 @@ def execute(args):
           f"seed 42; paper only; {len(rows)} cases; 300s/case; queue SHA-256 {queue_sha}.", flush=True)
     if harness != "simple-agent" and (args.mode == "live" or args.check_runtime):
         require(shutil.which("node", path=env.get("PATH")), "Install pinned Node dependencies.")
-        stage(f"{harness} runtime and isolation", ["node", "tasks/copy_trading/providers/step5/runtime.mjs",
+        stage(f"{harness} runtime and isolation", ["node", "tasks/copy_trading_zeroshot/providers/step5/runtime.mjs",
                                                   harness, str(dataset), *([str(task_dataset)] if task_dataset is not None else [])], env, tmp)
         print(f"{harness} runtime preflight passed.", flush=True)
     if args.mode == "preview":
@@ -214,7 +214,7 @@ def execute(args):
     meta_path = tmp / "metadata.json"
     meta_path.write_text(json.dumps(metadata))
     scored = tmp / "results.json"
-    stage("Scoring", [sys.executable, "-m", "tasks.copy_trading.score_run",
+    stage("Scoring", [sys.executable, "-m", "tasks.copy_trading_zeroshot.score_run",
                       "--dataset", str(dataset), *task_args, "--ledger", str(ledger),
                       "--metadata", str(meta_path), "--output", str(scored)], env, tmp)
     source(args.commit)

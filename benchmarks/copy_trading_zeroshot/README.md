@@ -1,0 +1,5 @@
+# Copy Trading ZeroShot benchmark runs
+
+Each directory is a model and harness. The [ranking and reproduction guide](../README.md) index the published runs and their original results. [Rules and verifier](../../tasks/copy_trading_zeroshot/) belong to the task.
+
+Native Harbor entries: [Codex + GPT-6.3 Astra](codex+GPT-6.3-Astra-Medium/run.sh), [Antigravity CLI + Gemini 4 Neon](antigravity-cli+Gemini-4-Neon-Medium/run.sh) and the [scripted transport check](oracle+scripted/run.sh) ([receipt](oracle+scripted/qualification.json), not a model result). Each issued case has its own five-minute decision window.

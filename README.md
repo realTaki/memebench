@@ -2,20 +2,23 @@
 
 MEMEBench asks whether a source wallet's observed first buy will close profitably. Coin, Wallet, and Timing roles receive only evidence available at that decision through role-bound MCP tools. A separate evaluator holds the outcomes. The evaluator reports cumulative historical replay investment, profit/loss and ROI. These are research metrics, not live trading results or recommendations.
 
-- [**Copy-trading-zeroshot**](tasks/copy_trading/README.md): each case gets its own five-minute decision budget. There is no separate modeling stage.
-- [**Copy-trading-v2**](tasks/copy_trading_v2/README.md): fit on pre-cutoff trade history for up to 30 minutes, then answer 200 chronological signals within **one shared five-minute window**. Report these results separately from ZeroShot.
+- [**Copy Trading ZeroShot**](tasks/copy_trading_zeroshot/README.md): each case gets its own five-minute decision budget. There is no separate modeling stage.
+- [**Copy Trading Modeling**](tasks/copy_trading_modeling/README.md): fit on pre-cutoff trade history for up to 30 minutes, then answer 200 chronological signals within **one shared five-minute window**. Report these results separately from ZeroShot.
+
+Directory names describe the two protocols. Published V1 scorecards retain their original `copy_trading` schema ID and the released `tasks/copy_trading/examples.parquet` dataset key. “V2” / `copy-trading-v2` in earlier publications refers to Modeling; historical IDs and recorded scores are unchanged.
+
 - **Contribute a run:** Start with a small common blind subset and a pinned protocol. A full sweep is optional. See [CONTRIBUTING.md](CONTRIBUTING.md) and the [comparison contract](docs/benchmark-comparison.md).
 
-**Data access:** New contributions target [shared MEMEBench data V1](https://www.kaggle.com/datasets/takiwang/memebench/versions/1) and [CopyTrading examples V1](https://www.kaggle.com/datasets/takiwang/memebench-copytrading-task/versions/1) with [verified issuance identities](tasks/copy_trading/README.md#release-check). If either release is unavailable, use the synthetic example below. Version 8 is for archival reproductions at their original commit. See [citation guidance and data-release gates](docs/data-release.md).
+**Data access:** New contributions target [shared MEMEBench data V1](https://www.kaggle.com/datasets/takiwang/memebench/versions/1) and [CopyTrading examples V1](https://www.kaggle.com/datasets/takiwang/memebench-copytrading-task/versions/1) with [verified issuance identities](tasks/copy_trading_zeroshot/README.md#release-check). If either release is unavailable, use the synthetic example below. Version 8 is for archival reproductions at their original commit. See [citation guidance and data-release gates](docs/data-release.md).
 
 ## Quickstart: no dataset or account
 
 ```sh
-python3 -m pip install -r tasks/copy_trading/agent/requirements-mcp.txt pyarrow
-python3 -m tasks.copy_trading.synthetic_example
+python3 -m pip install -r tasks/copy_trading_zeroshot/agent/requirements-mcp.txt pyarrow
+python3 -m tasks.copy_trading_zeroshot.synthetic_example
 ```
 
-This [synthetic example](tasks/copy_trading/agent/README.md#try-one-case-offline) exercises the three role-bound MCP connections, the coordinating agent, and the separate scorer using a scripted model. It downloads no benchmark data, makes no model requests, and is not a benchmark result.
+This [synthetic example](tasks/copy_trading_zeroshot/agent/README.md#try-one-case-offline) exercises the three role-bound MCP connections, the coordinating agent, and the separate scorer using a scripted model. It downloads no benchmark data, makes no model requests, and is not a benchmark result.
 
 ## Run with authorized benchmark data
 
@@ -35,6 +38,7 @@ Use the dataset directory in the chosen task's trusted MCP launcher, or pass the
 
 ## Benchmark results and research experiments
 
+- [`tasks/`](tasks/) owns each task’s rules, MCP service and grading. Both Copy Trading tasks use the [shared Harbor infrastructure](tasks/_harbor/README.md) for local two-container runs.
 - [`benchmarks/`](benchmarks/) is the official benchmark release: comparable
   scores and rankings, plus the runnable code and configuration for each entry.
   The [Batch01 archive](benchmarks/README.md#batch01-archive) preserves the earlier MCP pilot.
@@ -56,13 +60,13 @@ Use the dataset directory in the chosen task's trusted MCP launcher, or pass the
 | `datasets/replies/replies.parquet` | Replies grouped by token and sorted within each token by reply time and ID. Enriched releases distinguish the nullable Decisions tag and Bot probability from the Responses Bot tag; older snapshots use `is_bot_comment`. |
 | `datasets/transfers/transfers.parquet` | Transfers ordered on disk by token, block timestamp, and transfer ID. The query tool also handles older exports. |
 | `datasets/tasks/copy_trading/examples.parquet` | One task table ordered globally by first-buy time and sample ID; includes the paper-cohort flag and evaluator-only outcome columns. |
-| `tasks/copy_trading/` | [Modern task](tasks/copy_trading/README.md): three roles with bounded MEMEBench query tools. |
+| `tasks/copy_trading_zeroshot/` | [Modern task](tasks/copy_trading_zeroshot/README.md): three roles with bounded MEMEBench query tools. |
 
 Trading keeps 13 projected source fields, including the USD value of each swap leg. The two original verification flags are not included in the projected trades; they remain in version 1 of the archived `takiwang/meme-bench` dataset. Wallet and token trade history return `dex` as an observed venue signal. The duplicate `onchain_uri` was removed from token metadata; `uri` is retained. The private curated reply table retains usernames but omits profile images. Launch cohort tags are retained; the launch-level Boolean is derived from the tags. Retained launch, reply and transfer fields keep their original values. For a direct local scan read only `datasets/trading/trading.parquet`. Do not combine it with any historical copies. On unchanged Kaggle V6 use its original trading shards and `datasets/trading_by_wallet/` instead; the reader also recognizes the former split `by_coin/` + `by_wallet/` layout when no canonical artifacts are present. Incomplete canonical data or mismatched indexes raise an error rather than silently falling back.
 
 ## Run the task
 
-Use the [Copy Trading task](tasks/copy_trading/README.md) with its sample-bound MCP tools and separate trusted evaluator. Keep labels and unrestricted history out of the model session. For the original paper's sample provenance, see the [paper-data notes](docs/author-paper-samples.md).
+Use the [Copy Trading task](tasks/copy_trading_zeroshot/README.md) with its sample-bound MCP tools and separate trusted evaluator. Keep labels and unrestricted history out of the model session. For the original paper's sample provenance, see the [paper-data notes](docs/author-paper-samples.md).
 
 Code and dataset artifacts are distributed separately. See [licensing and attribution](LICENSING.md). The optional label recipes live only beside the Kaggle replies table; download them with `--with-recipes` if present. The downloader does not execute them. Do not add private data, processing scripts, internal tests, or run artifacts to Git.
 

@@ -126,10 +126,10 @@ from mcp.shared.memory import create_connected_server_and_client_session
 
 from official_v063_mocks import MockedChat
 from synthetic_cases import FakeEvaluation, fixture
-from tasks.copy_trading_v2.hosted_receipt import RAW_COMPLETED, audit, private_json
-from tasks.copy_trading_v2.hosted_task import PrivateHost, kaggle_ci_parent, make_kaggle_task
-from tasks.copy_trading_v2.intake import COUNT, LIVE_NS, parse_time
-from tasks.copy_trading_v2.session import Session
+from tasks.copy_trading_modeling.hosted_receipt import RAW_COMPLETED, audit, private_json
+from tasks.copy_trading_modeling.hosted_task import PrivateHost, kaggle_ci_parent, make_kaggle_task
+from tasks.copy_trading_modeling.intake import COUNT, LIVE_NS, parse_time
+from tasks.copy_trading_modeling.session import Session
 
 
 def main(out):

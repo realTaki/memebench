@@ -14,9 +14,9 @@ MODELS = {"luna": "gpt-6-luna", "sol": "gpt-6.2-sol", "astra": "gpt-6.3-astra"}
 CONFIGS = {"luna": "simple-agent+GPT-6-Luna-Medium",
            "sol": "simple-agent+GPT-6.2-Sol-Medium",
            "astra": "simple-agent+GPT-6.3-Astra-Medium"}
-from tasks.copy_trading.inputs import input_path
-from tasks.copy_trading.release import dataset_identity
-from tasks.copy_trading.score_run import aggregate, SCHEMA_VERSION, PREDICTION, SCORING, load_json
+from tasks.copy_trading_zeroshot.inputs import input_path
+from tasks.copy_trading_zeroshot.release import dataset_identity
+from tasks.copy_trading_zeroshot.score_run import aggregate, SCHEMA_VERSION, PREDICTION, SCORING, load_json
 
 
 def main():
@@ -44,7 +44,7 @@ def main():
     for arm in args.arms:
         with input_path(args.log_dir / f"{arm}.jsonl").open() as file:
             decisions = [load_json(line) for line in file]
-        config = ROOT / "benchmarks/copy_trading" / CONFIGS[arm] / "config.json"
+        config = ROOT / "benchmarks/copy_trading_zeroshot" / CONFIGS[arm] / "config.json"
         arm_meta = {**meta, "system": {**meta["system"], "requested_model": MODELS[arm]},
                     "configuration": {"path": config.relative_to(ROOT).as_posix(),
                                       "sha256": hashlib.sha256(config.read_bytes()).hexdigest()}}

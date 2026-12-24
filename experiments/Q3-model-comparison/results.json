@@ -276,16 +276,16 @@
   },
   "source_artifacts": {
     "Luna": {
-      "results": "benchmarks/copy_trading/simple-agent+GPT-6-Luna-Medium/v9-paper-seed42-200/results.json",
-      "provenance": "benchmarks/copy_trading/simple-agent+GPT-6-Luna-Medium/v9-paper-seed42-200/provenance.json"
+      "results": "benchmarks/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/v9-paper-seed42-200/results.json",
+      "provenance": "benchmarks/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/v9-paper-seed42-200/provenance.json"
     },
     "Sol": {
-      "results": "benchmarks/copy_trading/simple-agent+GPT-6.2-Sol-Medium/v9-paper-seed42-200/results.json",
-      "provenance": "benchmarks/copy_trading/simple-agent+GPT-6.2-Sol-Medium/v9-paper-seed42-200/provenance.json"
+      "results": "benchmarks/copy_trading_zeroshot/simple-agent+GPT-6.2-Sol-Medium/v9-paper-seed42-200/results.json",
+      "provenance": "benchmarks/copy_trading_zeroshot/simple-agent+GPT-6.2-Sol-Medium/v9-paper-seed42-200/provenance.json"
     },
     "Astra": {
-      "results": "benchmarks/copy_trading/simple-agent+GPT-6.3-Astra-Medium/v9-paper-seed42-200/results.json",
-      "provenance": "benchmarks/copy_trading/simple-agent+GPT-6.3-Astra-Medium/v9-paper-seed42-200/provenance.json"
+      "results": "benchmarks/copy_trading_zeroshot/simple-agent+GPT-6.3-Astra-Medium/v9-paper-seed42-200/results.json",
+      "provenance": "benchmarks/copy_trading_zeroshot/simple-agent+GPT-6.3-Astra-Medium/v9-paper-seed42-200/provenance.json"
     }
   },
   "notes": [

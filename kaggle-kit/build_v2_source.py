@@ -21,9 +21,14 @@ def git(*args):
 
 # Explicit review list: never discover and silently package new files, raw
 # examples, executable wheels, owner settings, or participant records.
-TASK_PREFIX = "tasks/copy_trading_v2/"
+TASK_PREFIX = "tasks/copy_trading_modeling/"
 V2 = {"README.md", "__init__.py", "fit_data.py", "intake.py", "mcp.py", "session.py",
       "hosted_task.py", "hosted_receipt.py", "hosted_isolation.py", "watchdog.py", "kaggle_tools.py"}
+# The local Harbor adapter is a separate distribution; recognize its exact
+# files during the audit but never export them into the hosted SDK bundle.
+LOCAL_HARBOR = {"harbor_service.py", "harbor/task.toml", "harbor/instruction.md",
+                "harbor/environment/Dockerfile", "harbor/environment/docker-compose.yaml",
+                "harbor/solution/solve.sh", "harbor/tests/Dockerfile", "harbor/tests/test.sh"}
 KIT_PREFIX = "kaggle-kit/compatibility/"
 KIT = {"README.md", "check_copy_trading_v2.py", "official_v063_mocks.py", "requirements.in",
        "requirements-linux-aarch64-py312.lock", "SHA256SUMS", "synthetic_cases.py",
@@ -64,10 +69,11 @@ def package(path, *, expected_commit=None):
                   and any(isinstance(t, ast.Name) and t.id == "MODULES" for t in node.targets))
     modules = ast.literal_eval(mapping.value)
     files = {"LICENSE", "kaggle-kit/mount.py", "tasks/download_datasets.py",
-             "tasks/copy_trading/agent/topics.json", "tasks/copy_trading/results.schema.json"}
-    files.update(f"tasks/copy_trading/{folder}{name}.py"
+             "tasks/copy_trading_zeroshot/agent/topics.json", "tasks/copy_trading_zeroshot/results.schema.json"}
+    files.update(f"tasks/copy_trading_zeroshot/{folder}{name}.py"
                  for folder, names in modules.items() for name in names.split())
-    files.update(checked_section(head, TASK_PREFIX, V2))
+    checked_section(head, TASK_PREFIX, V2 | LOCAL_HARBOR)
+    files.update(TASK_PREFIX + name for name in V2)
     reviewed_kit = checked_section(head, KIT_PREFIX, KIT_FILES)
     # Keep the release payload free of datasets *and* synthetic scoring
     # fixtures. Operator checks can be reproduced from this exact Git commit.

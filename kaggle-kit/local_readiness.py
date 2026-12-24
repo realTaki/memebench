@@ -24,7 +24,7 @@ def no_network(event, _args):
 
 async def time_tool_calls(task, sample):
     from mcp.shared.memory import create_connected_server_and_client_session
-    from tasks.copy_trading.mcp.server import create_server
+    from tasks.copy_trading_zeroshot.mcp.server import create_server
 
     async def tick():
         # Some local runtimes don't wake the selector for cross-thread callbacks.
@@ -57,9 +57,9 @@ async def time_tool_calls(task, sample):
 
 def checked_local_input(dataset, task_dataset):
     from mount import resolve_mount
-    from tasks.copy_trading import CopyTrading
-    from tasks.copy_trading.queue import task_queue
-    from tasks.copy_trading.release import verify_cohort_data
+    from tasks.copy_trading_zeroshot import CopyTrading
+    from tasks.copy_trading_zeroshot.queue import task_queue
+    from tasks.copy_trading_zeroshot.release import verify_cohort_data
 
     shared, task_root = resolve_mount(dataset, task_dataset, local=True)
     task = CopyTrading.from_dataset(shared, task_dataset=task_root)
@@ -72,8 +72,8 @@ def checked_local_input(dataset, task_dataset):
 
 
 def replay_first(shared, task_root, task, sample):
-    from tasks.copy_trading import CopyTrading
-    from tasks.copy_trading.score_run import replay_issued
+    from tasks.copy_trading_zeroshot import CopyTrading
+    from tasks.copy_trading_zeroshot.score_run import replay_issued
 
     # The scorer requires exactly one decision for every issued row. Issue
     # only the already proven first row into a new trusted evaluator.
@@ -92,8 +92,8 @@ def measure(commit, dataset, task_dataset):
     if any(version(name) != pin for name, pin in PINNED.items()):
         raise ValueError("Use the pinned local dependencies")
     import anyio
-    from tasks.copy_trading.release import COHORTS, dataset_identity
-    from tasks.copy_trading.score_run import SCORING
+    from tasks.copy_trading_zeroshot.release import COHORTS, dataset_identity
+    from tasks.copy_trading_zeroshot.score_run import SCORING
 
     start = monotonic()
     shared, task_root, task, sample = checked_local_input(dataset, task_dataset)

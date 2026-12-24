@@ -1,0 +1,234 @@
+#!/usr/bin/env python3
+"""Canonical Simple loop with explicit subscription OAuth or API-key transport."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import threading
+import time
+
+HERE=Path(__file__).resolve().parent
+ROOT=HERE.parents[3]
+sys.path.insert(0,str(ROOT))
+from tasks.copy_trading_zeroshot.agent import transport
+from tasks.copy_trading_zeroshot.agent.specialist_protocol import model_reply_fields
+from tasks.copy_trading_zeroshot.agent.prompts import MODERN_SYSTEM
+from tasks.copy_trading_zeroshot.agent.auth import Stop
+from tasks.copy_trading_zeroshot.agent.contract import ROLE_TOOLS, EvidenceBoundaryError, EvidenceTimeout
+from tasks.copy_trading_zeroshot.agent.mcp_client import with_roles
+from tasks.copy_trading_zeroshot.agent.runner import run_parent
+from tasks.copy_trading_zeroshot.agent.json_diagnostics import SHAPES
+from tasks.copy_trading_zeroshot.agent.local_trace import LocalTrace, emit as trace_emit
+
+# Explicit model and effort allowlist, scoped to this adapter process.
+MODELS=("gpt-6-luna","gpt-6.1-terra","gpt-6.2-sol","gpt-6.2-astra","gpt-6.3-astra")
+transport.MODEL_EFFORTS={**transport.MODEL_EFFORTS,**{model:transport.MODEL_EFFORTS[model] | {"medium"} for model in ("gpt-6.2-sol","gpt-6.2-astra")}, "gpt-6.3-astra": {"medium"}, "gpt-6.1-terra": {"medium"}}
+
+class CaseTimeout(Stop):
+    """Keep case deadlines identifiable through MCP context cleanup."""
+
+
+def error_diagnostic(exc, checkpoint):
+    """Bounded structural diagnostics: never serialize exceptions or frame locals."""
+    phases = {
+        ("tasks.copy_trading_zeroshot.agent.runner", "run_parent"): "parent_loop",
+        ("tasks.copy_trading_zeroshot.agent.runner", "_run_role"): "specialist_loop",
+        ("tasks.copy_trading_zeroshot.agent.runner", "decode_args"): "tool_argument_validation",
+        ("tasks.copy_trading_zeroshot.agent.runner", "tool_output"): "tool_result_processing",
+        ("tasks.copy_trading_zeroshot.agent.specialist_protocol", "analysis_report"): "specialist_analysis",
+        ("tasks.copy_trading_zeroshot.agent.transport", "final_json"): "model_final_parse",
+        ("tasks.copy_trading_zeroshot.agent.transport", "exact"): "model_final_validation",
+        ("tasks.copy_trading_zeroshot.agent.contract", "project_page"): "tool_page_projection",
+        ("tasks.copy_trading_zeroshot.agent.contract", "role_registry"): "tool_registry_validation",
+        ("tasks.copy_trading_zeroshot.agent.mcp_client", "_connect"): "mcp_setup",
+        ("tasks.copy_trading_zeroshot.agent.mcp_client", "call"): "mcp_tool_call",
+        ("tasks.copy_trading_zeroshot.agent.mcp_client", "config"): "mcp_config",
+    }
+    categories = (
+        ((CaseTimeout, TimeoutError, subprocess.TimeoutExpired, EvidenceTimeout), "timeout"),
+        ((EvidenceBoundaryError,), "evidence_boundary"),
+        ((Stop,), "contract_stop"),
+        ((json.JSONDecodeError,), "invalid_json"),
+        ((KeyError,), "missing_field"),
+        ((IndexError,), "invalid_index"),
+        ((TypeError,), "type_error"),
+        ((ValueError,), "value_error"),
+        ((ConnectionError,), "connection_error"),
+        ((OSError,), "os_error"),
+        ((RuntimeError,), "runtime_error"),
+    )
+    leaves = []
+    pending = [(exc, 0)]
+    visited = 0
+    truncated = False
+    while pending and visited < 64 and len(leaves) < 16:
+        leaf, depth = pending.pop()
+        visited += 1
+        if isinstance(leaf, BaseExceptionGroup):
+            if depth >= 16:
+                truncated = True
+                continue
+            children = leaf.exceptions
+            # Keep bounded work even if a dependency creates a huge group.
+            available = max(0, 64 - visited - len(pending))
+            truncated |= len(children) > available
+            pending.extend((child, depth + 1) for child in reversed(children[:available]))
+            continue
+        category = next((label for types, label in categories if isinstance(leaf, types)), "other_error")
+        phase = checkpoint["phase"]
+        source = "last_checkpoint"
+        tb = leaf.__traceback__
+        for _ in range(64):
+            if tb is None:
+                break
+            key = (tb.tb_frame.f_globals.get("__name__"), tb.tb_frame.f_code.co_name)
+            if key in phases:
+                phase, source = phases[key], "traceback"
+            tb = tb.tb_next
+        detail = {"category": category, "phase": phase, "phase_source": source}
+        # Inspect only approved enum/counter attributes, never exception text or replies.
+        shape = getattr(leaf, "json_shape_diagnostic", None)
+        if type(shape) is str and shape in SHAPES:
+            detail["json_shape"] = shape
+        leaves.append(detail)
+    return {"event": "simple_oauth_error", "phase": checkpoint["phase"],
+            "last_model_role": checkpoint["role"], "leaves": leaves,
+            "truncated": bool(truncated or pending)}
+
+
+def body_role(body):
+    groups=body.get("tools",[])
+    if not groups or groups[0].get("name")=="specialists":return "parent"
+    names={t["name"] for g in groups for t in g["tools"]}
+    for role,tools in ROLE_TOOLS.items():
+        if names==set(tools) and (body["instructions"]==MODERN_SYSTEM[role] or body["instructions"].startswith(MODERN_SYSTEM[role]+"\n")):return role
+    raise Stop("Unrecognized canonical role tool set")
+
+def record_usage(meter, usage):
+    """Accumulate only fully observed optional counters, including explicit zeroes."""
+    counts = {"input_tokens": usage.get("input"), "output_tokens": usage.get("output"),
+              "cached_input_tokens": usage.get("cached_input")}
+    def valid(n):
+        return type(n) is int and n >= 0
+    if not all(map(valid, counts.values())) or counts["cached_input_tokens"] > counts["input_tokens"]:
+        return
+    meter["metered_requests"] += 1
+    for name, value in counts.items():
+        meter[name] = meter.get(name, 0) + value
+    meter["total_tokens"] = meter["input_tokens"] + meter["output_tokens"]
+    peak = "max_input_tokens_per_metered_unit"
+    meter[peak] = max(meter.get(peak, 0), counts["input_tokens"])
+
+    def optional(name, value, ok):
+        if ok and (meter["metered_requests"] == 1 or name in meter):
+            meter[name] = meter.get(name, 0) + value
+        else:
+            meter.pop(name, None)
+
+    reasoning = usage.get("reasoning")
+    optional("reasoning_tokens", reasoning, valid(reasoning) and reasoning <= counts["output_tokens"])
+    written = usage.get("cache_write_tokens")
+    w30, w12 = usage.get("cache_write_30m_tokens"), usage.get("cache_write_12h_tokens")
+    known = valid(written) and written <= counts["input_tokens"] - counts["cached_input_tokens"]
+    split = known and valid(w30) and valid(w12) and w30 + w12 == written
+    optional("cache_write_tokens", written, known)
+    optional("cache_write_30m_tokens", w30, split)
+    optional("cache_write_12h_tokens", w12, split)
+
+
+def snapshot(meter):
+    if meter["requests"] == meter["metered_requests"]:
+        return dict(meter)
+    return {k: v for k, v in meter.items() if k in (
+        "requests", "metered_requests", "input_tokens", "output_tokens", "cached_input_tokens", "total_tokens")}
+
+
+def main(*, wrap_handles=None):
+    job=json.load(sys.stdin)
+    if job.get("harness")!="simple-agent" or job.get("model") not in MODELS or job.get("effort")!="medium":
+        raise Stop("Expected Simple Luna/Sol/Astra with medium reasoning")
+    mode=os.environ.get("MEMEBENCH_SIMPLE_AUTH", "oauth")
+    if mode not in ("oauth", "api-key"):
+        raise Stop("Expected MEMEBENCH_SIMPLE_AUTH=oauth or api-key")
+    key=os.environ.get("OPENAI_API_KEY") if mode == "api-key" else None
+    if mode == "api-key" and (not key or not key.startswith("sk-") or len(key)<=3 or any(c.isspace() for c in key)):
+        raise Stop("API-key mode requires OPENAI_API_KEY")
+    if job["model"] in ("gpt-6.3-astra","gpt-6.1-terra") and mode!="oauth":
+        raise Stop("This model requires Codex subscription OAuth")
+    auth_result={"auth_mode": "api_key" if mode == "api-key" else "subscription_oauth"}
+    # Keep the explicitly selected key only in the trusted provider subprocess.
+    # Evidence MCP inherits the scrubbed environment, never this credential.
+    for secret_name in ("OPENAI_API_KEY","CODEX_API_KEY","STEP5_API_KEY","ANTHROPIC_API_KEY"):
+        os.environ.pop(secret_name,None)
+    strict = job.get("strict_tool_arguments", False)
+    protocol_result = {"strict_tool_arguments": True} if strict else {}
+    trace=LocalTrace(ROOT,job["local_trace"]) if "local_trace" in job else None
+    trace_emit(trace,"adapter_start",strict_tool_arguments=strict)
+    case_timeout_seconds=int(job.get("case_timeout_seconds",300))
+    deadline=time.monotonic()+case_timeout_seconds
+    meter={"requests":0,"metered_requests":0}
+    checkpoint={"phase":"mcp_setup","role":None}
+    lock=threading.Lock()
+    def send(body):
+        role = body_role(body)
+        with lock:
+            checkpoint["phase"]="provider_prepare"
+            remaining=int((deadline-time.monotonic())*1000)
+            if remaining<=0:raise CaseTimeout("Case deadline exceeded")
+            env=dict(os.environ,MEMEBENCH_CASE_REMAINING_MS=str(remaining),MEMEBENCH_SIMPLE_AUTH=mode)
+            if key is not None:
+                env["OPENAI_API_KEY"]=key
+            meter["requests"]+=1
+            checkpoint["role"]=role
+            checkpoint["phase"]="provider_request"
+        try:
+            cp=subprocess.run([os.environ.get("NODE", "node"),str(HERE/"transport.mjs"),"simple_agent",role],
+                input=json.dumps(body,allow_nan=False),text=True,capture_output=True,env=env,
+                timeout=remaining/1000)
+        except subprocess.TimeoutExpired:
+            raise CaseTimeout("Case deadline exceeded") from None
+        if cp.returncode:
+            # transport.mjs emits only a fixed diagnostic and optional HTTP status.
+            print(cp.stderr.strip(), file=sys.stderr)
+            raise Stop("Simple provider transport did not complete")
+        with lock:
+            checkpoint["phase"]="provider_decode"
+            result=json.loads(cp.stdout)
+            if result.get("auth_mode") != auth_result["auth_mode"]:
+                raise Stop("Provider auth mode mismatch")
+            checkpoint["phase"]="provider_usage"
+            record_usage(meter,result["usage"])
+            trace_emit(trace,"provider_usage",role=role,usage=snapshot(meter))
+            checkpoint["phase"]="provider_output"
+            output=result["output"]
+            checkpoint["phase"]="agent_consume_output"
+        return output
+    async def decide(handles):
+        checkpoint["phase"]="agent_loop"
+        if wrap_handles is not None:
+            handles = wrap_handles(handles)
+        result=await run_parent(handles,model=job["model"],effort="medium",auth_mode=mode,send=send,
+                                strict_tool_arguments=strict,trace=trace,case_timeout_seconds=case_timeout_seconds)
+        checkpoint["phase"]="mcp_cleanup"
+        return result
+    try:
+        result=with_roles(Path(job["mcp_config"]),tuple(ROLE_TOOLS),ROLE_TOOLS,decide)
+        checkpoint["phase"]="adapter_result"
+        trace_emit(trace,"case_final",status="answered",follow=result["prediction"],usage=snapshot(meter))
+        print(json.dumps({"follow":result["prediction"],"usage":snapshot(meter),**protocol_result,**auth_result}))
+    except CaseTimeout:
+        trace_emit(trace,"case_final",status="full_case_timeout",source="adapter",follow=False,usage=snapshot(meter),failure=True)
+        print(json.dumps({"status":"timeout","follow":False,"usage":snapshot(meter),**protocol_result,**auth_result}))
+    except Exception as exc:
+        trace_emit(trace,"case_final",status="error",diagnostic=error_diagnostic(exc,checkpoint),usage=snapshot(meter),failure=True)
+        print("Simple OAuth case stopped: "+type(exc).__name__,file=sys.stderr)
+        print(json.dumps(error_diagnostic(exc,checkpoint),separators=(",",":")),file=sys.stderr)
+        print(json.dumps({"status":"error","follow":None,"usage":snapshot(meter),**model_reply_fields(exc),**protocol_result,**auth_result}))
+    finally:
+        if trace is not None:
+            trace.close()
+            if trace.failed:
+                print("Local Simple trace is incomplete.",file=sys.stderr)
+
+if __name__=="__main__":main()

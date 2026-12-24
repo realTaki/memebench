@@ -1,6 +1,6 @@
 {
   "arm": "luna",
-  "benchmark_config": "benchmarks/copy_trading/simple-agent+GPT-6-Luna-Medium/config.json",
+  "benchmark_config": "benchmarks/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/config.json",
   "harness": "simple-agent",
   "model": "gpt-6-luna",
   "reasoning_effort": "medium",

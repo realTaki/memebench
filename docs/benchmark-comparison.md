@@ -31,19 +31,19 @@ the evaluator.
 
 ## Adapter boundary and reporting
 
-Both the [built-in modern client](../tasks/copy_trading/agent/README.md) and
+Both the [built-in modern client](../tasks/copy_trading_zeroshot/agent/README.md) and
 external agents consume the same role-scoped MCP tools and observation, not
 Python objects or filesystem mounts. For each issued case, a trusted supervisor
 starts one MCP service per role with the same opaque run binding:
 
 ```sh
-python -B -m tasks.copy_trading.mcp --dataset /trusted/data --seed 42 --role coin --run-binding "$RUN_BINDING"
+python -B -m tasks.copy_trading_zeroshot.mcp --dataset /trusted/data --seed 42 --role coin --run-binding "$RUN_BINDING"
 ```
 
 The launch selects an observed case from the pinned dataset and seed. Replace
 `coin` with the other role names for that same case. Only the
 private supervisor maps the opaque binding to the case; it is neither a case ID
-nor authentication. Install the pinned [MCP SDK dependency](../tasks/copy_trading/agent/requirements-mcp.txt)
+nor authentication. Install the pinned [MCP SDK dependency](../tasks/copy_trading_zeroshot/agent/requirements-mcp.txt)
 for the services and clients.
 
 The service uses stdio, with no network listener by default. Give the answering
