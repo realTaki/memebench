@@ -30,6 +30,11 @@ class PersistentMCP(DockerEnvironment):
         await super().start(force_build)
         # A separate verifier environment must not activate/change the case.
         if "__verifier__" in self.session_id:
+            # Harbor builds normally embed tests in a new verifier image and
+            # skip test upload. With our existing prebuilt image, copy only
+            # this trial's trusted verifier scripts after participant teardown.
+            await self.ensure_dirs(["/tests"])
+            await self.upload_dir(self.environment_dir,"/tests")
             return
         match=re.match(r"^case-(\d+)__",self.session_id)
         if not match:raise RuntimeError("Expected native ZeroShot case trial ID")

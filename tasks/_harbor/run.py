@@ -145,12 +145,13 @@ def build_mcp(args):
 # The participant gets only tracked public executable source; no responses,
 # historical results, datasets, local keys, node_modules, or host directories.
 agent_inputs = subprocess.check_output(["git","ls-files","-z","--",
-    "tasks/copy_trading_zeroshot","tasks/_harbor","tasks/input_releases.py",
+    "tasks/copy_trading_zeroshot","tasks/_harbor/participant.py","tasks/input_releases.py",
     "benchmarks/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium",
     "benchmarks/copy_trading_zeroshot/codex-sdk+GPT-6-Luna-Medium",
     "benchmarks/copy_trading_zeroshot/pi-agent-session+GPT-6-Luna-Medium","package.json","package-lock.json"],cwd=ROOT).decode().split("\0")
 agent_inputs = [f for f in agent_inputs if f and "/harbor/" not in f and
     not any(x in f for x in ("/v8-","/v9-","/fixture/","/reports/")) and f.endswith((".py",".json",".mjs",".sh",".Dockerfile"))]
+# Host-only Harbor orchestration edits do not rebuild participant layers.
 agent_inputs += ["tasks/_harbor/participant.py"]
 agent_hash=hashlib.sha256()
 for name in sorted(set(agent_inputs)):

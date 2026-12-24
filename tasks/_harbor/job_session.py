@@ -13,6 +13,7 @@ def start_mcp(env, job_name, *, real):
     docker("network","create","--internal",network)
     try:
         opts=["run","-d","--name",name,"--network",network,"--network-alias","mcp-server",
+              "--log-driver","json-file","--log-opt","max-size=8m","--log-opt","max-file=2",
               "--cpus","2","--memory","8g","--memory-swap","8g",
               "--user",env["MEME_UID"]+":"+env["MEME_GID"]]
         for key in ("MEME_INPUT_MODE","MEME_ROSTER_SHA256","MEME_SEED","MEME_SIZE"):

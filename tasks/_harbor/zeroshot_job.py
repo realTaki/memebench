@@ -33,6 +33,11 @@ def prepare(template, destination, ordinals, *, seed=42, size=COUNT, synthetic=F
   main:
     init: true
     stop_grace_period: 1s
+    logging:
+      driver: json-file
+      options:
+        max-size: "8m"
+        max-file: "2"
     cpus: 1.0
     mem_limit: 6g
     memswap_limit: 6g
