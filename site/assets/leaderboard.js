@@ -162,18 +162,40 @@
     }
   }
 
-  // Keep zero visible, including for an all-loss or a flat cohort.
+  // Fit the currently visible runs, keeping zero only when it is a nearby
+  // reference (or in the values' range). A flat or single-point group still
+  // gets a readable nonzero domain and integral copy-count ticks.
   function scale(values, ticks, start, end, metric, draw) {
-    const min = Math.min(0, ...values);
-    const max = Math.max(0, ...values);
-    const target = (max - min || 1) / ticks;
+    const observedMin = Math.min(...values), observedMax = Math.max(...values);
+    const nonnegative = ["copied", "invested", "cost"].includes(metric);
+    let min = observedMin, max = observedMax;
+    if (min === max) {
+      const minimum = metric === "copied" ? 1 : metric === "cost" ? .01 : .1;
+      const padding = Math.max(minimum, Math.abs(min) * .2);
+      min -= padding;
+      max += padding;
+    }
+    // An isolated cluster should fill the plot instead of being compressed
+    // against zero. Retain the familiar zero baseline for nearby/crossing data.
+    const span = max - min;
+    if (min > 0 && min <= .35 * span) min = 0;
+    if (!nonnegative && max < 0 && -max <= .35 * span) max = 0;
+    if (nonnegative) min = Math.max(0, min);
+    const target = (max - min) / ticks;
     const unit = 10 ** Math.floor(Math.log10(target));
     const multiple = [1, 2, 2.5, 5, 10].find(n => n * unit >= target) || 10;
-    const step = metric === "copied" ? Math.ceil(multiple * unit) : multiple * unit;
-    const first = Math.floor(min / step);
-    const last = Math.ceil(max / step) || (min === 0 ? 1 : 0);
-    const position = value => start + (end - start) * (value / step - first) / (last - first);
-    const digits = Math.max(0, -Math.floor(Math.log10(step))) + (step / unit === 2.5 && step % 1 !== 0 ? 1 : 0);
+    const step = metric === "copied" ? Math.max(1, Math.ceil(multiple * unit)) : multiple * unit;
+    const first = Math.floor(min / step + 1e-9);
+    const last = Math.max(first + 1, Math.ceil(max / step - 1e-9));
+    let low = first * step, high = last * step;
+    // Keep edge marks/labels clear without adding an entire empty tick.
+    const margin = .15 * step;
+    if (observedMin - low < margin && !(nonnegative && low === 0)) low -= margin;
+    if (observedMax > high - margin) high += margin;
+    if (nonnegative) low = Math.max(0, low);
+    const position = value => start + (end - start) * (value - low) / (high - low);
+    let digits = Math.max(0, -Math.floor(Math.log10(step)));
+    if (Math.abs(step * 10 ** digits - Math.round(step * 10 ** digits)) > 1e-8) digits++;
     for (let i = first; i <= last; i++) {
       draw(position(i * step), format(metric, i * step, digits), i === 0);
     }
@@ -274,22 +296,22 @@
     figure.querySelector("#measure").textContent = captions[x] + (points.length ? " Hover or select a point for details." : "");
     const fx = figure.querySelector("#fx-note");
     if (fx) fx.hidden = x !== "cost";
-    svg.classList.toggle("empty", !candidates.length);
+    svg.classList.toggle("empty", !points.length);
     figure.querySelector("#frontier-key").hidden = !points.length;
-    if (!candidates.length) {
+    if (!points.length) {
       clearDetails();
       return;
     }
 
     const width = svg.clientWidth, height = svg.clientHeight;
     const left = 43, right = width - 18, top = width < 500 ? 36 : 25, bottom = height - 35;
-    // Keep the scale stable when filtering; only shown runs define the frontier.
-    const X = scale(candidates.map(p => p.range ? p.high : p.a), width < 500 ? 4 : 6,
+    // Only visible runs (and their full cost intervals) determine both axes.
+    const X = scale(points.flatMap(p => p.range ? [p.low, p.high] : [p.a]), width < 500 ? 4 : 6,
       left, right, x, (px, label) => {
         shape(svg, "line", {class: "guide", x1: px, x2: px, y1: top, y2: bottom});
         shape(svg, "text", {x: px, y: bottom + 24, "text-anchor": "middle"}, label);
       });
-    const Y = scale(candidates.map(p => p.b), 5, bottom, top, y, (py, label, zero) => {
+    const Y = scale(points.map(p => p.b), 6, bottom, top, y, (py, label, zero) => {
       shape(svg, "line", {class: zero ? "zero" : "guide", x1: left, x2: right, y1: py, y2: py});
       shape(svg, "text", {x: left - 8, y: py + 4, "text-anchor": "end"}, label);
     });
