@@ -1,8 +1,8 @@
-"""Modern Agent wire transport and role-vote validation."""
+"""Shared response-schema validation for native task adapters."""
 import json
 import re
 
-from .auth import API, Stop, remote
+from .auth import Stop
 from .prompts import ROLE_PROMPTS
 from .json_diagnostics import classify_json_shape
 
@@ -17,33 +17,6 @@ EFFORT = set().union(*MODEL_EFFORTS.values())
 
 def exact(value, keys):
     if not isinstance(value,dict) or set(value) != set(keys): raise Stop("Unexpected fields")
-
-
-def sse(lines):
-    parts=[]
-    for line in lines:
-        line=line.rstrip(b"\r\n")
-        if line.startswith(b"data:"): parts.append(line[5:].lstrip(b" "))
-        elif not line and parts:
-            data=b"\n".join(parts); parts=[]
-            if data == b"[DONE]": break
-            event=json.loads(data)
-            if event["type"] in ("response.failed","response.incomplete","error"):
-                raise Stop("Model returned an incomplete or failed response")
-            if event["type"]=="response.completed":
-                response=event["response"]
-                if response.get("status") != "completed" or not isinstance(response.get("output"),list):
-                    raise Stop("Invalid completed response")
-                return response["output"]
-    raise Stop("No completed response in stream")
-
-
-def send(token, body):
-    with remote(API+"/responses", json.dumps(body,allow_nan=False).encode(),{
-        "Authorization":"Bearer "+token,"Content-Type":"application/json","Accept":"text/event-stream"}, timeout=300) as rep:
-        typ=rep.headers.get("Content-Type","").split(";")[0].strip()
-        if typ and typ!="text/event-stream": raise Stop("Expected Responses SSE")
-        return sse(rep)
 
 
 _FENCED_JSON = re.compile(r"```(?:json)?[ \t]*\r?\n(.*?)\r?\n```", re.I | re.S)
