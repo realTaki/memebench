@@ -29,7 +29,8 @@ def emit(obj):
 
 async def serve(handles, *, parallel=False):
     specs = {r: delegated_specs(role_registry(r, h)) for r, h in handles.items()}
-    emit({"parent": PARENT_POLICY + case_observation(handles["coin"].observation["user"]), "roles": {r: {"system": h.observation["system"],
+    parent_observation = case_observation(handles["coin"].observation["user"])
+    emit({"parent": PARENT_POLICY + parent_observation, "parent_observation": parent_observation, "roles": {r: {"system": h.observation["system"],
           "user": case_observation(h.observation["user"]), "tools": list(specs[r].values())}
           for r, h in handles.items()}})
     # Parent calls use an existing bound data source, not a specialist session.

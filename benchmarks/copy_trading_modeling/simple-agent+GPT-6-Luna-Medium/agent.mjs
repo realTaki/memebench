@@ -1,5 +1,6 @@
 // Reference Responses loop: one full run, no per-signal context reset.
 import {spawn} from 'node:child_process';
+import {createHash} from 'node:crypto';
 import {createModels} from '@earendil-works/pi-ai/models';
 import {openaiCodexProvider} from '@earendil-works/pi-ai/providers/openai-codex';
 import {stream as codexStream} from '@earendil-works/pi-ai/api/openai-codex-responses';
@@ -36,6 +37,7 @@ export async function run(job,client,meter,prompt){
   const tools=[...client.tools.map(t=>({type:'function',name:t.name,description:t.description,parameters:t.inputSchema,strict:false})),localTool];
   const input=[{role:'user',content:[{type:'input_text',text:prompt}]}];
   const sessionId=newSessionId(),trace=createNativeLocalTrace(NATIVE_TRACE_PATH);
+  let consumedHash;
   while(true){
     meter.request();
     let terminal;
@@ -44,7 +46,12 @@ export async function run(job,client,meter,prompt){
     const token=await resolveNativeOAuth();
     const answer=await codexStream(model,{messages:[]},{
       apiKey:token,reasoningEffort:job.effort,transport:'sse',sessionId,
-      onPayload:p=>({...p,...body}),fetch:receipt.fetch,
+      onPayload:p=>{
+        const payload={...p,...body};
+        if(!consumedHash){consumedHash=createHash('sha256').update(payload.input[0].content[0].text,'utf8').digest('hex');
+          if(consumedHash!==job.task_instruction_sha256)throw Error('invalid_task_instruction');}
+        return payload;
+      },fetch:receipt.fetch,
       onProviderStreamEvent:e=>{receipt.event(e);if(['response.completed','response.done'].includes(e?.type))terminal=e.response;}
     }).result();
     if(answer.stopReason==='error'||answer.stopReason==='aborted'||terminal?.status!=='completed'||!Array.isArray(terminal.output))throw Error('provider_terminal_failure');
@@ -63,7 +70,7 @@ export async function run(job,client,meter,prompt){
       input.push({type:'function_call_output',call_id:call.call_id,output});
     }
     const status=await client.status();
-    if(complete(job,status))return status;
+    if(complete(job,status))return {...status,task_instruction_sha256:consumedHash};
     // Only continue the same session when the model actually stops before the evaluator's completion.
     if(!terminal.output.some(o=>o.type==='function_call'))
       input.push({role:'user',content:[{type:'input_text',text:continuePrompt(status)}]});

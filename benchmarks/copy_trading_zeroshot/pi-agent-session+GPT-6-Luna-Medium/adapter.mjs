@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import {PARENT_OUTPUT_SCHEMA, parseParentDecision} from '../../../tasks/copy_trading_zeroshot/runtime/decision.mjs';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {createLocalTrace} from './local-trace.mjs';
 import {observePiProvider} from './provider-observation.mjs';
 import {createNativeLocalTrace,NATIVE_TRACE_PATH} from '../../../tasks/copy_trading_zeroshot/agent/native-local-trace.mjs';
@@ -20,7 +21,8 @@ const ASTRA_63='gpt-6.3-astra';
 const TERRA_61='gpt-6.1-terra';
 const arm = {model:'gpt-6-luna',effort:'medium',harness:'pi-agent-session'};
 const here = path.dirname(fileURLToPath(import.meta.url));
-const test = [3,4].includes(process.argv.length) && process.argv[2] === '--self-test';
+const instructionTest=process.argv.length===3 && process.argv[2]==='--self-test-instruction';
+const test = instructionTest || ([3,4].includes(process.argv.length) && process.argv[2] === '--self-test');
 assert.ok(test || process.argv.length === 2);
 if(test && process.argv.length === 4) {
   assert.ok(['gpt-6-luna','gpt-6.2-sol',ASTRA_63,TERRA_61].includes(process.argv[3]),'unsupported self-test model');
@@ -103,14 +105,25 @@ function mock(model,role,turn) {
 async function main() {
   const caseStarted=performance.now();
   let job;
-  if (test) job = {...arm};
+  if (test && !instructionTest) job = {...arm};
   else {
     let input = ''; for await (const chunk of process.stdin) {input += chunk; assert.ok(input.length <= 32768);}
     job=JSON.parse(input);
+    if (instructionTest) job={...job,...arm};
     if (['step-5','gpt-6.2-sol',ASTRA_63,TERRA_61].includes(job.model)) arm.model=job.model;
     for (const [k,v] of Object.entries(arm)) assert.equal(job[k],v,'unexpected arm '+k);
-    assert.ok(typeof job.mcp_config==='string' && path.isAbsolute(job.mcp_config));
+    if(!test)assert.ok(typeof job.mcp_config==='string' && path.isAbsolute(job.mcp_config));
   }
+  const taskInstruction=job.task_instruction;
+  const hasInstruction=Object.hasOwn(job,'task_instruction')||Object.hasOwn(job,'task_instruction_sha256');
+  const sha256=text=>createHash('sha256').update(text,'utf8').digest('hex');
+  if(hasInstruction){
+    assert.ok(typeof taskInstruction==='string'&&taskInstruction.trim().length>0,'Missing task instruction');
+    assert.equal(sha256(taskInstruction),job.task_instruction_sha256,'Task instruction hash mismatch');
+  }
+  if(instructionTest)assert.ok(hasInstruction,'Instruction self-test requires task input');
+  if(process.env.MEMEBENCH_HARBOR==='1'&&!test)assert.ok(hasInstruction,'Harbor task instruction and SHA-256 are required');
+  let instructionHandoff;
   const caseSeconds=job.case_timeout_seconds??300;
   assert.ok(Number.isSafeInteger(caseSeconds) && caseSeconds>0 && caseSeconds*1000<=2147483647,'Invalid case deadline');
   const trace=createLocalTrace(job.local_trace);
@@ -249,6 +262,10 @@ async function main() {
   },Math.max(0,caseSeconds*1000-(performance.now()-caseStarted)));
   try {
     const inventory=await receive();
+    const parentPrompt=hasInstruction
+      ? taskInstruction+inventory.parent_observation
+      : inventory.parent+`\nYou have up to ${caseSeconds} seconds total for this case, including any subagent work. Manage that time yourself and return your decision before the deadline.`;
+    if(hasInstruction)assert.ok(typeof inventory.parent_observation==='string'&&inventory.parent_observation.startsWith('\nObservation: '),'Missing bound case observation');
     void readReplies();
     if(test) await checkScratch(scratch);
     async function session(state,tools) {
@@ -285,14 +302,25 @@ async function main() {
         const t=turns.get(role)??0; turns.set(role,t+1);
         assert.equal(m.id,arm.model); assert.equal(m.provider,provider);
         if(timedOut)throw Error('Case deadline reached');
+        if(hasInstruction&&role==='main'&&t===0){
+          // Verify the actual native Pi user message at its model boundary.
+          const firstUser=ctx.messages.find(message=>message.role==='user');
+          const actualPrompt=typeof firstUser?.content==='string'?firstUser.content:
+            firstUser?.content?.map(part=>part.type==='text'?part.text:'').join('');
+          assert.equal(actualPrompt,parentPrompt,'Native Pi task handoff differs');
+          assert.equal(actualPrompt.slice(0,taskInstruction.length),taskInstruction);
+          instructionHandoff={task_instruction_sha256:sha256(actualPrompt.slice(0,taskInstruction.length)),
+            first_user_message_sha256:sha256(actualPrompt)};
+        }
         if(test) return mock(m,role,t);
         ++started;++state.unmetered;let counted=false;
         const providerDiagnostic=createProviderDiagnostic(t+1,opts.signal);
         const observation=observePiProvider({enabled:harbor});
         state.provider=providerDiagnostic;
-        // Alias only Pi's generated, model-visible directory section. Sessions and tool roots stay private.
+        // Preserve the native Harbor system context exactly. The historical
+        // non-Harbor text-only scratch harness keeps its former cwd alias.
         const first=ctx.messages[0];
-        const wireCtx=first?.role==='system' && first.sections?.cwd
+        const wireCtx=!harbor && first?.role==='system' && first.sections?.cwd
           ? {...ctx,messages:[{...first,sections:{...first.sections,cwd:'<cwd>\n.\n</cwd>'}},...ctx.messages.slice(1)]}
           : ctx;
         return actual(m,wireCtx,{...opts,...(harbor?{}:{transport:'sse',maxRetries:0}),
@@ -431,16 +459,17 @@ async function main() {
         const replies=all.map(x=>x.value);
         return {content:[{type:'text',text:JSON.stringify(replies)}],details:{}};
       }}, ...dataTools('main',inventory.roles.coin)]);
-    const out=await answer(parentState,parent,inventory.parent+`\nYou have up to ${caseSeconds} seconds total for this case, including any subagent work. Manage that time yourself and return your decision before the deadline.`);
+    const out=await answer(parentState,parent,parentPrompt);
     trace.parent(out);
     if(timedOut)throw Error('Case deadline reached');
     if(relayFailure || specialistFailures.length)throw Error('Case transport or specialist failure');
+    if(hasInstruction)assert.ok(instructionHandoff,'Missing native Pi instruction handoff');
     if(test){
       assert.deepEqual(Object.fromEntries(turns),{main:2,coin:2,wallet:2,timing:2});
       for(const r of roles)assert.equal(reports.get(r).analysis,'Assessment from '+r);
     }
     trace.finish('decided',out.prediction,usage());
-    console.log(JSON.stringify(test?{follow:out.prediction,auth_mode:authMode,sessions:sessions.length,consulted_specialists:reports.size,scratch_tools:3,model_requests:0}:{status:'decided',auth_mode:authMode,follow:out.prediction,usage:usage(),native_events:nativeEvents}));
+    console.log(JSON.stringify(test?{follow:out.prediction,auth_mode:authMode,sessions:sessions.length,consulted_specialists:reports.size,scratch_tools:3,model_requests:0,...(instructionTest?instructionHandoff:{})}:{status:'decided',auth_mode:authMode,follow:out.prediction,usage:usage(),native_events:nativeEvents,...(hasInstruction?instructionHandoff:{})}));
   } catch(error) {
     trace.finish(timedOut?'timeout':'error',timedOut?false:null,usage());
     if(!timedOut && relayFailure) {

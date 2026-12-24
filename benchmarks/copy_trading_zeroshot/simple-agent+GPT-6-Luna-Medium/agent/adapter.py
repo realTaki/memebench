@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Canonical Simple loop with explicit subscription OAuth or API-key transport."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -152,10 +153,22 @@ def snapshot(meter):
         "requests", "metered_requests", "input_tokens", "output_tokens", "cached_input_tokens", "total_tokens")}
 
 
+def task_instruction_from_job(job):
+    instruction = job.get("task_instruction")
+    digest = job.get("task_instruction_sha256")
+    if instruction is None and digest is None and os.getenv("MEMEBENCH_HARBOR") != "1":
+        return None
+    if (not isinstance(instruction, str) or not instruction.strip()
+            or hashlib.sha256(instruction.encode("utf-8")).hexdigest() != digest):
+        raise Stop("Canonical task instruction or SHA-256 missing or mismatched")
+    return instruction
+
+
 def main(*, wrap_handles=None):
     job=json.load(sys.stdin)
     if job.get("harness")!="simple-agent" or job.get("model") not in MODELS or job.get("effort")!="medium":
         raise Stop("Expected Simple Luna/Sol/Astra with medium reasoning")
+    task_instruction = task_instruction_from_job(job)
     mode=os.environ.get("MEMEBENCH_SIMPLE_AUTH", "oauth")
     if mode not in ("oauth", "api-key"):
         raise Stop("Expected MEMEBENCH_SIMPLE_AUTH=oauth or api-key")
@@ -186,6 +199,14 @@ def main(*, wrap_handles=None):
             checkpoint["phase"]="provider_prepare"
             remaining=int((deadline-time.monotonic())*1000)
             if remaining<=0:raise CaseTimeout("Case deadline exceeded")
+            if role == "parent" and task_instruction is not None:
+                actual = hashlib.sha256(body["instructions"].encode("utf-8")).hexdigest()
+                if actual != job["task_instruction_sha256"]:
+                    raise Stop("Parent task instruction changed before transport")
+                protocol_result["task_instruction_sha256"] = actual
+                version = job.get("task_instruction_version")
+                if isinstance(version, str) and version:
+                    protocol_result["task_instruction_version"] = version
             env=dict(os.environ,MEMEBENCH_CASE_REMAINING_MS=str(remaining),MEMEBENCH_SIMPLE_AUTH=mode)
             if os.getenv("MEMEBENCH_HARBOR")=="1":
                 env["MEMEBENCH_SESSION_ID"]=sessions.setdefault(role,uuid4().hex)
@@ -221,7 +242,8 @@ def main(*, wrap_handles=None):
         if wrap_handles is not None:
             handles = wrap_handles(handles)
         result=await run_parent(handles,model=job["model"],effort="medium",auth_mode=mode,send=send,
-                                strict_tool_arguments=strict,trace=trace,case_timeout_seconds=case_timeout_seconds)
+                                strict_tool_arguments=strict,trace=trace,case_timeout_seconds=case_timeout_seconds,
+                                task_instruction=task_instruction)
         checkpoint["phase"]="mcp_cleanup"
         return result
     try:

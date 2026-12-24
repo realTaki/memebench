@@ -1,6 +1,6 @@
 # Q2: How does harness choice change copy-trading decisions?
 
-## Current native Harbor comparison
+## Historical Harbor relay-v2 comparison
 
 The reviewed local native run already completed 200 ordered paper-cohort
 cases per harness, all exact GPT-6 Luna Medium through the qualified subscription
@@ -8,7 +8,7 @@ route. The canonical pinned V1 datasets, seed 42, 300-second Agent phase,
 read-only evidence artifacts and replay economics match across harnesses.
 The [native report](../../benchmarks/copy_trading_zeroshot/native-local-luna-medium-seed42-200.md)
 keeps actual attempted costs and the owner-authorized Codex ordinal 108 recovery.
-No model inference was repeated to prepare this comparison.
+No model inference was repeated to prepare this historical comparison. The current direct-native P&L objective is a new experimental condition; its prospective verified results must not be pooled with these scores.
 
 | Harness | Follow rate | Invested | Realized P&L | ROI |
 |---|---:|---:|---:|---:|

@@ -1,5 +1,6 @@
 // One native Pi coding Agent session; use its normal compaction, retry and tools.
 import {mkdtemp,rm} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createAgentSession, DefaultResourceLoader, ModelRuntime, SessionManager, SettingsManager} from '@earendil-works/pi-coding-agent';
@@ -19,7 +20,14 @@ export async function run(job,client,meter,prompt){
     const model=runtime.getModel('openai-codex',job.model);
     if(!model||model.id!==job.model||model.thinkingLevelMap?.medium!=='medium')throw Error('provider_catalog_missing');
     const actual=runtime.streamSimple.bind(runtime);
+    let consumedHash;
     runtime.streamSimple=(m,ctx,opts={})=>{
+      if(!consumedHash){
+        const first=ctx.messages.find(m=>m.role==='user');
+        const text=typeof first?.content==='string'?first.content:first?.content?.map(v=>v.type==='text'?v.text:'').join('');
+        consumedHash=createHash('sha256').update(text??'','utf8').digest('hex');
+        if(consumedHash!==job.task_instruction_sha256)throw Error('invalid_task_instruction');
+      }
       meter.request();let metered=false;
       const observation=observePiProvider();
       return actual(m,ctx,{...opts,
@@ -52,7 +60,7 @@ export async function run(job,client,meter,prompt){
     while(true){
       try{await session.prompt(next,{expandPromptTemplates:false});}catch{throw Error('pi_turn_failed');}
       const status=await client.status();
-      if(complete(job,status))return status;
+      if(complete(job,status))return {...status,task_instruction_sha256:consumedHash};
       // Preserve the native provider failure; do not silently launch a new Agent.
       const last=session.messages?.at?.(-1);
       if(last?.role==='assistant'&&['error','aborted'].includes(last.stopReason))throw Error('pi_turn_failed');

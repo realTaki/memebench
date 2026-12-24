@@ -66,6 +66,8 @@ async function main() {
     return realpathSync(flag(args,'--task-dataset'));
   };
   const harbor=process.env.MEMEBENCH_HARBOR==="1";
+  if(harbor)assert.ok(typeof job.task_instruction==='string' && typeof job.task_instruction_sha256==='string',
+    'Harbor task instruction and SHA-256 are required');
   const python=harbor?"/usr/local/bin/python3":specs.coin.command;
   const binding=harbor?execFileSync(python,["-m","tasks._harbor.participant","binding",rolesConfig],{encoding:"utf8"}).trim():flag(specs.coin.args,'--run-binding');
   const dataset=harbor?"/input/shared":realpathSync(flag(specs.coin.args,'--dataset'));assert.ok(isAbsolute(python));
@@ -123,7 +125,7 @@ async function main() {
       return summarizeTurns(entries);
     };
     try{
-    const p=await orchestrate({binding,work,socket:join(root,'delegate.sock'),receiptJournal:journal,
+    const p=await orchestrate({binding,work,taskInstruction:job.task_instruction,taskInstructionSha256:job.task_instruction_sha256,socket:join(root,'delegate.sock'),receiptJournal:journal,
       row:{sample_id:randomBytes(16).toString('hex')},treatment:{model:job.model,effort:job.effort},
       // launch.py enforces the whole-case timeout, including setup and cleanup.
       // Do not shorten the model's window to reserve time for writing usage.
@@ -132,9 +134,9 @@ async function main() {
       preflight:signal=>inventory(canonical,binding,signal),canonical,trace:localTrace?.write,nativeTrace:createNativeLocalTrace(harbor?NATIVE_TRACE_PATH:null),caseTimeoutSeconds:budget,
       onNative:(_role,type)=>{if(Object.hasOwn(nativeEvents,type))nativeEvents[type]++;},
       launchRole:(role,spec,opts,signal)=>makeLauncher(Codex,{env,hidden,signal,root,provider,authMode:auth.mode})(role,spec,opts)});
-    // Legacy binary comparator: predict positive source cash flow => paper follow.
+    // The bound task's Boolean is sealed by the participant as a follow/skip decision.
     localTrace?.write({event:'decision',status:'answered',follow:p.prediction});
-    process.stdout.write(JSON.stringify({follow:p.prediction,usage:summarize().usage,auth:authMetadata,auth_mode:authMetadata.mode,native_events:nativeEvents})+'\n');
+    process.stdout.write(JSON.stringify({follow:p.prediction,usage:summarize().usage,auth:authMetadata,auth_mode:authMetadata.mode,native_events:nativeEvents,...(p.task_instruction_sha256?{task_instruction_sha256:p.task_instruction_sha256}:{})})+'\n');
     }catch(e){
       const terminal=summarize();
       localTrace?.write({event:'decision',status:terminal.timeout?'timeout':'error',follow:terminal.timeout?false:null});

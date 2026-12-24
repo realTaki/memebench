@@ -4,6 +4,7 @@ import {mkdtemp,rm,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {zstdDecompressSync} from 'node:zlib';
+import {createHash} from 'node:crypto';
 import {invoke,resolveNativeOAuth,authMode,directReceipt} from './transport.mjs';
 import {run as runModeling} from '../../../copy_trading_modeling/simple-agent+GPT-6-Luna-Medium/agent.mjs';
 import topics from '../../../../tasks/copy_trading_zeroshot/agent/topics.json' with {type:'json'};
@@ -66,7 +67,7 @@ try {
     }
     return new Response('data: '+JSON.stringify({type:'response.completed',response:terminal})+'\n\n',{headers:{'content-type':'text/event-stream'}});
   };
-  const final=await runModeling({model:'gpt-6-luna',effort:'medium',size:2},{tools:[],async status(){++statuses;return {phase:'live',size:2,submitted:statuses};}},
+  const final=await runModeling({model:'gpt-6-luna',effort:'medium',size:2,task_instruction_sha256:createHash('sha256').update('offline modeling fixture').digest('hex')},{tools:[],async status(){++statuses;return {phase:'live',size:2,submitted:statuses};}},
     {request(){},observe(){++observed;}},'offline modeling fixture');
   assert.equal(final.submitted,2);assert.equal(modelRequests,2);assert.equal(observed,2);
   console.log('PASS synthetic native OAuth resolution, exact direct SDK request, actual meter, provider rejection, no relay route, explicit API mode, Modeling persisted two-turn context; live network calls 0');

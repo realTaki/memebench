@@ -87,7 +87,10 @@ def bound(role,cfg,binding,socket=None):
             raise ValueError("invalid canonical role seal")
         if role=="inventory":
             from tasks.copy_trading_zeroshot.mcp.server import MAX_PAGE_BYTES
-            print(json.dumps({"binding":binding,"max_page_bytes":MAX_PAGE_BYTES,"parent_policy":PARENT_POLICY + case_observation(handles["coin"].observation["user"]),"roles":{
+            parent_observation = case_observation(handles["coin"].observation["user"])
+            print(json.dumps({"binding":binding,"max_page_bytes":MAX_PAGE_BYTES,
+                              "parent_observation":parent_observation,
+                              "parent_policy":PARENT_POLICY + parent_observation,"roles":{
               r:{"system":h.observation["system"],"user":case_observation(h.observation["user"]),"tools":list(schemas[r].values())}
               for r,h in handles.items()}},allow_nan=False),flush=True)
             return

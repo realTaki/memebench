@@ -15,7 +15,8 @@ from resources import run_observed
 from zeroshot_job import prepare
 from job_session import start_mcp
 
-DIRECT_PROTOCOL="local-query-artifact-native-direct-v3"
+DIRECT_PROTOCOL="local-query-artifact-native-direct-pnl-v4"
+TASK_PROMPT_VERSION="paper-aligned-copy-pnl-v1"
 
 ROOT = Path(__file__).resolve().parents[2]
 p = argparse.ArgumentParser(description=__doc__)
@@ -63,7 +64,7 @@ if a.recover_provider_failed and (not real_luna or a.dry_run):
 if a.resume and (not real_luna or a.case is not None):
     p.error("Resume requires an existing exact Luna native ZeroShot job")
 if a.resume and json.loads((a.resume.resolve(strict=True)/"batch-plan.json").read_text()).get("evaluation_protocol")!=DIRECT_PROTOCOL:
-    p.error("Prior relay/inline-page runs are separate and cannot be mixed with native direct cohorts")
+    p.error("Prior relay, profit-sign or inline-page runs are separate and cannot be mixed with this direct P&L cohort")
 if not smoke and not a.dry_run and not real_luna:
     p.error("Only the three configured native subscription Luna Medium harnesses have a local runtime")
 fixtures = ROOT / "tasks/_harbor/fixture"
@@ -250,7 +251,14 @@ if zero:
         dataset = Path(directory)/"tasks"
         plan = prepare(task_dir,dataset,ordinals,seed=a.seed,size=size,synthetic=smoke,persistent=True,provider=real_luna, agent_image=agent_image, agent_auth=real_luna,query_files=real_luna)
         plan["commit"] = commit
-        if real_luna:plan["evaluation_protocol"]=DIRECT_PROTOCOL
+        if real_luna:
+            digest=hashlib.sha256((task_dir/"instruction.md").read_bytes()).hexdigest()
+            assert all(c["sha256"]["instruction.md"]==digest for c in plan["cases"])
+            plan.update(evaluation_protocol=DIRECT_PROTOCOL,task_instruction_version=TASK_PROMPT_VERSION,task_instruction_sha256=digest)
+            if a.resume:
+                previous=json.loads((a.resume/"batch-plan.json").read_text())
+                if any(previous.get(k)!=plan[k] for k in ("task_instruction_version","task_instruction_sha256")):
+                    raise SystemExit("Cannot resume with a different task instruction")
         if not smoke:
             data = json.loads(roster.read_text())
             plan.update(queue_sha256=data["queue_sha256"],roster_sha256=env["MEME_ROSTER_SHA256"],paper_sample=data["paper_only"],
@@ -263,7 +271,7 @@ if zero:
                   "tasks":[{"path":str(dataset/c["task"])} for c in plan["cases"]]}
         native["environment"]={"import_path":"tasks._harbor.persistent:PersistentMCP"}
         if real_luna:
-            native["agents"]=[{"import_path":"tasks._harbor.harbor_agent:LunaHarness","model_name":a.model,"kwargs":{"harness":a.agent,"runtime_auth_file":auth_rel}}]
+            native["agents"]=[{"import_path":"tasks._harbor.harbor_agent:LunaHarness","model_name":a.model,"kwargs":{"harness":a.agent,"runtime_auth_file":auth_rel,"task_instruction_version":TASK_PROMPT_VERSION,"task_instruction_sha256":digest}}]
         native_path = job/"native-job-input.json"
         native_path.write_text(json.dumps(native,indent=2)+"\n")
         subprocess.run([*evaluator,"-c",
@@ -272,6 +280,7 @@ if zero:
                         "cfg=JobConfig.model_validate_json(Path(sys.argv[1]).read_text()); "
                         "tasks=[Task(c.path) for c in cfg.tasks]; "
                         "assert len(tasks)==int(sys.argv[2]) and cfg.n_concurrent_trials==1; "
+                        "import hashlib; kw=cfg.agents[0].kwargs; assert 'task_instruction_sha256' not in kw or all(hashlib.sha256(t.instruction.encode()).hexdigest()==kw['task_instruction_sha256'] for t in tasks); "
                         "print('Native task descriptors:',len(tasks))",
                         str(native_path),str(len(ordinals))],check=True,cwd=ROOT)
         if a.dry_run:
@@ -302,7 +311,8 @@ if zero:
                         "provider":"openai-codex","requested_model":a.model,"returned_model":identity,
                         "server_revision":None,"harness":a.agent,"harness_version":
                         "0.174.0" if a.agent=="codex-sdk" else "1.8.0",
-                        "reasoning_effort":effort,"auth_mode":"subscription_oauth","evaluation_protocol":DIRECT_PROTOCOL}}
+                        "reasoning_effort":effort,"auth_mode":"subscription_oauth","evaluation_protocol":DIRECT_PROTOCOL,
+                        "task_instruction_version":TASK_PROMPT_VERSION,"task_instruction_sha256":digest}}
                     metadata_path=job/"system.json"
                     metadata_path.write_text(json.dumps(metadata))
                     reconcile+=["--entry",str(metadata_path)]
@@ -328,7 +338,8 @@ else:
             text=text.replace('artifacts = [{source="/evidence/result.json",service="mcp-server"}]',
                  'artifacts = [{source="/evidence/result.json",service="mcp-server"},{source="/tmp/memebench-provider.jsonl",destination="evidence/provider.jsonl",service="main"},{source="/tmp/memebench-native-tools.jsonl",destination="agent/native-tools.jsonl",service="main"}]')
         manifest.write_text(text)
-        prompt=task/"instruction.md";prompt.write_text(prompt.read_text().replace("{{SIZE}}",str(size)).replace("{{LIVE_SECONDS}}",str(30*size)))
+        prompt=task/"instruction.md";prompt.write_text(prompt.read_text().replace("{{SEED}}",str(a.seed)).replace("{{SIZE}}",str(size)).replace("{{FIT_SECONDS}}","1800").replace("{{LIVE_SECONDS}}",str(30*size)))
+        digest=hashlib.sha256(prompt.read_bytes()).hexdigest()
         verifier=task/"tests/test.sh";verifier.write_text(verifier.read_text().replace("expected_size=200",f"expected_size={size}",1))
         compose=task/"environment/docker-compose.yaml"
         if real_luna:
@@ -348,16 +359,16 @@ else:
     depends_on:""")
             compose.write_text(yml)
         native={"job_name":job_name,"jobs_dir":str(jobs),"n_attempts":1,"n_concurrent_trials":1,"retry":{"max_retries":0},
-                "agents":[{"name":"oracle"}] if smoke else [{"import_path":"tasks._harbor.harbor_agent:LunaModelingHarness","model_name":a.model,"kwargs":{"harness":a.agent,"seed":a.seed,"size":size,"runtime_auth_file":auth_rel}}],"tasks":[{"path":str(task)}]}
+                "agents":[{"name":"oracle"}] if smoke else [{"import_path":"tasks._harbor.harbor_agent:LunaModelingHarness","model_name":a.model,"kwargs":{"harness":a.agent,"seed":a.seed,"size":size,"runtime_auth_file":auth_rel,"task_instruction_version":TASK_PROMPT_VERSION,"task_instruction_sha256":digest}}],"tasks":[{"path":str(task)}]}
         native_path=job/"native-job-input.json";native_path.write_text(json.dumps(native,indent=2)+"\n")
         plan={"schema":"memebench-native-modeling-plan-v1","commit":commit,"seed":a.seed,"size":size,"fit_seconds":1800,
               "shared_live_seconds":30*size,"agent_timeout_seconds":1800+30*size,"native_trials":1,"synthetic":smoke,
               "configuration":str(entry.relative_to(ROOT)),"paper_sample":a.paper_sample,"roster_sha256":env["MEME_ROSTER_SHA256"],
               "artifact_hashes":{str(f.relative_to(task)):hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(task.rglob("*")) if f.is_file()}}
         if not smoke:
-            doc=json.loads(roster.read_text());plan.update(cutoff=doc["cutoff"],ordered_identity_sha256=doc["ordered_identity_sha256"],evaluation_protocol=DIRECT_PROTOCOL)
+            doc=json.loads(roster.read_text());plan.update(cutoff=doc["cutoff"],ordered_identity_sha256=doc["ordered_identity_sha256"],evaluation_protocol=DIRECT_PROTOCOL,task_instruction_version=TASK_PROMPT_VERSION,task_instruction_sha256=digest)
         (job/"batch-plan.json").write_text(json.dumps(plan,indent=2)+"\n")
-        subprocess.run([*evaluator,"-c","import sys;from pathlib import Path;from harbor.models.job.config import JobConfig;from harbor.models.task.task import Task;cfg=JobConfig.model_validate_json(Path(sys.argv[1]).read_text());assert len(cfg.tasks)==1 and cfg.n_concurrent_trials==1;Task(cfg.tasks[0].path)",str(native_path)],check=True,cwd=ROOT)
+        subprocess.run([*evaluator,"-c","import sys;from pathlib import Path;from harbor.models.job.config import JobConfig;from harbor.models.task.task import Task;cfg=JobConfig.model_validate_json(Path(sys.argv[1]).read_text());assert len(cfg.tasks)==1 and cfg.n_concurrent_trials==1;t=Task(cfg.tasks[0].path);import hashlib;kw=cfg.agents[0].kwargs;assert 'task_instruction_sha256' not in kw or hashlib.sha256(t.instruction.encode()).hexdigest()==kw['task_instruction_sha256']",str(native_path)],check=True,cwd=ROOT)
         if a.dry_run:
             print("Dry run verified: "+str(job/"batch-plan.json"));sys.exit(0)
         run_observed([harbor,"run","-c",str(native_path)],env,task_dir,job)

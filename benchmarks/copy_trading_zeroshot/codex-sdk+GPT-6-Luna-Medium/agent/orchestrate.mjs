@@ -1,6 +1,7 @@
 import {commandAudit} from './local-trace.mjs';
 import {PARENT_OUTPUT_SCHEMA, parseParentDecision} from '../../../../tasks/copy_trading_zeroshot/runtime/decision.mjs';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {createServer} from 'node:net';
 import {mkdir, mkdtemp, chmod} from 'node:fs/promises';
 import {openSync,closeSync,writeSync,fsyncSync} from 'node:fs';
@@ -18,7 +19,7 @@ const harborFaults=new Set(['missing_final_frame','invalid_final_output','missin
   'forbidden_web_search','unexpected_parent_route','cross_role_tool','sdk_turn_init_failed','sdk_turn_failed',
   'sdk_event_stream_failed','missing_turn_completion','missing_turn_meter','specialist_launch_failed',
   'specialist_turn_invalid','specialist_unavailable','canonical_mcp_preflight_failed','parent_launch_failed',
-  'incomplete_parent_dependencies','orchestrator_validation_failed','case_deadline']);
+  'incomplete_parent_dependencies','orchestrator_validation_failed','case_deadline','task_instruction_mismatch']);
 export function harborFaultReceipt(error,usage,auth){
   return {status:'error',follow:null,reason:harborFaults.has(error?.code)?error.code:'codex_unclassified_fault',
     usage,auth,auth_mode:auth.mode};
@@ -130,9 +131,18 @@ export function mcpSpec({role,python,pyPath,socket,rolesConfig,binding,home,dead
     enabled_tools:role==='parent'?parentTools:toolsByRole[role],
     tools:Object.fromEntries((role==='parent'?parentTools:toolsByRole[role]).map(name=>[name,{approval_mode:'approve',...(process.env.MEMEBENCH_HARBOR==="1"?{}:{output_token_limit:pageBytes})}]))};
 }
+export function parentPrompt(inventory,taskInstruction,taskInstructionSha256,caseTimeoutSeconds){
+  if(taskInstruction===undefined && taskInstructionSha256===undefined)
+    return inventory.parent_policy+`\nYou have up to ${caseTimeoutSeconds} seconds total for this case, including any subagent work. Manage that time yourself and return your decision before the deadline.`;
+  check(typeof taskInstruction==='string' && taskInstruction.length>0 &&
+    createHash('sha256').update(taskInstruction,'utf8').digest('hex')===taskInstructionSha256 &&
+    typeof inventory.parent_observation==='string' && inventory.parent_observation.length>0,'task_instruction_mismatch');
+  return taskInstruction+inventory.parent_observation;
+}
+
 // Launcher consumes an owner's already-reserved case and an isolated launcher factory.
 // Its own journal is exclusive and append-only; the outer scheduler owns recovery.
-export async function orchestrate({inventory,binding,work,socket,receiptJournal,row,treatment,deadlineMs,caseTimeoutSeconds=300,launchRole,preflight,canonical,onNative=()=>{},trace,nativeTrace,caseDeadlineNs,onParentCompleted=()=>{},nowNs=()=>process.hrtime.bigint()}){
+export async function orchestrate({inventory,binding,work,socket,receiptJournal,row,treatment,deadlineMs,caseTimeoutSeconds=300,taskInstruction,taskInstructionSha256,launchRole,preflight,canonical,onNative=()=>{},trace,nativeTrace,caseDeadlineNs,onParentCompleted=()=>{},nowNs=()=>process.hrtime.bigint()}){
   assert.ok(Number.isSafeInteger(deadlineMs)&&deadlineMs>0);assert.match(row.sample_id,/^[a-f0-9]{32}$/);
   const started=performance.now(),deadlineAt=caseDeadlineNs?BigInt(caseDeadlineNs):nowNs()+BigInt(deadlineMs)*1000000n;
   const ac=new AbortController();const alarm=setTimeout(()=>ac.abort(Error('case deadline')),Math.max(0,Number(deadlineAt-nowNs())/1e6));
@@ -205,6 +215,8 @@ export async function orchestrate({inventory,binding,work,socket,receiptJournal,
     checkDeadline();
     if(preflight){try{inventory=await preflight(ac.signal);}catch{throw new Fault('canonical_mcp_preflight_failed');}}
     validateInventory(inventory,binding);
+    const prompt=parentPrompt(inventory,taskInstruction,taskInstructionSha256,caseTimeoutSeconds);
+    const consumedHash=taskInstruction===undefined?undefined:createHash('sha256').update(prompt.slice(0,taskInstruction.length),'utf8').digest('hex');
     await mkdir(join(work,'parent'),{mode:0o700});
     ac.signal.throwIfAborted();
     await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(socket,resolve);});
@@ -214,13 +226,13 @@ export async function orchestrate({inventory,binding,work,socket,receiptJournal,
     let parent;try{parent=await launchRole('parent',spec,threadOptions(treatment,join(work,'parent')),ac.signal);}
     catch{throw new Fault('parent_launch_failed');}
     const parentSchema=treatment.model==='step-5'?undefined:PARENT_OUTPUT_SCHEMA;
-    const result=await turn(parent,inventory.parent_policy+`\nYou have up to ${caseTimeoutSeconds} seconds total for this case, including any subagent work. Manage that time yourself and return your decision before the deadline.`,'parent',ac.signal,tally,onNative,trace,checkDeadline,(result,completedNs)=>{
+    const result=await turn(parent,prompt,'parent',ac.signal,tally,onNative,trace,checkDeadline,(result,completedNs)=>{
       check(!brokerFailure && batches.size===0 && requested>=1 && metered===requested,'incomplete_parent_dependencies');
       onParentCompleted(result,completedNs);
     },parentSchema,nativeTrace,join(work,'parent'));
     done=true;
     record({state:'answered',prediction:result.prediction,roles:reports.map(({role})=>role),wall_ms:Math.round(performance.now()-started)});
-    return {...result,model_calls:requested,meter_complete:true};
+    return {...result,model_calls:requested,meter_complete:true,...(consumedHash?{task_instruction_sha256:consumedHash}:{})};
   }catch(e){failure=brokerFailure??codeOf(e,'orchestrator_validation_failed');throw new Fault(failure);}
   finally{
     const deadline=ac.signal.aborted;ac.abort();clearTimeout(alarm);

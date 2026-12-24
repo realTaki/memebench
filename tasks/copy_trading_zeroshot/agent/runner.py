@@ -56,8 +56,8 @@ def local_specs(specs):
 
 
 def local_shell(command):
-    # Only available inside the credential-free, network-isolated Agent. The
-    # common Harbor deadline owns process lifetime and container teardown.
+    # Available inside the disposable Harbor Agent. The common Harbor deadline
+    # owns process lifetime and container teardown.
     import sys
     print("MEME_NATIVE_TOOL local_shell",file=sys.stderr,flush=True)
     folder=Path("/work")
@@ -429,18 +429,26 @@ def parent_output_schema(prediction_protocol=BINARY_V1):
 
 
 async def run_parent(handles, *, model, effort, auth_mode, send, prediction_protocol=BINARY_V1,
-                     strict_tool_arguments=False, trace=None, case_timeout_seconds=300):
+                     strict_tool_arguments=False, trace=None, case_timeout_seconds=300,
+                     task_instruction=None):
     """Model-owned delegation loop. send(body) handles provider transport and metering."""
     if not valid_protocol(prediction_protocol):
         raise Stop("Unknown prediction protocol")
     if type(strict_tool_arguments) is not bool:
         raise Stop("Expected a Boolean strict schema mode")
     outcome3 = prediction_protocol == OUTCOME3_V2
-    policy = PARENT_OUTCOME3_POLICY if outcome3 else PARENT_POLICY
     if type(case_timeout_seconds) is not int or case_timeout_seconds <= 0:
         raise Stop("Invalid case deadline")
-    policy += (f"\nYou have up to {case_timeout_seconds} seconds total for this case, "
-               "including any subagent work. Manage that time yourself and return your decision before the deadline.")
+    if task_instruction is not None:
+        if not isinstance(task_instruction, str) or not task_instruction.strip():
+            raise Stop("Invalid canonical task instruction")
+        # Harbor supplies the already rendered canonical task block. Do not
+        # prepend a different task objective or append an alternative deadline.
+        policy = task_instruction
+    else:
+        policy = PARENT_OUTCOME3_POLICY if outcome3 else PARENT_POLICY
+        policy += (f"\nYou have up to {case_timeout_seconds} seconds total for this case, "
+                   "including any subagent work. Manage that time yourself and return your decision before the deadline.")
     _check(handles, model, effort, auth_mode)
     if set(handles) != set(ROLE_TOOLS): raise Stop("Missing bound MCP connection")
     if any(h.observation.get("role") != r for r, h in handles.items()):

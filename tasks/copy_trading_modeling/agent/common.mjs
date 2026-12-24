@@ -1,9 +1,8 @@
 import {spawn} from 'node:child_process';
 import {createInterface} from 'node:readline';
-import {readFileSync} from 'node:fs';
 import {dirname,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {randomUUID} from 'node:crypto';
+import {randomUUID,createHash} from 'node:crypto';
 
 export const here=dirname(fileURLToPath(import.meta.url));
 export const cwd='/work';
@@ -18,8 +17,10 @@ export function verifyJob(job) {
 }
 
 export function prompt(job){
-  return readFileSync(join(here,'prompt.txt'),'utf8')+
-    `\nThis run: seed=${job.seed}, ${job.size} chronological questions, fit ${job.fit_seconds}s, shared live ${job.shared_live_seconds}s.\n`;
+  const text=job.task_instruction;
+  if(typeof text!=='string'||!text.trim()||createHash('sha256').update(text,'utf8').digest('hex')!==job.task_instruction_sha256)
+    throw Error('invalid_task_instruction');
+  return text;
 }
 export function continuePrompt(s){
   return `The evaluator reports phase=${s.phase}, submitted=${s.submitted}/${s.size}. Continue this same persistent session from its current state until all required decisions are accepted. Use session_status and current_signal as appropriate. Do not start over.`;

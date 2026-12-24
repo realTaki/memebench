@@ -1,6 +1,7 @@
 """Inside fresh Harbor Agent: use the exact existing harness and seal its vote."""
 import asyncio
 import json
+from hashlib import sha256
 import os
 from pathlib import Path
 import subprocess
@@ -68,6 +69,10 @@ def prepare_meter():
 
 
 def run(harness):
+    prompt_job=json.load(sys.stdin)
+    text=prompt_job["task_instruction"]
+    if sha256(text.encode("utf-8")).hexdigest()!=prompt_job["task_instruction_sha256"]:
+        raise ValueError("Native task instruction digest mismatch")
     outer_check(verbose=False)
     # A fresh, private best-effort file is collected by Harbor even on timeout.
     # Only adapters append sanitized native tool events; no model reasoning.
@@ -83,7 +88,7 @@ def run(harness):
         cfg.chmod(0o600)
         # Observation delivery starts only inside the native Agent phase.
         asyncio.run(decision("get_case",{}))
-        job={"model":"gpt-6-luna","effort":"medium","harness":harness,
+        job={**prompt_job,"model":"gpt-6-luna","effort":"medium","harness":harness,
              "mcp_config":str(cfg),"case_timeout_seconds":300}
         env={k:v for k,v in os.environ.items() if k not in ("OPENAI_API_KEY","CODEX_API_KEY","STEP5_API_KEY","ANTHROPIC_API_KEY")}
         env.update(MEMEBENCH_HARBOR="1",MEMEBENCH_SIMPLE_AUTH="oauth",MEMEBENCH_PI_AUTH_MODE="oauth",MEMEBENCH_CODEX_AUTH="oauth")
@@ -104,6 +109,8 @@ def run(harness):
             print(json.dumps({"harness":harness,"status":"no_answer","follow":None,"reason":reason,
                  "auth_mode":parsed["auth_mode"],"usage":parsed.get("usage",{}),"diagnostics":details}))
             return
+        if parsed.get("task_instruction_sha256")!=prompt_job["task_instruction_sha256"]:
+            raise ValueError("Adapter first task block digest mismatch")
         if parsed.get("auth_mode")!="subscription_oauth" or not parsed.get("usage",{}).get("metered_requests",0):
             raise ValueError("Subscription inference usage receipt missing")
         result=asyncio.run(decision("submit_follow",{"follow":parsed["follow"]}))
@@ -113,7 +120,8 @@ def run(harness):
         allowed={"read","bash","write","edit","compaction_start","compaction_completed","command_execution","file_change"}
         counts={k:v for k,v in counts.items() if k in allowed and type(v) is int and v>=0} if isinstance(counts,dict) else {}
         if harness=="simple-agent":counts["local_shell"]=sum(line=="MEME_NATIVE_TOOL local_shell" for line in proc.stderr.splitlines())
-        print(json.dumps({"harness":harness,"follow":parsed["follow"],"auth_mode":parsed["auth_mode"],"usage":parsed["usage"],"native_events":counts}))
+        print(json.dumps({"harness":harness,"follow":parsed["follow"],"auth_mode":parsed["auth_mode"],"usage":parsed["usage"],"native_events":counts,
+                         "task_instruction_version":prompt_job["task_instruction_version"],"task_instruction_sha256":parsed["task_instruction_sha256"]}))
 
 if __name__=="__main__":
     if sys.argv[1]=="binding":print(binding(sys.argv[2]))

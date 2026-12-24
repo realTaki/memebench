@@ -18,14 +18,17 @@ try {
     throw Error('invalid_evaluator_status');
   const modules={'simple-agent':'../../../benchmarks/copy_trading_modeling/simple-agent+GPT-6-Luna-Medium/agent.mjs','pi-agent-session':'../../../benchmarks/copy_trading_modeling/pi-agent-session+GPT-6-Luna-Medium/adapter.mjs','codex-sdk':'../../../benchmarks/copy_trading_modeling/codex-sdk+GPT-6-Luna-Medium/adapter.mjs'};
   const {run}=await import(modules[job.harness]);
-  const final=await run(job,client,usage,prompt(job));
+  const taskBlock=prompt(job);
+  const final=await run(job,client,usage,taskBlock);
   if(!complete(job,final))throw Error('evaluator_incomplete');
+  if(final.task_instruction_sha256!==job.task_instruction_sha256)throw Error('invalid_task_instruction');
   process.stdout.write(JSON.stringify({harness:job.harness,status:'complete',submitted:final.submitted,
-    auth_mode:'subscription_oauth',usage:usage.summary()})+'\n');
+    auth_mode:'subscription_oauth',usage:usage.summary(),task_instruction_version:job.task_instruction_version,
+    task_instruction_sha256:final.task_instruction_sha256})+'\n');
 } catch(error) {
   // The native adapter and evaluator supply actual evidence; do not print raw exceptions or prompts.
   const allowed=['mcp_transport_closed','mcp_transport_error','evaluator_status_error','invalid_evaluator_status',
-    'invalid_modeling_inventory','evaluator_size_mismatch','evaluator_incomplete','provider_terminal_failure',
+    'invalid_task_instruction','invalid_modeling_inventory','evaluator_size_mismatch','evaluator_incomplete','provider_terminal_failure',
     'provider_catalog_missing','native_pi_oauth_missing','sdk_turn_failed','pi_turn_failed','unexpected_provider_endpoint'];
   const reason=allowed.includes(error?.message)?error.message:'native_harness_error';
   process.stderr.write(JSON.stringify({event:'modeling_native_error',harness:job.harness,reason})+'\n');

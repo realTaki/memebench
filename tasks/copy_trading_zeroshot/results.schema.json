@@ -127,9 +127,11 @@
           "minLength": 1
         },
         "evaluation_protocol": {
-          "enum": ["local-query-artifact-native-v2", "local-query-artifact-native-direct-v3"],
+          "enum": ["local-query-artifact-native-v2", "local-query-artifact-native-direct-v3", "local-query-artifact-native-direct-pnl-v4"],
           "description": "Native local-data evaluation cohort, distinct from earlier inline-page experiments."
         },
+        "task_instruction_version": {"type":"string","minLength":1},
+        "task_instruction_sha256": {"type":"string","pattern":"^[0-9a-f]{64}$"},
         "auth_mode": {
           "enum": [
             "api_key",

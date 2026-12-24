@@ -1,5 +1,7 @@
 # Copy Trading Modeling
 
+The effective [task instruction](harbor/instruction.md) is the single versioned paper-aligned-copy-pnl-v1 source; maximize simulated realized copy-trade USD P&L. Earlier prediction-oriented and relay runs remain separate historical conditions.
+
 [Native Harbor task](harbor/task.toml) · [Benchmark configurations](../../benchmarks/copy_trading_modeling/) · [Harbor runtime](../_harbor/README.md)
 
 Modeling tests whether an Agent can use historical data to build a decision rule, then apply it to unseen chronological trading signals. Unlike [ZeroShot](../copy_trading_zeroshot/README.md), which gives each question a fresh Agent and 300 seconds, Modeling uses **one persistent Agent, 30 minutes of optional modeling, then one shared 30 seconds × N live budget** (100 minutes for N=200).

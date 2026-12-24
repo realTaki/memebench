@@ -1,5 +1,7 @@
 # Copy Trading ZeroShot
 
+The effective [Harbor task instruction](harbor/instruction.md) fixes paper-aligned-copy-pnl-v1: maximize simulated realized copy-trade USD P&L, with one Boolean follow decision. Historical binary profit-sign and relay results remain distinct conditions.
+
 [Native Harbor task](harbor/task.toml) · [Benchmark runs](../../benchmarks/copy_trading_zeroshot/) · [Local two-container setup](../_harbor/README.md)
 
 The native ZeroShot job generates one Harbor task per requested case from this template (`--seed 42 --size 200` by default). Each trial starts a fresh Agent and data-sidecar pair with a 300-second Agent phase. The sidecar seals the decision; the completed native job is reconciled into the trusted scorer's unique ordered ledger. See [the native batch and preflight](../_harbor/README.md#zeroshot-native-batch).

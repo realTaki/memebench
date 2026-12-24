@@ -1,5 +1,6 @@
 // One native Codex SDK thread, normal tools/compaction inside Harbor's outer Docker boundary.
 import {realpathSync} from 'node:fs';
+import {createHash} from 'node:crypto';
 import {homedir} from 'node:os';
 import {dirname,join} from 'node:path';
 import {createRequire} from 'node:module';
@@ -27,9 +28,11 @@ export async function run(job,client,meter,prompt){
   // requests, context compaction, and native tools across fit and live turns.
   const thread=nativeThread(Codex,{env,role:'modeling',spec:{url:job.mcp_url},
     opts:{workingDirectory:cwd,skipGitRepoCheck:true,model:job.model,modelReasoningEffort:job.effort}});
-  let next=prompt;
+  let next=prompt,consumedHash;
   while(true){
     meter.request();
+    if(!consumedHash){consumedHash=createHash('sha256').update(next,'utf8').digest('hex');
+      if(consumedHash!==job.task_instruction_sha256)throw Error('invalid_task_instruction');}
     const {events}=await thread.runStreamed(next);
     let terminal=false;
     for await(const event of events){
@@ -41,7 +44,7 @@ export async function run(job,client,meter,prompt){
     }
     if(!terminal)throw Error('sdk_turn_failed');
     const status=await client.status();
-    if(complete(job,status))return status;
+    if(complete(job,status))return {...status,task_instruction_sha256:consumedHash};
     next=continuePrompt(status);
   }
 }

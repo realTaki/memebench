@@ -33,7 +33,7 @@ def review(job):
     require(re.fullmatch(r"case-\d+__[a-zA-Z0-9]+",name) and
             stopped.get("error")=="RuntimeError" and stopped.get("provider_status")==[] and
             stopped.get("model_mismatch") is False,"Unverified stop or subscription/model rejection")
-    require(load(job/"batch-plan.json").get("evaluation_protocol") in ("local-query-artifact-native-v2","local-query-artifact-native-direct-v3"),
+    require(load(job/"batch-plan.json").get("evaluation_protocol") in ("local-query-artifact-native-v2","local-query-artifact-native-direct-v3","local-query-artifact-native-direct-pnl-v4"),
             "Not the same native cohort")
     d=job/name; evidence=d/"artifacts/evidence"
     result=load(d/"result.json"); decision=load(evidence/"result.json"); item=decision["item"]
