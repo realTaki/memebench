@@ -68,15 +68,20 @@ export function makeLauncher(Codex, {env, hidden, signal, root, provider=null, a
     const cwd=opts.workingDirectory, bin=env.BENCH_CODEX_BIN;
     const binDir=dirname(bin);
     assert.ok(hidden.every(p=>p!==binDir && !p.startsWith(binDir+sep)), 'Codex binary must be in its own installation directory');
-    await probeSandbox({cwd,hidden,env,signal});
-    const overrides=[...sandboxOverrides(cwd,bin),`default_permissions="${profile}"`,
+    const outer=env.MEMEBENCH_HARBOR==="1" && provider?.env_key==="MEMEBENCH_LOCAL_RELAY" && authMode==="oauth";
+    if(!outer)await probeSandbox({cwd,hidden,env,signal});
+    // Outer mode is supported for a pre-isolated disposable Docker Agent.
+    // Participant verifies no credential/data/host mounts or default route;
+    // the trusted relay owns OAuth, and never exposes it to shell commands.
+    const overrides=[...(outer?['sandbox_mode="danger-full-access"']:[...sandboxOverrides(cwd,bin),`default_permissions="${profile}"`]),
       'approval_policy="never"','web_search="disabled"',
       'features.multi_agent=false','features.plugins=false','shell_environment_policy.inherit="none"','project_root_markers=[]','project_doc_max_bytes=0',
       'projects='+toml({[cwd]:{trust_level:'trusted'}}),
       ...(authMode==='oauth'?['cli_auth_credentials_store="file"']:[]),
-      ...(env.MEMEBENCH_HARBOR==="1"?['chatgpt_base_url="http://mcp-server:8000/backend-api/"','features.responses_websockets=false']:[]),
+      ...(outer?['features.responses_websockets=false']:[]),
       ...(authMode==='api-key'?['model_provider="openai"','forced_login_method="api"','cli_auth_credentials_store="file"']:[]),
-      ...(provider?['model_provider="memebench_step5"','model_providers.memebench_step5='+toml(provider)]:[]),
+      ...(provider?[outer?'model_provider="memebench_subscription"':'model_provider="memebench_step5"',
+          (outer?'model_providers.memebench_subscription=':'model_providers.memebench_step5=')+toml(provider)]:[]),
       mcpOverride(role,authMode==='oauth'?spec:{...spec,env_vars:[],env:{...spec.env,CODEX_API_KEY:'',OPENAI_API_KEY:'',STEP5_API_KEY:''}})];
     // Pass safety-critical CLI flags explicitly, even on SDK releases that discard
     // unknown constructor fields. The wrapper and MCP config are outside native scratch.
@@ -84,6 +89,6 @@ export function makeLauncher(Codex, {env, hidden, signal, root, provider=null, a
     const shim=join(root,'codex-'+role+'-'+randomUUID());
     const flags=[...overrides.flatMap(x=>['-c',x]),'--ephemeral','--ignore-user-config','--ignore-rules'];
     writeFileSync(shim,'#!/bin/sh\nset -eu\n[ "$1" = exec ] || exit 64\nexec '+quote(bin)+' "$@" '+flags.map(quote).join(' ')+'\n',{mode:0o700,flag:'wx'});
-    return new Codex({codexPathOverride:shim,env}).startThread(opts);
+    return new Codex({codexPathOverride:shim,env}).startThread(outer?{...opts,sandboxMode:"danger-full-access",approvalPolicy:"never"}:opts);
   };
 }

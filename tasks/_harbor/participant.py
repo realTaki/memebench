@@ -31,7 +31,30 @@ def binding(config):
         return handles["coin"].observation["run_binding"]
     return with_roles(Path(config),tuple(ROLE_TOOLS),ROLE_TOOLS,read)
 
+def outer_check(*, verbose=True):
+    # A real, unprivileged Docker environment is the Codex shell sandbox.
+    # The model cannot read owner OAuth, datasets, host paths or Docker socket.
+    if os.geteuid()==0:
+        raise ValueError("Agent must be an ordinary non-root container user")
+    status=Path("/proc/self/status").read_text()
+    caps=next(x.split()[1] for x in status.splitlines() if x.startswith("CapEff:"))
+    if int(caps,16)!=0:raise ValueError("Agent has unexpected capabilities")
+    for private in ("/input","/workspace","/home/ubuntu","/var/run/docker.sock",
+                    "/run/memebench/codex-auth.json","/home/agent/.codex/auth.json","/home/agent/.pi/agent/auth.json"):
+        if Path(private).exists():raise ValueError("Unexpected private mount in Codex Agent")
+    routes=Path("/proc/net/route").read_text().splitlines()[1:]
+    if any(row.split()[1]=="00000000" for row in routes if len(row.split())>1):
+        raise ValueError("Unexpected external default route")
+    if Path("/proc/net/ipv6_route").is_file():
+        for row in Path("/proc/net/ipv6_route").read_text().splitlines():
+            parts=row.split()
+            if parts and parts[0]=="0"*32 and parts[1]=="00" and parts[-1]!="lo":
+                raise ValueError("Unexpected IPv6 default route")
+    if verbose:print("Disposable non-root Docker Agent; no private credential/data mounts or default route")
+
 def run(harness):
+    if harness=="codex-sdk":
+        outer_check(verbose=False)
     arm=ROOT/"benchmarks/copy_trading_zeroshot"/(harness+"+GPT-6-Luna-Medium")
     if harness not in ARMS:raise ValueError("Unknown harness")
     with tempfile.TemporaryDirectory(prefix="case-") as tmp:
@@ -48,11 +71,19 @@ def run(harness):
         proc=subprocess.run([str(binary)],cwd=ROOT,input=json.dumps(job),text=True,capture_output=True,env=env)
         # Existing harness diagnostics are already redacted; retain only bounded
         # structural text via Harbor private logs.
-        if proc.returncode!=0:
-            raise RuntimeError("Adapter failed: "+proc.stderr[-1500:])
-        parsed=json.loads(proc.stdout)
-        if parsed.get("status","answered") not in ("answered","decided") or type(parsed.get("follow")) is not bool:
-            raise RuntimeError("Adapter did not return a complete Boolean: "+str(parsed.get("status"))+" "+str(parsed.get("reason","")))
+        try:parsed=json.loads(proc.stdout)
+        except (ValueError,TypeError):parsed={}
+        if not isinstance(parsed,dict):parsed={}
+        if proc.returncode!=0 or parsed.get("status","answered") not in ("answered","decided") or type(parsed.get("follow")) is not bool:
+            from tasks._harbor.outcome import classify
+            disposition,reason,details=classify(parsed,proc.stderr,proc.returncode)
+            if disposition=="infrastructure":
+                raise RuntimeError("Adapter infrastructure: "+json.dumps({"reason":reason,"diagnostics":details}))
+            # This is NOT a submitted false Boolean. The evaluator scores a
+            # consumed no-answer attempt as no trade and preserves its reason.
+            print(json.dumps({"harness":harness,"status":"no_answer","follow":None,"reason":reason,
+                 "auth_mode":parsed["auth_mode"],"usage":parsed.get("usage",{}),"diagnostics":details}))
+            return
         if parsed.get("auth_mode")!="subscription_oauth" or not parsed.get("usage",{}).get("metered_requests",0):
             raise ValueError("Subscription inference usage receipt missing")
         result=asyncio.run(decision("submit_follow",{"follow":parsed["follow"]}))
@@ -62,4 +93,5 @@ def run(harness):
 
 if __name__=="__main__":
     if sys.argv[1]=="binding":print(binding(sys.argv[2]))
+    elif sys.argv[1]=="outer-check":outer_check()
     else:run(sys.argv[1])

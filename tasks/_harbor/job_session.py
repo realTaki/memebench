@@ -20,6 +20,9 @@ def start_mcp(env, job_name, *, real):
             opts+=["-e",key+"="+env[key]]
         opts+=["-e","MEME_TASK=copy_trading_zeroshot","-e","MEME_PERSISTENT=1"]
         if real:opts+=["-e","MEME_PROVIDER=subscription"]
+        if env.get("MEME_CODEX_OUTER")=="1":
+            opts+=["-e","MEME_PROVIDER_AUTH=codex-store","--mount",
+                   f"type=bind,source={env['MEME_AUTH_FILE']},target=/run/memebench/codex-auth.json,readonly"]
         for key,dst in (("MEME_SHARED","shared"),("MEME_EXAMPLES","examples"),("MEME_ROSTER","roster")):
             opts+=["--mount",f"type=bind,source={env[key]},target=/input/{dst},readonly"]
         evidence=Path(env["MEME_JOB_EVIDENCE"])

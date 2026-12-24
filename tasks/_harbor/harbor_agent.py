@@ -18,8 +18,11 @@ class LunaHarness(BaseAgent):
     async def setup(self, environment):
         # Preflight only runtime dependency and existing login file. No case or
         # model request until Harbor starts its timed Agent run.
-        auth="/home/agent/.codex/auth.json" if self.harness=="codex-sdk" else "/home/agent/.pi/agent/auth.json"
-        result=await environment.exec("test -r "+auth+" && node --version && python3 -c 'import mcp'")
+        if self.harness=="codex-sdk":
+            result=await environment.exec("HOME=/home/agent python3 -m tasks._harbor.participant outer-check && node --version")
+        else:
+            auth="/home/agent/.pi/agent/auth.json"
+            result=await environment.exec("test -r "+auth+" && node --version && python3 -c 'import mcp'")
         if result.return_code:raise RuntimeError("Prebuilt Agent/runtime or subscription login absent")
         (self.logs_dir/"setup.txt").write_text(result.stdout or "")
 
@@ -35,4 +38,5 @@ class LunaHarness(BaseAgent):
         context.n_input_tokens=usage.get("input_tokens")
         context.n_cache_tokens=usage.get("cached_input_tokens")
         context.n_output_tokens=usage.get("output_tokens")
-        context.metadata={"harness":self.harness,"auth_mode":receipt["auth_mode"],"requests":usage.get("requests"),"metered_requests":usage.get("metered_requests")}
+        context.metadata={"harness":self.harness,"auth_mode":receipt["auth_mode"],"requests":usage.get("requests"),"metered_requests":usage.get("metered_requests"),
+                          "outcome":receipt.get("status","answered"),"no_answer_reason":receipt.get("reason")}

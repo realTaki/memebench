@@ -7,6 +7,7 @@ import subprocess
 import sys
 import threading
 import time
+import httpx
 
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[3]
@@ -16,7 +17,7 @@ from tasks.copy_trading_zeroshot.agent.specialist_protocol import model_reply_fi
 from tasks.copy_trading_zeroshot.agent.prompts import MODERN_SYSTEM
 from tasks.copy_trading_zeroshot.agent.auth import Stop
 from tasks.copy_trading_zeroshot.agent.contract import ROLE_TOOLS, EvidenceBoundaryError, EvidenceTimeout
-from tasks.copy_trading_zeroshot.agent.mcp_client import with_roles
+from tasks.copy_trading_zeroshot.agent.mcp_client import with_roles, tool_failure_diagnostics
 from tasks.copy_trading_zeroshot.agent.runner import run_parent
 from tasks.copy_trading_zeroshot.agent.json_diagnostics import SHAPES
 from tasks.copy_trading_zeroshot.agent.local_trace import LocalTrace, emit as trace_emit
@@ -46,7 +47,7 @@ def error_diagnostic(exc, checkpoint):
         ("tasks.copy_trading_zeroshot.agent.mcp_client", "config"): "mcp_config",
     }
     categories = (
-        ((CaseTimeout, TimeoutError, subprocess.TimeoutExpired, EvidenceTimeout), "timeout"),
+        ((CaseTimeout, TimeoutError, subprocess.TimeoutExpired, EvidenceTimeout, httpx.TimeoutException), "timeout"),
         ((EvidenceBoundaryError,), "evidence_boundary"),
         ((Stop,), "contract_stop"),
         ((json.JSONDecodeError,), "invalid_json"),
@@ -54,7 +55,7 @@ def error_diagnostic(exc, checkpoint):
         ((IndexError,), "invalid_index"),
         ((TypeError,), "type_error"),
         ((ValueError,), "value_error"),
-        ((ConnectionError,), "connection_error"),
+        ((ConnectionError,httpx.TransportError), "connection_error"),
         ((OSError,), "os_error"),
         ((RuntimeError,), "runtime_error"),
     )
@@ -94,6 +95,7 @@ def error_diagnostic(exc, checkpoint):
         leaves.append(detail)
     return {"event": "simple_oauth_error", "phase": checkpoint["phase"],
             "last_model_role": checkpoint["role"], "leaves": leaves,
+            "tool_failures": tool_failure_diagnostics(exc)[:16],
             "truncated": bool(truncated or pending)}
 
 

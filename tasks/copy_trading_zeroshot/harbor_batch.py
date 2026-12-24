@@ -107,7 +107,7 @@ def _instant(value):
     return datetime.fromisoformat(value.replace("Z", "+00:00"))
 
 
-def reconcile_trial(trial, record, *, timeout, expected, synthetic):
+def reconcile_trial(trial, record, *, timeout, expected, synthetic, participant_no_answer=None, reviewed_legacy=False):
     """Use Harbor's phase timestamps and exception, not a second MCP timer."""
     if (record["item"] != expected["item"] or record["sample_id"] != expected["sample_id"]
             or record["release"] != expected["release"] or record["synthetic"] is not synthetic):
@@ -115,7 +115,7 @@ def reconcile_trial(trial, record, *, timeout, expected, synthetic):
     phase = trial["agent_execution"]
     start, finish = _instant(phase["started_at"]), _instant(phase["finished_at"])
     exc = (trial.get("exception_info") or {}).get("exception_type")
-    if exc is not None and exc != "AgentTimeoutError":
+    if exc is not None and exc != "AgentTimeoutError" and not reviewed_legacy:
         raise ValueError("Unresolved trial infrastructure/agent failure: " + str(exc))
     cutoff = min(finish, start + timedelta(seconds=timeout))
     answered = record["status"] == "submitted"
@@ -125,11 +125,20 @@ def reconcile_trial(trial, record, *, timeout, expected, synthetic):
         status, follow = "answered", record["follow"]
     elif exc == "AgentTimeoutError":
         status, follow = "timeout", False
+    elif (record["status"]=="unanswered" and participant_no_answer is not None
+          and 0 <= (finish-start).total_seconds() <= timeout):
+        from tasks._harbor.outcome import receipt_is_no_answer
+        if not receipt_is_no_answer(participant_no_answer):
+            raise ValueError("Invalid explicit no-answer receipt")
+        status,follow="no_answer",False
     else:
         raise ValueError("Trial ended without a timely decision")
-    return {"item": record["item"], "sample_id": record["sample_id"], "release": record["release"],
-            "status": status, "follow": follow,
-            "seconds": (submitted_at-start).total_seconds() if timely else timeout}
+    row={"item": record["item"], "sample_id": record["sample_id"], "release": record["release"],
+         "status": status, "follow": follow,
+         "seconds": (submitted_at-start).total_seconds() if timely else (finish-start).total_seconds() if status=="no_answer" else timeout}
+    if status=="no_answer":
+        row.update(no_answer_reason=participant_no_answer["reason"],legacy_uncertain=reviewed_legacy)
+    return row
 
 
 # Resume only a pinned roster across reviewed infrastructure-only repairs.
@@ -138,10 +147,15 @@ RESUME_CHANGES = {
     "tasks/_harbor/serve.py", "tasks/_harbor/persistent.py",
     "tasks/_harbor/resources.py", "tasks/_harbor/harbor_agent.py",
     "tasks/_harbor/run.py", "tasks/_harbor/job_session.py",
-    "tasks/_harbor/zeroshot_job.py", "tasks/_harbor/README.md",
+    "tasks/_harbor/zeroshot_job.py", "tasks/_harbor/README.md", "tasks/_harbor/provider.py",
     "tasks/copy_trading_zeroshot/harbor_batch.py",
     "tasks/copy_trading_zeroshot/score_run.py",
     "tasks/tests/test_zeroshot_harbor_batch.py", "tasks/tests/test_harbor_resources.py",
+    "tasks/tests/test_harbor_outcomes.py", "tasks/_harbor/participant.py", "tasks/_harbor/outcome.py",
+    "benchmarks/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/agent/adapter.py",
+    # Reviewed Codex-only transport treatment leaves Simple/Pi unchanged.
+    "benchmarks/copy_trading_zeroshot/codex-sdk+GPT-6-Luna-Medium/agent/run.mjs",
+    "benchmarks/copy_trading_zeroshot/codex-sdk+GPT-6-Luna-Medium/agent/launcher.mjs",
 }
 
 
@@ -161,6 +175,52 @@ def prior_jobs(job):
     if len(chain)!=len(set(chain)):
         raise ValueError("Duplicate resumed job")
     return chain
+
+
+def participant_receipt(directory):
+    path=directory/"agent/inference.json"
+    if not path.is_file():return None
+    data=json.loads(path.read_text())
+    from tasks._harbor.outcome import receipt_is_no_answer
+    return data if receipt_is_no_answer(data) else None
+
+
+def reviewed_legacy_no_answer(job,directory,trial,record,observed):
+    """Exact owner-reviewed ambiguous original attempt: never rerun for better luck.
+    The private review binds all original files by hash; do not fabricate a
+    verifier receipt or treat all historical errors as skips.
+    """
+    path=job/"private/reviewed-no-answer.json"
+    if not path.is_file():return None
+    review=json.loads(path.read_text())
+    if review.get("schema")!="memebench-legacy-no-answer-review-v1":
+        raise ValueError("Unknown legacy review format")
+    entries=[r for r in review.get("reviewed",[]) if r.get("trial_id")==trial["id"] and r.get("item")==record["item"]]
+    if not entries:return None
+    if len(entries)!=1:raise ValueError("Duplicate legacy review")
+    r=entries[0]
+    required={"result.json","artifacts/evidence/result.json","artifacts/evidence/provider.jsonl","agent/diagnostic.txt","agent/exit-code.txt"}
+    if set(r["artifact_hashes"])!=required or any(sha256((directory/f).read_bytes()).hexdigest()!=h for f,h in r["artifact_hashes"].items()):
+        raise ValueError("Original legacy review artifacts changed")
+    completed=[e for e in observed if e.get("event")=="response.completed"]
+    terminal=[e for e in observed if e.get("event") in ("response.completed","response.done","response.incomplete","response.failed")]
+    diag=(directory/"agent/diagnostic.txt").read_text()
+    if r["reason"]=="legacy_unclassified_adapter_failure":
+        cause="Adapter did not return a complete Boolean: error" in diag
+    elif r["reason"]=="legacy_output_token_limit":
+        from tasks._harbor.outcome import diagnostics,pi_output_limit,is_output_limit
+        cause=any(is_output_limit(n) or any(pi_output_limit(f) for f in n.get("failures",[]))
+                  for n in diagnostics(diag))
+    else:cause=False
+    if (not cause or r["effective_follow"] is not False or
+        r["realized_pnl_usd"]!=0 or record["status"]!="unanswered" or record.get("follow") is not None or
+        (trial.get("exception_info") or {}).get("exception_type")!="RuntimeError" or
+        len(terminal)!=r["actual_provider_requests"] or not terminal or
+        any(e.get("status")!=200 for e in observed if e.get("event")=="http") or
+        {e.get("model") for e in terminal}!={r["returned_model"]}):
+        raise ValueError("Unverified legacy no-answer review")
+    return {"status":"no_answer","follow":None,"auth_mode":"subscription_oauth","reason":r["reason"],
+            "usage":{"metered_requests":len(completed),"terminal_requests":len(terminal)}}
 
 
 def read_verified_prior(jobs, roster, entry, *, current_commit):
@@ -203,20 +263,25 @@ def read_verified_prior(jobs, roster, entry, *, current_commit):
                 continue
             result=json.loads(result_path.read_text())
             try:
-                row=reconcile_trial(result,record,timeout=SECONDS,expected=expected[i],synthetic=False)
+                meter=directory/"artifacts/evidence/provider.jsonl"
+                observed=[json.loads(line) for line in meter.read_text().splitlines()]
+                historical=reviewed_legacy_no_answer(job,directory,result,record,observed)
+                noanswer=historical or participant_receipt(directory)
+                row=reconcile_trial(result,record,timeout=SECONDS,expected=expected[i],synthetic=False,
+                                    participant_no_answer=noanswer,reviewed_legacy=bool(historical))
                 reward=(result.get("verifier_result") or {}).get("rewards")
                 resource=json.loads((directory/"resources.json").read_text())
                 if not verified(resource) or any(v.get("kernel_cgroup") is None for v in resource.values()):
                     raise ValueError("Prior trial's cgroup receipt missing or invalid")
-                if reward is None or reward.get("scored_cases")!=int(record["status"]=="submitted"):
+                if not historical and (reward is None or reward.get("scored_cases")!=int(record["status"]=="submitted")):
                     raise ValueError("Prior native verifier missing")
-                meter=directory/"artifacts/evidence/provider.jsonl"
-                observed=[json.loads(line) for line in meter.read_text().splitlines()]
-                returned={r.get("model") for r in observed if r.get("event") in ("response.completed","response.done")}
-                if row["status"]=="answered" and (not returned or not all(isinstance(m,str) and (m=="gpt-6-luna" or m.startswith("gpt-6-luna-20")) for m in returned)):
+                returned={r.get("model") for r in observed if r.get("event") in ("response.completed","response.done","response.incomplete")}
+                if (row["status"]=="answered" or (row["status"]=="no_answer" and row.get("no_answer_reason")!="adapter_timeout")) and (not returned or not all(isinstance(m,str) and (m=="gpt-6-luna" or m.startswith("gpt-6-luna-20")) for m in returned)):
                     raise ValueError("Prior provider identity absent or mismatched")
             except (OSError,ValueError,KeyError,TypeError):
-                if record.get("status")=="submitted":
+                if (record.get("status")=="submitted" or participant_receipt(directory) or
+                    (job/"private/reviewed-no-answer.json").exists() and i in
+                    {r["item"] for r in json.loads((job/"private/reviewed-no-answer.json").read_text()).get("reviewed",[])}):
                     raise ValueError(f"Prior ordinal {i} has a sealed answer requiring verifier recovery; do not rerun")
                 continue
             if i in rows:raise ValueError("Duplicate verified ordinal in recovery chain")
@@ -225,7 +290,10 @@ def read_verified_prior(jobs, roster, entry, *, current_commit):
             models.update(returned)
             details.append({"item":i,"status":row["status"],"trial_id":result["id"],
                             "evidence_sha256":sha256(ev.read_bytes()).hexdigest(),
-                            "execution_commit":plan["commit"],"job":job.name})
+                            "execution_commit":plan["commit"],"job":job.name,
+                            **({"no_answer_reason":row["no_answer_reason"],"legacy_uncertain":row["legacy_uncertain"],
+                                "native_verifier":"original_exception" if row["legacy_uncertain"] else "unanswered_skip"}
+                               if row["status"]=="no_answer" else {})})
     if len(models)>1:raise ValueError("Mixed model revisions across resumed jobs")
     return rows,details,models
 
@@ -291,20 +359,23 @@ def reconcile_job(job, ordinals, *, roster=None, synthetic=False, entry=None, sh
         if not (directory / "resources.json").is_file():
             raise ValueError("Missing individual trial resource receipt")
         timeout = 8 if synthetic and i == 3 else SECONDS
-        rows[i] = reconcile_trial(result, record, timeout=timeout, expected=expected[i], synthetic=synthetic)
+        rows[i] = reconcile_trial(result, record, timeout=timeout, expected=expected[i], synthetic=synthetic,
+                                  participant_no_answer=None if synthetic else participant_receipt(directory))
         exit_code = directory/"agent/exit-code.txt"
         if exit_code.is_file() and exit_code.read_text().strip() != "0" and rows[i]["status"] != "timeout":
             raise ValueError("Agent exit was not successful")
         if not synthetic:
             meter=directory/"artifacts/evidence/provider.jsonl"
             observed=[json.loads(line) for line in meter.read_text().splitlines()]
-            returned={r.get("model") for r in observed if r.get("event") in ("response.completed","response.done")}
-            if rows[i]["status"]=="answered" and (not returned or not all(isinstance(m,str) and (m=="gpt-6-luna" or m.startswith("gpt-6-luna-20")) for m in returned)):
+            returned={r.get("model") for r in observed if r.get("event") in ("response.completed","response.done","response.incomplete")}
+            if (rows[i]["status"]=="answered" or (rows[i]["status"]=="no_answer" and rows[i].get("no_answer_reason")!="adapter_timeout")) and (not returned or not all(isinstance(m,str) and (m=="gpt-6-luna" or m.startswith("gpt-6-luna-20")) for m in returned)):
                 raise ValueError("Answered trial lacks exact Luna identity")
             rows[i]["auth_mode"]="subscription_oauth"
         details.append({"item": i, "status": rows[i]["status"], "trial_id": result["id"],
                         "evidence_sha256": sha256(ev.read_bytes()).hexdigest(),
-                        "execution_commit":execution_commit,"job":job.name})
+                        "execution_commit":execution_commit,"job":job.name,
+                        **({"no_answer_reason":rows[i]["no_answer_reason"],"legacy_uncertain":False,
+                            "native_verifier":"unanswered_skip"} if rows[i]["status"]=="no_answer" else {})})
     if set(rows) != set(ordinals):
         raise ValueError("Incomplete batch: " + str(len(rows)) + "/" + str(len(ordinals)))
     ledger = [rows[i] for i in ordinals]
@@ -341,7 +412,7 @@ def reconcile_job(job, ordinals, *, roster=None, synthetic=False, entry=None, sh
     atomic_json(private/"decisions.json", ledger)
     summary = {"synthetic": synthetic, "leaderboard_eligible": False, "official_cohort": not synthetic and roster["release"] is not None,
                "seed": seed, "size": size, "scored_cases": len(ledger), "metrics": metrics,
-               "status_counts": {status: sum(r["status"] == status for r in ledger) for status in ("answered", "timeout")},
+               "status_counts": {status: sum(r["status"] == status for r in ledger) for status in ("answered", "timeout", "no_answer")},
                "cases": sorted(details, key=lambda d: d["item"]),
                "ledger_sha256": sha256((private/"decisions.json").read_bytes()).hexdigest()}
     if resume.is_file():

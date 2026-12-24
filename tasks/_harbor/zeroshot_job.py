@@ -6,7 +6,7 @@ import shutil
 COUNT = 200
 
 
-def prepare(template, destination, ordinals, *, seed=42, size=COUNT, synthetic=False, persistent=False, provider=False, agent_image="memebench-agent:local"):
+def prepare(template, destination, ordinals, *, seed=42, size=COUNT, synthetic=False, persistent=False, provider=False, agent_image="memebench-agent:local", agent_auth=True):
     destination.mkdir(parents=True, exist_ok=True)
     plan = []
     for i in ordinals:
@@ -44,7 +44,7 @@ def prepare(template, destination, ordinals, *, seed=42, size=COUNT, synthetic=F
     pull_policy: never
     networks: [evidence]
 """
-            if provider:
+            if provider and agent_auth:
                 yml+="""    volumes:
       - type: bind
         source: ${MEME_AUTH_FILE:?}

@@ -96,8 +96,8 @@ def evaluate(data, decisions, meta, *, task_dataset=None, release_commit=None):
                 f"Item {ordinal} belongs to another release, count or checkout")
         status, follow = decision.get("status"), decision.get("follow")
         require((status == "answered" and type(follow) is bool) or
-                (status == "timeout" and follow is False),
-                f"Item {ordinal} has an unresolved execution failure; timeouts must be explicit skips")
+                (status in ("timeout","no_answer") and follow is False),
+                f"Item {ordinal} has an unresolved execution failure; non-answers/timeouts must be explicit skips")
         if "auth_mode" in decision:
             require(decision["auth_mode"] == meta["system"]["auth_mode"],
                     f"Authentication mode mismatch at item {ordinal}")

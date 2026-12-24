@@ -92,6 +92,9 @@ if real_luna:
     if not auth.is_file() or auth.stat().st_mode & 0o077:
         p.error("Existing private subscription login file required")
     env.update(MEME_AUTH_FILE=str(auth),MEME_AUTH_TARGET="/home/agent/"+auth_rel)
+    if a.agent=="codex-sdk":
+        # The trusted sidecar, not a shell-visible participant, owns OAuth.
+        env["MEME_CODEX_OUTER"]="1"
 if zero and smoke:
     (job/"private").mkdir(mode=0o700)
 if zero:
@@ -154,7 +157,7 @@ def build_mcp(args):
 # The participant gets only tracked public executable source; no responses,
 # historical results, datasets, local keys, node_modules, or host directories.
 agent_inputs = subprocess.check_output(["git","ls-files","-z","--",
-    "tasks/copy_trading_zeroshot","tasks/_harbor/participant.py","tasks/input_releases.py",
+    "tasks/copy_trading_zeroshot","tasks/_harbor/participant.py","tasks/_harbor/outcome.py","tasks/input_releases.py",
     "benchmarks/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium",
     "benchmarks/copy_trading_zeroshot/codex-sdk+GPT-6-Luna-Medium",
     "benchmarks/copy_trading_zeroshot/pi-agent-session+GPT-6-Luna-Medium","package.json","package-lock.json"],cwd=ROOT).decode().split("\0")
@@ -191,7 +194,7 @@ def harbor_cmd(path):
 if zero:
     with tempfile.TemporaryDirectory(prefix="native-taskset-",dir=jobs) as directory:
         dataset = Path(directory)/"tasks"
-        plan = prepare(task_dir,dataset,ordinals,seed=a.seed,size=size,synthetic=smoke,persistent=True,provider=real_luna, agent_image=agent_image)
+        plan = prepare(task_dir,dataset,ordinals,seed=a.seed,size=size,synthetic=smoke,persistent=True,provider=real_luna, agent_image=agent_image, agent_auth=a.agent!="codex-sdk")
         plan["commit"] = commit
         if not smoke:
             data = json.loads(roster.read_text())
@@ -232,7 +235,7 @@ if zero:
                 for meter in job.glob("*__*/artifacts/evidence/provider.jsonl"):
                     for line in meter.read_text().splitlines():
                         row=json.loads(line)
-                        if row.get("event") in ("response.completed","response.done"):
+                        if row.get("event") in ("response.completed","response.done","response.incomplete"):
                             observed.add(row.get("model"))
                 if not observed or any(not isinstance(m,str) or not (m=="gpt-6-luna" or m.startswith("gpt-6-luna-20")) for m in observed):
                     raise SystemExit("Provider-returned exact Luna identity absent or mismatched")

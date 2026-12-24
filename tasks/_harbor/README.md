@@ -59,7 +59,7 @@ benchmarks/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/run.sh \
   --shared /path/to/shared --examples /path/to/examples --seed 42 --size 200
 ```
 
-Choose the corresponding Pi or Codex SDK directory to change the harness. Use the same local host and fixed CPU/RAM; build/setup and credential preflight happen outside the answer clock. The data and compact trusted receipt directory are mounted; the MCP server lasts one batch and is disposed of afterwards. Every question starts a fresh Agent container; Docker removes it after the trial. No external image registry/account is needed. The existing Kaggle Community SDK task is a separate fixed-feature benchmark, not this Harbor job.
+Choose the corresponding Pi or Codex SDK directory to change the harness. In a disposable Linux Docker environment where unprivileged nested bwrap is not supported, the Codex SDK uses its documented outer-container sandbox mode. The Agent has no owner OAuth file, datasets, host filesystem mounts, Docker socket, elevated capabilities or external default route. Only the job-owned evaluator mounts the existing Codex OAuth file read-only and supplies the OAuth header to the one fixed provider endpoint. The CLI uses a non-secret local relay marker, not a paid API key. This is a distinct transport/isolation treatment from host-native bwrap; report it explicitly. Use the same local host and fixed CPU/RAM; build/setup and credential preflight happen outside the answer clock. The data and compact trusted receipt directory are mounted; the MCP server lasts one batch and is disposed of afterwards. Every question starts a fresh Agent container; Docker removes it after the trial. No external image registry/account is needed. The existing Kaggle Community SDK task is a separate fixed-feature benchmark, not this Harbor job.
 
 ### Modeling
 
@@ -92,7 +92,16 @@ configuration and reviewable infrastructure-only commit difference, validates
 each original timely sealed decision against its native phase, resource,
 provider and verifier receipts, and generates tasks only for missing ordinals.
 A sealed answer requiring verifier recovery blocks duplicate inference rather
-than being silently reissued. Each resumed segment has its own execution
+than being silently reissued. A consumed participant/model attempt that has
+not produced a valid Boolean is an explicit no-answer ($0 skip), distinct
+from a native deadline timeout and from positively evidenced provider/MCP/runner
+infrastructure failure. The original unanswered sidecar record and native
+verifier are retained, without synthesizing a false submitted Boolean. Bounded,
+redacted adapter diagnostics determine whether an error needs infrastructure
+recovery. An ambiguous historical attempt can be classified conservatively
+only by an explicit owner review pinned to its original artifact hashes; the
+ledger preserves this uncertainty, any original native exception, and the
+actual provider consumption. No second answer chance is given. Each resumed segment has its own execution
 commit and native artifacts; final replay uses the original release and
 preserves per-case execution lineage. A partial or mixed/unverified ledger
 does not produce a final cohort score.
