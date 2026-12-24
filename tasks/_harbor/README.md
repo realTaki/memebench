@@ -52,18 +52,18 @@ benchmarks/copy_trading_zeroshot/codex+GPT-6.3-Astra-Medium/run.sh \
 
 The dry run verifies the release, produces a private ordered roster and a hashed taskset plan, and validates every generated native task. Temporary descriptors are removed; no extra repository, data copy or model request is made. `--case N` is reserved for an explicit single synthetic diagnostic.
 
-The ZeroShot Agent's network remains internal. The local Luna Medium harnesses use an evaluator-owned relay fixed to the original subscription Responses endpoint; the Agent has no external route or generic proxy. The sidecar records actual provider-returned model and aggregate usage without retaining requests, token headers, or response text. Reuse the existing user-authorized OAuth login (Pi for Simple/Pi, Codex for Codex SDK), mounted read-only at runtime; there is no API-key fallback. Other real profiles require their own qualified provider path. Exact Luna receipt and native phase/verifier coverage are required before publishing a result.
+Real Agent containers use ordinary outbound networking for their native SDK/CLI provider access. Each model/harness configuration declares its own native login file, mounted read-only at runtime and copied to its disposable native home before the timed phase. No model requests or credentials go through the MCP/evaluator, and no custom API backend is deployed. Native adapters independently observe only usage and available model/status metadata in job-private bind-mounted logs, also collected by Harbor from the Agent; the trusted evaluator/verifier collects decisions separately. The historical relay-based results remain a separate cohort. The task requires use of the provided historical evidence, not external market data.
 
 ```sh
 benchmarks/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/run.sh \
   --shared /path/to/shared --examples /path/to/examples --seed 42 --size 200
 ```
 
-Choose the corresponding Pi or Codex SDK directory to change the harness. In a disposable Linux Docker environment where unprivileged nested bwrap is not supported, the Codex SDK uses its documented outer-container sandbox mode. The Agent has no owner OAuth file, datasets, host filesystem mounts, Docker socket, elevated capabilities or external default route. Only the job-owned evaluator mounts the existing Codex OAuth file read-only and supplies the OAuth header to the one fixed provider endpoint. The CLI uses a non-secret local relay marker, not a paid API key. This is a distinct transport/isolation treatment from host-native bwrap; report it explicitly. Use the same local host and fixed CPU/RAM; build/setup and credential preflight happen outside the answer clock. The data and compact trusted receipt directory are mounted; the MCP server lasts one batch and is disposed of afterwards. Every question starts a fresh Agent container; Docker removes it after the trial. No external image registry/account is needed. The existing Kaggle Community SDK task is a separate fixed-feature benchmark, not this Harbor job.
+Choose the corresponding Pi or Codex SDK directory to change the harness. On this Linux Docker host the Codex SDK uses the disposable outer container for native local tool execution rather than requiring an unsupported nested sandbox. The Agent has only its runtime login and read-only queried evidence, not raw datasets, host directories, Docker socket, or elevated capabilities. Native credentials remain usable inside that disposable Agent; do not treat this as an offline/credential-isolated environment. Build/setup happen outside the timed phase. One batch-owned MCP server is disposed of afterwards, and every ZeroShot question gets a fresh Agent container. No external image registry or account is required. The existing Kaggle Community SDK task is a separate fixed-feature benchmark, not this Harbor job.
 
 ### Modeling
 
-Supply the original release mounts and the desired seed and size. The trusted runner computes one cutoff in the middle half of elapsed eligible signal time, and samples a private chronological post-cutoff roster. Three Luna Medium native configurations use the same fixed subscription relay and same persistent fit/live Agent; no per-question restart or manually supplied roster is needed.
+Supply the original release mounts and the desired seed and size. The trusted runner computes one cutoff in the middle half of elapsed eligible signal time, and samples a private chronological post-cutoff roster. Three Luna Medium configurations connect to their native provider directly within the same persistent fit/live Agent; no per-question restart or manually supplied roster is needed.
 
 ```sh
 benchmarks/copy_trading_modeling/simple-agent+GPT-6-Luna-Medium/run.sh \
@@ -91,7 +91,7 @@ benchmarks/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/run.sh \
 The resume preflight reproduces the full pinned roster byte-for-byte, checks the
 configuration and reviewable infrastructure-only commit difference, validates
 each original timely sealed decision against its native phase, resource,
-provider and verifier receipts, and generates tasks only for missing ordinals.
+provider and verifier receipts, and generates tasks only for missing ordinals within the same directly connected protocol.
 A sealed answer requiring verifier recovery blocks duplicate inference rather
 than being silently reissued. A consumed participant/model attempt that has
 not produced a valid Boolean is an explicit no-answer ($0 skip), distinct
@@ -120,9 +120,7 @@ only, not messages or credentials.
 
 ### Native local-data evaluation protocol
 
-`local-query-artifact-native-v2` is a separate ZeroShot evaluation protocol. The
-previous inline-page/native-settings-disabled experiments are diagnostic only,
-not comparable or resumable as this cohort. Start each of the three configurations
+`local-query-artifact-native-direct-v3` uses native direct provider access. Earlier `local-query-artifact-native-v2` relay-based results and inline-page experiments remain separate historical cohorts, not resumable or interchangeable with direct runs. Start each of the three configurations
 from the same seed and size. Harbor keeps one MCP container for a batch and a
 fresh disposable Agent per independent case; the Agent's native analysis environment
 contains Python/NumPy/pandas/scikit-learn/SQLite.
@@ -131,20 +129,13 @@ The bound decision-time MCP executes only explicitly requested pages. It writes
 JSONL pages (or separate chart PNGs) in a case-local read-only `/query` mount and
 returns paths, columns, count and pagination metadata, not raw rows in the model
 context. Agents choose their own local analysis in `/work`, which is discarded
-after the trial. The evaluator holds the dataset and original login; no data mount
-other than that case's requested files, credential, host socket or Internet is
-exposed to the Agent. Query counts/byte sizes/argument pagination and hashes are
+after the trial. The evaluator holds only the datasets and grading state. The Agent receives its case's requested files and the configured native runtime login; there is no host socket. Real native providers require outbound network access. Query counts/byte sizes/argument pagination and hashes are
 retained, raw files are removed at the trial boundary.
 
 Pi uses its native session compaction, retry, cache and local coding defaults;
 Codex uses its normal native tools and defaults within the outer Docker boundary;
 Simple remains an explicit reference Responses loop, with a local shell tool. The
-HTTP-only fixed subscription relay uses streaming responses rather than WebSocket
-transport, and refuses a different model/effort or further external calls after
-an actual authentication/rate-limit rejection. The common wall-clock deadline,
-Boolean answer schema, read-only evidence, and 1/6 + 2/8 CPU/GiB resource envelope
-remain unchanged. Actual provider terminal events record model, request IDs,
-input/output tokens, and cached input tokens when reported (not zero when absent).
+native provider connection is owned by the benchmark adapter, not Harbor or the MCP. The common wall-clock deadline, Boolean answer schema, read-only evidence and 1/6 + 2/8 CPU/GiB resource envelope remain unchanged. Simple and Pi record actual wire-level terminal model/usage where exposed by their SDK; Codex SDK records native turn aggregates and requested model, not fabricated HTTP calls, provider-returned model or per-request cache rates when unavailable.
 
 ### Recover a stalled evaluator without changing a scored deadline
 

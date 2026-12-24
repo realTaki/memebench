@@ -5,12 +5,12 @@ from pathlib import Path
 @contextlib.contextmanager
 def start_mcp(env, job_name, *, real):
     """No published ports or extra persistent infrastructure: one trusted MCP
-    on a job-only internal network, plus outbound access for its fixed relay."""
+    on a job-only Docker network; real native Agents use its outbound route."""
     network=job_name+"-evidence"
     name=job_name+"-mcp"
     def docker(*args, **kw):
         return subprocess.run(["docker",*args],check=True,text=True,stdout=subprocess.PIPE,**kw).stdout.strip()
-    docker("network","create","--internal",network)
+    docker("network","create",*([] if real else ["--internal"]),network)
     try:
         opts=["run","-d","--name",name,"--network",network,"--network-alias","mcp-server",
               "--log-driver","json-file","--log-opt","max-size=8m","--log-opt","max-file=2",
@@ -19,10 +19,6 @@ def start_mcp(env, job_name, *, real):
         for key in ("MEME_INPUT_MODE","MEME_ROSTER_SHA256","MEME_SEED","MEME_SIZE"):
             opts+=["-e",key+"="+env[key]]
         opts+=["-e","MEME_TASK=copy_trading_zeroshot","-e","MEME_PERSISTENT=1"]
-        if real:
-            store=env["MEME_PROVIDER_AUTH"]
-            opts+=["-e","MEME_PROVIDER=subscription","-e","MEME_PROVIDER_AUTH="+store,"--mount",
-                   f"type=bind,source={env['MEME_AUTH_FILE']},target=/run/memebench/provider-auth.json,readonly"]
         if env.get("MEME_QUERY_ARTIFACTS")=="1":
             query_root=Path(env["MEME_QUERY_ROOT"])
             query_root.mkdir(mode=0o700)
@@ -34,7 +30,6 @@ def start_mcp(env, job_name, *, real):
         evidence.mkdir(mode=0o700)
         opts+=["--mount",f"type=bind,source={evidence},target=/evidence"]
         docker(*opts,"memebench-mcp:local","python","tasks/_harbor/serve.py")
-        if real:docker("network","connect","bridge",name)
         deadline=time.monotonic()+120
         while time.monotonic()<deadline:
             p=subprocess.run(["docker","exec",name,"python","-c",

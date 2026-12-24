@@ -3,8 +3,9 @@ import {spawn} from 'node:child_process';
 import {createModels} from '@earendil-works/pi-ai/models';
 import {openaiCodexProvider} from '@earendil-works/pi-ai/providers/openai-codex';
 import {stream as codexStream} from '@earendil-works/pi-ai/api/openai-codex-responses';
-import {cleanEnv,complete,continuePrompt,cwd,marker,newSessionId,relayFetch,toolText} from './common.mjs';
-import {createNativeLocalTrace,NATIVE_TRACE_PATH} from '../../copy_trading_zeroshot/agent/native-local-trace.mjs';
+import {cleanEnv,complete,continuePrompt,cwd,newSessionId,toolText} from '../../../tasks/copy_trading_modeling/agent/common.mjs';
+import {createNativeLocalTrace,NATIVE_TRACE_PATH} from '../../../tasks/copy_trading_zeroshot/agent/native-local-trace.mjs';
+import {resolveNativeOAuth,directReceipt} from '../../copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/agent/transport.mjs';
 
 const localTool={type:'function',name:'local_shell',description:'Execute a shell command in the persistent local analysis workspace /work. Python, local files, and shell tools are available.',parameters:{type:'object',properties:{command:{type:'string'}},required:['command'],additionalProperties:false},strict:true};
 
@@ -39,10 +40,12 @@ export async function run(job,client,meter,prompt){
     meter.request();
     let terminal;
     const body={model:job.model,reasoning:{effort:job.effort},instructions:'Carry out the ongoing Modeling task using all available tools.',stream:true,store:false,include:['reasoning.encrypted_content'],tools,tool_choice:'auto',input};
+    const receipt=directReceipt();
+    const token=await resolveNativeOAuth();
     const answer=await codexStream(model,{messages:[]},{
-      apiKey:marker,reasoningEffort:job.effort,transport:'sse',sessionId,
-      onPayload:p=>({...p,...body}),fetch:relayFetch,
-      onProviderStreamEvent:e=>{if(['response.completed','response.done'].includes(e?.type))terminal=e.response;}
+      apiKey:token,reasoningEffort:job.effort,transport:'sse',sessionId,
+      onPayload:p=>({...p,...body}),fetch:receipt.fetch,
+      onProviderStreamEvent:e=>{receipt.event(e);if(['response.completed','response.done'].includes(e?.type))terminal=e.response;}
     }).result();
     if(answer.stopReason==='error'||answer.stopReason==='aborted'||terminal?.status!=='completed'||!Array.isArray(terminal.output))throw Error('provider_terminal_failure');
     meter.observe(terminal.usage);

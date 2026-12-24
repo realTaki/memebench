@@ -5,6 +5,7 @@ import { readlinkSync, writeFileSync } from 'node:fs';
 import { dirname, resolve, join, sep } from 'node:path';
 import assert from 'node:assert/strict';
 import {withoutKeys} from './auth.mjs';
+import {nativeMeter} from './native-meter.mjs';
 const profile='memebench_role';
 const word=k=>/^[A-Za-z0-9_-]+$/.test(k)?k:JSON.stringify(k);
 function toml(x){
@@ -56,6 +57,16 @@ if sys.argv[3]:
     assert.ok(!holder || holder.exitCode===null, 'Credential isolation fixture exited before verification');
   } finally { holder?.kill(); }
 }
+export function nativeThread(Codex,{env,role,spec,opts}){
+  const configOverrides=['cli_auth_credentials_store="file"',
+    'projects='+toml({[opts.workingDirectory]:{trust_level:'trusted'}}),mcpOverride(role,spec)];
+  // Existing Harbor Agent container is the disposable execution boundary.
+  // Native tools remain enabled, without a nested custom sandbox or fake provider.
+  const thread=new Codex({codexPathOverride:env.BENCH_CODEX_BIN,env,configOverrides})
+    .startThread({...opts,sandboxMode:"danger-full-access",approvalPolicy:"never"});
+  return nativeMeter(thread,{model:opts.model,role});
+}
+
 export function makeLauncher(Codex, {env, hidden, signal, root, provider=null, authMode='oauth'}){
   assert.ok(env.CODEX_HOME&&env.HOME&&env.PATH);
   assert.ok(!env.OPENAI_API_KEY);
@@ -68,20 +79,20 @@ export function makeLauncher(Codex, {env, hidden, signal, root, provider=null, a
     const cwd=opts.workingDirectory, bin=env.BENCH_CODEX_BIN;
     const binDir=dirname(bin);
     assert.ok(hidden.every(p=>p!==binDir && !p.startsWith(binDir+sep)), 'Codex binary must be in its own installation directory');
-    const outer=env.MEMEBENCH_HARBOR==="1" && provider?.env_key==="MEMEBENCH_LOCAL_RELAY" && authMode==="oauth";
-    if(!outer)await probeSandbox({cwd,hidden,env,signal});
-    // Outer mode is supported for a pre-isolated disposable Docker Agent.
-    // Participant verifies no credential/data/host mounts or default route;
-    // the trusted relay owns OAuth, and never exposes it to shell commands.
-    const overrides=[...(outer?['sandbox_mode="danger-full-access"']:[...sandboxOverrides(cwd,bin),`default_permissions="${profile}"`]),
+    const harbor=env.MEMEBENCH_HARBOR==="1";
+    if(harbor){
+      assert.equal(provider,null);
+      assert.equal(authMode,'oauth');
+      return nativeThread(Codex,{env,role,spec,opts});
+    }
+    await probeSandbox({cwd,hidden,env,signal});
+    const overrides=[...sandboxOverrides(cwd,bin),`default_permissions="${profile}"`,
       'approval_policy="never"','web_search="disabled"',
-      ...(!outer?['features.multi_agent=false','features.plugins=false','shell_environment_policy.inherit="none"','project_root_markers=[]','project_doc_max_bytes=0']:[]),
+      'features.multi_agent=false','features.plugins=false','shell_environment_policy.inherit="none"','project_root_markers=[]','project_doc_max_bytes=0',
       'projects='+toml({[cwd]:{trust_level:'trusted'}}),
       ...(authMode==='oauth'?['cli_auth_credentials_store="file"']:[]),
-      ...(outer?['features.responses_websockets=false']:[]),
       ...(authMode==='api-key'?['model_provider="openai"','forced_login_method="api"','cli_auth_credentials_store="file"']:[]),
-      ...(provider?[outer?'model_provider="memebench_subscription"':'model_provider="memebench_step5"',
-          (outer?'model_providers.memebench_subscription=':'model_providers.memebench_step5=')+toml(provider)]:[]),
+      ...(provider?['model_provider="memebench_step5"','model_providers.memebench_step5='+toml(provider)]:[]),
       mcpOverride(role,authMode==='oauth'?spec:{...spec,env_vars:[],env:{...spec.env,CODEX_API_KEY:'',OPENAI_API_KEY:'',STEP5_API_KEY:''}})];
     // Pass safety-critical CLI flags explicitly, even on SDK releases that discard
     // unknown constructor fields. The wrapper and MCP config are outside native scratch.
@@ -89,6 +100,6 @@ export function makeLauncher(Codex, {env, hidden, signal, root, provider=null, a
     const shim=join(root,'codex-'+role+'-'+randomUUID());
     const flags=[...overrides.flatMap(x=>['-c',x]),'--ephemeral','--ignore-user-config','--ignore-rules'];
     writeFileSync(shim,'#!/bin/sh\nset -eu\n[ "$1" = exec ] || exit 64\nexec '+quote(bin)+' "$@" '+flags.map(quote).join(' ')+'\n',{mode:0o700,flag:'wx'});
-    return new Codex({codexPathOverride:shim,env}).startThread(outer?{...opts,sandboxMode:"danger-full-access",approvalPolicy:"never"}:opts);
+    return new Codex({codexPathOverride:shim,env}).startThread(opts);
   };
 }

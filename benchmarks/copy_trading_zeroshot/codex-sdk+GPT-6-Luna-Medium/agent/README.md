@@ -136,3 +136,22 @@ requested turn, including the coordinator: integer token counts, consistent tota
 subsets, and matching requested/metered turn counts. Optional cache-write and
 reasoning counters are checked when present. Receipt opens are nonblocking and
 reject non-regular files before reading, including owner-created FIFOs.
+
+
+## Harbor native direct route
+
+The disposable Harbor Agent uses the pinned upstream Codex SDK and its
+bundled native CLI. The selected existing native subscription login is
+materialized at runtime as a private writable `CODEX_HOME/auth.json` inside
+the Agent; the original host auth source is read-only. No login token,
+personal configuration, or provider proxy is part of the build or MCP
+evaluator. Native Codex makes its own subscription requests and may refresh
+its runtime credential. The outer disposable container remains the shell
+execution boundary for the Harbor arm, while native tools, compaction and
+MCP behavior are unchanged. The task/model/Harness choice is explicit.
+
+The adapter records native SDK turn usage in
+`/tmp/memebench-provider.jsonl` (`source: codex-sdk-turn`); an SDK turn may
+contain multiple provider calls. It reports requested model, actual native
+token counts when provided, and observed native turn completion/failure
+without inventing returned model revisions or HTTP response status.

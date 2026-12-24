@@ -22,9 +22,9 @@ def prepare(template, destination, ordinals, *, seed=42, size=COUNT, synthetic=F
         text=text.replace('docker_image = "memebench-agent:local"',f'docker_image = "{agent_image}"')
         if provider:
             text=text.replace('artifacts = [{source="/evidence/result.json",service="mcp-server"}]',
-              'artifacts = [{source="/evidence/result.json",service="mcp-server"},{source="/evidence/provider.jsonl",service="mcp-server"}]')
+              'artifacts = [{source="/evidence/result.json",service="mcp-server"},{source="/tmp/memebench-provider.jsonl",destination="evidence/provider.jsonl",service="main"}]')
         if query_files:
-            text=text.replace('{source="/evidence/provider.jsonl",service="mcp-server"}]','{source="/evidence/provider.jsonl",service="mcp-server"},{source="/evidence/query-audit.jsonl",service="mcp-server"},{source="/evidence/query-events.jsonl",service="mcp-server"},{source="/tmp/memebench-native-tools.jsonl",destination="agent/native-tools.jsonl",service="main"}]')
+            text=text.replace('{source="/tmp/memebench-provider.jsonl",destination="evidence/provider.jsonl",service="main"}]','{source="/tmp/memebench-provider.jsonl",destination="evidence/provider.jsonl",service="main"},{source="/evidence/query-audit.jsonl",service="mcp-server"},{source="/evidence/query-events.jsonl",service="mcp-server"},{source="/tmp/memebench-native-tools.jsonl",destination="agent/native-tools.jsonl",service="main"}]')
         manifest.write_text(text)
         compose = target / "environment/docker-compose.yaml"
         yml=compose.read_text()
@@ -55,12 +55,20 @@ def prepare(template, destination, ordinals, *, seed=42, size=COUNT, synthetic=F
         bind: {{"create_host_path": false}}
 '''
             if provider and agent_auth:
-                yml+="""    volumes:
-      - type: bind
-        source: ${MEME_AUTH_FILE:?}
-        target: ${MEME_AUTH_TARGET:?}
+                if not query_files:yml+="    volumes:\n"
+                yml+=f"""      - type: bind
+        source: ${{MEME_AUTH_FILE:?}}
+        target: /run/memebench/native-auth.json
         read_only: true
-        bind: {"create_host_path": false}
+        bind: {{"create_host_path": false}}
+      - type: bind
+        source: ${{MEME_AGENT_TELEMETRY:?}}/{name}/provider.jsonl
+        target: /tmp/memebench-provider.jsonl
+        bind: {{"create_host_path": false}}
+      - type: bind
+        source: ${{MEME_AGENT_TELEMETRY:?}}/{name}/native-tools.jsonl
+        target: /tmp/memebench-native-tools.jsonl
+        bind: {{"create_host_path": false}}
 """
             yml+="""networks:
   evidence:

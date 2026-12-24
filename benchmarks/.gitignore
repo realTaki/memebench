@@ -161,3 +161,11 @@
 !/copy_trading_modeling/codex-sdk+GPT-6-Luna-Medium/
 !/copy_trading_modeling/codex-sdk+GPT-6-Luna-Medium/run.sh
 !/copy_trading_modeling/codex-sdk+GPT-6-Luna-Medium/config.json
+!/copy_trading_zeroshot/pi-agent-session+GPT-6-Luna-Medium/provider-observation.mjs
+!/copy_trading_modeling/pi-agent-session+GPT-6-Luna-Medium/adapter.mjs
+!/copy_trading_modeling/simple-agent+GPT-6-Luna-Medium/agent.mjs
+!/copy_trading_modeling/codex-sdk+GPT-6-Luna-Medium/adapter.mjs
+!/copy_trading_zeroshot/codex-sdk+GPT-6-Luna-Medium/agent/native-meter.mjs
+!/copy_trading_zeroshot/codex-sdk+GPT-6-Luna-Medium/agent/native-direct.test.mjs
+!/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/agent/direct.test.mjs
+!/copy_trading_zeroshot/pi-agent-session+GPT-6-Luna-Medium/provider-observation.test.mjs

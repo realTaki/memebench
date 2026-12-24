@@ -78,9 +78,9 @@ async def life(app):
                     prior=json.loads(READY.read_text())
                     archive=Path("/evidence/receipts")/prior["trial"]
                     archive.mkdir(parents=True,exist_ok=True)
-                    for path in (RESULT,Path("/evidence/decision.json"),Path("/evidence/provider.jsonl"),Path("/evidence/query-audit.jsonl"),Path("/evidence/query-events.jsonl")):
+                    for path in (RESULT,Path("/evidence/decision.json"),Path("/evidence/query-audit.jsonl"),Path("/evidence/query-events.jsonl")):
                         if path.is_file():path.replace(archive/path.name)
-                for path in (RESULT,READY,FAILED,Path("/evidence/incomplete"),Path("/evidence/provider.jsonl"),Path("/evidence/query-audit.jsonl"),Path("/evidence/query-events.jsonl")):
+                for path in (RESULT,READY,FAILED,Path("/evidence/incomplete"),Path("/evidence/query-audit.jsonl"),Path("/evidence/query-events.jsonl")):
                     path.unlink(missing_ok=True)
                 grade=None
                 endpoints, grade=build_servers(FIXTURE,persist,response,shared_task=task)
@@ -91,8 +91,6 @@ async def life(app):
                         manager=StreamableHTTPSessionManager(app=server,json_response=True,stateless=True)
                         await stack.enter_async_context(manager.run())
                         managers[path]=manager
-                    if os.getenv("MEME_PROVIDER") == "subscription":
-                        Path("/evidence/provider.jsonl").touch()
                     READY.write_text(json.dumps(request))
                     await activate.wait()
                     managers.clear()
@@ -145,10 +143,7 @@ async def health(_):
     return PlainTextResponse("ready")
 
 
-from tasks._harbor.provider import relay
 routes=[Route("/health",health)]
-if os.getenv("MEME_PROVIDER")=="subscription":
-    routes.append(Route("/backend-api/codex/responses",relay,methods=["POST"]))
 status = Starlette(routes=routes, lifespan=life)
 if __name__ == "__main__":
     if len(sys.argv)==4 and sys.argv[1]=="activate" and PERSISTENT:

@@ -1,4 +1,6 @@
 import { mkdtemp, rm } from "node:fs/promises";
+import { appendFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
 import { ModelRuntime, readStoredCredential } from "@earendil-works/pi-coding-agent";
 import { tmpdir } from "node:os";
 import { pathToFileURL } from "node:url";
@@ -118,6 +120,49 @@ const INCOMPLETE_REASONS = new Set(["max_output_tokens", "content_filter"]);
 const ERROR_NAMES = new Set(["AbortError", "TimeoutError", "TypeError", "SyntaxError"]);
 const enumValue = (value, allowed) => value === undefined || value === null ? "absent" : allowed.has(value) ? value : "other";
 
+// Observe the provider SDK's actual request/terminal events in the Agent container.
+// The evaluator no longer authenticates, forwards, or parses model requests.
+export const PROVIDER_METER_PATH = "/tmp/memebench-provider.jsonl";
+const ERROR_CODES = new Set(["server_error","internal_server_error","rate_limit_exceeded","insufficient_quota",
+  "invalid_api_key","authentication_error","permission_denied","context_length_exceeded","invalid_request_error",
+  "model_not_found","service_unavailable","overloaded","subscription_sharing_usage_limit_exceeded",
+  "subscription_sharing_workplace_individual_usage_limit_exceeded"]);
+const TERMINAL_EVENTS = new Set(["response.completed","response.done","response.incomplete","response.failed"]);
+const recordError = e => enumValue(e?.response?.error?.code ?? e?.error?.code ?? e?.code,ERROR_CODES);
+
+export function directReceipt({mode="oauth",fetchOnce=globalThis.fetch,record=process.env.MEMEBENCH_HARBOR==="1"
+  ? row=>appendFileSync(PROVIDER_METER_PATH,JSON.stringify(row)+"\n",{mode:0o600}) : ()=>{}}={}) {
+  const endpoint=mode==="oauth"?"https://chatgpt.com/backend-api/codex/responses":"https://api.openai.com/v1/responses";
+  let request=null, terminalRecorded=false;
+  return {
+    fetch:async(url,init)=>{
+      if(String(url)!==endpoint||init.method!=="POST")throw Error("Unexpected provider endpoint");
+      request=randomUUID(); terminalRecorded=false;
+      let response;
+      try {response=await fetchOnce(url,init);}
+      catch(e){record({event:"transport_error",request});throw e;}
+      record({event:"http",request,status:response.status,
+        quota:Object.fromEntries(["x-codex-primary-used-percent","x-codex-secondary-used-percent"].flatMap(k=>{
+          const v=response.headers.get(k);return v!==null&&/^\d+(?:\.\d+)?$/.test(v)?[[k,v]]:[];
+        }))});
+      return response;
+    },
+    event:e=>{
+      if(!request)return;
+      if(e?.type==="error")record({event:"provider_error",request,error_code:recordError(e)});
+      if(terminalRecorded||!TERMINAL_EVENTS.has(e?.type))return;
+      terminalRecorded=true;
+      const r=e.response??{},u=measuredUsage(r.usage);
+      record({event:e.type,request,
+        model:typeof r.model==="string"&&/^gpt-[a-z0-9.-]+$/.test(r.model)?r.model:null,
+        status:enumValue(r.status,PROVIDER_STATUSES),incomplete_reason:enumValue(r.incomplete_details?.reason,INCOMPLETE_REASONS),
+        ...(e.type==="response.failed"?{error_code:recordError(e)}:{}),
+        usage:Object.fromEntries([["input_tokens",u.input],["output_tokens",u.output],["total_tokens",u.total],
+          ["cached_input_tokens",u.cached_input],["reasoning_tokens",u.reasoning]].filter(([,v])=>v!==null))});
+    },
+  };
+}
+
 export class ProviderResponseError extends Error {
   constructor(diagnostic) {
     super("Incomplete provider Response");
@@ -126,7 +171,7 @@ export class ProviderResponseError extends Error {
   }
 }
 
-export async function invoke(body,variant,role,token,fetchOnce=globalThis.fetch,noteStatus=()=>{}, deadlineMs=300000, mode="oauth") {
+export async function invoke(body,variant,role,token,fetchOnce=globalThis.fetch,noteStatus=()=>{}, deadlineMs=300000, mode="oauth", record) {
   if(!Number.isSafeInteger(deadlineMs)||deadlineMs<1||deadlineMs>2147483647)throw Error("case deadline missing");
   validateBody(body,variant,role,mode);
   if (mode==="api-key") apiKey({OPENAI_API_KEY:token});
@@ -156,7 +201,7 @@ export async function invoke(body,variant,role,token,fetchOnce=globalThis.fetch,
     terminal_output_array:Array.isArray(terminal?.output),
   });
   const selectedStream=mode==="oauth"?codexStream:apiStream;
-  const endpoint=mode==="oauth"?"https://chatgpt.com/backend-api/codex/responses":"https://api.openai.com/v1/responses";
+  const receipt=directReceipt({mode,fetchOnce,record});
   try {
     const answer = await selectedStream(model,{messages:[]},{
       apiKey:token,reasoningEffort:"medium",transport:"sse",...(process.env.MEMEBENCH_HARBOR==="1"?{}:{cacheRetention:"none",maxRetries:0}),
@@ -164,6 +209,7 @@ export async function invoke(body,variant,role,token,fetchOnce=globalThis.fetch,
       ...(process.env.MEMEBENCH_HARBOR==="1"&&process.env.MEMEBENCH_SESSION_ID?{sessionId:process.env.MEMEBENCH_SESSION_ID}:{}),
       onPayload:p=>process.env.MEMEBENCH_HARBOR==="1"?{...p,...body}:body,
       onProviderStreamEvent:(e)=>{
+        receipt.event(e);
         if (PROVIDER_EVENTS.has(e?.type)) {
           eventType=e.type;
           responseStatus=enumValue(e.response?.status,PROVIDER_STATUSES);
@@ -174,13 +220,8 @@ export async function invoke(body,variant,role,token,fetchOnce=globalThis.fetch,
       },
       fetch:async (url,init)=>{
         ++attempts;
-        if ((process.env.MEMEBENCH_HARBOR!=="1" && attempts!==1) || String(url)!==endpoint ||
-            init.method!=="POST") throw Error("Unexpected destination or retry");
-        const actualUrl=process.env.MEMEBENCH_HARBOR==="1"
-          ? "http://mcp-server:8000/backend-api/codex/responses" : url;
-        const headers=new Headers(init.headers);
-        if(process.env.MEMEBENCH_HARBOR==="1")headers.set("authorization","Bearer memebench-container-relay");
-        const response = await fetchOnce(actualUrl,{...init,headers,redirect:"error"});
+        if (process.env.MEMEBENCH_HARBOR!=="1" && attempts!==1) throw Error("Unexpected retry");
+        const response = await receipt.fetch(url,init);
         httpStatus=Number.isInteger(response.status) && response.status>=100 && response.status<=599 ? response.status : null;
         noteStatus(response.status);
         return response;
@@ -207,8 +248,7 @@ if (import.meta.url===pathToFileURL(process.argv[1]??"").href) {
     const body=await readInput();
     const mode=authMode();
     validateBody(body,variant,role,mode); // reject invalid body before touching credentials
-    const marker='eyJhbGciOiJub25lIn0.'+Buffer.from(JSON.stringify({'https://api.openai.com/auth':{chatgpt_account_id:'memebench-relay'}})).toString('base64')+'.memebench';
-    const token=mode==="oauth"?(process.env.MEMEBENCH_HARBOR==="1"?marker:await resolveNativeOAuth()):apiKey();
+    const token=mode==="oauth"?await resolveNativeOAuth():apiKey();
     const result=await invoke(body,variant,role,token,globalThis.fetch,(s)=>{status=s;}, Number(process.env.MEMEBENCH_CASE_REMAINING_MS),mode);
     const encoded=JSON.stringify(result);
     process.stdout.write(encoded);

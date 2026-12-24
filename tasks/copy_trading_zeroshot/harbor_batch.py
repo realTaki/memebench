@@ -500,8 +500,12 @@ def read_verified_prior(jobs, roster, entry, *, current_commit):
                 if not historical and (reward is None or reward.get("scored_cases")!=int(record["status"]=="submitted")):
                     raise ValueError("Prior native verifier missing")
                 returned={r.get("model") for r in observed if r.get("event") in ("response.completed","response.done","response.incomplete")}
-                if (row["status"]=="answered" or (row["status"]=="no_answer" and row.get("no_answer_reason")!="adapter_timeout")) and (not returned or not all(isinstance(m,str) and (m=="gpt-6-luna" or m.startswith("gpt-6-luna-20")) for m in returned)):
-                    raise ValueError("Prior provider identity absent or mismatched")
+                if row["status"]=="answered" or (row["status"]=="no_answer" and row.get("no_answer_reason")!="adapter_timeout"):
+                    if plan.get("evaluation_protocol")=="local-query-artifact-native-direct-v3":
+                        from tasks._harbor.meter import summarize,identity_evidence
+                        identity_evidence(summarize([meter]),cfg["harness"],cfg["model"])
+                    elif not returned or not all(isinstance(m,str) and (m=="gpt-6-luna" or m.startswith("gpt-6-luna-20")) for m in returned):
+                        raise ValueError("Prior provider identity absent or mismatched")
             except (OSError,ValueError,KeyError,TypeError):
                 if (record.get("status")=="submitted" or participant_receipt(directory) or
                     (job/"private/reviewed-no-answer.json").exists() and i in
@@ -633,8 +637,12 @@ def reconcile_job(job, ordinals, *, roster=None, synthetic=False, entry=None, sh
             meter=directory/"artifacts/evidence/provider.jsonl"
             observed=[json.loads(line) for line in meter.read_text().splitlines()]
             returned={r.get("model") for r in observed if r.get("event") in ("response.completed","response.done","response.incomplete")}
-            if (rows[i]["status"]=="answered" or (rows[i]["status"]=="no_answer" and rows[i].get("no_answer_reason")!="adapter_timeout")) and (not returned or not all(isinstance(m,str) and (m=="gpt-6-luna" or m.startswith("gpt-6-luna-20")) for m in returned)):
-                raise ValueError("Answered trial lacks exact Luna identity")
+            if rows[i]["status"]=="answered" or (rows[i]["status"]=="no_answer" and rows[i].get("no_answer_reason")!="adapter_timeout"):
+                if entry["system"].get("evaluation_protocol")=="local-query-artifact-native-direct-v3":
+                    from tasks._harbor.meter import summarize,identity_evidence
+                    identity_evidence(summarize([meter]),entry["system"]["harness"],entry["system"]["requested_model"])
+                elif not returned or not all(isinstance(m,str) and (m=="gpt-6-luna" or m.startswith("gpt-6-luna-20")) for m in returned):
+                    raise ValueError("Answered trial lacks exact Luna identity")
             rows[i]["auth_mode"]="subscription_oauth"
         details.append({"item": i, "status": rows[i]["status"], "trial_id": result["id"],
                         "evidence_sha256": sha256(ev.read_bytes()).hexdigest(),
@@ -680,9 +688,9 @@ def reconcile_job(job, ordinals, *, roster=None, synthetic=False, entry=None, sh
                "status_counts": {status: sum(r["status"] == status for r in ledger) for status in ("answered", "timeout", "no_answer")},
                "cases": sorted(details, key=lambda d: d["item"]),
                "ledger_sha256": sha256((private/"decisions.json").read_bytes()).hexdigest()}
-    if not synthetic and entry["system"].get("evaluation_protocol")=="local-query-artifact-native-v2":
+    if not synthetic and entry["system"].get("evaluation_protocol") in ("local-query-artifact-native-v2","local-query-artifact-native-direct-v3"):
         from tasks._harbor.meter import summarize
-        summary["evaluation_protocol"]="local-query-artifact-native-v2"
+        summary["evaluation_protocol"]=entry["system"]["evaluation_protocol"]
         meter_paths=list(job.glob("*__*/artifacts/evidence/provider.jsonl"))
         if resume.is_file():
             for prior_job in json.loads(resume.read_text())["prior_jobs"]:

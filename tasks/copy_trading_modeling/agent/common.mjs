@@ -7,8 +7,6 @@ import {randomUUID} from 'node:crypto';
 
 export const here=dirname(fileURLToPath(import.meta.url));
 export const cwd='/work';
-export const relayURL='http://mcp-server:8000/backend-api/codex/responses';
-export const marker='eyJhbGciOiJub25lIn0.'+Buffer.from(JSON.stringify({'https://api.openai.com/auth':{chatgpt_account_id:'memebench-relay'}})).toString('base64')+'.memebench';
 export const harnesses=['simple-agent','pi-agent-session','codex-sdk'];
 
 export function verifyJob(job) {
@@ -28,12 +26,6 @@ export function continuePrompt(s){
 }
 export function cleanEnv() {
   return Object.fromEntries(Object.entries(process.env).filter(([k])=>!/(?:API_KEY|ACCESS_TOKEN|AUTH_TOKEN|SECRET|PASSWORD)$/i.test(k)));
-}
-export async function relayFetch(url,options){
-  if(String(url)!=='https://chatgpt.com/backend-api/codex/responses') throw Error('unexpected_provider_endpoint');
-  const headers=new Headers(options.headers);
-  headers.set('authorization','Bearer memebench-container-relay');
-  return fetch(relayURL,{...options,headers,redirect:'error'});
 }
 
 export async function bridge(){

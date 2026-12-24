@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import shutil
 import sys
 import tempfile
 
@@ -33,26 +34,38 @@ def binding(config):
 
 def outer_check(*, verbose=True):
     # A real, unprivileged Docker environment is the Codex shell sandbox.
-    # The model cannot read owner OAuth, datasets, host paths or Docker socket.
+    # Only one runtime login file is mounted; no datasets or host socket.
     if os.geteuid()==0:
         raise ValueError("Agent must be an ordinary non-root container user")
     status=Path("/proc/self/status").read_text()
     caps=next(x.split()[1] for x in status.splitlines() if x.startswith("CapEff:"))
     if int(caps,16)!=0:raise ValueError("Agent has unexpected capabilities")
-    for private in ("/input","/workspace","/home/ubuntu","/var/run/docker.sock",
-                    "/run/memebench/codex-auth.json","/run/memebench/provider-auth.json","/home/agent/.codex/auth.json","/home/agent/.pi/agent/auth.json"):
-        if Path(private).exists():raise ValueError("Unexpected private mount in Codex Agent")
-    routes=Path("/proc/net/route").read_text().splitlines()[1:]
-    if any(row.split()[1]=="00000000" for row in routes if len(row.split())>1):
-        raise ValueError("Unexpected external default route")
-    if Path("/proc/net/ipv6_route").is_file():
-        for row in Path("/proc/net/ipv6_route").read_text().splitlines():
-            parts=row.split()
-            if parts and parts[0]=="0"*32 and parts[1]=="00" and parts[-1]!="lo":
-                raise ValueError("Unexpected IPv6 default route")
+    for private in ("/input","/workspace","/home/ubuntu","/var/run/docker.sock"):
+        if Path(private).exists():raise ValueError("Unexpected private mount in Agent")
     if not Path("/query").is_dir() or not os.statvfs("/query").f_flag & os.ST_RDONLY:
         raise ValueError("Expected read-only per-trial query file mount")
-    if verbose:print("Disposable non-root Docker Agent; read-only query files only; no private credential/data mounts or default route")
+    if verbose:print("Disposable non-root Docker Agent; read-only query files, runtime login only")
+
+def prepare_auth(relative):
+    # Make a private disposable copy before Harbor starts its timed phase:
+    # the native SDK/CLI can update/refresh its normal store without mutating
+    # the owner login, and nothing is copied into the image or result mounts.
+    source=Path("/run/memebench/native-auth.json")
+    relative=Path(relative)
+    if relative.is_absolute() or ".." in relative.parts or not source.is_file():
+        raise ValueError("Runtime native login file absent")
+    target=Path("/home/agent")/relative
+    target.parent.mkdir(mode=0o700,parents=True,exist_ok=True)
+    fd=os.open(target,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
+    with os.fdopen(fd,"wb") as dst,source.open("rb") as src:shutil.copyfileobj(src,dst)
+    return target
+
+
+def prepare_meter():
+    # Agent-owned observation only; independent MCP/verifier owns decisions.
+    fd=os.open("/tmp/memebench-provider.jsonl",os.O_WRONLY|os.O_CREAT|os.O_APPEND|os.O_NOFOLLOW,0o600)
+    os.close(fd)
+
 
 def run(harness):
     outer_check(verbose=False)
@@ -105,4 +118,6 @@ def run(harness):
 if __name__=="__main__":
     if sys.argv[1]=="binding":print(binding(sys.argv[2]))
     elif sys.argv[1]=="outer-check":outer_check()
+    elif sys.argv[1]=="prepare-auth":
+        outer_check();prepare_auth(sys.argv[2]);prepare_meter()
     else:run(sys.argv[1])

@@ -32,7 +32,7 @@ services:
     logging:
       driver: json-file
       options: {max-size: "8m", max-file: "2"}
-    networks: [default, evidence]
+    networks: [evidence]
     user: "${MEME_UID:?}:${MEME_GID:?}"
     pull_policy: never
     command: ["python","tasks/_harbor/serve.py"]
@@ -43,8 +43,6 @@ services:
       MEME_SIZE: ${MEME_SIZE:?}
       MEME_PAPER_SAMPLE: ${MEME_PAPER_SAMPLE:?}
       MEME_ROSTER_SHA256: ${MEME_ROSTER_SHA256:-}
-      MEME_PROVIDER: ${MEME_PROVIDER:-}
-      MEME_PROVIDER_AUTH: ${MEME_PROVIDER_AUTH:-}
     volumes:
       - type: bind
         source: ${MEME_SHARED:?}

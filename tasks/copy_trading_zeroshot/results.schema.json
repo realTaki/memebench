@@ -127,7 +127,7 @@
           "minLength": 1
         },
         "evaluation_protocol": {
-          "const": "local-query-artifact-native-v2",
+          "enum": ["local-query-artifact-native-v2", "local-query-artifact-native-direct-v3"],
           "description": "Native local-data evaluation cohort, distinct from earlier inline-page experiments."
         },
         "auth_mode": {

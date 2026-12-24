@@ -6,6 +6,21 @@ sample-bound MCP tools. Pi's pinned `pi-ai` package sends those exact
 Responses payloads through its `openai-codex` provider; this is not the full Pi
 agent session used by the separate Pi arm.
 
+## Harbor direct model connection
+
+For native Harbor, build the Simple Agent layer once and reuse it for the entire cohort.
+The existing Pi `openai-codex` subscription credential is copied privately at runtime into
+`/home/agent/.pi/agent/auth.json` (mode 0600); it is neither built into the image nor sent
+through the task MCP service. The pinned SDK makes requests directly to the original
+Codex Responses endpoint from the Agent container, using its native authentication.
+The model connection is the benchmark arm's responsibility. The separate MCP container
+provides benchmark data and evaluates submissions only. Provider usage is recorded from
+actual SDK stream events in the Agent's local, collected `/tmp/memebench-provider.jsonl`.
+The Modeling arm reuses this transport and retains its one continuous Agent context.
+
+The runtime credential is available to the native Harness as on a normal local account;
+run only trusted benchmark code and use a private, disposable credential copy.
+
 ## Install and sign in
 
 From the repository root, use a Python environment with the Copy Trading

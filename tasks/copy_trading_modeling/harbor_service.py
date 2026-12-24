@@ -66,9 +66,6 @@ def build_servers(synthetic, persist, response):
             # The first status tool call is inside Harbor's actual timed Agent
             # run, before any provider request. Tool discovery starts no clock.
             run=NativeModelingSession(roster,history,evaluator,evidence,query_root)
-            if os.getenv("MEME_PROVIDER")=="subscription":
-                (evidence/"active.json").write_text(json.dumps({"task":"copy_trading_modeling","seed":seed,"size":size}))
-                (evidence/"provider.jsonl").touch()
         return run.dispatch(name,args)
 
     @server.call_tool(validate_input=False)

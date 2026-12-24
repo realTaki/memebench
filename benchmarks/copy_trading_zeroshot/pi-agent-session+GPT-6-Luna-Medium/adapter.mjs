@@ -2,6 +2,7 @@
 import {PARENT_OUTPUT_SCHEMA, parseParentDecision} from '../../../tasks/copy_trading_zeroshot/runtime/decision.mjs';
 import assert from 'node:assert/strict';
 import {createLocalTrace} from './local-trace.mjs';
+import {observePiProvider} from './provider-observation.mjs';
 import {createNativeLocalTrace,NATIVE_TRACE_PATH} from '../../../tasks/copy_trading_zeroshot/agent/native-local-trace.mjs';
 import {emitScratchDiagnostic, scratchHint, toolHint, providerHint, createProviderDiagnostic, failureLayer} from './diagnostics.mjs';
 import {spawn} from 'node:child_process';
@@ -141,13 +142,10 @@ async function main() {
   }
   const harbor=process.env.MEMEBENCH_HARBOR==="1" && !test && !step5 && !openaiKey;
   const nativeTrace=createNativeLocalTrace(harbor?NATIVE_TRACE_PATH:null);
-  const credentials=test||step5||openaiKey||harbor?new InMemoryCredentialStore():undefined;
-  if(harbor){
-    // Model-runtime transport needs the account-id shape, not the owner's OAuth.
-    // This intentionally nonsecret JWT is never sent to the real endpoint.
-    const marker='eyJhbGciOiJub25lIn0.'+Buffer.from(JSON.stringify({'https://api.openai.com/auth':{chatgpt_account_id:'memebench-relay'}})).toString('base64')+'.memebench';
-    await credentials.modify('openai-codex',async()=>({type:'oauth',access:marker,refresh:'unused-local-marker',expires:Date.now()+3600000}));
-  }
+  // Native Pi owns OAuth inside the runtime Agent. Harbor supplies the existing
+  // login only at container runtime, never in the image. No dummy credentials,
+  // proxy endpoint, custom API service, or paid API-key fallback.
+  const credentials=test||step5||openaiKey?new InMemoryCredentialStore():undefined;
   const base=step5?step5Base():undefined;
   const scratch = await mkdtemp(path.join(tmpdir(),'memebench-pi-'));
   const sessions=[], turns=new Map(), reports=new Map();
@@ -260,6 +258,7 @@ async function main() {
       state.unmetered=0;
       const modelRuntime=await ModelRuntime.create({modelsPath:null,modelsStorePath:path.join(scratch,'catalog'),
         refreshOnCreate:!test&&!step5&&!openaiKey&&!harbor,allowModelNetwork:false,...(credentials?{credentials}:{})});
+      if(harbor)await modelRuntime.refresh({allowNetwork:false,providers:['openai-codex']});
       if(openaiKey)await modelRuntime.setRuntimeApiKey('openai',apiKey);
       // Pi otherwise maps the catalog token count to an API output ceiling.
       if(step5)modelRuntime.registerProvider(provider,{baseUrl:base,api:'openai-responses',apiKey:'STEP5_API_KEY',models:[{id:arm.model,name:'Step 5',reasoning:true,input:['text','image'],contextWindow:256000,compat:{supportsMaxOutputTokens:false},cost:{input:0,output:0,cacheRead:0,cacheWrite:0}}]});
@@ -277,6 +276,7 @@ async function main() {
         if(!test)assert.ok(modelRuntime.isUsingOAuth(provider),'Pi requires an openai-codex OAuth login');
       }
       assert.ok(model,'Pi catalog lacks '+provider+'/'+arm.model+'; use an entitled catalog/account');
+      if(harbor)assert.ok(modelRuntime.isUsingOAuth('openai-codex'),'Pi requires the runtime native OAuth login');
       if(test) modelRuntime.hasConfiguredAuth=()=>true;
       let compacting=false;
       const actual=modelRuntime.streamSimple.bind(modelRuntime);
@@ -288,30 +288,26 @@ async function main() {
         if(test) return mock(m,role,t);
         ++started;++state.unmetered;let counted=false;
         const providerDiagnostic=createProviderDiagnostic(t+1,opts.signal);
+        const observation=observePiProvider({enabled:harbor});
         state.provider=providerDiagnostic;
         // Alias only Pi's generated, model-visible directory section. Sessions and tool roots stay private.
         const first=ctx.messages[0];
         const wireCtx=first?.role==='system' && first.sections?.cwd
           ? {...ctx,messages:[{...first,sections:{...first.sections,cwd:'<cwd>\n.\n</cwd>'}},...ctx.messages.slice(1)]}
           : ctx;
-        return actual(m,wireCtx,{...opts,...(harbor?{transport:'sse'}:{transport:'sse',maxRetries:0}),
-          ...(process.env.MEMEBENCH_HARBOR==="1" && !step5 && !openaiKey?{fetch:async(url,options)=>{
-            assert.equal(String(url),"https://chatgpt.com/backend-api/codex/responses");
-            const headers=new Headers(options.headers);headers.set("authorization","Bearer memebench-container-relay");
-            return fetch("http://mcp-server:8000/backend-api/codex/responses",{...options,headers,redirect:"error"});
-          }}:{}),
+        return actual(m,wireCtx,{...opts,...(harbor?{}:{transport:'sse',maxRetries:0}),
           ...(step5?{apiKey:process.env.STEP5_API_KEY,fetch:async (...args)=>{phase='wire'; const reply=await fetch(args[0],{...args[1],redirect:'error'});httpStatus=reply.status;return reply;}}:{}),
           ...(openaiKey?{apiKey,fetch:async(url,options)=>{
             assert.equal(String(url),'https://api.openai.com/v1/responses','Unexpected OpenAI request destination');
             return fetch(url,{...options,redirect:'error'});
           }}:{}),
           onResponse:async(resp,...rest)=>{
-            providerDiagnostic.response(resp);trace.provider(role,providerDiagnostic.snapshot());
+            observation.response(resp);providerDiagnostic.response(resp);trace.provider(role,providerDiagnostic.snapshot());
             if(step5)httpStatus=resp?.status;
             await opts.onResponse?.(resp,...rest);
           },
           onProviderStreamEvent:async(event,...rest)=>{
-            if(providerDiagnostic.event(event))trace.provider(role,providerDiagnostic.snapshot());
+            observation.event(event);if(providerDiagnostic.event(event))trace.provider(role,providerDiagnostic.snapshot());
             await opts.onProviderStreamEvent?.(event,...rest);
             if(counted||!['response.completed','response.done','response.incomplete'].includes(event?.type))return;
             const u=event.response?.usage; const c=u?.input_tokens_details?.cached_tokens;
@@ -482,4 +478,4 @@ async function main() {
     await rm(scratch,{recursive:true,force:true});
   }
 }
-main().catch(err=>{console.error('Pi adapter failed: '+err.message);process.exitCode=1;});
+main().catch(()=>{console.error('Pi adapter failed before a complete result');process.exitCode=1;});

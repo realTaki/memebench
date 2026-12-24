@@ -4,11 +4,12 @@ from pathlib import Path
 from harbor.agents.base import BaseAgent
 
 class LunaHarness(BaseAgent):
-    def __init__(self,*args,harness,**kwargs):
+    def __init__(self,*args,harness,runtime_auth_file,**kwargs):
         super().__init__(*args,**kwargs)
         if harness not in ("simple-agent","pi-agent-session","codex-sdk") or self.model_name!="gpt-6-luna":
             raise ValueError("Only exact Luna Medium harnesses accepted")
         self.harness=harness
+        self.runtime_auth_file=runtime_auth_file
 
     @staticmethod
     def name(): return "memebench-luna"
@@ -18,7 +19,8 @@ class LunaHarness(BaseAgent):
     async def setup(self, environment):
         # Preflight only runtime dependency and existing login file. No case or
         # model request until Harbor starts its timed Agent run.
-        result=await environment.exec("HOME=/home/agent python3 -m tasks._harbor.participant outer-check && node --version")
+        import shlex
+        result=await environment.exec("HOME=/home/agent python3 -m tasks._harbor.participant prepare-auth "+shlex.quote(self.runtime_auth_file)+" && node --version")
         if result.return_code:raise RuntimeError("Prebuilt Agent/runtime or subscription login absent")
         (self.logs_dir/"setup.txt").write_text(result.stdout or "")
 
@@ -60,7 +62,7 @@ class LunaModelingHarness(LunaHarness):
         except (TypeError,ValueError):receipt={}
         if not isinstance(receipt,dict):receipt={}
         # Adapter stdout/stderr are redacted structural diagnostics; actual
-        # provider usage remains in the separately mounted evaluator meter.
+        # provider usage is observed by the native benchmark adapter.
         if result.return_code or receipt.get("status") not in ("complete","completed"):
             (self.logs_dir/"diagnostic.txt").write_text((result.stderr or "")[-2000:]+"\n"+json.dumps({k:receipt[k] for k in ("status","reason","fault","usage") if k in receipt})[-2000:])
             raise RuntimeError("Modeling harness stopped; see private diagnostic and evaluator ledger")

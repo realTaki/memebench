@@ -1,0 +1,73 @@
+// Offline SDK test. All credentials and SSE data below are synthetic fixtures.
+import assert from 'node:assert/strict';
+import {mkdtemp,rm,writeFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {zstdDecompressSync} from 'node:zlib';
+import {invoke,resolveNativeOAuth,authMode,directReceipt} from './transport.mjs';
+import {run as runModeling} from '../../../copy_trading_modeling/simple-agent+GPT-6-Luna-Medium/agent.mjs';
+import topics from '../../../../tasks/copy_trading_zeroshot/agent/topics.json' with {type:'json'};
+process.env.MEMEBENCH_HARBOR='1';
+globalThis.fetch=()=>{throw Error('Network forbidden in this test');};
+const secret='SYNTHETIC_SECRET_MUST_NOT_BE_LOGGED';
+const token='x.'+Buffer.from(JSON.stringify({'https://api.openai.com/auth':{chatgpt_account_id:'synthetic-account'}})).toString('base64url')+'.x';
+const dir=await mkdtemp(join(tmpdir(),'simple-auth-test-'));
+process.env.PI_CODING_AGENT_DIR=dir;
+try {
+  await writeFile(join(dir,'auth.json'),JSON.stringify({'openai-codex':{type:'oauth',access:token,refresh:secret,expires:Date.now()+3600000,accountId:'synthetic-account'}}),{mode:0o600});
+  assert.equal(await resolveNativeOAuth(),token);
+  assert.equal(authMode({OPENAI_API_KEY:'sk-synthetic'}),'oauth');
+  assert.equal(authMode({MEMEBENCH_SIMPLE_AUTH:'api-key'}),'api-key');
+  const fn=(name,props={})=>({name,type:'function',strict:true,parameters:{type:'object',properties:props,required:Object.keys(props),additionalProperties:false}});
+  const body={model:'gpt-6-luna',reasoning:{effort:'medium'},instructions:'offline fixture',stream:true,store:false,include:['reasoning.encrypted_content'],tool_choice:'auto',input:[{role:'user',content:'fixture'}],tools:[{type:'namespace',name:'specialists',tools:['ask_coin','ask_wallet','ask_timing'].map(n=>fn(n,{prompt:{type:'string'}}))},{type:'namespace',name:'memebench',tools:[...Object.values(topics).flat(),'local_shell'].map(n=>fn(n))}]};
+  const output=[{id:'msg_test',type:'message',role:'assistant',status:'completed',content:[{type:'output_text',text:'{"prediction":false}',annotations:[]}]}];
+  const terminal={id:'resp_test',model:'gpt-6-luna',status:'completed',output,usage:{input_tokens:100,output_tokens:8,input_tokens_details:{cached_tokens:50},output_tokens_details:{reasoning_tokens:3},total_tokens:108}};
+  const rows=[];let requests=0;
+  const result=await invoke(body,'simple_agent','parent',token,async(url,init)=>{
+    requests++;
+    assert.equal(String(url),'https://chatgpt.com/backend-api/codex/responses');
+    assert.equal(init.method,'POST');
+    assert.equal(new Headers(init.headers).get('authorization'),'Bearer '+token);
+    const payload=JSON.parse(new Headers(init.headers).get('content-encoding')==='zstd'?zstdDecompressSync(init.body).toString():init.body);
+    assert.equal(payload.model,body.model);assert.equal(payload.reasoning.effort,'medium');
+    assert.deepEqual(payload.input,body.input);assert.deepEqual(payload.tools,body.tools);
+    return new Response('data: '+JSON.stringify({type:'response.completed',response:terminal})+'\n\n',{headers:{'content-type':'text/event-stream','x-codex-primary-used-percent':'17.5'}});
+  },()=>{},5000,'oauth',r=>rows.push(r));
+  assert.equal(requests,1);assert.equal(result.auth_mode,'subscription_oauth');assert.equal(result.usage.cached_input,50);
+  assert.equal(rows.length,2);assert.equal(rows[0].event,'http');assert.equal(rows[0].quota['x-codex-primary-used-percent'],'17.5');
+  assert.equal(rows[0].request,rows[1].request);assert.equal(rows[1].model,'gpt-6-luna');assert.deepEqual(rows[1].usage,{input_tokens:100,output_tokens:8,total_tokens:108,cached_input_tokens:50,reasoning_tokens:3});
+  assert.ok(!JSON.stringify(rows).includes(token));assert.ok(!JSON.stringify(rows).includes(secret));
+  assert.ok(!JSON.stringify(rows).includes('offline fixture'));
+  // Incomplete terminal and provider failure remain actual diagnostic evidence.
+  const rejected=[]; const r=directReceipt({record:x=>rejected.push(x),fetchOnce:async()=>new Response('error',{status:429})});
+  await r.fetch('https://chatgpt.com/backend-api/codex/responses',{method:'POST'});
+  r.event({type:'response.failed',response:{model:'gpt-6-luna',status:'failed',error:{code:'rate_limit_exceeded',message:secret}}});
+  r.event({type:'response.failed',response:{model:'gpt-6-luna',status:'failed'}});
+  assert.equal(rejected.length,2);assert.equal(rejected[0].status,429);assert.equal(rejected[1].error_code,'rate_limit_exceeded');assert.ok(!JSON.stringify(rejected).includes(secret));
+  await assert.rejects(r.fetch('http://mcp-server:8000/backend-api/codex/responses',{method:'POST'}));
+  // Explicit API mode is also still native, with no automatic OAuth/key fallback.
+  const api=directReceipt({mode:'api-key',record:()=>{},fetchOnce:async(url)=>{assert.equal(url,'https://api.openai.com/v1/responses');return new Response('ok');}});
+  await api.fetch('https://api.openai.com/v1/responses',{method:'POST'});
+  // The relocated Modeling entry runs the same two-turn context directly,
+  // without using the task MCP service as a provider or resetting the session.
+  process.env.MEMEBENCH_HARBOR='0'; // do not touch the real runtime meter path
+  let modelRequests=0;let observed=0;let statuses=0;
+  globalThis.fetch=async(url,init)=>{
+    assert.equal(String(url),'https://chatgpt.com/backend-api/codex/responses');
+    assert.equal(new Headers(init.headers).get('authorization'),'Bearer '+token);
+    const payload=JSON.parse(new Headers(init.headers).get('content-encoding')==='zstd'?zstdDecompressSync(init.body).toString():init.body);
+    assert.equal(payload.model,'gpt-6-luna');
+    modelRequests++;
+    if(modelRequests===1)assert.equal(payload.input.length,1);
+    else {
+      assert.equal(payload.input.length,3);
+      assert.equal(payload.input[1].id,'msg_test');
+      assert.match(payload.input[2].content[0].text,/Continue this same persistent session/);
+    }
+    return new Response('data: '+JSON.stringify({type:'response.completed',response:terminal})+'\n\n',{headers:{'content-type':'text/event-stream'}});
+  };
+  const final=await runModeling({model:'gpt-6-luna',effort:'medium',size:2},{tools:[],async status(){++statuses;return {phase:'live',size:2,submitted:statuses};}},
+    {request(){},observe(){++observed;}},'offline modeling fixture');
+  assert.equal(final.submitted,2);assert.equal(modelRequests,2);assert.equal(observed,2);
+  console.log('PASS synthetic native OAuth resolution, exact direct SDK request, actual meter, provider rejection, no relay route, explicit API mode, Modeling persisted two-turn context; live network calls 0');
+} finally {await rm(dir,{recursive:true,force:true});}
