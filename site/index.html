@@ -7,8 +7,8 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Copy trading leaderboard · MEMEBench</title>
-  <link rel="stylesheet" href="assets/site.css?v=524e93fa7ed0">
-  <script src="assets/leaderboard.js?v=1cb93b009fc3" defer></script>
+  <link rel="stylesheet" href="assets/site.css?v=21f82d44ec3f">
+  <script src="assets/leaderboard.js?v=49730a34822e" defer></script>
 </head>
 <body class="leaderboard">
   <a class="skip" href="#main">Skip to content</a>
@@ -66,6 +66,7 @@
           <span id="measure"></span>
           <span id="fx-note" hidden>Step-5 uses a fixed conversion of 1 CNY ≈ US$0.149676 (<a href="https://www.bankofcanada.ca/rates/exchange/daily-exchange-rates/">Bank of Canada, 11 Dec 2026</a>, 0.2151 ÷ 1.4371). Reports retain CNY.</span>
           <span id="omitted" role="status"></span>
+          <span id="baseline-key" class="baseline-key" hidden></span>
           <span id="frontier-key" class="frontier-key" hidden><strong>Pareto frontier.</strong> Within each task and protocol, no shown point is at least as far left and as high, while improving one of the two.</span>
         </figcaption>
       </figure>
@@ -400,6 +401,33 @@
           <a href="https://github.com/realTaki/memebench/blob/a27688ec893dc01785a17d8c75a7b53997fcb6c8/benchmarks/copy_trading_modeling/native-direct-pnl-v2-simple-seed42-200.md">View report<span class="sr"> for Simple Agent + native direct Modeling P&amp;L v2</span></a>
         </article>
       </div>
+      <section id="baseline-references" aria-label="All-follow references">
+        <h2>All-follow references</h2>
+        <article data-task="ZeroShot" data-cases="200" data-copied="200" data-invested="402.4580558179832" data-pnl="29.171244880371233" data-roi="7.2482695919905495" data-profitable="92" data-loss="106" data-flat="2">
+          <h3>ZeroShot · All-follow</h3>
+          <p>Fixed seed-42 paper cohort · no model inference</p>
+          <dl>
+            <div class="primary-stat positive"><dt>Realized P&amp;L</dt><dd>+$29.17</dd></div>
+            <div class="primary-stat positive"><dt>ROI</dt><dd>+7.25%</dd></div>
+            <div><dt>Copies</dt><dd>200 (100%)</dd></div>
+            <div><dt>Capital</dt><dd>$402.46</dd></div>
+            <div><dt>Profit / loss / flat</dt><dd>92 / 106 / 2</dd></div>
+          </dl>
+          <a href="https://github.com/realTaki/memebench/blob/b5b71ec49e925a17ed21495d6e0facda06881ef6/benchmarks/copy_trading_zeroshot/all-follow-paper-seed42-200.md">View reference report</a>
+        </article>
+        <article data-task="Modeling" data-cases="200" data-copied="200" data-invested="333.8314741399629" data-pnl="53.48731828352951" data-roi="16.02225147324015" data-profitable="100" data-loss="99" data-flat="1">
+          <h3>Modeling · All-follow</h3>
+          <p>Fixed seed-42 paper cohort · no model inference</p>
+          <dl>
+            <div class="primary-stat positive"><dt>Realized P&amp;L</dt><dd>+$53.49</dd></div>
+            <div class="primary-stat positive"><dt>ROI</dt><dd>+16.02%</dd></div>
+            <div><dt>Copies</dt><dd>200 (100%)</dd></div>
+            <div><dt>Capital</dt><dd>$333.83</dd></div>
+            <div><dt>Profit / loss / flat</dt><dd>100 / 99 / 1</dd></div>
+          </dl>
+          <a href="https://github.com/realTaki/memebench/blob/b5b71ec49e925a17ed21495d6e0facda06881ef6/benchmarks/copy_trading_modeling/all-follow-paper-seed42-200.md">View reference report</a>
+        </article>
+      </section>
     </section>
     <section class="method" aria-labelledby="method-heading">
       <h2 id="method-heading">How the replay works</h2>

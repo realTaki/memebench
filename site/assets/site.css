@@ -322,7 +322,7 @@ path.up, path.down { stroke: currentColor; }
 .intro h1 { font-size: clamp(3rem, 5.2vw, 4.75rem); line-height: 1.025; letter-spacing: -.048em; }
 .intro p { max-width: 48rem; font-size: clamp(1rem, 1.32vw, 1.145rem); line-height: 1.55; color: var(--quiet); margin: 0; }
 #current-ranking { --chart-layout: 3; margin-top: 0; font-variant-numeric: tabular-nums; }
-#current-ranking:not(.enhanced) #comparison, #current-ranking.enhanced #runs { display: none; }
+#current-ranking:not(.enhanced) #comparison, #current-ranking.enhanced #runs, #current-ranking.enhanced #baseline-references { display: none; }
 #comparison:not([hidden]) {
   display: grid; grid-template-columns: auto minmax(0, 1fr);
   grid-template-areas: "legend legend" "vertical plot" ". horizontal" "note note";
@@ -436,6 +436,18 @@ path.up, path.down { stroke: currentColor; }
 #comparison figcaption {
   grid-area: note; margin-top: 1.35rem; padding-top: 1.1rem; border-top: 1px solid var(--rule); font-size: .89rem;
 }
+#comparison .baseline-line, #comparison .baseline-toggle { --baseline-ink: #356b72; }
+#comparison .baseline-line[data-task="Modeling"], #comparison .baseline-toggle[data-task="Modeling"] { --baseline-ink: #95631d; }
+#comparison .baseline-line { stroke: var(--baseline-ink); stroke-width: 1.7; pointer-events: none; }
+#comparison .baseline-line[data-task="Modeling"] { stroke-dasharray: 7 3; }
+#comparison .baseline-key:not([hidden]) { display: flex; align-items: center; flex-wrap: wrap; gap: .25rem .8rem; margin-top: .45rem; }
+#comparison .baseline-toggle { font: inherit; font-weight: 650; color: var(--baseline-ink); background: transparent; border: 0; padding: .25rem 0; cursor: pointer; text-align: left; }
+#comparison .baseline-toggle::before { content: ""; display: inline-block; width: 1.45rem; margin-right: .4rem; border-top: 2px solid currentColor; vertical-align: .2em; }
+#comparison .baseline-toggle[data-task="Modeling"]::before { border-top-style: dashed; }
+#comparison .baseline-toggle:hover, #comparison .baseline-toggle[aria-expanded="true"] { text-decoration: underline; }
+#comparison .baseline-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#baseline-references article { margin: 1rem 0; }
+#baseline-references dl { display: flex; flex-wrap: wrap; gap: .75rem 1.2rem; }
 #comparison .frontier-key:not([hidden]) { display: block; margin-top: .38rem; }
 #comparison .frontier-key::before {
   content: ""; display: inline-block; width: 1.45rem; margin-right: .5rem;

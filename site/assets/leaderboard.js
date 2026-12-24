@@ -11,6 +11,8 @@
   const detail = popover?.querySelector(".detail-content");
   const closeButton = popover?.querySelector(".close-details");
   const runs = [...section.querySelectorAll("#runs article")];
+  const baselineEntries = [...section.querySelectorAll("#baseline-references article")];
+  const baselineKey = figure.querySelector("#baseline-key");
   const metric = {copied: "Copies", invested: "Capital", cost: "estimated cost per task (US cents)", time: "Agent time per task (seconds)", pnl: "P&L", roi: "ROI"};
   const captions = {
     copied: "Copies count the buys the agent chose to follow out of 200.",
@@ -49,14 +51,16 @@
   let pinned = false;
   let hideTimer;
   let points = [];
+  let references = [];
+  const targets = () => [...points, ...references];
 
   function clearDetails(restoreFocus = false) {
-    const active = points.find(p => p.entry === selected)?.group;
+    const active = targets().find(p => p.entry === selected)?.group;
     clearTimeout(hideTimer);
     selected = null;
     pinned = false;
     popover.hidden = true;
-    for (const {group} of points) {
+    for (const {group} of targets()) {
       group.setAttribute("aria-pressed", "false");
       group.setAttribute("aria-expanded", "false");
     }
@@ -67,7 +71,7 @@
     clearTimeout(hideTimer);
     selected = p.entry;
     pinned = pin;
-    for (const {group, entry} of points) {
+    for (const {group, entry} of targets()) {
       group.setAttribute("aria-pressed", String(pin && entry === selected));
       group.setAttribute("aria-expanded", String(entry === selected));
     }
@@ -272,9 +276,12 @@
     const omitted = [];
     const unavailableRoi = [];
     const candidates = [];
-    const focus = points.find(p => p.group === document.activeElement);
+    const focus = targets().find(p => p.group === document.activeElement);
     if (!pinned) clearDetails();
     points = [];
+    references = [];
+    baselineKey.replaceChildren();
+    baselineKey.hidden = true;
     svg.replaceChildren();
     svg.setAttribute("aria-label", metric[y] + " by " + metric[x] + ". Select an agent to see its report.");
     for (const entry of runs) {
@@ -329,6 +336,10 @@
       return;
     }
 
+    const visibleBaselines = baselineEntries
+      .filter(entry => !excluded.task.has(entry.dataset.task))
+      .map(entry => ({entry, task: entry.dataset.task, b: number(entry.dataset[y]), cost: null}))
+      .filter(p => p.b !== null);
     const width = svg.clientWidth, height = svg.clientHeight;
     const left = 43, right = width - 18, top = width < 500 ? 36 : 25, bottom = height - 35;
     // Only visible runs (and their full cost intervals) determine both axes.
@@ -337,10 +348,39 @@
         shape(svg, "line", {class: "guide", x1: px, x2: px, y1: top, y2: bottom});
         shape(svg, "text", {x: px, y: bottom + 24, "text-anchor": "middle"}, label);
       });
-    const Y = scale(points.map(p => p.b), 6, bottom, top, y, (py, label, zero) => {
+    const Y = scale([...points.map(p => p.b), ...visibleBaselines.map(p => p.b)], 6, bottom, top, y, (py, label, zero) => {
       shape(svg, "line", {class: zero ? "zero" : "guide", x1: left, x2: right, y1: py, y2: py});
       shape(svg, "text", {x: left - 8, y: py + 4, "text-anchor": "end"}, label);
     });
+
+    // A deterministic all-follow reference has no Agent cost or time.
+    // Show its true y-coordinate only; it never becomes a ranked scatter point.
+    for (const p of visibleBaselines) {
+      const py = Y(p.b);
+      shape(svg, "line", {class: "baseline-line", "data-task": p.task,
+        x1: left, x2: right, y1: py, y2: py, "aria-hidden": "true"});
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "baseline-toggle";
+      button.dataset.task = p.task;
+      button.setAttribute("aria-controls", "point-details");
+      button.setAttribute("aria-pressed", "false");
+      button.setAttribute("aria-expanded", "false");
+      const label = p.task + " all-follow " + (p.b > 0 ? "+" : "") + format(y, p.b);
+      button.textContent = label;
+      button.setAttribute("aria-label", label + ", view reference details");
+      button.addEventListener("click", () => {
+        if (pinned && selected === p.entry) clearDetails();
+        else {
+          showDetails(p, true);
+          closeButton.focus();
+        }
+      });
+      baselineKey.append(button);
+      Object.assign(p, {group: button, px: right - 10, py});
+      references.push(p);
+    }
+    baselineKey.hidden = !references.length;
 
     const frontier = points.filter(p => onFrontier(p, points)).sort((a, b) => a.a - b.a);
     const frontierSet = new Set(frontier);
@@ -399,10 +439,10 @@
       });
     }
     for (const p of frontier) annotate(p, occupied, left, width, bottom, frontiers);
-    const current = points.find(p => p.entry === selected);
+    const current = targets().find(p => p.entry === selected);
     if (pinned && current) showDetails(current, true);
     else clearDetails();
-    if (focus) points.find(p => p.entry === focus.entry)?.group.focus({preventScroll: true});
+    if (focus) targets().find(p => p.entry === focus.entry)?.group.focus({preventScroll: true});
   }
 
   function update() {
@@ -418,7 +458,7 @@
     }
   }
 
-  if (!plot || !svg || !detail || !closeButton || !taskLegend || !taskNote || !modelLegend || !harnessLegend ||
+  if (!plot || !svg || !detail || !closeButton || !taskLegend || !taskNote || !baselineKey || !modelLegend || !harnessLegend ||
       !resetFilters || !filterStatus || !emptySelection || !runs.length) return;
   const series = runs.map(labels);
   initLegend(taskLegend, series.map(p => p.task), "task");
@@ -436,7 +476,7 @@
   closeButton.addEventListener("click", () => clearDetails(true));
   document.addEventListener("pointerdown", event => {
     if (selected && !popover.contains(event.target) &&
-        !event.target.closest(".point, .series-legend, .axis-controls")) clearDetails();
+        !event.target.closest(".point, .series-legend, .axis-controls, .baseline-key")) clearDetails();
   });
   document.addEventListener("keydown", event => {
     if (event.key === "Escape" && selected) clearDetails(popover.contains(document.activeElement));
