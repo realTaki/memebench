@@ -74,6 +74,7 @@ export function makeLauncher(Codex, {env, hidden, signal, root, provider=null, a
       'features.multi_agent=false','features.plugins=false','shell_environment_policy.inherit="none"','project_root_markers=[]','project_doc_max_bytes=0',
       'projects='+toml({[cwd]:{trust_level:'trusted'}}),
       ...(authMode==='oauth'?['cli_auth_credentials_store="file"']:[]),
+      ...(env.MEMEBENCH_HARBOR==="1"?['chatgpt_base_url="http://mcp-server:8000/backend-api/"','features.responses_websockets=false']:[]),
       ...(authMode==='api-key'?['model_provider="openai"','forced_login_method="api"','cli_auth_credentials_store="file"']:[]),
       ...(provider?['model_provider="memebench_step5"','model_providers.memebench_step5='+toml(provider)]:[]),
       mcpOverride(role,authMode==='oauth'?spec:{...spec,env_vars:[],env:{...spec.env,CODEX_API_KEY:'',OPENAI_API_KEY:'',STEP5_API_KEY:''}})];

@@ -13,7 +13,7 @@ from .mcp.server import create_server, safe_observation
 from .score_run import replay_issued, replay_metrics
 
 
-def build_servers(fixture, persist, response):
+def build_servers(fixture, persist, response, shared_task=None):
     ordinal = int(os.environ["MEME_CASE"])
     seed, size = int(os.environ["MEME_SEED"]), int(os.environ["MEME_SIZE"])
     digest = os.environ.get("MEME_ROSTER_SHA256","")
@@ -24,8 +24,11 @@ def build_servers(fixture, persist, response):
         from . import CopyTrading
         from .release import verify_files
         shared, examples = Path("/input/shared"), Path("/input/examples")
-        verify_files(shared, examples)
-        task = CopyTrading.from_dataset(shared, task_dataset=examples)
+        if shared_task is None:
+            verify_files(shared, examples)
+        task = shared_task or CopyTrading.from_dataset(shared, task_dataset=examples)
+        if shared_task is not None:
+            task.evaluation.issued.clear()
         sample, roster = load_case(task, "/input/roster/roster.json", digest, ordinal)
         if (seed,size) != (roster["seed"],roster["size"]):
             raise ValueError("Trial seed or size differs from roster")

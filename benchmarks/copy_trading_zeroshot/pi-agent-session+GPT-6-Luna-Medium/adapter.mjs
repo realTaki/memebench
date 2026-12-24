@@ -284,6 +284,10 @@ async function main() {
           ? {...ctx,messages:[{...first,sections:{...first.sections,cwd:'<cwd>\n.\n</cwd>'}},...ctx.messages.slice(1)]}
           : ctx;
         return actual(m,wireCtx,{...opts,transport:'sse',maxRetries:0,
+          ...(process.env.MEMEBENCH_HARBOR==="1" && !step5 && !openaiKey?{fetch:async(url,options)=>{
+            assert.equal(String(url),"https://chatgpt.com/backend-api/codex/responses");
+            return fetch("http://mcp-server:8000/backend-api/codex/responses",{...options,redirect:"error"});
+          }}:{}),
           ...(step5?{apiKey:process.env.STEP5_API_KEY,fetch:async (...args)=>{phase='wire'; const reply=await fetch(args[0],{...args[1],redirect:'error'});httpStatus=reply.status;return reply;}}:{}),
           ...(openaiKey?{apiKey,fetch:async(url,options)=>{
             assert.equal(String(url),'https://api.openai.com/v1/responses','Unexpected OpenAI request destination');

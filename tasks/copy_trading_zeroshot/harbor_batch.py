@@ -167,6 +167,13 @@ def reconcile_job(job, ordinals, *, roster=None, synthetic=False, entry=None, sh
         exit_code = directory/"agent/exit-code.txt"
         if exit_code.is_file() and exit_code.read_text().strip() != "0" and rows[i]["status"] != "timeout":
             raise ValueError("Agent exit was not successful")
+        if not synthetic:
+            meter=directory/"artifacts/evidence/provider.jsonl"
+            observed=[json.loads(line) for line in meter.read_text().splitlines()]
+            returned={r.get("model") for r in observed if r.get("event") in ("response.completed","response.done")}
+            if rows[i]["status"]=="answered" and (not returned or not all(isinstance(m,str) and (m=="gpt-6-luna" or m.startswith("gpt-6-luna-20")) for m in returned)):
+                raise ValueError("Answered trial lacks exact Luna identity")
+            rows[i]["auth_mode"]="subscription_oauth"
         details.append({"item": i, "status": rows[i]["status"], "trial_id": result["id"],
                         "evidence_sha256": sha256(ev.read_bytes()).hexdigest()})
     if set(rows) != set(ordinals):

@@ -2,7 +2,7 @@
 
 This directory is infrastructure, not a third task. Each task owns its Harbor manifest, MCP adapter and verifier; benchmarks keep only named model/harness entry points and results.
 
-Two containers run while a participant is active: Harbor’s `main` agent and an evaluator-owned `mcp-server` on a private Compose network. Only the latter receives read-only mounts of the shared data and examples (and V2’s private roster). Scoring runs in that sidecar **after** Harbor stops the participant. A fresh verifier container then receives only the aggregate result from the sidecar; it never mounts the dataset. Do not expose the sidecar’s port on the host.
+Two containers run while a participant is active: Harbor’s disposable `main` agent and an evaluator-owned `mcp-server` on a private network. ZeroShot shares one MCP container across a single batch; Harbor replaces the Agent and the private role bindings on every trial. Modeling retains its original fit/live contract. Only the latter receives read-only mounts of the shared data and examples (and V2’s private roster). Scoring runs in that sidecar **after** Harbor stops the participant. A fresh verifier container then receives only the aggregate result from the sidecar; it never mounts the dataset. Do not expose the sidecar’s port on the host.
 
 ### Fixed local execution resources
 
@@ -11,13 +11,12 @@ Both tasks use the same resource ceilings, regardless of the host capacity:
 | Container | Stable local image | vCPU ceiling | RAM ceiling |
 | --- | --- | ---: | ---: |
 | MCP and evaluator (read-only datasets) | `memebench-mcp:local` | 2 | 8 GiB (8192 MiB) |
-| Agent | `memebench-agent:local` | 1 | 6 GiB (6144 MiB) |
+| Agent | `memebench-agent:simple`, `:pi`, `:codex` | 1 | 6 GiB (6144 MiB) |
 | Separate post-run verifier | Ephemeral | 1 | 1 GiB (1024 MiB) |
 
 Participant and MCP swap ceilings equal their RAM limits (no additional swap).
 Harbor's native agent parameters and the Compose container limits agree.
-The launcher reuses the two stable images when their source fingerprints
-match; it rebuilds a tag only after its own source changes. The separate
+The launcher builds the common Agent runtime with the selected harness layer once per configuration (Simple/Pi share their SDK layer; Codex has its own CLI layer). Each harness has its own stable local tag; Docker shares the identical underlying dependency layers. It reuses the selected image throughout a batch. No per-question installs, downloads or image builds. Build and container setup time are separate from Harbor’s 300-second Agent phase. The separate
 verifier starts after the participant stops and does not share its budget.
 
 Run one trial at a time on a specified host. The launcher stores
@@ -53,7 +52,14 @@ benchmarks/copy_trading_zeroshot/codex+GPT-6.3-Astra-Medium/run.sh \
 
 The dry run verifies the release, produces a private ordered roster and a hashed taskset plan, and validates every generated native task. Temporary descriptors are removed; no extra repository, data copy or model request is made. `--case N` is reserved for an explicit single synthetic diagnostic.
 
-The ZeroShot local trial network is internal (main can reach only the MCP sidecar). Harbor 0.15 Docker cannot enforce a provider-domain allowlist, and `network_mode=none` would also break MCP. Real model runs are therefore gated until an approved provider-only route is validated with the same taskset, resources and mounted data. Do not grant unrestricted Internet for a point-in-time result. The existing Kaggle Community SDK task is a separate fixed-feature benchmark, not this Harbor job.
+The ZeroShot Agent's network remains internal. The local Luna Medium harnesses use an evaluator-owned relay fixed to the original subscription Responses endpoint; the Agent has no external route or generic proxy. The sidecar records actual provider-returned model and aggregate usage without retaining requests, token headers, or response text. Reuse the existing user-authorized OAuth login (Pi for Simple/Pi, Codex for Codex SDK), mounted read-only at runtime; there is no API-key fallback. Other real profiles require their own qualified provider path. Exact Luna receipt and native phase/verifier coverage are required before publishing a result.
+
+```sh
+benchmarks/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/run.sh \
+  --shared /path/to/shared --examples /path/to/examples --seed 42 --size 200
+```
+
+Choose the corresponding Pi or Codex SDK directory to change the harness. Use the same local host and fixed CPU/RAM; build/setup and credential preflight happen outside the answer clock. The data and compact trusted receipt directory are mounted; the MCP server lasts one batch and is disposed of afterwards. Every question starts a fresh Agent container; Docker removes it after the trial. No external image registry/account is needed. The existing Kaggle Community SDK task is a separate fixed-feature benchmark, not this Harbor job.
 
 ### Modeling
 

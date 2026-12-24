@@ -6,7 +6,7 @@ import shutil
 COUNT = 200
 
 
-def prepare(template, destination, ordinals, *, seed=42, size=COUNT, synthetic=False):
+def prepare(template, destination, ordinals, *, seed=42, size=COUNT, synthetic=False, persistent=False, provider=False, agent_image="memebench-agent:local"):
     destination.mkdir(parents=True, exist_ok=True)
     plan = []
     for i in ordinals:
@@ -19,11 +19,37 @@ def prepare(template, destination, ordinals, *, seed=42, size=COUNT, synthetic=F
         # Only the invented timeout control deliberately shortens the clock.
         seconds = 8 if synthetic and i == 3 else 300
         text = text.replace("timeout_sec = 300.0", f"timeout_sec = {seconds}.0", 1)
+        text=text.replace('docker_image = "memebench-agent:local"',f'docker_image = "{agent_image}"')
+        if provider:
+            text=text.replace('artifacts = [{source="/evidence/result.json",service="mcp-server"}]',
+              'artifacts = [{source="/evidence/result.json",service="mcp-server"},{source="/evidence/provider.jsonl",service="mcp-server"}]')
         manifest.write_text(text)
         compose = target / "environment/docker-compose.yaml"
         yml=compose.read_text()
         for key,value in (("MEME_CASE",i),("MEME_SEED",seed),("MEME_SIZE",size)):
             yml=yml.replace(f"{key}: ${{{key}:?}}",f'{key}: "{value}"')
+        if persistent:
+            yml="""services:
+  main:
+    cpus: 1.0
+    mem_limit: 6g
+    memswap_limit: 6g
+    pull_policy: never
+    networks: [evidence]
+"""
+            if provider:
+                yml+="""    volumes:
+      - type: bind
+        source: ${MEME_AUTH_FILE:?}
+        target: ${MEME_AUTH_TARGET:?}
+        read_only: true
+        bind: {"create_host_path": false}
+"""
+            yml+="""networks:
+  evidence:
+    external: true
+    name: ${MEME_EVIDENCE_NETWORK:?}
+"""
         compose.write_text(yml)
         hashes = {str(p.relative_to(target)):sha256(p.read_bytes()).hexdigest()
                   for p in sorted(target.rglob("*")) if p.is_file()}

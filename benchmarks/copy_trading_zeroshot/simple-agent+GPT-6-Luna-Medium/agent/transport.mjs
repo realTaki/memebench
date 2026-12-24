@@ -172,7 +172,9 @@ export async function invoke(body,variant,role,token,fetchOnce=globalThis.fetch,
       fetch:async (url,init)=>{
         if (++attempts!==1 || String(url)!==endpoint ||
             init.method!=="POST") throw Error("Unexpected destination or retry");
-        const response = await fetchOnce(url,{...init,redirect:"error"});
+        const actualUrl=process.env.MEMEBENCH_HARBOR==="1"
+          ? "http://mcp-server:8000/backend-api/codex/responses" : url;
+        const response = await fetchOnce(actualUrl,{...init,redirect:"error"});
         httpStatus=Number.isInteger(response.status) && response.status>=100 && response.status<=599 ? response.status : null;
         noteStatus(response.status);
         return response;

@@ -40,9 +40,10 @@ def endpoint(spec):
             loopback = ipaddress.ip_address(u.hostname).is_loopback
         except (ValueError, TypeError):
             loopback = False
-        if (not loopback or u.scheme not in ("http","https") or not u.port
+        harbor = spec["url"] in {f"http://mcp-server:8000/{r}/mcp" for r in ROLES}
+        if ((not loopback and not harbor) or u.scheme not in ("http","https") or not u.port
             or u.username is not None or u.password is not None or u.query or u.fragment
-            or u.path != "/mcp" or any(c.isspace() for c in spec["url"])):
+            or (u.path != "/mcp" and not harbor) or any(c.isspace() for c in spec["url"])):
             raise Stop("Use a literal loopback IP:port/mcp via a private tunnel")
     else:
         raise Stop("Unsupported MCP transport")
@@ -64,6 +65,9 @@ def config(path, selected):
     roles = d["roles"]
     if set(roles)-set(ROLES) or not set(selected).issubset(roles):
         raise Stop("Missing or unknown MCP role binding")
+    for r in selected:
+        if roles[r].get("transport")=="streamable-http" and roles[r].get("url","").startswith("http://mcp-server:8000/") and roles[r]["url"] != f"http://mcp-server:8000/{r}/mcp":
+            raise Stop("Harbor MCP role mismatch")
     return {r:endpoint(roles[r]) for r in selected}
 
 

@@ -12,6 +12,7 @@ import tempfile
 import shlex
 from resources import run_observed
 from zeroshot_job import prepare
+from job_session import start_mcp
 
 ROOT = Path(__file__).resolve().parents[2]
 p = argparse.ArgumentParser(description=__doc__)
@@ -28,10 +29,10 @@ p.add_argument("--jobs-dir", type=Path, default=ROOT/"processing/harbor-jobs")
 a = p.parse_args()
 entry = a.entry.resolve(strict=True)
 profile = json.loads(entry.read_text())
-a.task = profile["task"]
+a.task = profile.get("task","copy_trading_zeroshot")
 if a.task not in ("copy_trading_zeroshot", "copy_trading_modeling") or entry.parent.parent != ROOT/"benchmarks"/a.task:
     p.error("entry must belong to the selected task in benchmarks/")
-if profile["orchestrator"] != "harbor":
+if profile.get("orchestrator","harbor") != "harbor":
     p.error("not a Harbor entry")
 a.agent, a.model, effort = profile["harness"], profile["model"], profile["reasoning_effort"]
 smoke = a.agent == "oracle"
@@ -49,8 +50,9 @@ if not 1 <= size <= 10000:
     p.error("size must be between 1 and 10000 and within the eligible pool")
 if a.case is not None and (not smoke or not 1 <= a.case <= size):
     p.error("--case is a single synthetic diagnostic within --size")
-if zero and not smoke and not a.dry_run:
-    p.error("A real ZeroShot run requires a qualified provider-only route. Local Harbor Docker has no provider domain allowlist; use --dry-run to prepare and verify the native cohort without inference.")
+real_luna = zero and not smoke and a.model == "gpt-6-luna" and a.agent in ("simple-agent","pi-agent-session","codex-sdk") and effort=="medium"
+if zero and not smoke and not a.dry_run and not real_luna:
+    p.error("Only the three exact subscription Luna Medium harnesses have a fixed provider route")
 fixtures = ROOT / "tasks/_harbor/fixture"
 paths = [((a.shared or fixtures/"shared").resolve(strict=True)),
          ((a.examples or fixtures/"examples").resolve(strict=True)),
@@ -79,7 +81,16 @@ task_dir = ROOT/"tasks"/a.task/"harbor"
 env = dict(os.environ, MEME_INPUT_MODE="synthetic" if smoke else "local-release",
            MEME_SHARED=str(paths[0]), MEME_EXAMPLES=str(paths[1]), MEME_ROSTER=str(paths[2]),
            MEME_ROSTER_SHA256=a.roster_sha256,
-           MEME_UID=str(os.getuid()), MEME_GID=str(os.getgid()))
+           MEME_UID=str(os.getuid()), MEME_GID=str(os.getgid()), PYTHONPATH=str(ROOT),
+           MEME_SEED=str(a.seed), MEME_SIZE=str(size), MEME_JOB_EVIDENCE=str(job/"private"/"mcp-evidence"))
+if real_luna:
+    auth_rel=".codex/auth.json" if a.agent=="codex-sdk" else ".pi/agent/auth.json"
+    auth=Path.home()/auth_rel
+    if not auth.is_file() or auth.stat().st_mode & 0o077:
+        p.error("Existing private subscription login file required")
+    env.update(MEME_AUTH_FILE=str(auth),MEME_AUTH_TARGET="/home/agent/"+auth_rel)
+if zero and smoke:
+    (job/"private").mkdir(mode=0o700)
 if zero:
     ordinals = [a.case] if a.case is not None else list(range(1,size+1))
     evaluator = harbor_python()
@@ -99,6 +110,7 @@ inputs = subprocess.check_output(["git","ls-files","-z","--",
         "tasks/copy_trading_zeroshot","tasks/copy_trading_modeling","tasks/input_releases.py","kaggle-kit/mount.py",
         "kaggle-kit/compatibility/synthetic_cases.py","tasks/_harbor/serve.py",
         "tasks/_harbor/Dockerfile","LICENSE"],cwd=ROOT).decode().split("\0")
+inputs += ["tasks/_harbor/provider.py"]
 inputs = [s for s in inputs if s and "/harbor/" not in s and
           (s.endswith((".py",".json","requirements-mcp.txt","Dockerfile")) or s=="LICENSE")]
 # Fingerprint the MCP build inputs to make the stable image tag reproducible.
@@ -130,13 +142,35 @@ def build_mcp(args):
         build.stdin.close()
         if build.wait(): raise SystemExit("building local MCP image failed")
 
+# The participant gets only tracked public executable source; no responses,
+# historical results, datasets, local keys, node_modules, or host directories.
+agent_inputs = subprocess.check_output(["git","ls-files","-z","--",
+    "tasks/copy_trading_zeroshot","tasks/_harbor","tasks/input_releases.py",
+    "benchmarks/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium",
+    "benchmarks/copy_trading_zeroshot/codex-sdk+GPT-6-Luna-Medium",
+    "benchmarks/copy_trading_zeroshot/pi-agent-session+GPT-6-Luna-Medium","package.json","package-lock.json"],cwd=ROOT).decode().split("\0")
+agent_inputs = [f for f in agent_inputs if f and "/harbor/" not in f and
+    not any(x in f for x in ("/v8-","/v9-","/fixture/","/reports/")) and f.endswith((".py",".json",".mjs",".sh",".Dockerfile"))]
+agent_inputs += ["tasks/_harbor/participant.py"]
+agent_hash=hashlib.sha256()
+for name in sorted(set(agent_inputs)):
+    agent_hash.update(name.encode()+b"\0"+hashlib.sha256((ROOT/name).read_bytes()).digest())
+agent_hash.update((ROOT/"tasks/_harbor/agent.Dockerfile").read_bytes())
+agent_target={"codex-sdk":"luna-codex","pi-agent-session":"luna-pi","simple-agent":"luna-simple"}.get(a.agent,"oracle") if real_luna else "oracle"
+agent_image={"luna-codex":"memebench-agent:codex","luna-pi":"memebench-agent:pi","luna-simple":"memebench-agent:simple"}.get(agent_target,"memebench-agent:local")
+agent_hash.update(str(os.getuid()).encode()+b":"+str(os.getgid()).encode()+b":"+agent_target.encode())
 def build_agent(args):
-    subprocess.run([*args, "-"], input=agent_dockerfile.read_bytes(), check=True)
+    with subprocess.Popen([*args,"-f","tasks/_harbor/agent.Dockerfile","--target",agent_target,"--build-arg",f"AGENT_UID={os.getuid()}","--build-arg",f"AGENT_GID={os.getgid()}","-"],stdin=subprocess.PIPE) as build:
+        with tarfile.open(fileobj=build.stdin,mode="w|gz") as tar:
+            for name in sorted(set(agent_inputs + ["tasks/_harbor/agent.Dockerfile"])):
+                tar.add(ROOT/name,arcname=name,recursive=False)
+        build.stdin.close()
+        if build.wait(): raise SystemExit("building local Agent image failed")
 
 agent_dockerfile = ROOT/"tasks/_harbor/agent.Dockerfile"
 if not a.dry_run:
     ensure_image("memebench-mcp:local", h.hexdigest(), build_mcp)
-    ensure_image("memebench-agent:local", hashlib.sha256(agent_dockerfile.read_bytes()).hexdigest(), build_agent)
+    ensure_image(agent_image, agent_hash.hexdigest(), build_agent)
 
 def harbor_cmd(path):
     cmd = [harbor,"run","-p",str(path),"-a",a.agent,"-n","1","-r","0","--job-name",job_name,"-o",str(jobs)]
@@ -147,7 +181,7 @@ def harbor_cmd(path):
 if zero:
     with tempfile.TemporaryDirectory(prefix="native-taskset-",dir=jobs) as directory:
         dataset = Path(directory)/"tasks"
-        plan = prepare(task_dir,dataset,ordinals,seed=a.seed,size=size,synthetic=smoke)
+        plan = prepare(task_dir,dataset,ordinals,seed=a.seed,size=size,synthetic=smoke,persistent=True,provider=real_luna, agent_image=agent_image)
         plan["commit"] = commit
         if not smoke:
             data = json.loads(roster.read_text())
@@ -159,6 +193,9 @@ if zero:
                   "agents":[{"name":a.agent,"model_name":a.model,
                              "kwargs":{"reasoning_effort":effort} if effort else {}}],
                   "tasks":[{"path":str(dataset/c["task"])} for c in plan["cases"]]}
+        native["environment"]={"import_path":"tasks._harbor.persistent:PersistentMCP"}
+        if real_luna:
+            native["agents"]=[{"import_path":"tasks._harbor.harbor_agent:LunaHarness","model_name":a.model,"kwargs":{"harness":a.agent}}]
         native_path = job/"native-job-input.json"
         native_path.write_text(json.dumps(native,indent=2)+"\n")
         subprocess.run([*evaluator,"-c",
@@ -172,11 +209,33 @@ if zero:
         if a.dry_run:
             print("Dry run verified: "+str(job/"batch-plan.json"))
         else:
-            run_observed([harbor,"run","-c",str(native_path)],env,task_dir,job,expected_trials=len(ordinals))
-            subprocess.run([*evaluator,"-m","tasks.copy_trading_zeroshot.harbor_batch","reconcile",
-                            "--job",str(job),"--ordinals",",".join(map(str,ordinals)),
-                            "--shared",str(paths[0]),"--examples",str(paths[1]),
-                            "--seed",str(a.seed),"--size",str(size),"--synthetic"],check=True,cwd=ROOT)
+            with start_mcp(env,job_name,real=real_luna):
+                run_observed([harbor,"run","-c",str(native_path)],env,task_dir,job,expected_trials=len(ordinals))
+            reconcile=[*evaluator,"-m","tasks.copy_trading_zeroshot.harbor_batch","reconcile",
+                       "--job",str(job),"--ordinals",",".join(map(str,ordinals)),
+                       "--shared",str(paths[0]),"--examples",str(paths[1]),
+                       "--seed",str(a.seed),"--size",str(size)]
+            if smoke:
+                reconcile+=["--synthetic"]
+            else:
+                observed=set()
+                for meter in job.glob("*__*/artifacts/evidence/provider.jsonl"):
+                    for line in meter.read_text().splitlines():
+                        row=json.loads(line)
+                        if row.get("event") in ("response.completed","response.done"):
+                            observed.add(row.get("model"))
+                if not observed or any(not isinstance(m,str) or not (m=="gpt-6-luna" or m.startswith("gpt-6-luna-20")) for m in observed):
+                    raise SystemExit("Provider-returned exact Luna identity absent or mismatched")
+                if len(observed)!=1:raise SystemExit("Mixed provider model revisions")
+                metadata={"configuration":str(entry.relative_to(ROOT)),"system":{
+                    "provider":"openai-codex","requested_model":a.model,"returned_model":next(iter(observed)),
+                    "server_revision":None,"harness":a.agent,"harness_version":
+                    "0.174.0" if a.agent=="codex-sdk" else "1.8.0",
+                    "reasoning_effort":effort,"auth_mode":"subscription_oauth"}}
+                metadata_path=job/"system.json"
+                metadata_path.write_text(json.dumps(metadata))
+                reconcile+=["--entry",str(metadata_path)]
+            subprocess.run(reconcile,check=True,cwd=ROOT)
 else:
     run_observed(harbor_cmd(task_dir),env,task_dir,job)
     trial, = job.glob("*/result.json")

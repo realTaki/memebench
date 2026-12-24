@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import {execFileSync} from 'node:child_process';
 // MEMEBench's single-case integration; the Codex SDK itself is an upstream dependency.
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
@@ -63,10 +64,13 @@ async function main() {
     if(i<0)return null;
     return realpathSync(flag(args,'--task-dataset'));
   };
-  const python=specs.coin.command,binding=flag(specs.coin.args,'--run-binding');
-  const dataset=realpathSync(flag(specs.coin.args,'--dataset'));assert.ok(isAbsolute(python));
-  const taskDataset=optionalDataset(specs.coin.args);
+  const harbor=process.env.MEMEBENCH_HARBOR==="1";
+  const python=harbor?"/usr/local/bin/python3":specs.coin.command;
+  const binding=harbor?execFileSync(python,["-m","tasks._harbor.participant","binding",rolesConfig],{encoding:"utf8"}).trim():flag(specs.coin.args,'--run-binding');
+  const dataset=harbor?"/input/shared":realpathSync(flag(specs.coin.args,'--dataset'));assert.ok(isAbsolute(python));
+  const taskDataset=harbor?null:optionalDataset(specs.coin.args);
   for(const [role,s] of Object.entries(specs)) {
+    if(harbor){assert.equal(s.transport,"streamable-http");assert.equal(s.url,"http://mcp-server:8000/"+role+"/mcp");continue}
     assert.equal(s.transport,'stdio');assert.equal(s.command,python);
     assert.equal(flag(s.args,'--role'),role);assert.equal(flag(s.args,'--run-binding'),binding);
     assert.equal(realpathSync(flag(s.args,'--dataset')),dataset);
@@ -89,7 +93,7 @@ async function main() {
     localTrace=job.local_trace ? openLocalTrace(repo,job) : undefined;
     const work=join(root,'scratch'),home=join(root,'mcp-home');
     mkdirSync(work,{mode:0o700});mkdirSync(home,{mode:0o700});
-    const env={PATH:'/usr/bin:/bin',HOME:homedir(),CODEX_HOME:resolve(process.env.CODEX_HOME||join(homedir(),'.codex')),
+    const env={PATH:'/usr/bin:/bin',HOME:homedir(),...(harbor?{MEMEBENCH_HARBOR:'1'}:{}),CODEX_HOME:resolve(process.env.CODEX_HOME||join(homedir(),'.codex')),
       ...(process.env.XDG_RUNTIME_DIR?{XDG_RUNTIME_DIR:process.env.XDG_RUNTIME_DIR}:{}),BENCH_CODEX_BIN:bin};
     const step5=job.model==='step-5';
     const provider=step5?{base_url:step5Base(),name:'MEMEBench Step 5',env_key:'STEP5_API_KEY',wire_api:'responses',request_max_retries:0,stream_max_retries:0}:null;

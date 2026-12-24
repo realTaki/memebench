@@ -44,17 +44,21 @@ def cgroup_limits(pid):
 def observe(trial):
     # Harbor v0.15 names the Compose project after its trial directory.
     ids = docker("ps", "-q", "--filter", f"label=com.docker.compose.project={trial.name.lower()}").splitlines()
+    persistent=os.environ.get("MEME_MCP_CONTAINER")
+    if persistent:
+        try: ids += [docker("inspect","--format","{{.Id}}",persistent)]
+        except subprocess.CalledProcessError:return None
     if len(ids) != 2:
         return None
-    fields = ('{{index .Config.Labels "com.docker.compose.service"}} '
+    fields = ('{{if index .Config.Labels "com.docker.compose.service"}}{{index .Config.Labels "com.docker.compose.service"}}{{else}}mcp-server{{end}} {{.Id}} '
               '{{.HostConfig.NanoCpus}} {{.HostConfig.CpuQuota}} {{.HostConfig.CpuPeriod}} '
               '{{.HostConfig.Memory}} {{.HostConfig.MemorySwap}} {{.State.Pid}} {{.Image}}')
     services = {}
     for line in docker("inspect", "--format", fields, *ids).splitlines():
-        service, *nums, image_id = line.split()
+        service, container_id, *nums, image_id = line.split()
         nano, quota, period, memory, memory_swap, pid = map(int, nums)
         cpus = nano / 1e9 if nano else quota / period if quota > 0 and period > 0 else None
-        services[service] = {"image_id": image_id, "cpus": cpus, "memory_bytes": memory,
+        services[service] = {"image_id": image_id,"container_id":container_id,"pid":pid, "cpus": cpus, "memory_bytes": memory,
                              "memory_and_swap_bytes": memory_swap, "kernel_cgroup": cgroup_limits(pid)}
     return services if set(services) == set(LIMITS) else None
 
@@ -73,8 +77,13 @@ def verified(services):
 def run_observed(cmd, env, cwd, job, *, expected_trials=1):
     host = host_profile()
     receipts = {}
+    previous=os.environ.get("MEME_MCP_CONTAINER")
+    if env.get("MEME_MCP_CONTAINER"):
+        os.environ["MEME_MCP_CONTAINER"]=env["MEME_MCP_CONTAINER"]
+    checked=set()
+    stopped=None
     with subprocess.Popen(cmd, env=env, cwd=cwd) as process:
-        while len(receipts) < expected_trials and process.poll() is None:
+        while process.poll() is None:
             for directory in job.glob("*__*"):
                 if not directory.is_dir() or directory.name in receipts:
                     continue
@@ -85,9 +94,31 @@ def run_observed(cmd, env, cwd, job, *, expected_trials=1):
                 if observed is not None:
                     receipts[directory.name] = observed
                     (directory / "resources.json").write_text(json.dumps(observed, indent=2) + "\n")
-            if len(receipts) < expected_trials:
-                time.sleep(.4)
+            if env.get("MEME_AUTH_FILE") and env.get("MEME_MCP_CONTAINER"):
+                for directory in job.glob("*__*"):
+                    result=directory/"result.json"
+                    if directory.name in checked or not result.is_file():continue
+                    try: row=json.loads(result.read_text())
+                    except (OSError,ValueError):continue
+                    checked.add(directory.name)
+                    error=(row.get("exception_info") or {}).get("exception_type")
+                    meter=directory/"artifacts/evidence/provider.jsonl"
+                    entries=[json.loads(line) for line in meter.read_text().splitlines()] if meter.is_file() else []
+                    rejected=[r["status"] for r in entries if r.get("event")=="http" and r.get("status") in (401,403,429)]
+                    models={r.get("model") for r in entries if r.get("event") in ("response.completed","response.done")}
+                    wrong=any(not isinstance(m,str) or not (m=="gpt-6-luna" or m.startswith("gpt-6-luna-20")) for m in models)
+                    if (error and error!="AgentTimeoutError") or rejected or wrong:
+                        stopped={"trial":directory.name,"error":error,"provider_status":rejected,"model_mismatch":wrong}
+                        (job/"stopped.json").write_text(json.dumps(stopped))
+                        process.send_signal(__import__("signal").SIGINT)
+                        break
+                if stopped:break
+            time.sleep(.4)
         status = process.wait()
+    if previous is None:
+        os.environ.pop("MEME_MCP_CONTAINER",None)
+    else:
+        os.environ["MEME_MCP_CONTAINER"]=previous
     ok = len(receipts) == expected_trials and all(verified(s) for s in receipts.values())
     profile = {"host": host, "resource_limits_verified": ok}
     if expected_trials == 1 and len(receipts) == 1:
@@ -97,6 +128,8 @@ def run_observed(cmd, env, cwd, job, *, expected_trials=1):
     job.mkdir(parents=True, exist_ok=True)
     receipt = job / "resources.json"
     receipt.write_text(json.dumps(profile, indent=2) + "\n")
+    if stopped:
+        raise SystemExit(f"Stopped at first real inference failure: {job / 'stopped.json'}")
     if status:
         raise subprocess.CalledProcessError(status, cmd)
     if not ok:
