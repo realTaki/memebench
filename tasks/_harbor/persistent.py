@@ -27,7 +27,8 @@ def pending_query_events(path):
 
 async def restart_job_mcp(container, evidence, trial, reason):
     """Recover a stuck prior server ONLY outside the timed Agent phase."""
-    if not re.fullmatch(r"copy_trading_zeroshot-[a-f0-9]{12}-mcp",container):
+    shared=os.getenv("MEME_MCP_LANE")
+    if not shared and not re.fullmatch(r"copy_trading_zeroshot-[a-f0-9]{12}-mcp",container):
         raise ValueError("Not the job-owned MCP container")
     evidence=Path(evidence)
     def log(event):
@@ -37,6 +38,13 @@ async def restart_job_mcp(container, evidence, trial, reason):
     # Preserve any failed activation receipt before restarting a stale worker.
     failed=evidence/"activation-error.json"
     if failed.exists():failed.rename(evidence/f"activation-error-{time.time_ns()}.json")
+    if shared:
+        from tasks._harbor.job_session import stop_lane,launch_lane,wait_lane
+        await asyncio.to_thread(stop_lane,container,shared)
+        await asyncio.to_thread(launch_lane,container,shared)
+        await asyncio.to_thread(wait_lane,container,os.environ["MEME_MCP_LANE_IP"])
+        log("restart_ready")
+        return
     proc=await asyncio.create_subprocess_exec("docker","restart","--time","1",container,stdout=asyncio.subprocess.DEVNULL,stderr=asyncio.subprocess.PIPE)
     _,err=await asyncio.wait_for(proc.communicate(),timeout=30)
     if proc.returncode:raise RuntimeError("Could not restart job-owned MCP: "+err.decode(errors="replace")[-180:])
@@ -75,6 +83,8 @@ class PersistentMCP(DockerEnvironment):
             await self.ensure_dirs(["/tests"])
             await self.upload_dir(self.environment_dir,"/tests")
             return
+        if os.getenv("MEME_TASK_MODE")=="copy_trading_modeling":
+            return  # its native session lives until the entire trial ends
         match=re.match(r"^case-(\d+)__",self.session_id)
         if not match:raise RuntimeError("Expected native ZeroShot case trial ID")
         ordinal=int(match.group(1))
@@ -94,6 +104,9 @@ class PersistentMCP(DockerEnvironment):
             await self._exec_mcp(activate,timeout_sec=80)
 
     async def _exec_mcp(self, command, *, timeout_sec=60):
+        if lane:=os.getenv("MEME_MCP_LANE"):
+            from tasks._harbor.job_session import shared_lane_command
+            command=shared_lane_command(lane,command)
         p=await asyncio.create_subprocess_exec("docker","exec",os.environ["MEME_MCP_CONTAINER"],
               "sh","-c",command,stdout=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.PIPE)
         try:out,err=await asyncio.wait_for(p.communicate(),timeout=timeout_sec)
@@ -106,12 +119,13 @@ class PersistentMCP(DockerEnvironment):
     async def service_exec(self, command, *, service=None, cwd=None, env=None, timeout_sec=None, user=None):
         if service=="mcp-server":
             if command=="python tasks/_harbor/serve.py collect":
-                command+=" "+self.session_id
+                modeling=os.getenv("MEME_TASK_MODE")=="copy_trading_modeling"
+                if not modeling:command+=" "+self.session_id
                 result=await self._exec_mcp(command,timeout_sec=timeout_sec or 60)
                 self._collected_active_trial=True
                 # Agent has stopped; only query counts/hashes remain. Do not
                 # accumulate raw pages across 200 disposable trials.
-                if os.getenv("MEME_QUERY_ARTIFACTS")=="1":
+                if not modeling and os.getenv("MEME_QUERY_ARTIFACTS")=="1":
                     evidence=Path(os.environ["MEME_JOB_EVIDENCE"])
                     pending=pending_query_events(evidence/"query-events.jsonl")
                     if pending:
@@ -129,6 +143,9 @@ class PersistentMCP(DockerEnvironment):
             raise RuntimeError("No matching active MCP trial collected; refuse stale evidence")
         target=Path(target_path)
         target.parent.mkdir(parents=True,exist_ok=True)
+        if lane:=os.getenv("MEME_MCP_LANE"):
+            if not source_path.startswith("/evidence/"):raise ValueError("Unknown shared-lane artifact")
+            source_path=str(Path(lane).parent/source_path.removeprefix("/evidence/"))
         p=await asyncio.create_subprocess_exec("docker","cp",os.environ["MEME_MCP_CONTAINER"]+":"+source_path,str(target),
              stdout=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.PIPE)
         _,err=await p.communicate()

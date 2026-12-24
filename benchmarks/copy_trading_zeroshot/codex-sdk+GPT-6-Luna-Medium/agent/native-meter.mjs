@@ -9,9 +9,11 @@ export function nativeMeter(thread,{model,role,path=NATIVE_METER_PATH}){
     const base={request,requested_model:model,source:'codex-sdk-turn',role};
     const record=(event,extra={})=>appendFileSync(path,JSON.stringify({...base,event,...extra})+'\n',{mode:0o600});
     record('native.turn.requested');
+    const interrupted=()=>role==='modeling'&&args[1]?.signal?.aborted&&args[1].signal.reason==='memebench_fit_deadline';
+    const failure=()=>interrupted()?record('native.turn.interrupted',{reason:'fit_deadline'}):record('native.turn.failed');
     let result;
     try{result=await thread.runStreamed(...args);}
-    catch(error){record('native.turn.failed');throw error;}
+    catch(error){failure();throw error;}
     async function* observed(){
       let terminal=false;
       try {
@@ -23,17 +25,18 @@ export function nativeMeter(thread,{model,role,path=NATIVE_METER_PATH}){
             record('native.turn.completed',{usage});
             terminal=true;
           }else if(event.type==='turn.failed'&&!terminal){
-            record('native.turn.failed');terminal=true;
+            failure();terminal=true;
           }
           yield event;
         }
       }catch(error){
-        if(!terminal){record('native.turn.failed');terminal=true;}
+        if(!terminal){failure();terminal=true;}
         throw error;
       }
+      if(!terminal&&interrupted())record('native.turn.interrupted',{reason:'fit_deadline'});
       // A stream closed by a deadline without a terminal has no measured usage.
-      // Leave it as a requested turn with no completion rather than inventing
-      // a provider error, terminal response, cache hit, or HTTP status.
+      // Only a deliberate fit transition is marked interrupted; otherwise leave
+      // the request incomplete without inventing usage or a provider error.
     }
     return {...result,events:observed()};
   }

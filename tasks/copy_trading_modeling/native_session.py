@@ -31,24 +31,24 @@ class NativeModelingSession:
         self.evidence=Path(evidence);self.query_root=Path(query_root)
         self.files=RunFiles(self.evidence/"ledger", count=self.size)
         self.clock=clock;self.lock=RLock();self.phase="fit";self.fit_start=clock();self.fit_end=self.fit_start+self.fit_ns
-        self.live_start=self.live_end=None;self.records=[];self.case_times=[];self.issued=None;self.issued_at=None
+        self.live_start=self.live_end=None;self.fit_transition=None;self.records=[];self.case_times=[];self.issued=None;self.issued_at=None
         self._progress()
 
-    def _live(self, now):
-        self.phase="live";self.live_start=now;self.live_end=now+self.live_ns
+    def _live(self, now, reason):
+        self.phase="live";self.fit_transition=reason;self.live_start=now;self.live_end=now+self.live_ns
         self._progress()
 
     def _advance(self):
         now=self.clock()
         if self.phase=="fit" and now>=self.fit_end:
-            self._live(self.fit_end)
+            self._live(self.fit_end, "fit_deadline")
         if self.phase=="live" and now>=self.live_end:
             self.phase="timeout";self._progress()
         return now
 
     def _status(self):
         due=self.fit_end if self.phase=="fit" else self.live_end
-        r={"phase":self.phase,"cutoff":self.roster.cutoff.isoformat(),"seed":self.roster.seed,"size":self.size,
+        r={"phase":self.phase,"fit_transition":self.fit_transition,"cutoff":self.roster.cutoff.isoformat(),"seed":self.roster.seed,"size":self.size,
            "submitted":len(self.records),"paper_sample":self.roster.paper_sample,"fit_seconds":FIT_SECONDS,"shared_live_seconds":live_seconds(self.size),
            "remaining_seconds":max(0,(due-self.clock())/NS) if self.phase in ("fit","live") and due is not None else 0}
         return r
@@ -79,7 +79,7 @@ class NativeModelingSession:
                 self._progress();return receipt
             if name=="seal_fit":
                 require(args=={} and self.phase=="fit","fit already closed")
-                self._live(self.clock());return {"sealed":True,**self._status()}
+                self._live(self.clock(), "sealed");return {"sealed":True,**self._status()}
             require(self.phase=="live","finish fit before reading a live signal")
             binding=self.roster.bindings[len(self.records)]
             if name=="current_signal":
@@ -120,6 +120,6 @@ class NativeModelingSession:
                     and all(self.live_start<=issue<=durable<self.live_end for issue,durable in self.case_times),"incomplete or late Modeling run")
             metrics,_=replay_issued(self.evaluation,[(d["sample_id"],d["follow"]) for d in self.records])
             return {"metrics":metrics,"decisions":self.size,"seed":self.roster.seed,"paper_sample":self.roster.paper_sample,"cutoff":self.roster.cutoff.isoformat(),
-                    "roster_sha256":self.roster.commitment,"fit_elapsed_ns":self.live_start-self.fit_start,
+                    "roster_sha256":self.roster.commitment,"fit_transition":self.fit_transition,"fit_elapsed_ns":self.live_start-self.fit_start,
                     "live_elapsed_ns":self.case_times[-1][1]-self.live_start,"fit_limit_seconds":FIT_SECONDS,
                     "shared_live_limit_seconds":live_seconds(self.size)}

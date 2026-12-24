@@ -17,7 +17,11 @@ def build_servers(synthetic, persist, response):
     from .intake import Binding, resolve_mounts
     from .seeded_roster import SeededRoster, load_seeded_roster, seeded_cutoff, ticks, stamp
     from .history import CutoffHistory
-    evidence=Path("/evidence");query_root=Path("/queries")
+    evidence=Path(os.getenv("MEME_MCP_EVIDENCE_DIR","/evidence"))
+    query_root=Path(os.getenv("MEME_MCP_QUERY_DIR","/queries"))
+    shared=Path(os.getenv("MEME_MCP_SHARED_DIR","/input/shared"))
+    examples=Path(os.getenv("MEME_MCP_EXAMPLES_DIR","/input/examples"))
+    roster_path=Path(os.getenv("MEME_MCP_ROSTER_DIR","/input/roster"))/"roster.json"
     evidence.mkdir(exist_ok=True)
     if not query_root.is_dir():raise ValueError("Missing evaluator query artifact directory")
     seed=int(os.environ["MEME_SEED"]);size=int(os.environ["MEME_SIZE"]);paper=os.environ["MEME_PAPER_SAMPLE"]=="1"
@@ -31,7 +35,7 @@ def build_servers(synthetic, persist, response):
         values=sorted(rng.sample(range(1,4*size+1),size))
         bindings=tuple(Binding(i,0,i-1,cut+timedelta(seconds=v),500+v,v.to_bytes(16,"big")) for i,v in enumerate(values,1))
         roster=SeededRoster(cut,bindings,sha256(b"".join(b.sample_id for b in bindings)).hexdigest(),seed,start,end,paper)
-        money=json.loads(Path("/input/examples/fixture.json").read_text())
+        money=json.loads((examples/"fixture.json").read_text())
         class DynamicFixtureEvaluation(FakeEvaluation):
             def read_row_group(self, group, columns):
                 assert group==0 and len(self.issued)==size
@@ -43,11 +47,11 @@ def build_servers(synthetic, persist, response):
             row["gross_sell_proceeds_usd"]=money["gross_sell_proceeds_usd"]
             row["net_swap_cashflow_usd"]=money["net_swap_cashflow_usd"]
         evaluator.table=pa.Table.from_pylist(rows)
-        history=CutoffHistory(Path("/input/shared"),cut)
+        history=CutoffHistory(shared,cut)
     else:
         from tasks.copy_trading_zeroshot.benchmark import Evaluation
-        mounts=resolve_mounts("/input/shared","/input/examples",local_fixture=True)
-        roster=load_seeded_roster(mounts,"/input/roster/roster.json",os.environ["MEME_ROSTER_SHA256"])
+        mounts=resolve_mounts(shared,examples,local_fixture=True)
+        roster=load_seeded_roster(mounts,roster_path,os.environ["MEME_ROSTER_SHA256"])
         if roster.seed!=seed or roster.size!=size or roster.paper_sample!=paper:raise ValueError("Modeling roster configuration differs")
         evaluator=Evaluation.from_dataset(mounts.shared,task_dataset=mounts.task)
         history=CutoffHistory(mounts.shared,roster.cutoff)

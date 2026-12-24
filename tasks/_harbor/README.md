@@ -19,7 +19,16 @@ Harbor's native agent parameters and the Compose container limits agree.
 The launcher builds the common Agent runtime with the selected harness layer once per configuration (Simple/Pi share their SDK layer; Codex has its own CLI layer). Each harness has its own stable local tag; Docker shares the identical underlying dependency layers. It reuses the selected image throughout a batch. No per-question installs, downloads or image builds. Build and container setup time are separate from Harbor’s 300-second Agent phase. The separate
 verifier starts after the participant stops and does not share its budget.
 
-Run one trial at a time on a specified host. The launcher stores
+Default standalone runs one trial at a time on a specified host. An explicit
+shared-MCP run can overlap one independent ZeroShot Agent and one Modeling
+Agent on the same host. Both native Harbor jobs attach to one 2-vCPU/8-GiB
+MCP container, with the dataset mounted once and separate task-native service
+processes, Docker networks, private roster, evidence and query directories.
+Each Agent still has its own 1-vCPU/6-GiB cgroup. The different MCP listener
+addresses/isolated networks prevent the agents from connecting across tasks.
+No model provider requests pass through that container. This can share the
+MCP CPU and host throughput between jobs; record actual overlap and report
+timing as co-located rather than claiming isolated timing equivalence. The launcher stores
 `resources.json` with architecture, CPU model, available logical cores,
 trial concurrency, exact image IDs, Docker-observed limits, and kernel cgroup limits when
 available. A matching resource ceiling does not make different processors
@@ -180,3 +189,30 @@ unknown exit codes, truncated SDK output or a trace limit are not proof of a
 successful command. The raw Agent artifact is not trusted scoring evidence.
 No tool response, prompt, phase deadline, data access, or scorer is changed;
 old experiments do not gain retroactive traces.
+
+### Shared MCP for two task kinds
+
+For a co-located run on a 4-CPU host, choose an empty common job output root,
+and run one existing ZeroShot entry and one existing Modeling entry with the
+same explicit shared MCP environment. For example (use the actual local
+release paths and desired profile):
+
+```sh
+mkdir -p processing/harbor-jobs/shared-example
+export MEME_SHARED_MCP_JOB_ROOT="$(realpath processing/harbor-jobs/shared-example)"
+export MEME_SHARED_MCP_NAME=memebench-shared-example-mcp
+benchmarks/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/run.sh --shared /path/shared --examples /path/examples --jobs-dir "$MEME_SHARED_MCP_JOB_ROOT/zero" &
+zero=$!
+benchmarks/copy_trading_modeling/simple-agent+GPT-6-Luna-Medium/run.sh --shared /path/shared --examples /path/examples --jobs-dir "$MEME_SHARED_MCP_JOB_ROOT/modeling" &
+modeling=$!
+wait "$zero"; zero_status=$?
+wait "$modeling"; modeling_status=$?
+docker rm -f "$MEME_SHARED_MCP_NAME"
+```
+
+Create the root first. Each job starts/stops only its own native MCP process
+and private network; the outer owner stops the shared container only after
+both jobs end. The source tree and common shared/examples mount must remain
+the same for the entire shared run. Individual ZeroShot case containers still
+rotate independently, while Modeling keeps one session. The isolated
+synthetic qualification `tasks/_harbor/tests/run_shared.sh` uses no models; the [checked receipt](tests/shared-qualification.json) records the actual two-lane resource and verifier results.

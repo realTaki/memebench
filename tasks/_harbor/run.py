@@ -1,5 +1,7 @@
 """Build the allowlisted local evaluator and run the selected Harbor task."""
 import argparse
+import contextlib
+import fcntl
 import json
 import uuid
 import os
@@ -150,6 +152,13 @@ if not zero:
             "from tasks.copy_trading_modeling.seeded_roster import seeded_cutoff,ticks,stamp;from tasks.tests.test_modeling_history import create_fixture;"
             "s=datetime(2024,7,1,tzinfo=timezone.utc);e=s+timedelta(days=14);"
             "create_fixture(Path(sys.argv[1]),stamp(seeded_cutoff(ticks(s),ticks(e),int(sys.argv[2]))[0]))",str(fixture_dir),str(a.seed)],cwd=ROOT,check=True)
+        if env.get("MEME_SHARED_MCP_NAME"):
+            # Keep fixture generation outside processing/ (source reader
+            # enforces that), then move only the tiny invented test files
+            # into the shared container's read-only jobs mount.
+            mounted_fixture=tempfile.TemporaryDirectory(prefix="modeling-synthetic-",dir=env["MEME_SHARED_MCP_JOB_ROOT"])
+            for child in fixture_dir.iterdir():shutil.move(str(child),mounted_fixture.name)
+            fixture_dir=Path(mounted_fixture.name)
         env["MEME_SHARED"]=str(fixture_dir)
     else:
         roster=roster_dir/"roster.json"
@@ -236,8 +245,12 @@ def build_agent(args):
 
 agent_dockerfile = ROOT/"tasks/_harbor/agent.Dockerfile"
 if not a.dry_run:
-    ensure_image("memebench-mcp:local", h.hexdigest(), build_mcp)
-    ensure_image(agent_image, agent_hash.hexdigest(), build_agent)
+    with contextlib.ExitStack() as stack:
+        if env.get("MEME_SHARED_MCP_NAME"):
+            lock=stack.enter_context((Path(env["MEME_SHARED_MCP_JOB_ROOT"])/".image-build.lock").open("a"))
+            fcntl.flock(lock,fcntl.LOCK_EX)
+        ensure_image("memebench-mcp:local", h.hexdigest(), build_mcp)
+        ensure_image(agent_image, agent_hash.hexdigest(), build_agent)
 
 def harbor_cmd(path):
     cmd = [harbor,"run","-p",str(path),"-a",a.agent,"-n","1","-r","0","--job-name",job_name,"-o",str(jobs)]
@@ -263,6 +276,8 @@ if zero:
             data = json.loads(roster.read_text())
             plan.update(queue_sha256=data["queue_sha256"],roster_sha256=env["MEME_ROSTER_SHA256"],paper_sample=data["paper_only"],
                         official_cohort=data["release"] is not None)
+        if env.get("MEME_SHARED_MCP_NAME"):
+            plan["execution_topology"]="two-agents-shared-mcp"
         (job/"batch-plan.json").write_text(json.dumps(plan,indent=2)+"\n")
         native = {"job_name":job_name,"jobs_dir":str(jobs),"n_attempts":1,"n_concurrent_trials":1,
                   "retry":{"max_retries":0},
@@ -358,8 +373,17 @@ else:
         bind: {create_host_path: false}
     depends_on:""")
             compose.write_text(yml)
+        if env.get("MEME_SHARED_MCP_NAME"):
+            yml=compose.read_text().split("    depends_on:",1)[0]
+            compose.write_text(yml+"""networks:
+  evidence:
+    external: true
+    name: ${MEME_EVIDENCE_NETWORK:?}
+""")
         native={"job_name":job_name,"jobs_dir":str(jobs),"n_attempts":1,"n_concurrent_trials":1,"retry":{"max_retries":0},
                 "agents":[{"name":"oracle"}] if smoke else [{"import_path":"tasks._harbor.harbor_agent:LunaModelingHarness","model_name":a.model,"kwargs":{"harness":a.agent,"seed":a.seed,"size":size,"runtime_auth_file":auth_rel,"task_instruction_version":TASK_PROMPT_VERSION,"task_instruction_sha256":digest}}],"tasks":[{"path":str(task)}]}
+        if env.get("MEME_SHARED_MCP_NAME"):
+            native["environment"]={"import_path":"tasks._harbor.persistent:PersistentMCP"}
         native_path=job/"native-job-input.json";native_path.write_text(json.dumps(native,indent=2)+"\n")
         plan={"schema":"memebench-native-modeling-plan-v1","commit":commit,"seed":a.seed,"size":size,"fit_seconds":1800,
               "shared_live_seconds":30*size,"agent_timeout_seconds":1800+30*size,"native_trials":1,"synthetic":smoke,
@@ -367,11 +391,14 @@ else:
               "artifact_hashes":{str(f.relative_to(task)):hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(task.rglob("*")) if f.is_file()}}
         if not smoke:
             doc=json.loads(roster.read_text());plan.update(cutoff=doc["cutoff"],ordered_identity_sha256=doc["ordered_identity_sha256"],evaluation_protocol=DIRECT_PROTOCOL,task_instruction_version=TASK_PROMPT_VERSION,task_instruction_sha256=digest)
+        if env.get("MEME_SHARED_MCP_NAME"):
+            plan["execution_topology"]="two-agents-shared-mcp"
         (job/"batch-plan.json").write_text(json.dumps(plan,indent=2)+"\n")
         subprocess.run([*evaluator,"-c","import sys;from pathlib import Path;from harbor.models.job.config import JobConfig;from harbor.models.task.task import Task;cfg=JobConfig.model_validate_json(Path(sys.argv[1]).read_text());assert len(cfg.tasks)==1 and cfg.n_concurrent_trials==1;t=Task(cfg.tasks[0].path);import hashlib;kw=cfg.agents[0].kwargs;assert 'task_instruction_sha256' not in kw or hashlib.sha256(t.instruction.encode()).hexdigest()==kw['task_instruction_sha256']",str(native_path)],check=True,cwd=ROOT)
         if a.dry_run:
             print("Dry run verified: "+str(job/"batch-plan.json"));sys.exit(0)
-        run_observed([harbor,"run","-c",str(native_path)],env,task_dir,job)
+        with (start_mcp(env,job_name,real=real_luna,task=a.task) if env.get("MEME_SHARED_MCP_NAME") else contextlib.nullcontext()):
+            run_observed([harbor,"run","-c",str(native_path)],env,task_dir,job)
     trial, = job.glob("*/result.json");rec=json.loads(trial.read_text())
     reward=(rec.get("verifier_result") or {}).get("rewards") or {}
     if rec.get("exception_info") or reward.get("scored_cases")!=size:

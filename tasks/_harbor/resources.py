@@ -91,6 +91,8 @@ def verified(services, *, reviewed_host_swap_total_bytes=None):
 
 def run_observed(cmd, env, cwd, job, *, expected_trials=1):
     host = host_profile()
+    if env.get("MEME_MCP_LANE"):
+        host.update(shared_mcp=True, concurrent_agent_ceiling=2, mcp_cpu_ceiling_shared=True)
     receipts = {}
     previous=os.environ.get("MEME_MCP_CONTAINER")
     if env.get("MEME_MCP_CONTAINER"):
@@ -105,7 +107,7 @@ def run_observed(cmd, env, cwd, job, *, expected_trials=1):
                 # A recovering MCP may have a new PID after pre-Agent
                 # startup. Measure the actual activated trial, not its stale
                 # predecessor before the bounded recovery finishes.
-                if env.get("MEME_MCP_CONTAINER"):
+                if env.get("MEME_MCP_CONTAINER") and env.get("MEME_TASK_MODE")!="copy_trading_modeling":
                     try:active=json.loads((Path(env["MEME_JOB_EVIDENCE"])/"active.json").read_text())
                     except (OSError,ValueError):continue
                     if active.get("trial")!=directory.name:continue
@@ -116,7 +118,7 @@ def run_observed(cmd, env, cwd, job, *, expected_trials=1):
                 if observed is not None:
                     receipts[directory.name] = observed
                     (directory / "resources.json").write_text(json.dumps(observed, indent=2) + "\n")
-            if env.get("MEME_AUTH_FILE") and env.get("MEME_MCP_CONTAINER"):
+            if env.get("MEME_AUTH_FILE") and env.get("MEME_MCP_CONTAINER") and env.get("MEME_TASK_MODE")!="copy_trading_modeling":
                 for directory in job.glob("*__*"):
                     result=directory/"result.json"
                     if directory.name in checked or not result.is_file():continue

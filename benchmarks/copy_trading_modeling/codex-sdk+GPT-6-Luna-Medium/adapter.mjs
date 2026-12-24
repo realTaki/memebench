@@ -7,10 +7,12 @@ import {createRequire} from 'node:module';
 import {Codex} from '@openai/codex-sdk';
 import {nativeThread} from '../../copy_trading_zeroshot/codex-sdk+GPT-6-Luna-Medium/agent/launcher.mjs';
 import {assertSubscription,selectAuth} from '../../copy_trading_zeroshot/codex-sdk+GPT-6-Luna-Medium/agent/auth.mjs';
-import {complete,continuePrompt,cwd} from '../../../tasks/copy_trading_modeling/agent/common.mjs';
+import {complete,continuePrompt,cwd,fitTransition,FIT_STEER} from '../../../tasks/copy_trading_modeling/agent/common.mjs';
 import {createNativeLocalTrace,NATIVE_TRACE_PATH} from '../../../tasks/copy_trading_zeroshot/agent/native-local-trace.mjs';
 
-export async function run(job,client,meter,prompt){
+export async function run(job,client,meter,prompt,initial){
+  const phase=fitTransition(client,initial??await client.status());
+  try {
   const target={arm64:'aarch64',x64:'x86_64'}[process.arch];
   if(!target||process.platform!=='linux')throw Error('unsupported_codex_platform');
   const pkg=createRequire(import.meta.url).resolve('@openai/codex-linux-'+process.arch+'/package.json');
@@ -33,18 +35,30 @@ export async function run(job,client,meter,prompt){
     meter.request();
     if(!consumedHash){consumedHash=createHash('sha256').update(next,'utf8').digest('hex');
       if(consumedHash!==job.task_instruction_sha256)throw Error('invalid_task_instruction');}
-    const {events}=await thread.runStreamed(next);
-    let terminal=false;
-    for await(const event of events){
-      trace.sdk('modeling',event,cwd);
-      if(event.type==='turn.failed')throw Error('sdk_turn_failed');
-      if(event.type==='turn.completed'){
-        terminal=true;meter.observe(event.usage);break;
+    // Native SDK cancellation also terminates its CLI turn. Reusing the
+    // existing Thread preserves its native thread id, completed history and /work.
+    // If setup itself finished after the fit clock, keep the canonical task
+    // block and append the runtime phase notice to that first input.
+    if(phase.takeSteer())next=next===prompt?prompt+'\n\n'+FIT_STEER:FIT_STEER;
+    let terminal=false,turnError;
+    try{
+      const {events}=await thread.runStreamed(next,{signal:phase.signal});
+      for await(const event of events){
+        trace.sdk('modeling',event,cwd);
+        if(event.type==='item.completed'&&event.item?.type==='mcp_tool_call'&&
+           event.item.status==='completed'&&!event.item.error)
+          phase.observeTool(event.item.tool,event.item.result);
+        if(event.type==='turn.failed')throw Error('sdk_turn_failed');
+        if(event.type==='turn.completed'){
+          terminal=true;meter.observe(event.usage);break;
+        }
       }
-    }
-    if(!terminal)throw Error('sdk_turn_failed');
-    const status=await client.status();
-    if(complete(job,status))return {...status,task_instruction_sha256:consumedHash};
-    next=continuePrompt(status);
+    }catch(error){turnError=error;}
+    if(phase.takeSteer()){next=FIT_STEER;continue;}
+    if(turnError||!terminal)throw Error('sdk_turn_failed');
+    const status=await client.status();phase.observe(status);
+    if(complete(job,status))return {...status,task_instruction_sha256:consumedHash,fit_deadline_steered:phase.steered};
+    next=phase.takeSteer()?FIT_STEER:continuePrompt(status);
   }
+  } finally {phase.close();}
 }

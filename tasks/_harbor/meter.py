@@ -11,7 +11,7 @@ def summarize(paths):
             if not request:continue  # legacy inline-page cohorts have separate accounting
             if row.get('event')=='http':requests.setdefault(request,row)
             elif row.get('event')=='native.turn.requested':turn_requests.setdefault(request,row)
-            elif row.get('event') in ('native.turn.completed','native.turn.failed'):
+            elif row.get('event') in ('native.turn.completed','native.turn.failed','native.turn.interrupted'):
                 if request in turns and turns[request]!=row:raise ValueError('Conflicting native turn receipt')
                 turns[request]=row
             elif row.get('event') in ('response.completed','response.done','response.incomplete','response.failed'):
@@ -40,6 +40,7 @@ def summarize(paths):
     if turns or turn_requests:
         result.update(native_turns_requested=len(turn_requests),native_turns_completed=sum(r.get('event')=='native.turn.completed' for r in turns.values()),
                       native_turns_failed=sum(r.get('event')=='native.turn.failed' for r in turns.values()),
+                      native_turns_interrupted=sum(r.get('event')=='native.turn.interrupted' for r in turns.values()),
                       native_turns_missing=len(set(turn_requests)-set(turns)),
                       requested_models=sorted({r['requested_model'] for r in [*turn_requests.values(),*turns.values()] if isinstance(r.get('requested_model'),str)}),
                       usage_scope='native-sdk-turn',cache_request_hit_rate=None)

@@ -132,7 +132,7 @@ test('Canonical Harbor Modeling instruction reaches each native harness first me
       const {run}=await import(new URL(path,base));
       const before=state().captures.length,piBefore=state().piProviderContexts.length;
       const client={tools:[],async status(){throw Error('unexpected evaluator call after wrong digest')}};
-      await assert.rejects(run(jobFor(harness,rendered),client,meter(),variant),/invalid_task_instruction|pi_turn_failed/);
+      await assert.rejects(run(jobFor(harness,rendered),client,meter(),variant,{phase:"complete",size,submitted:size}),/invalid_task_instruction|pi_turn_failed/);
       assert.equal(state().piProviderContexts.length,piBefore);
       assert.equal(state().captures.length,before+(harness==='pi-agent-session'?1:0));
     }

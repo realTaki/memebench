@@ -147,7 +147,10 @@ RESUME_CHANGES = {
     "tasks/_harbor/serve.py", "tasks/_harbor/persistent.py",
     "tasks/_harbor/resources.py", "tasks/_harbor/harbor_agent.py",
     "tasks/_harbor/provider_recovery.py", "tasks/tests/test_harbor_provider_recovery.py",
-    "tasks/_harbor/run.py", "tasks/_harbor/job_session.py",
+    "tasks/_harbor/run.py", "tasks/_harbor/job_session.py", "tasks/_harbor/meter.py",
+    "benchmarks/copy_trading_zeroshot/codex-sdk+GPT-6-Luna-Medium/agent/native-meter.mjs",
+    "tasks/_harbor/tests/run_shared.sh", "tasks/_harbor/tests/shared-qualification.json",
+    "benchmarks/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/agent/direct.test.mjs",
     "tasks/_harbor/zeroshot_job.py", "tasks/_harbor/README.md", "tasks/_harbor/provider.py",
     "tasks/copy_trading_zeroshot/harbor_batch.py",
     "tasks/copy_trading_zeroshot/score_run.py",
@@ -180,6 +183,10 @@ def verify_resume_revision(original, current):
         return
     subprocess.run(["git","merge-base","--is-ancestor",original,current],cwd=ROOT,check=True)
     changes=set(subprocess.check_output(["git","diff","--name-only",original,current],cwd=ROOT,text=True).splitlines())
+    # Separate Modeling task instructions/fit deadline and documentation/site
+    # do not change an independent ZeroShot treatment. Keep its exact prompt,
+    # data and adapter files subject to the existing source review.
+    changes={c for c in changes if not c.startswith(("site/","tasks/copy_trading_modeling/","benchmarks/copy_trading_modeling/","tasks/tests/test_modeling_")) and c!="AGENTS.md"}
     if not changes <= RESUME_CHANGES:
         raise ValueError("Recovery revision changes benchmark treatment: "+str(sorted(changes-RESUME_CHANGES)))
 

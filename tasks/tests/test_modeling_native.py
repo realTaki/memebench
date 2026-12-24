@@ -63,9 +63,11 @@ class SeededModeling(unittest.TestCase):
     def test_shared_session_history_and_order(self):
         time=[0];r=self.make_session(lambda:time[0]);self.addCleanup(r.files.close);self.addCleanup(r.history.close)
         self.assertEqual(r.dispatch('session_status',{})['phase'],'fit')
+        self.assertIsNone(r.dispatch('session_status',{})['fit_transition'])
         with self.assertRaises(Rejected):r.dispatch('current_signal',{})
         page=r.dispatch('history_query',{'table':'trading','limit':1});self.assertEqual(page['rows'],1)
-        time[0]=100*NS;r.dispatch('seal_fit',{});self.assertEqual(r.live_end,190*NS)
+        time[0]=100*NS;sealed=r.dispatch('seal_fit',{});self.assertEqual(r.live_end,190*NS)
+        self.assertEqual(sealed['fit_transition'],'sealed')
         self.assertEqual(r.dispatch('history_query',{'table':'trading','limit':1,'cursor':page['next_cursor']})['rows'],1)
         for i in range(1,4):
             sig=r.dispatch('current_signal',{});self.assertEqual(sig,r.dispatch('current_signal',{}));self.assertEqual(sig['signal']['ordinal'],i)
@@ -78,8 +80,10 @@ class SeededModeling(unittest.TestCase):
     def test_exact_deadline_and_auto_live(self):
         time=[0];r=self.make_session(lambda:time[0]);self.addCleanup(r.files.close);self.addCleanup(r.history.close)
         time[0]=1800*NS
-        self.assertEqual(r.dispatch('session_status',{})['phase'],'live')
+        status=r.dispatch('session_status',{});self.assertEqual(status['phase'],'live')
+        self.assertEqual(status['fit_transition'],'fit_deadline')
         self.assertEqual(r.live_end,1890*NS)
+        self.assertEqual(r.dispatch('history_query',{'table':'trading','limit':1})['rows'],1)
         r.dispatch('current_signal',{});time[0]=1890*NS
         with self.assertRaises(Rejected):r.dispatch('submit_follow',{'ordinal':1,'follow':False})
         self.assertEqual(r.dispatch('session_status',{})['submitted'],0)

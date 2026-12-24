@@ -15,7 +15,17 @@ from starlette.responses import PlainTextResponse
 from starlette.routing import Route
 import uvicorn
 
-RESULT = Path("/evidence/result.json")
+# Shared-container lanes use independent files and processes. Standalone
+# Harbor remains unchanged. The lane descriptor is owned by the host runner.
+if len(sys.argv)>=3 and sys.argv[1]=="--lane":
+    config=json.loads(Path(sys.argv[2]).read_text())
+    os.environ.update(config)
+    del sys.argv[1:3]
+EVIDENCE=Path(os.getenv("MEME_MCP_EVIDENCE_DIR","/evidence"))
+SHARED=Path(os.getenv("MEME_MCP_SHARED_DIR","/input/shared"))
+EXAMPLES=Path(os.getenv("MEME_MCP_EXAMPLES_DIR","/input/examples"))
+PID_FILE=Path(os.getenv("MEME_MCP_PID_FILE","/tmp/memebench-mcp.pid"))
+RESULT=EVIDENCE/"result.json"
 FIXTURE = os.environ["MEME_INPUT_MODE"] == "synthetic"
 TASK = os.environ["MEME_TASK"]
 
@@ -35,9 +45,9 @@ def response(data):
 
 managers = {}
 PERSISTENT = os.getenv("MEME_PERSISTENT") == "1"
-READY = Path("/evidence/active.json")
-ACTIVATE = Path("/evidence/activate.json")
-FAILED = Path("/evidence/activation-error.json")
+READY = EVIDENCE/"active.json"
+ACTIVATE = EVIDENCE/"activate.json"
+FAILED = EVIDENCE/"activation-error.json"
 
 
 @asynccontextmanager
@@ -45,7 +55,7 @@ async def life(app):
     RESULT.parent.mkdir(exist_ok=True)
     if os.environ["MEME_INPUT_MODE"] not in ("synthetic", "local-release"):
         raise ValueError("Input mode must be explicit")
-    if not all(os.statvfs(path).f_flag & os.ST_RDONLY for path in ("/input/shared","/input/examples")):
+    if not all(os.statvfs(path).f_flag & os.ST_RDONLY for path in (SHARED,EXAMPLES)):
         raise ValueError("Evaluator inputs must be read-only")
 
     if PERSISTENT:
@@ -56,7 +66,7 @@ async def life(app):
         if not FIXTURE:
             from tasks.copy_trading_zeroshot import CopyTrading
             from tasks.copy_trading_zeroshot.release import verify_files
-            shared, examples=Path("/input/shared"),Path("/input/examples")
+            shared, examples=SHARED,EXAMPLES
             verify_files(shared, examples)
             task=CopyTrading.from_dataset(shared,task_dataset=examples)
         activate=asyncio.Event()
@@ -76,11 +86,11 @@ async def life(app):
                 os.environ["MEME_CASE"]=str(request["item"])
                 if READY.is_file():
                     prior=json.loads(READY.read_text())
-                    archive=Path("/evidence/receipts")/prior["trial"]
+                    archive=(EVIDENCE/"receipts")/prior["trial"]
                     archive.mkdir(parents=True,exist_ok=True)
-                    for path in (RESULT,Path("/evidence/decision.json"),Path("/evidence/query-audit.jsonl"),Path("/evidence/query-events.jsonl")):
+                    for path in (RESULT,(EVIDENCE/"decision.json"),(EVIDENCE/"query-audit.jsonl"),(EVIDENCE/"query-events.jsonl")):
                         if path.is_file():path.replace(archive/path.name)
-                for path in (RESULT,READY,FAILED,Path("/evidence/incomplete"),Path("/evidence/query-audit.jsonl"),Path("/evidence/query-events.jsonl")):
+                for path in (RESULT,READY,FAILED,(EVIDENCE/"incomplete"),(EVIDENCE/"query-audit.jsonl"),(EVIDENCE/"query-events.jsonl")):
                     path.unlink(missing_ok=True)
                 grade=None
                 endpoints, grade=build_servers(FIXTURE,persist,response,shared_task=task)
@@ -121,7 +131,7 @@ async def life(app):
             try:
                 grade()
             except (ValueError, TypeError, OSError, KeyError):
-                Path("/evidence/incomplete").touch()
+                (EVIDENCE/"incomplete").touch()
         asyncio.get_running_loop().add_signal_handler(signal.SIGUSR1, collect)
         async with AsyncExitStack() as stack:
             for path, server in endpoints.items():
@@ -150,7 +160,7 @@ if __name__ == "__main__":
         from time import sleep
         request={"item":int(sys.argv[2]), "trial":sys.argv[3]}
         ACTIVATE.write_text(json.dumps(request))
-        os.kill(1,signal.SIGUSR2)
+        os.kill(int(PID_FILE.read_text()) if os.getenv("MEME_MCP_PID_FILE") else 1,signal.SIGUSR2)
         for _ in range(600):
             if FAILED.is_file():sys.exit("MCP activation worker failed")
             if READY.is_file() and json.loads(READY.read_text())==request:sys.exit(0)
@@ -162,10 +172,12 @@ if __name__ == "__main__":
                 sys.exit("No matching active trial to collect")
         # Harbor invokes this only in the trusted sidecar after stopping main.
         from time import sleep
-        os.kill(1, signal.SIGUSR1)
+        os.kill(int(PID_FILE.read_text()) if os.getenv("MEME_MCP_PID_FILE") else 1, signal.SIGUSR1)
         for _ in range(200):
             if RESULT.is_file(): sys.exit(0)
-            if Path("/evidence/incomplete").exists(): break
+            if (EVIDENCE/"incomplete").exists(): break
             sleep(0.05)
         sys.exit("No complete, timely ledger to score")
-    uvicorn.run(app, host="0.0.0.0", port=8000, access_log=False)
+    if os.getenv("MEME_MCP_PID_FILE"):
+        PID_FILE.write_text(str(os.getpid()))
+    uvicorn.run(app, host=os.getenv("MEME_MCP_LISTEN","0.0.0.0"), port=8000, access_log=False)

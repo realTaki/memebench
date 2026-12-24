@@ -25,6 +25,70 @@ export function prompt(job){
 export function continuePrompt(s){
   return `The evaluator reports phase=${s.phase}, submitted=${s.submitted}/${s.size}. Continue this same persistent session from its current state until all required decisions are accepted. Use session_status and current_signal as appropriate. Do not start over.`;
 }
+// The trusted evaluator owns the actual 1800-second fit deadline. In addition
+// to its automatic phase change, interrupt the active native fit turn so the
+// same session can immediately begin answering. Live optimization remains allowed.
+export const FIT_DEADLINE_REASON='memebench_fit_deadline';
+export const FIT_STEER='The evaluator has reached the fit deadline. Stop dedicated fitting and begin answering the chronological live signals now. Reuse your existing context, model, code and files in /work. You may continue optimizing or querying permitted history during the existing shared live budget. Use current_signal and submit_follow; do not start over.';
+
+export function fitTransition(client,initial) {
+  const controller=new AbortController();
+  let fitting=true,closed=false,timer,pending=false,steered=false,failure;
+  const stopTimer=()=>{clearTimeout(timer);timer=undefined;};
+  function observe(status){
+    if(closed||!fitting||status?.phase==='fit')return;
+    fitting=false;stopTimer();
+    if(status?.phase==='live'&&status?.fit_transition==='fit_deadline'){
+      pending=true;
+      controller.abort(FIT_DEADLINE_REASON);
+    }
+  }
+  async function check(){
+    if(closed||!fitting)return;
+    try{
+      const status=await client.status();
+      if(closed||!fitting)return;
+      observe(status);
+      if(fitting)schedule(status);
+    }catch(error){
+      if(closed||!fitting)return;
+      failure=error;fitting=false;controller.abort(error);
+    }
+  }
+  function schedule(status){
+    stopTimer();
+    // Recheck the evaluator at its actual remaining time; never add live time
+    // or interrupt an Agent that already explicitly sealed its fit early.
+    const remaining=status?.remaining_seconds;
+    if(!Number.isFinite(remaining)||remaining<0)throw Error('invalid_evaluator_status');
+    timer=setTimeout(()=>{void check();},Math.max(1,Math.ceil(remaining*1000)));
+  }
+  if(initial?.phase==='fit')schedule(initial);
+  else observe(initial);
+  return {
+    observe,
+    observeTool(name,res){
+      if(name!=='seal_fit'||res?.isError===true)return;
+      const structured=res?.structuredContent??res?.structured_content;
+      let status=structured?.result??structured;
+      if(status===undefined||status===null){
+        try{status=JSON.parse(res?.content?.[0]?.text??'');}catch{return;}
+      }
+      if(status?.sealed===true)observe(status);
+    },
+    get signal(){return fitting?controller.signal:undefined;},
+    get abortSignal(){return controller.signal;},
+    get pending(){return pending;},
+    takeSteer(){
+      if(failure)throw failure;
+      if(!pending)return false;
+      pending=false;steered=true;return true;
+    },
+    get steered(){return steered;},
+    close(){closed=true;stopTimer();},
+  };
+}
+
 export function cleanEnv() {
   return Object.fromEntries(Object.entries(process.env).filter(([k])=>!/(?:API_KEY|ACCESS_TOKEN|AUTH_TOKEN|SECRET|PASSWORD)$/i.test(k)));
 }

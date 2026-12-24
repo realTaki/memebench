@@ -4,13 +4,20 @@ import {createHash} from 'node:crypto';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createAgentSession, DefaultResourceLoader, ModelRuntime, SessionManager, SettingsManager} from '@earendil-works/pi-coding-agent';
-import {complete,continuePrompt,cwd,toolContent} from '../../../tasks/copy_trading_modeling/agent/common.mjs';
+import {complete,continuePrompt,cwd,toolContent,fitTransition,FIT_STEER} from '../../../tasks/copy_trading_modeling/agent/common.mjs';
 import {observePiProvider} from '../../copy_trading_zeroshot/pi-agent-session+GPT-6-Luna-Medium/provider-observation.mjs';
 import {createNativeLocalTrace,NATIVE_TRACE_PATH} from '../../../tasks/copy_trading_zeroshot/agent/native-local-trace.mjs';
 
-export async function run(job,client,meter,prompt){
+export async function run(job,client,meter,prompt,initial){
+  const phase=fitTransition(client,initial??await client.status());
   const agentDir=await mkdtemp(join(tmpdir(),'memebench-modeling-pi-'));
-  let session;
+  let session,aborting,abortFailure;
+  const interrupt=()=>{
+    // Native steer() queues after current tool work. Native abort() interrupts
+    // the active turn, then the same AgentSession receives the live steer.
+    if(session)aborting=session.abort().catch(error=>{abortFailure=error;});
+  };
+  phase.abortSignal.addEventListener('abort',interrupt,{once:true});
   try {
     // The native SDK loads the runtime-only Pi OAuth credential store.
     const runtime=await ModelRuntime.create({modelsPath:null,modelsStorePath:join(agentDir,'catalog'),
@@ -48,7 +55,9 @@ export async function run(job,client,meter,prompt){
     await loader.reload();
     const tools=client.tools.map(spec=>({name:spec.name,label:spec.name,description:spec.description,
       parameters:spec.inputSchema,async execute(_id,args){
+        if(phase.pending)return {content:[{type:'text',text:'Fit deadline reached.'}],details:{},isError:true};
         const result=await client.call(spec.name,args);
+        phase.observeTool(spec.name,result);
         return {content:toolContent(result),details:{},isError:result.isError===true};
       }}));
     ({session}=await createAgentSession({cwd,agentDir,modelRuntime:runtime,model,thinkingLevel:job.effort,
@@ -58,15 +67,35 @@ export async function run(job,client,meter,prompt){
     session.subscribe(e=>trace.pi('modeling',e,cwd));
     let next=prompt;
     while(true){
-      try{await session.prompt(next,{expandPromptTemplates:false});}catch{throw Error('pi_turn_failed');}
-      const status=await client.status();
-      if(complete(job,status))return {...status,task_instruction_sha256:consumedHash};
-      // Preserve the native provider failure; do not silently launch a new Agent.
+      let turnError;
+      try{
+        const turn=session.prompt(next,{expandPromptTemplates:false});
+        // If setup itself reached the deadline before the first provider
+        // message, keep the canonical first user message and queue native
+        // steering as a separate message on this same session.
+        if(phase.pending&&!consumedHash){
+          await session.steer(FIT_STEER);
+          phase.takeSteer();
+        }
+        await turn;
+      }catch(error){if(error?.message==="invalid_task_instruction")throw error;turnError=error;}
+      if(aborting)await aborting;
+      if(abortFailure)throw abortFailure;
+      const status=await client.status();phase.observe(status);
+      if(aborting)await aborting;
+      if(abortFailure)throw abortFailure;
+      if(complete(job,status))return {...status,task_instruction_sha256:consumedHash,fit_deadline_steered:phase.steered};
+      if(phase.takeSteer()){next=FIT_STEER;continue;}
+      // An expected fit-deadline interrupt is consumed above. Any other
+      // native provider failure still fails the run; do not retry or reset.
       const last=session.messages?.at?.(-1);
-      if(last?.role==='assistant'&&['error','aborted'].includes(last.stopReason))throw Error('pi_turn_failed');
+      if(turnError||(last?.role==='assistant'&&['error','aborted'].includes(last.stopReason)))throw Error('pi_turn_failed');
       next=continuePrompt(status);
     }
   } finally {
+    phase.close();
+    phase.abortSignal.removeEventListener('abort',interrupt);
+    if(aborting)await aborting;
     session?.dispose();
     await rm(agentDir,{recursive:true,force:true});
   }

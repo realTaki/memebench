@@ -16,29 +16,33 @@ from .score_run import replay_issued, replay_metrics
 
 
 def build_servers(fixture, persist, response, shared_task=None):
+    evidence=Path(os.getenv("MEME_MCP_EVIDENCE_DIR","/evidence"))
+    query_base=Path(os.getenv("MEME_MCP_QUERY_DIR","/queries"))
+    shared=Path(os.getenv("MEME_MCP_SHARED_DIR","/input/shared"))
+    examples=Path(os.getenv("MEME_MCP_EXAMPLES_DIR","/input/examples"))
+    roster_path=Path(os.getenv("MEME_MCP_ROSTER_DIR","/input/roster"))/"roster.json"
     ordinal = int(os.environ["MEME_CASE"])
     seed, size = int(os.environ["MEME_SEED"]), int(os.environ["MEME_SIZE"])
     digest = os.environ.get("MEME_ROSTER_SHA256","")
     if fixture:
-        task, sample, scoring = synthetic_case(ordinal, "/input/shared", "/input/examples", seed, size)
+        task, sample, scoring = synthetic_case(ordinal, shared, examples, seed, size)
         sid, release = scoring["sample_id"], None
     else:
         from . import CopyTrading
         from .release import verify_files
-        shared, examples = Path("/input/shared"), Path("/input/examples")
         if shared_task is None:
             verify_files(shared, examples)
         task = shared_task or CopyTrading.from_dataset(shared, task_dataset=examples)
         if shared_task is not None:
             task.evaluation.issued.clear()
-        sample, roster = load_case(task, "/input/roster/roster.json", digest, ordinal)
+        sample, roster = load_case(task, roster_path, digest, ordinal)
         if (seed,size) != (roster["seed"],roster["size"]):
             raise ValueError("Trial seed or size differs from roster")
         release, sid = roster["release"], sample["sample_id"]
     binding = uuid4().hex
-    query_root=Path("/queries")/f"case-{ordinal:03d}" if os.getenv("MEME_QUERY_ARTIFACTS")=="1" else None
-    query_audit=Path("/evidence/query-audit.jsonl") if query_root is not None else None
-    query_events=Path("/evidence/query-events.jsonl") if query_root is not None else None
+    query_root=query_base/f"case-{ordinal:03d}" if os.getenv("MEME_QUERY_ARTIFACTS")=="1" else None
+    query_audit=(evidence/"query-audit.jsonl") if query_root is not None else None
+    query_events=(evidence/"query-events.jsonl") if query_root is not None else None
     if query_audit is not None:query_audit.touch();query_events.touch()
     # All three roles use one Evaluation and cached CanonicalHistoryReader.
     # PyArrow ParquetFile handles and lazy caches must not be used concurrently.
@@ -48,7 +52,7 @@ def build_servers(fixture, persist, response, shared_task=None):
     decision = Server("copy-trading-zeroshot")
     # Never expose the evaluator-only sample ID, release, or outcome to main.
     public = json.loads(safe_observation("Case\nObservation: " + json.dumps(sample)).split("\nObservation: ",1)[1])
-    answer_path = Path("/evidence/decision.json")
+    answer_path = (evidence/"decision.json")
     answer = {"item": ordinal, "sample_id": sid, "release": release, "synthetic": fixture,
               "seed": seed, "size": size, "roster_sha256": digest,
               "status": "unanswered", "follow": None, "submitted_at": None}

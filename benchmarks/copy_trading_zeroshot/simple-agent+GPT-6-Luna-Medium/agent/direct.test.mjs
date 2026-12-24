@@ -68,7 +68,7 @@ try {
     return new Response('data: '+JSON.stringify({type:'response.completed',response:terminal})+'\n\n',{headers:{'content-type':'text/event-stream'}});
   };
   const final=await runModeling({model:'gpt-6-luna',effort:'medium',size:2,task_instruction_sha256:createHash('sha256').update('offline modeling fixture').digest('hex')},{tools:[],async status(){++statuses;return {phase:'live',size:2,submitted:statuses};}},
-    {request(){},observe(){++observed;}},'offline modeling fixture');
+    {request(){},observe(){++observed;}},'offline modeling fixture',{phase:'live',fit_transition:'sealed',size:2,submitted:0});
   assert.equal(final.submitted,2);assert.equal(modelRequests,2);assert.equal(observed,2);
   console.log('PASS synthetic native OAuth resolution, exact direct SDK request, actual meter, provider rejection, no relay route, explicit API mode, Modeling persisted two-turn context; live network calls 0');
 } finally {await rm(dir,{recursive:true,force:true});}
