@@ -39,7 +39,20 @@ Modeling budgets are wall-clock limits, including provider and tool latency,
 not a measure of hardware compute throughput.
 
 
-Use Docker with Compose and the [Kaggle starter](https://github.com/Kaggle/kaggle-benchmark-harbor-starter-template)'s Harbor version: `uv tool install 'harbor==0.15.0'`. Run from the checkout with existing Docker access:
+Use a Linux Docker host with Compose, Python 3, Git and uv, and run as a normal non-root user with Docker access. Real native
+provider egress uses the host's `sudo -n iptables` to scope its own
+Docker bridge rules; configure that host access before launching, rather than
+altering the benchmark. The [Kaggle starter](https://github.com/Kaggle/kaggle-benchmark-harbor-starter-template)
+uses Harbor 0.15.0. Its Python environment also needs PyArrow for trusted
+roster checks (Harbor itself does not depend on PyArrow); the verified host
+uses PyArrow 27.0.0, while evaluator/Agent image dependencies are declared
+separately in their tracked Dockerfiles:
+
+```sh
+uv tool install --with 'pyarrow==27.0.0' 'harbor==0.15.0'
+```
+
+Run from a clean checkout with Docker access (no data or model account needed):
 
 ```sh
 tasks/_harbor/tests/copy_trading_zeroshot/run.sh --seed 73 --size 3
@@ -55,7 +68,7 @@ The normal cohort uses `--seed 42 --size 200 --paper-sample`; `--no-paper-sample
 Run an actual read-only preflight of the selected release and native taskset without inference:
 
 ```sh
-benchmarks/copy_trading_zeroshot/codex+GPT-6.3-Astra-Medium/run.sh \
+benchmarks/copy_trading_zeroshot/codex-sdk+GPT-6-Luna-Medium/run.sh \
   --shared /path/to/shared --examples /path/to/examples --seed 42 --size 200 --dry-run
 ```
 
@@ -68,7 +81,16 @@ benchmarks/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/run.sh \
   --shared /path/to/shared --examples /path/to/examples --seed 42 --size 200
 ```
 
-Choose the corresponding Pi or Codex SDK directory to change the harness. On this Linux Docker host the Codex SDK uses the disposable outer container for native local tool execution rather than requiring an unsupported nested sandbox. The Agent has only its runtime login and read-only queried evidence, not raw datasets, host directories, Docker socket, or elevated capabilities. Native credentials remain usable inside that disposable Agent; do not treat this as an offline/credential-isolated environment. Build/setup happen outside the timed phase. One batch-owned MCP server is disposed of afterwards, and every ZeroShot question gets a fresh Agent container. No external image registry or account is required. The existing Kaggle Community SDK task is a separate fixed-feature benchmark, not this Harbor job.
+Choose the corresponding Pi or Codex SDK directory to change the harness.
+The pinned model profiles declare the path of your own existing native
+subscription login relative to your home directory (for example
+`.pi/agent/auth.json` or `.codex/auth.json`). The configured model must
+actually be available to that account, and the login file must be private
+(mode 0600 or equivalent). Obtain authorized access to both currently
+private Kaggle V1 datasets before downloading; a fork alone does not grant
+dataset access. No private host credentials or local patches are distributed.
+
+On this Linux Docker host the Codex SDK uses the disposable outer container for native local tool execution rather than requiring an unsupported nested sandbox. The Agent has only its runtime login and read-only queried evidence, not raw datasets, host directories, Docker socket, or elevated capabilities. Native credentials remain usable inside that disposable Agent; do not treat this as an offline/credential-isolated environment. Build/setup happen outside the timed phase. One batch-owned MCP server is disposed of afterwards, and every ZeroShot question gets a fresh Agent container. No external image registry or account is required. The existing Kaggle Community SDK task is a separate fixed-feature benchmark, not this Harbor job.
 
 ### Modeling
 
@@ -192,26 +214,31 @@ old experiments do not gain retroactive traces.
 
 ### Shared MCP for two task kinds
 
-For a co-located run on a 4-CPU host, choose an empty common job output root,
-and run one existing ZeroShot entry and one existing Modeling entry with the
-same explicit shared MCP environment. For example (use the actual local
-release paths and desired profile):
+For a co-located run on a 4-CPU host, use the tracked queue launcher with
+a new common output directory. For example, the six core Luna Medium
+configurations can be queued in two lanes:
 
 ```sh
-mkdir -p processing/harbor-jobs/shared-example
-export MEME_SHARED_MCP_JOB_ROOT="$(realpath processing/harbor-jobs/shared-example)"
-export MEME_SHARED_MCP_NAME=memebench-shared-example-mcp
-benchmarks/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/run.sh --shared /path/shared --examples /path/examples --jobs-dir "$MEME_SHARED_MCP_JOB_ROOT/zero" &
-zero=$!
-benchmarks/copy_trading_modeling/simple-agent+GPT-6-Luna-Medium/run.sh --shared /path/shared --examples /path/examples --jobs-dir "$MEME_SHARED_MCP_JOB_ROOT/modeling" &
-modeling=$!
-wait "$zero"; zero_status=$?
-wait "$modeling"; modeling_status=$?
-docker rm -f "$MEME_SHARED_MCP_NAME"
-docker network rm "$MEME_SHARED_MCP_NAME-anchor"
+tasks/_harbor/run_shared.sh --jobs-dir processing/harbor-jobs/shared-example \
+  --zero benchmarks/copy_trading_zeroshot/pi-agent-session+GPT-6-Luna-Medium \
+  --zero benchmarks/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium \
+  --zero benchmarks/copy_trading_zeroshot/codex-sdk+GPT-6-Luna-Medium \
+  --modeling benchmarks/copy_trading_modeling/simple-agent+GPT-6-Luna-Medium \
+  --modeling benchmarks/copy_trading_modeling/pi-agent-session+GPT-6-Luna-Medium \
+  --modeling benchmarks/copy_trading_modeling/codex-sdk+GPT-6-Luna-Medium \
+  --shared /path/to/shared --examples /path/to/examples \
+  --seed 42 --size 200 --paper-sample
 ```
 
-Create the root first. Each job starts/stops only its own native MCP process
+Repeat the lane options for any desired supported profiles. Each lane runs
+its normal `run.sh` entries sequentially; the two lanes share the evaluator
+container. Add `--dry-run` to validate actual rosters and native descriptors
+without starting models or containers. The coordinator creates the private
+output root, records its source and status, and cleans up its own shared MCP
+container and anchor after both lanes return. No external orchestration
+script, custom API proxy or private patch is required.
+
+Each job starts/stops only its own native MCP process
 and private network. The shared container stays attached to a dedicated inert
 internal primary network throughout its lifetime, so Docker accepts new lane
 networks after an earlier job is removed. No Agent joins this anchor. The outer

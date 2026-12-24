@@ -25,51 +25,39 @@ can still provide indirect clues. Tool use is the agent's choice.
 
 ## Native Harbor readiness and reproduction
 
-Only the unmasked `full` baseline is currently runnable with native Harbor.
-For this baseline the actual reviewed native 200-case Simple result exists
-([native report](../../benchmarks/copy_trading_zeroshot/native-local-luna-medium-seed42-200.md):
-77/200 follow, 38.5%). The four masked entry points explicitly stop before
-starting any trial because the native evaluator has no evidence projection hook.
-They never run as unmasked controls or fall back to the old host adapter.
+All five native profiles now use the evaluator-side
+[evidence projection](../../tasks/copy_trading_zeroshot/mcp/evidence_projection.py)
+and the common direct-native P&L v4 protocol and
+`paper-aligned-copy-pnl-v2` instruction. The treatment is configured by the
+trusted runner and recorded in the native job plan; it cannot be selected by
+the Agent. The evaluator applies it before local query artifacts are
+materialized. The [offline projection regression](../../tasks/tests/test_q1_evidence_projection.py)
+checks the native mapping without model calls.
 
 ```sh
 cd experiments/Q1-mcp-ablation
-./full/run.sh --shared /path/to/shared-v1 --examples /path/to/examples-v1 --dry-run
-# For a separately authorized new baseline:
-# ./full/run.sh --shared /path/to/shared-v1 --examples /path/to/examples-v1
+for arm in full no-name-symbol no-comments no-derived-finance no-basic-metadata; do
+  "./$arm/run.sh" --shared /path/to/shared-v1 --examples /path/to/examples-v1 --dry-run
+done
 ```
 
-The launcher calls the same [canonical Harbor runner](../../tasks/_harbor/README.md)
-as the native benchmark (seed 42, size 200, paper cohort, independent case
+Remove `--dry-run` for actual evaluation. All entries call the same
+[canonical Harbor runner](../../tasks/_harbor/README.md)
+as the native benchmark (seed 42, 200 paper-cohort cases, independent Agent
 containers, 300 seconds, 1 CPU/6 GiB Agent and 2 CPU/8 GiB MCP).
-No private decision logs or model calls are produced by --dry-run. The
-historical `policy.py` contains the reviewed projection logic; the old
-The old standalone adapters remain in the pinned Git history. Historical `audit.py` and scorer are not native execution
-interfaces. Use the original pinned checkout if reproducing a historical run.
+Reuse the exact contemporaneous native Simple + Luna full control across
+Q1, Q2 and Q3 when its prompt, source, inputs and execution condition match;
+otherwise rerun it. The prior reviewed native 200-case Simple baseline
+([report](../../benchmarks/copy_trading_zeroshot/native-local-luna-medium-seed42-200.md),
+77/200 follow) used a different protocol. It is historical, not a matched
+current direct-P&L control. The current masked formal runs have not yet
+produced reviewed scores; keep original archived results unmodified.
 
-### Minimal native mask integration
-
-- Register exactly the five existing arms as an evaluator-owned immutable
-  ZeroShot experiment setting. A canonical benchmark (no experiment setting)
-  and Q1 full must remain byte-equivalent for evidence and prompts.
-- Apply the pure policy from [policy.py](policy.py) to the validated tool page
-  in `tasks/copy_trading_zeroshot/mcp/server.py` before `query_artifacts.materialize`
-  or inline serialization, consistently for coin/wallet/timing. Withheld whole
-  pages must return unavailable evidence and write **no** unmasked artifact;
-  preserve registered schemas and pagination where the mask permits rows.
-  The trusted setting travels from the canonical Harbor job plan through the
-  evaluator-only sidecar mount/config, not a model-selectable option.
-- Bind arm and mask source digest to the job plan, private native receipt and
-  reviewed aggregate; prevent resume or provider recovery across different
-  treatments. Run invented-fixture offline checks for all five arms, including
-  no bypass via local query files, chart images, other roles or parallel calls;
-  then verify the shared real 200-case roster and identity metadata.
-- Reproduce all four treatment arms against a contemporaneous, identically
-  qualified native full control. The existing 200-case baseline is a useful
-  reference; count it as the matched control only if the integrated full path,
-  exact snapshot and treatment-independent conditions are verified. Otherwise
-  rerun full too. Do not publish a native Q1 score until complete matching
-  receipts exist. No model ablation was started by this migration.
+The historical `policy.py`, `audit.py` and scorer are not current native
+execution interfaces; use the pinned historical checkout to reproduce them.
+For the current arms, retain job/source and projection hash, exact ordered
+roster, complete ledger, usage and submitted/failed/timeout status. Keep
+private per-case logs outside published results.
 
 ## Historical V9 results (not Harbor)
 
@@ -84,10 +72,10 @@ are also distinct input conditions.
 
 ## Analysis
 
-The primary endpoint is the difference in follow rate versus full, in
-percentage points, across **all 200 matched decisions**. Also report
-gross USD invested, realized P&L and ROI (undefined at zero investment),
-plus paired flips. Scale the first copied buy to $1 and mirror subsequent
+The current benchmark objective is realized USD P&L. Compare it and ROI
+(undefined at zero investment), gross USD investment, follow-rate difference
+in percentage points, and paired flips versus full across **all 200 matched
+decisions**. The historical follow-rate analysis remains a useful diagnostic. Scale the first copied buy to $1 and mirror subsequent
 adds and reductions. A secondary identity comparison uses only the pairs
 available before inference, irrespective of observed tool calls.
 

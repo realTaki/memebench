@@ -9,7 +9,7 @@ Directory names describe the two protocols. Published V1 scorecards retain their
 
 - **Contribute a run:** Start with a small common blind subset and a pinned protocol. A full sweep is optional. See [CONTRIBUTING.md](CONTRIBUTING.md) and the [comparison contract](docs/benchmark-comparison.md).
 
-**Data access:** New contributions target [shared MEMEBench data V1](https://www.kaggle.com/datasets/takiwang/memebench/versions/1) and [CopyTrading examples V1](https://www.kaggle.com/datasets/takiwang/memebench-copytrading-task/versions/1) with [verified issuance identities](tasks/copy_trading_zeroshot/README.md#release-check). If either release is unavailable, use the synthetic example below. Version 8 is for archival reproductions at their original commit. See [citation guidance and data-release gates](docs/data-release.md).
+**Data access:** New contributions target [shared MEMEBench data V1](https://www.kaggle.com/datasets/takiwang/memebench/versions/1) and [CopyTrading examples V1](https://www.kaggle.com/datasets/takiwang/memebench-copytrading-task/versions/1) with [verified issuance identities](tasks/copy_trading_zeroshot/README.md#release-check). Both V1 datasets are currently private: a GitHub fork grants code access, not dataset access. Obtain authorized access to both dataset versions (or use existing verified local copies); if either is unavailable, use the synthetic example below. Version 8 is for archival reproductions at their original commit. See [citation guidance and data-release gates](docs/data-release.md).
 
 ## Quickstart: no dataset or account
 
@@ -22,7 +22,7 @@ This [synthetic example](tasks/copy_trading_zeroshot/agent/README.md#try-one-cas
 
 ## Run with authorized benchmark data
 
-On Kaggle, [import the Kaggle Kit](kaggle-kit/) to preview the mounted paper queue, run one Simple arm and export an aggregate result.
+The current runnable benchmark uses [native Harbor](tasks/_harbor/README.md) from this checkout. The [Kaggle entry](benchmarks/copy_trading_zeroshot/kaggle/README.md) accepts the same two mounted releases; hosted native Harbor registration is not yet verified. The legacy hosted fixed-feature task is documented separately in [Kaggle Kit](kaggle-kit/).
 
 For a local download from the code checkout:
 
@@ -42,6 +42,30 @@ The two downloaders are independent: [shared data](datasets/download_datasets.py
 Each script accepts its own `--version` and `--dest /path/to/mount` (the task destination is the exact directory containing `examples.parquet`). The default task-data path preserves the existing V1 release layout; no duplicate copy is required. [Configure the Kaggle CLI](https://github.com/Kaggle/kaggle-cli#authentication) if needed. Each dry run checks only its own release metadata without downloading files. Existing matching-size files are reused without overwriting them; run the evaluator's release verification before use.
 
 Use the shared and task directories in the chosen task's trusted MCP launcher; when either destination is customized, pass the exact mounts using the launcher's shared-data and task-data options (for native Harbor, `--shared` and `--examples`). Mount data only on the trusted server, not the agent. No Python module is loaded from the downloaded dataset. For an already mounted compatible Kaggle dataset, pass the shared mount as `--dataset` and the task mount as `--task-dataset`; no download is needed.
+
+## Reproduce an official native cohort
+
+Use a clean fork checked out at the result's recorded Git revision, your own authorized V1 data access, and your own subscription login for the named model. Install the host prerequisites in the [Harbor setup](tasks/_harbor/README.md). From the repository root, the existing tracked entries run each of the six Luna Medium benchmark configurations (both tasks, three Harnesses):
+
+```sh
+for task in copy_trading_zeroshot copy_trading_modeling; do
+  for harness in simple-agent pi-agent-session codex-sdk; do
+    "benchmarks/$task/$harness+GPT-6-Luna-Medium/run.sh" \
+      --shared "$PWD/datasets" --examples "$PWD/datasets/tasks/copy_trading" \
+      --seed 42 --size 200 --paper-sample --dry-run
+  done
+done
+```
+
+Remove `--dry-run` for an actual model evaluation. This example runs the six
+configurations sequentially, one job at a time; use the documented shared-MCP
+launcher for a co-located run with the corresponding recorded topology.
+The generated task manifests, roster, scores and private run logs go under
+`processing/harbor-jobs/`; no private patch or separate source checkout is
+required. A fresh reproduction targets the same *experimental procedure*,
+not guaranteed identical answers or provider latency. See the individual
+Q1–Q4 entries under [experiments/](experiments/) for controls, results and
+repeatability.
 
 ## Benchmark results and research experiments
 
@@ -75,7 +99,7 @@ Trading keeps 13 projected source fields, including the USD value of each swap l
 
 Use the [Copy Trading task](tasks/copy_trading_zeroshot/README.md) with its sample-bound MCP tools and separate trusted evaluator. Keep labels and unrestricted history out of the model session. For the original paper's sample provenance, see the [paper-data notes](docs/author-paper-samples.md).
 
-Code and dataset artifacts are distributed separately. See [licensing and attribution](LICENSING.md). The optional label recipes live only beside the Kaggle replies table; download them with `--with-recipes` if present. The downloader does not execute them. Do not add private data, processing scripts, internal tests, or run artifacts to Git.
+Code and dataset artifacts are distributed separately. See [licensing and attribution](LICENSING.md). The optional label recipes live only beside the Kaggle replies table; download them with `--with-recipes` if present. The downloader does not execute them. Do not commit private data, scratch processing outputs, credentials or private run artifacts. Reusable benchmark launchers, task code, tests and reviewed documentation belong in the canonical Git tree.
 
 ### Derived fields
 

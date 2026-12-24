@@ -28,7 +28,7 @@ local readiness result is neither a hosted check nor a full-roster result.
 
 ## Kaggle Community Benchmark
 
-The [Copy Trading ZeroShot source](benchmark.py) sets a five-minute model-request timeout for each question. Its historical SDK registration name is `MEMEBench Copy Trading`. For the separate 30-minute fit and five-minute batch task, see [Copy Trading Modeling](../tasks/copy_trading_modeling/README.md).
+The [Copy Trading ZeroShot source](benchmark.py) sets a five-minute model-request timeout for each question. Its historical SDK registration name is `MEMEBench Copy Trading`. For the separate 30-minute fit and shared 30 × N-second live window (100 minutes for 200 signals), see [Copy Trading Modeling](../tasks/copy_trading_modeling/README.md).
 
 The ZeroShot task draws the 200 paper cases with seed 42
 from the same split V1 inputs as the Kit. It checks ordered sample IDs and
