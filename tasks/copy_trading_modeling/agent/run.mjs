@@ -1,0 +1,37 @@
+#!/usr/bin/env node
+import {readFileSync,openSync,closeSync,constants} from 'node:fs';
+import {NATIVE_TRACE_PATH} from '../../copy_trading_zeroshot/agent/native-local-trace.mjs';
+import {verifyJob,bridge,meter,complete,prompt} from './common.mjs';
+
+const job=verifyJob(JSON.parse(readFileSync(0,'utf8')));
+const usage=meter();
+let client;
+try {
+  // Best-effort trace is redacted, observation-only, collected before Harbor teardown.
+  try {closeSync(openSync(NATIVE_TRACE_PATH,constants.O_WRONLY|constants.O_CREAT|constants.O_EXCL|constants.O_NOFOLLOW,0o600));}
+  catch {}
+  client=await bridge();
+  // Start evaluator clock and relay inside the native timed Agent phase, before inference.
+  const initial=await client.status();
+  if(initial.seed!==job.seed||initial.size!==job.size||initial.fit_seconds!==job.fit_seconds||
+     initial.shared_live_seconds!==job.shared_live_seconds||initial.phase!=='fit'||initial.submitted!==0)
+    throw Error('invalid_evaluator_status');
+  const modules={'simple-agent':'./simple.mjs','pi-agent-session':'./pi.mjs','codex-sdk':'./codex.mjs'};
+  const {run}=await import(modules[job.harness]);
+  const final=await run(job,client,usage,prompt(job));
+  if(!complete(job,final))throw Error('evaluator_incomplete');
+  process.stdout.write(JSON.stringify({harness:job.harness,status:'complete',submitted:final.submitted,
+    auth_mode:'subscription_oauth',usage:usage.summary()})+'\n');
+} catch(error) {
+  // Trusted relay and evaluator supply actual evidence; do not print raw exceptions or prompts.
+  const allowed=['mcp_transport_closed','mcp_transport_error','evaluator_status_error','invalid_evaluator_status',
+    'invalid_modeling_inventory','evaluator_size_mismatch','evaluator_incomplete','provider_terminal_failure',
+    'provider_catalog_missing','sdk_turn_failed','pi_turn_failed','unexpected_provider_endpoint'];
+  const reason=allowed.includes(error?.message)?error.message:'native_harness_error';
+  process.stderr.write(JSON.stringify({event:'modeling_native_error',harness:job.harness,reason})+'\n');
+  process.stdout.write(JSON.stringify({harness:job.harness,status:'failed',reason,
+    auth_mode:'subscription_oauth',usage:usage.summary()})+'\n');
+  process.exitCode=1;
+} finally {
+  if(client)await client.close();
+}

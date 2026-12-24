@@ -1,0 +1,7 @@
+{
+  "task": "copy_trading_modeling",
+  "orchestrator": "harbor",
+  "harness": "pi-agent-session",
+  "model": "gpt-6-luna",
+  "reasoning_effort": "medium"
+}

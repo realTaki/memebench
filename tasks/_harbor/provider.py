@@ -80,7 +80,7 @@ async def relay(request: Request):
     # native transport retries cannot expand the authorized subscription scope.
     halted=Path("/evidence/provider-rejected")
     if halted.exists():return PlainTextResponse("Subscription rejected during current job",status_code=403)
-    client=httpx.AsyncClient(timeout=httpx.Timeout(300,connect=15),follow_redirects=False,trust_env=False)
+    client=httpx.AsyncClient(timeout=httpx.Timeout(None if os.getenv("MEME_TASK")=="copy_trading_modeling" else 300,connect=15),follow_redirects=False,trust_env=False)
     try:
         response=await client.send(client.build_request("POST",ENDPOINT,headers=headers,content=body),stream=True)
     except httpx.HTTPError:

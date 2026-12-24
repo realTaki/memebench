@@ -27,7 +27,8 @@ def matches(obj, *keys):
 class RunFiles:
     """Append-only owner-private decisions and one durable seal for a new, non-resumable run."""
 
-    def __init__(self, directory):
+    def __init__(self, directory, *, count=COUNT):
+        self.count = count
         self.directory = Path(directory).absolute()
         require(self.directory.parent.resolve(strict=True) == self.directory.parent,
                 "run directory must not traverse a symlink")
@@ -71,7 +72,7 @@ class RunFiles:
 
     def read_decisions(self):
         return [json.loads(line, object_pairs_hook=unique_pairs)
-                for line in self._read("decisions.jsonl", COUNT * 256).splitlines()]
+                for line in self._read("decisions.jsonl", self.count * 256).splitlines()]
 
     def close(self):
         os.close(self.ledger)

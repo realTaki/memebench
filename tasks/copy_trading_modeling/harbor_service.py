@@ -1,70 +1,86 @@
-"""Serve the canonical V2 state machine through stage-bound Harbor MCP sessions."""
+"""One native Harbor Modeling MCP and evaluator-owned chronological session."""
 import json
 import os
 import sys
+from datetime import datetime, timedelta, timezone
+from hashlib import sha256
 from pathlib import Path
-from weakref import WeakKeyDictionary
 
+import anyio
 from mcp import types
 from mcp.server import Server
 
 
 def build_servers(synthetic, persist, response):
-    from tasks.copy_trading_modeling.session import Session
-    from tasks.copy_trading_modeling.mcp import PROPERTIES, DESCRIPTIONS
-    from tasks.copy_trading_modeling.intake import load_roster, resolve_mounts
-    from tasks.copy_trading_modeling.fit_data import FitData
+    from .native_session import NativeModelingSession
+    from .native_mcp import inventory, validate
+    from .intake import Binding, resolve_mounts
+    from .seeded_roster import SeededRoster, load_seeded_roster, seeded_cutoff, ticks, stamp
+    from .history import CutoffHistory
+    evidence=Path("/evidence");query_root=Path("/queries")
+    evidence.mkdir(exist_ok=True)
+    if not query_root.is_dir():raise ValueError("Missing evaluator query artifact directory")
+    seed=int(os.environ["MEME_SEED"]);size=int(os.environ["MEME_SIZE"]);paper=os.environ["MEME_PAPER_SAMPLE"]=="1"
     if synthetic:
-        sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "kaggle-kit/compatibility"))
-        from synthetic_cases import fixture, FakeEvaluation
-        _, _, roster, fit = fixture()
-        fixture_row = json.loads(Path("/input/shared/fixture.json").read_text())
-        money = json.loads(Path("/input/examples/fixture.json").read_text())
-        e = fit.events[0]
-        fit = FitData(fit.cutoff, fit.before_block, (e._replace(sol_amount=fixture_row["native_amount"]),))
-        ev = FakeEvaluation(roster)
+        # Invented fixture, not a substitute for release/real-model qualification.
+        sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"kaggle-kit/compatibility"))
+        from synthetic_cases import FakeEvaluation
         import pyarrow as pa
-        rows = ev.table.to_pylist()
+        start=datetime(2024,7,1,tzinfo=timezone.utc);end=start+timedelta(days=14)
+        cut_ticks,rng=seeded_cutoff(ticks(start),ticks(end),seed);cut=stamp(cut_ticks)
+        values=sorted(rng.sample(range(1,4*size+1),size))
+        bindings=tuple(Binding(i,0,i-1,cut+timedelta(seconds=v),500+v,v.to_bytes(16,"big")) for i,v in enumerate(values,1))
+        roster=SeededRoster(cut,bindings,sha256(b"".join(b.sample_id for b in bindings)).hexdigest(),seed,start,end,paper)
+        money=json.loads(Path("/input/examples/fixture.json").read_text())
+        class DynamicFixtureEvaluation(FakeEvaluation):
+            def read_row_group(self, group, columns):
+                assert group==0 and len(self.issued)==size
+                self.score_reads+=1
+                return self.table.select(columns)
+        evaluator=DynamicFixtureEvaluation(roster)
+        rows=evaluator.table.to_pylist()
         for row in rows:
-            row["gross_sell_proceeds_usd"] = money["gross_sell_proceeds_usd"]
-            row["net_swap_cashflow_usd"] = money["net_swap_cashflow_usd"]
-        ev.table = pa.Table.from_pylist(rows)
-        new_session = lambda: Session(roster, fit, ev, "/evidence/ledger")
+            row["gross_sell_proceeds_usd"]=money["gross_sell_proceeds_usd"]
+            row["net_swap_cashflow_usd"]=money["net_swap_cashflow_usd"]
+        evaluator.table=pa.Table.from_pylist(rows)
+        history=CutoffHistory(Path("/input/shared"),cut)
     else:
-        mounts = resolve_mounts("/input/shared","/input/examples",local_fixture=True)
-        roster = load_roster(mounts, "/input/roster/roster.json", os.environ["MEME_ROSTER_SHA256"])
-        new_session = lambda: Session.from_release(mounts, roster, "/evidence/ledger")
-    server, sessions = Server("copy-trading-v2"), WeakKeyDictionary()
-    run = None
-
-    def bound():
-        nonlocal run
-        if run is None:
-            run = new_session()
-        conn = server.request_context.session
-        scope = sessions.setdefault(conn, run.scope())
-        return scope, run.tool_names() if scope == run.scope() else ()
+        from tasks.copy_trading_zeroshot.benchmark import Evaluation
+        mounts=resolve_mounts("/input/shared","/input/examples",local_fixture=True)
+        roster=load_seeded_roster(mounts,"/input/roster/roster.json",os.environ["MEME_ROSTER_SHA256"])
+        if roster.seed!=seed or roster.size!=size or roster.paper_sample!=paper:raise ValueError("Modeling roster configuration differs")
+        evaluator=Evaluation.from_dataset(mounts.shared,task_dataset=mounts.task)
+        history=CutoffHistory(mounts.shared,roster.cutoff)
+    server=Server("memebench-copy-trading-modeling")
+    run=None
+    limiter=anyio.CapacityLimiter(1)
 
     @server.list_tools()
     async def tools():
-        _, names = bound()
-        return [types.Tool(name=n, description=DESCRIPTIONS[n],
-                inputSchema={"type":"object","properties":PROPERTIES[n],
-                             "required":list(PROPERTIES[n]),"additionalProperties":False}) for n in names]
+        return inventory()
+
+    def dispatch(name,args):
+        nonlocal run
+        validate(name,args)
+        if run is None:
+            # The first status tool call is inside Harbor's actual timed Agent
+            # run, before any provider request. Tool discovery starts no clock.
+            run=NativeModelingSession(roster,history,evaluator,evidence,query_root)
+            if os.getenv("MEME_PROVIDER")=="subscription":
+                (evidence/"active.json").write_text(json.dumps({"task":"copy_trading_modeling","seed":seed,"size":size}))
+                (evidence/"provider.jsonl").touch()
+        return run.dispatch(name,args)
 
     @server.call_tool(validate_input=False)
-    async def call(name, args):
-        scope, names = bound()
+    async def call(name,args):
         try:
-            if name not in names:
-                raise ValueError
-            value = run.dispatch_bound(scope, name, args)
+            async with limiter:
+                value=await anyio.to_thread.run_sync(lambda:dispatch(name,args))
             return response(value)
-        except (ValueError, OSError, TypeError, KeyError):
-            return types.CallToolResult(content=[types.TextContent(type="text", text="Not permitted.")],isError=True)
+        except (ValueError,OSError,TypeError,KeyError):
+            return types.CallToolResult(content=[types.TextContent(type="text",text="Modeling tool request unavailable or not permitted.")],isError=True)
+
     def grade():
-        if run is None:
-            raise ValueError("No replay")
-        result = run.score()
-        persist(result.pop("metrics"), **result)
-    return {"/mcp":server}, grade
+        if run is None:raise ValueError("No Modeling replay")
+        result=run.score();persist(result.pop("metrics"),**result)
+    return {"/mcp":server},grade

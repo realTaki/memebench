@@ -17,17 +17,16 @@ from job_session import start_mcp
 
 ROOT = Path(__file__).resolve().parents[2]
 p = argparse.ArgumentParser(description=__doc__)
-p.add_argument("--entry", type=Path, required=True, help="benchmark model + harness config.json")
+p.add_argument("--entry", type=Path, required=True, help="model/harness or scripted test config.json")
 p.add_argument("--shared", type=Path, help="local read-only shared release")
 p.add_argument("--examples", type=Path, help="local read-only examples release")
-p.add_argument("--seed", type=int, default=42, help="ZeroShot sampling seed (default: 42)")
-p.add_argument("--size", type=int, help="ZeroShot case count (default: 200; oracle: 3)")
+p.add_argument("--seed", type=int, default=42, help="sampling seed (default: 42)")
+p.add_argument("--size", type=int, help="case count (default: 200; ZeroShot oracle: 3)")
+p.add_argument("--paper-sample",action=argparse.BooleanOptionalAction,default=True,help="sample the paper subset (default); --no-paper-sample uses all eligible signals")
 p.add_argument("--case", type=int, help="optional single synthetic case for diagnosis")
 p.add_argument("--resume",type=Path,help="Resume only missing independent cases from a verified original native job")
 p.add_argument("--recover-provider-failed",action="store_true",help="Restart one unresolved, explicitly verified upstream failed terminal per ordinal; preserve original usage")
-p.add_argument("--dry-run", action="store_true", help="validate the ZeroShot roster and native taskset, without a trial or model")
-p.add_argument("--roster", type=Path, help="private directory containing only the approved V2 roster.json")
-p.add_argument("--roster-sha256", default="")
+p.add_argument("--dry-run", action="store_true", help="validate the selected seeded roster and native taskset without a trial or model")
 p.add_argument("--jobs-dir", type=Path, default=ROOT/"processing/harbor-jobs")
 a = p.parse_args()
 entry = a.entry.resolve(strict=True)
@@ -44,37 +43,33 @@ if profile.get("orchestrator","harbor") != "harbor":
     p.error("not a Harbor entry")
 a.agent, a.model, effort = profile["harness"], profile["model"], profile["reasoning_effort"]
 smoke = a.agent == "oracle"
-if smoke and any((a.shared,a.examples,a.roster,a.model)):
+if smoke and any((a.shared,a.examples,a.model)):
     p.error("oracle runs only invented fixtures; do not supply a release or model")
 if not smoke and (not a.model or not a.shared or not a.examples):
     p.error("model runs require an explicit model and both existing release paths")
-if not smoke and a.task == "copy_trading_modeling" and (not a.roster or len(a.roster_sha256) != 64):
-    p.error("V2 needs its owner-approved roster and independently pinned digest")
 zero = a.task == "copy_trading_zeroshot"
-size = (3 if smoke else 200) if a.size is None else a.size
-if not zero and (a.size is not None or a.case is not None or a.dry_run or a.seed != 42):
-    p.error("seed/size/case/dry-run belong to ZeroShot; Modeling retains its sealed roster")
-if not 1 <= size <= 10000:
-    p.error("size must be between 1 and 10000 and within the eligible pool")
+size = (3 if zero and smoke else 200) if a.size is None else a.size
+if not zero and (a.case is not None or a.resume or a.recover_provider_failed):
+    p.error("Modeling is one shared native session; independent ZeroShot case recovery does not apply")
+if size < 1 or (zero and size > 10000):
+    p.error("size must be positive and within the eligible pool (ZeroShot maximum 10000)")
 if a.case is not None and (not smoke or not 1 <= a.case <= size):
     p.error("--case is a single synthetic diagnostic within --size")
-real_luna = zero and not smoke and a.model == "gpt-6-luna" and a.agent in ("simple-agent","pi-agent-session","codex-sdk") and effort=="medium"
+real_luna = not smoke and a.model == "gpt-6-luna" and a.agent in ("simple-agent","pi-agent-session","codex-sdk") and effort=="medium"
 if a.recover_provider_failed and (not real_luna or a.dry_run):
     p.error("Bounded provider recovery belongs to actual Luna native ZeroShot runs")
 if a.resume and (not real_luna or a.case is not None):
     p.error("Resume requires an existing exact Luna native ZeroShot job")
 if a.resume and json.loads((a.resume.resolve(strict=True)/"batch-plan.json").read_text()).get("evaluation_protocol")!="local-query-artifact-native-v2":
     p.error("Old inline-page runs are diagnostic and cannot be mixed with the native local-query cohort")
-if zero and not smoke and not a.dry_run and not real_luna:
+if not smoke and not a.dry_run and not real_luna:
     p.error("Only the three exact subscription Luna Medium harnesses have a fixed provider route")
 fixtures = ROOT / "tasks/_harbor/fixture"
 paths = [((a.shared or fixtures/"shared").resolve(strict=True)),
          ((a.examples or fixtures/"examples").resolve(strict=True)),
-         ((a.roster or fixtures/"examples").resolve(strict=True))]
+         (fixtures/"examples").resolve(strict=True)]
 if not all(x.is_dir() for x in paths):
     p.error("expected dataset directories")
-if a.roster and set(x.name for x in paths[2].iterdir()) != {"roster.json"}:
-    p.error("use a directory containing only roster.json")
 harbor = shutil.which("harbor")
 if not harbor or subprocess.check_output([harbor, "--version"],text=True).strip() != "0.15.0":
     p.error("install Kaggle starter's Harbor CLI first: uv tool install harbor==0.15.0")
@@ -94,10 +89,10 @@ job.mkdir(mode=0o700)
 task_dir = ROOT/"tasks"/a.task/"harbor"
 env = dict(os.environ, MEME_INPUT_MODE="synthetic" if smoke else "local-release",
            MEME_SHARED=str(paths[0]), MEME_EXAMPLES=str(paths[1]), MEME_ROSTER=str(paths[2]),
-           MEME_ROSTER_SHA256=a.roster_sha256,
+           MEME_ROSTER_SHA256="",
            MEME_UID=str(os.getuid()), MEME_GID=str(os.getgid()), PYTHONPATH=str(ROOT),
-           MEME_SEED=str(a.seed), MEME_SIZE=str(size), MEME_JOB_EVIDENCE=str(job/"private"/"mcp-evidence"))
-if real_luna:
+           MEME_SEED=str(a.seed), MEME_SIZE=str(size), MEME_PAPER_SAMPLE="1" if a.paper_sample else "0", MEME_JOB_EVIDENCE=str(job/"private"/"mcp-evidence"))
+if real_luna and not a.dry_run:
     auth_rel=".codex/auth.json" if a.agent=="codex-sdk" else ".pi/agent/auth.json"
     auth=Path.home()/auth_rel
     if not auth.is_file() or auth.stat().st_mode & 0o077:
@@ -117,6 +112,7 @@ if zero:
         prep=[*evaluator,"-m","tasks.copy_trading_zeroshot.harbor_batch","resume-plan" if a.resume else "preflight",
               "--commit",commit,"--seed",str(a.seed),"--size",str(size),
               "--shared",str(paths[0]),"--examples",str(paths[1]),"--output",str(roster)]
+        if not a.paper_sample:prep+=["--no-paper-sample"]
         if a.resume:
             prep+=["--previous",str(a.resume.resolve(strict=True)),"--entry",str(entry.relative_to(ROOT))]
         subprocess.run(prep,cwd=ROOT,check=True)
@@ -124,6 +120,38 @@ if zero:
             ordinals=json.loads((private/"resume.json").read_text())["missing"]
             if not ordinals:raise SystemExit("Original cohort already has all verified decisions")
         env.update(MEME_ROSTER=str(private),MEME_ROSTER_SHA256=hashlib.sha256(roster.read_bytes()).hexdigest())
+
+if not zero:
+    evaluator = harbor_python()
+    commit = subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip()
+    private = job/"private"; private.mkdir(mode=0o700)
+    roster_dir = private/"roster"; roster_dir.mkdir(mode=0o700)
+    query_root = private/"query-files"; query_root.mkdir(mode=0o700)
+    evidence = private/"mcp-evidence"; evidence.mkdir(mode=0o700)
+    agent_work = private/"agent-work"; agent_work.mkdir(mode=0o700)
+    env.update(MEME_ROSTER=str(roster_dir),MEME_QUERY_ROOT=str(query_root),MEME_JOB_EVIDENCE=str(evidence),MEME_AGENT_WORK=str(agent_work),
+               MEME_PROVIDER="subscription" if real_luna and not a.dry_run else "")
+    if smoke:
+        # Synthetic fixture input must be outside processing/, as required by
+        # the same history reader used by the real release. This disposable
+        # fixture lives only for the native check.
+        temp_root=Path("/workspace/tmp") if Path("/workspace/tmp").is_dir() else Path(tempfile.gettempdir())
+        fixture_tmp=tempfile.TemporaryDirectory(prefix="dot-memebench-modeling-fixture-",dir=temp_root)
+        fixture_dir=Path(fixture_tmp.name).resolve()
+        # The actual history reader sees tiny invented Parquets, not a mocked
+        # tool or production dataset. Use the identical seeded synthetic cutoff.
+        subprocess.run([*evaluator,"-c", "from datetime import datetime,timedelta,timezone;from pathlib import Path;import sys;"
+            "from tasks.copy_trading_modeling.seeded_roster import seeded_cutoff,ticks,stamp;from tasks.tests.test_modeling_history import create_fixture;"
+            "s=datetime(2024,7,1,tzinfo=timezone.utc);e=s+timedelta(days=14);"
+            "create_fixture(Path(sys.argv[1]),stamp(seeded_cutoff(ticks(s),ticks(e),int(sys.argv[2]))[0]))",str(fixture_dir),str(a.seed)],cwd=ROOT,check=True)
+        env["MEME_SHARED"]=str(fixture_dir)
+    else:
+        roster=roster_dir/"roster.json"
+        preflight=[*evaluator,"-m","tasks.copy_trading_modeling.seeded_roster","--shared",str(paths[0]),"--examples",str(paths[1]),
+                   "--seed",str(a.seed),"--size",str(size),"--commit",commit,"--output",str(roster)]
+        if not a.paper_sample:preflight+=["--no-paper-sample"]
+        subprocess.run(preflight,cwd=ROOT,check=True)
+        env["MEME_ROSTER_SHA256"]=hashlib.sha256(roster.read_bytes()).hexdigest()
 
 # Only tracked task code and the existing public synthetic fixture enter the image;
 # neither the checkout (which may contain credentials) nor datasets are a build context.
@@ -166,12 +194,13 @@ def build_mcp(args):
 # The participant gets only tracked public executable source; no responses,
 # historical results, datasets, local keys, node_modules, or host directories.
 agent_inputs = subprocess.check_output(["git","ls-files","-z","--",
-    "tasks/copy_trading_zeroshot","tasks/_harbor/participant.py","tasks/_harbor/outcome.py","tasks/input_releases.py",
+    "tasks/copy_trading_zeroshot","tasks/copy_trading_modeling/agent","tasks/_harbor/participant.py","tasks/_harbor/outcome.py","tasks/input_releases.py",
+    "benchmarks/copy_trading_zeroshot/_shared",
     "benchmarks/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium",
     "benchmarks/copy_trading_zeroshot/codex-sdk+GPT-6-Luna-Medium",
     "benchmarks/copy_trading_zeroshot/pi-agent-session+GPT-6-Luna-Medium","package.json","package-lock.json"],cwd=ROOT).decode().split("\0")
 agent_inputs = [f for f in agent_inputs if f and "/harbor/" not in f and
-    not any(x in f for x in ("/v8-","/v9-","/fixture/","/reports/")) and f.endswith((".py",".json",".mjs",".sh",".Dockerfile"))]
+    not any(x in f for x in ("/v8-","/v9-","/fixture/","/reports/","/test_preflight.py")) and (f.endswith((".py",".json",".mjs",".sh",".Dockerfile")) or (f.startswith("tasks/copy_trading_modeling/agent/") and f.endswith((".txt",".md"))))]
 # Host-only Harbor orchestration edits do not rebuild participant layers.
 agent_inputs += ["tasks/_harbor/participant.py"]
 agent_hash=hashlib.sha256()
@@ -209,7 +238,7 @@ if zero:
         if real_luna:plan["evaluation_protocol"]="local-query-artifact-native-v2"
         if not smoke:
             data = json.loads(roster.read_text())
-            plan.update(queue_sha256=data["queue_sha256"],roster_sha256=env["MEME_ROSTER_SHA256"],
+            plan.update(queue_sha256=data["queue_sha256"],roster_sha256=env["MEME_ROSTER_SHA256"],paper_sample=data["paper_only"],
                         official_cohort=data["release"] is not None)
         (job/"batch-plan.json").write_text(json.dumps(plan,indent=2)+"\n")
         native = {"job_name":job_name,"jobs_dir":str(jobs),"n_attempts":1,"n_concurrent_trials":1,
@@ -277,12 +306,53 @@ if zero:
         os.execv(sys.executable,[sys.executable,str(Path(__file__).resolve()),"--entry",str(entry),
                  "--shared",str(paths[0]),"--examples",str(paths[1]),"--seed",str(a.seed),
                  "--size",str(size),"--jobs-dir",str(jobs),"--resume",str(retry_job),
-                 "--recover-provider-failed"])
+                 "--recover-provider-failed",*(["--no-paper-sample"] if not a.paper_sample else [])])
 else:
-    run_observed(harbor_cmd(task_dir),env,task_dir,job)
-    trial, = job.glob("*/result.json")
-    rec = json.loads(trial.read_text())
-    reward = (rec.get("verifier_result") or {}).get("rewards") or {}
-    if rec.get("exception_info") or reward.get("scored_cases") != 200:
-        raise SystemExit(f"Harbor trial did not verify: {trial}")
-    print(f"{'Synthetic transport check' if smoke else 'Local replay'} verified: {trial}")
+    # One native Harbor task/trial contains the whole fit and live trajectory.
+    with tempfile.TemporaryDirectory(prefix="native-modeling-",dir=jobs) as directory:
+        task=Path(directory)/"harbor"
+        shutil.copytree(task_dir,task)
+        manifest=task/"task.toml"
+        text=manifest.read_text().replace("timeout_sec = 7800.0",f"timeout_sec = {1800+30*size}.0",1).replace('docker_image = "memebench-agent:local"',f'docker_image = "{agent_image}"')
+        if real_luna:
+            text=text.replace('artifacts = [{source="/evidence/result.json",service="mcp-server"}]',
+                 'artifacts = [{source="/evidence/result.json",service="mcp-server"},{source="/evidence/provider.jsonl",service="mcp-server"},{source="/tmp/memebench-native-tools.jsonl",destination="agent/native-tools.jsonl",service="main"}]')
+        manifest.write_text(text)
+        prompt=task/"instruction.md";prompt.write_text(prompt.read_text().replace("{{SIZE}}",str(size)).replace("{{LIVE_SECONDS}}",str(30*size)))
+        verifier=task/"tests/test.sh";verifier.write_text(verifier.read_text().replace("expected_size=200",f"expected_size={size}",1))
+        compose=task/"environment/docker-compose.yaml"
+        if real_luna:
+            yml=compose.read_text().replace("    healthcheck:","""      - type: bind
+        source: ${MEME_AUTH_FILE:?}
+        target: /run/memebench/provider-auth.json
+        read_only: true
+        bind: {create_host_path: false}
+    healthcheck:""")
+            compose.write_text(yml)
+        native={"job_name":job_name,"jobs_dir":str(jobs),"n_attempts":1,"n_concurrent_trials":1,"retry":{"max_retries":0},
+                "agents":[{"name":"oracle"}] if smoke else [{"import_path":"tasks._harbor.harbor_agent:LunaModelingHarness","model_name":a.model,"kwargs":{"harness":a.agent,"seed":a.seed,"size":size}}],"tasks":[{"path":str(task)}]}
+        native_path=job/"native-job-input.json";native_path.write_text(json.dumps(native,indent=2)+"\n")
+        plan={"schema":"memebench-native-modeling-plan-v1","commit":commit,"seed":a.seed,"size":size,"fit_seconds":1800,
+              "shared_live_seconds":30*size,"agent_timeout_seconds":1800+30*size,"native_trials":1,"synthetic":smoke,
+              "configuration":str(entry.relative_to(ROOT)),"paper_sample":a.paper_sample,"roster_sha256":env["MEME_ROSTER_SHA256"],
+              "artifact_hashes":{str(f.relative_to(task)):hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(task.rglob("*")) if f.is_file()}}
+        if not smoke:
+            doc=json.loads(roster.read_text());plan.update(cutoff=doc["cutoff"],ordered_identity_sha256=doc["ordered_identity_sha256"])
+        (job/"batch-plan.json").write_text(json.dumps(plan,indent=2)+"\n")
+        subprocess.run([*evaluator,"-c","import sys;from pathlib import Path;from harbor.models.job.config import JobConfig;from harbor.models.task.task import Task;cfg=JobConfig.model_validate_json(Path(sys.argv[1]).read_text());assert len(cfg.tasks)==1 and cfg.n_concurrent_trials==1;Task(cfg.tasks[0].path)",str(native_path)],check=True,cwd=ROOT)
+        if a.dry_run:
+            print("Dry run verified: "+str(job/"batch-plan.json"));sys.exit(0)
+        run_observed([harbor,"run","-c",str(native_path)],env,task_dir,job)
+    trial, = job.glob("*/result.json");rec=json.loads(trial.read_text())
+    reward=(rec.get("verifier_result") or {}).get("rewards") or {}
+    if rec.get("exception_info") or reward.get("scored_cases")!=size:
+        raise SystemExit(f"Incomplete Modeling native trial: {trial}")
+    receipt=json.loads((evidence/"result.json").read_text())
+    if receipt["decisions"]!=size or receipt["fit_limit_seconds"]!=1800 or receipt["shared_live_limit_seconds"]!=30*size:
+        raise SystemExit("Verified Modeling receipt disagrees with the requested cohort")
+    result={"plan":plan,"receipt":receipt,"resource_limits_verified":json.loads((job/"resources.json").read_text())["resource_limits_verified"],"trial_id":rec["id"]}
+    if real_luna:
+        subprocess.run([*evaluator,"-c","import json,sys;from pathlib import Path;from tasks._harbor.meter import summarize;d=Path(sys.argv[1]);x=summarize([d/'private/mcp-evidence/provider.jsonl']);assert x['terminal_responses'] and x['models']==['gpt-6-luna'] and not x['missing_terminal_responses'];(d/'provider-summary.json').write_text(json.dumps(x,indent=2))",str(job)],cwd=ROOT,check=True)
+        result["provider_usage"]=json.loads((job/"provider-summary.json").read_text())
+    (job/"batch-result.json").write_text(json.dumps(result,indent=2)+"\n")
+    print(f"{'Synthetic' if smoke else 'Modeling'} native replay verified: {trial}")

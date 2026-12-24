@@ -34,14 +34,14 @@ def atomic_json(path, value):
         os.close(fd)
 
 
-def preflight(shared, examples, commit, seed=SEED, size=COUNT):
+def preflight(shared, examples, commit, seed=SEED, size=COUNT, paper_only=True):
     from . import CopyTrading
     from .queue import task_queue
     from .release import verify_files, verify_cohort_data, receipt, ranked, dataset_identity
     verify_files(shared, examples)
     task = CopyTrading.from_dataset(shared, task_dataset=examples)
-    rows = task_queue(task, seed=seed, count=size, paper_only=True)
-    official = ranked(seed, size, True)
+    rows = task_queue(task, seed=seed, count=size, paper_only=paper_only)
+    official = ranked(seed, size, paper_only)
     if official:
         verify_cohort_data(task, rows, size)
     cases = []
@@ -50,7 +50,7 @@ def preflight(shared, examples, commit, seed=SEED, size=COUNT):
         group, offset, _ = task.evaluation.issued[sid]
         cases.append({"item": ordinal, "sample_id": sid, "row_group": group, "offset": offset})
     doc = {"schema": "memebench-zeroshot-roster-v1", "commit": commit,
-           "dataset": dataset_identity(), "seed": seed, "size": size, "paper_only": True,
+           "dataset": dataset_identity(), "seed": seed, "size": size, "paper_only": paper_only,
            "release": receipt(commit, size) if official else None,
            "queue_sha256": sha256("".join(c["sample_id"] + "\n" for c in cases).encode()).hexdigest(),
            "cases": cases}
@@ -67,11 +67,11 @@ def load_case(task, path, digest, ordinal):
     if (doc["schema"] != "memebench-zeroshot-roster-v1" or type(seed) is not int
             or type(size) is not int or not 1 <= size <= 10000 or len(cases) != size
             or not 1 <= ordinal <= size or len({c["sample_id"] for c in cases}) != size
-            or cases[ordinal-1]["item"] != ordinal or doc["paper_only"] is not True):
+            or cases[ordinal-1]["item"] != ordinal or type(doc["paper_only"]) is not bool):
         raise ValueError("Invalid issued roster")
     from .release import COHORTS, receipt, ranked, dataset_identity
     ordered = sha256("".join(c["sample_id"] + "\n" for c in cases).encode()).hexdigest()
-    official = ranked(seed, size, True)
+    official = ranked(seed, size, doc["paper_only"])
     if doc["queue_sha256"] != ordered or (official and ordered != COHORTS[size][1]):
         raise ValueError("Roster order does not match its declared queue")
     release = doc["release"]
@@ -522,14 +522,14 @@ def read_verified_prior(jobs, roster, entry, *, current_commit):
     return rows,details,models,invalidated
 
 
-def prepare_resume(previous, output, entry, shared, examples, seed, size, current_commit):
+def prepare_resume(previous, output, entry, shared, examples, seed, size, current_commit, paper_only=True):
     jobs=prior_jobs(previous)
     raw=(jobs[0]/"private/roster.json").read_bytes()
     roster=json.loads(raw)
-    if (roster["seed"],roster["size"])!=(seed,size):
-        raise ValueError("Resume must retain the original seed and size")
+    if (roster["seed"],roster["size"],roster["paper_only"])!=(seed,size,paper_only):
+        raise ValueError("Resume must retain the original seed, size and sample scope")
     verify_resume_revision(roster["commit"],current_commit)
-    if encoded(preflight(shared,examples,roster["commit"],seed,size))+b"\n"!=raw:
+    if encoded(preflight(shared,examples,roster["commit"],seed,size,paper_only))+b"\n"!=raw:
         raise ValueError("Preflight no longer reproduces the original exact roster")
     rows,details,models,invalidated=read_verified_prior(jobs,roster,entry,current_commit=current_commit)
     atomic_json(output,roster)
@@ -656,7 +656,7 @@ def reconcile_job(job, ordinals, *, roster=None, synthetic=False, entry=None, sh
         metadata = {
             "schema_version": "memebench.copy_trading.contribution.v1", "task": "copy_trading",
             "code_commit": execution_commit, "dataset": dataset_identity(),
-            "queue": {"seed": seed, "count": size, "paper_only": True},
+            "queue": {"seed": seed, "count": size, "paper_only": roster["paper_only"]},
             "configuration": {"path": str(configuration), "sha256": sha256((ROOT/configuration).read_bytes()).hexdigest()},
             "protocol": {"prediction": "follow-bool-v1", "scoring": "wallet-coin-replay-gross-buy-v1",
                          "web_search": False, "point_in_time_tools": True},
@@ -720,6 +720,7 @@ def main():
     q.add_argument("--output", type=Path, required=True)
     q.add_argument("--seed", type=int, default=SEED)
     q.add_argument("--size", type=int, default=COUNT)
+    q.add_argument("--paper-sample", action=argparse.BooleanOptionalAction,default=True)
     q = sub.add_parser("resume-plan")
     q.add_argument("--previous",type=Path,required=True)
     q.add_argument("--output",type=Path,required=True)
@@ -729,6 +730,7 @@ def main():
     q.add_argument("--seed",type=int,required=True)
     q.add_argument("--size",type=int,required=True)
     q.add_argument("--commit",required=True)
+    q.add_argument("--paper-sample", action=argparse.BooleanOptionalAction,default=True)
     q = sub.add_parser("reconcile")
     q.add_argument("--job", type=Path, required=True)
     q.add_argument("--ordinals", required=True)
@@ -742,14 +744,14 @@ def main():
     if a.command == "preflight":
         if subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip() != a.commit:
             p.error("Commit no longer matches checkout")
-        doc = preflight(a.shared, a.examples, a.commit, a.seed, a.size)
+        doc = preflight(a.shared, a.examples, a.commit, a.seed, a.size,a.paper_sample)
         atomic_json(a.output, doc)
         print(json.dumps({"cases": a.size, "seed": a.seed, "queue_sha256": doc["queue_sha256"],
                           "metadata_sha256": (doc["release"] or {}).get("metadata_sha256"), "model_calls": 0}))
     elif a.command=="resume-plan":
         if subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip()!=a.commit:
             p.error("Commit no longer matches checkout")
-        print(json.dumps(prepare_resume(a.previous,a.output,a.entry,a.shared,a.examples,a.seed,a.size,a.commit),sort_keys=True))
+        print(json.dumps(prepare_resume(a.previous,a.output,a.entry,a.shared,a.examples,a.seed,a.size,a.commit,a.paper_sample),sort_keys=True))
     else:
         ordinals = [int(i) for i in a.ordinals.split(",")]
         roster = None if a.synthetic else json.loads((a.job/"private/roster.json").read_text())

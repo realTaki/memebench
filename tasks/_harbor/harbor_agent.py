@@ -36,3 +36,38 @@ class LunaHarness(BaseAgent):
         context.n_output_tokens=usage.get("output_tokens")
         context.metadata={"harness":self.harness,"auth_mode":receipt["auth_mode"],"requests":usage.get("requests"),"metered_requests":usage.get("metered_requests"),
                           "outcome":receipt.get("status","answered"),"no_answer_reason":receipt.get("reason")}
+
+
+class LunaModelingHarness(LunaHarness):
+    """One native harness session for the full seeded fit/live Harbor trial."""
+    def __init__(self,*args,harness,seed,size,**kwargs):
+        super().__init__(*args,harness=harness,**kwargs)
+        self.seed,self.size=seed,size
+
+    @staticmethod
+    def name(): return "memebench-luna-modeling"
+
+    async def run(self, instruction, environment, context):
+        import shlex
+        job={"harness":self.harness,"model":"gpt-6-luna","effort":"medium","seed":self.seed,"size":self.size,
+             "fit_seconds":1800,"shared_live_seconds":30*self.size,"mcp_url":"http://mcp-server:8000/mcp"}
+        # One process and native model context over both phases. Model tools
+        # submit their own decisions directly to the trusted MCP service.
+        command="printf '%s' "+shlex.quote(json.dumps(job))+" | HOME=/home/agent MEMEBENCH_HARBOR=1 node /opt/memebench/tasks/copy_trading_modeling/agent/run.mjs"
+        result=await environment.exec(command,cwd="/work")
+        (self.logs_dir/"exit-code.txt").write_text(str(result.return_code)+"\n")
+        try:receipt=json.loads(result.stdout or "{}")
+        except (TypeError,ValueError):receipt={}
+        if not isinstance(receipt,dict):receipt={}
+        # Adapter stdout/stderr are redacted structural diagnostics; actual
+        # provider usage remains in the separately mounted evaluator meter.
+        if result.return_code or receipt.get("status") not in ("complete","completed"):
+            (self.logs_dir/"diagnostic.txt").write_text((result.stderr or "")[-2000:]+"\n"+json.dumps({k:receipt[k] for k in ("status","reason","fault","usage") if k in receipt})[-2000:])
+            raise RuntimeError("Modeling harness stopped; see private diagnostic and evaluator ledger")
+        (self.logs_dir/"inference.json").write_text(json.dumps(receipt))
+        usage=receipt.get("usage") or {}
+        context.n_input_tokens=usage.get("input_tokens")
+        context.n_cache_tokens=usage.get("cached_input_tokens")
+        context.n_output_tokens=usage.get("output_tokens")
+        context.metadata={"harness":self.harness,"auth_mode":receipt.get("auth_mode"),"seed":self.seed,"size":self.size,
+                          "outcome":receipt.get("status")}

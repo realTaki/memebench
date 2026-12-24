@@ -2,7 +2,7 @@
 
 This directory is infrastructure, not a third task. Each task owns its Harbor manifest, MCP adapter and verifier; benchmarks keep only named model/harness entry points and results.
 
-Two containers run while a participant is active: Harbor’s disposable `main` agent and an evaluator-owned `mcp-server` on a private network. ZeroShot shares one MCP container across a single batch; Harbor replaces the Agent and the private role bindings on every trial. Modeling retains its original fit/live contract. Only the latter receives read-only mounts of the shared data and examples (and V2’s private roster). Scoring runs in that sidecar **after** Harbor stops the participant. A fresh verifier container then receives only the aggregate result from the sidecar; it never mounts the dataset. Do not expose the sidecar’s port on the host.
+Two containers run while a participant is active: Harbor’s disposable `main` agent and an evaluator-owned `mcp-server` on a private network. ZeroShot shares one MCP container across a single batch; Harbor replaces the Agent and the private role bindings on every trial. Modeling uses one persistent Agent and one evaluator for the whole seeded fit/live session. Only the latter receives read-only mounts of the shared data and examples (and V2’s private roster). Scoring runs in that sidecar **after** Harbor stops the participant. A fresh verifier container then receives only the aggregate result from the sidecar; it never mounts the dataset. Do not expose the sidecar’s port on the host.
 
 ### Fixed local execution resources
 
@@ -25,7 +25,7 @@ trial concurrency, exact image IDs, Docker-observed limits, and kernel cgroup li
 available. A matching resource ceiling does not make different processors
 or host workloads equally fast. For comparable timed runs, use the same
 host or a qualified comparable environment; control parallelism and report
-the harness/model separately. The 300-second ZeroShot and 1800/300-second
+the harness/model separately. The 300-second ZeroShot and 1800 + 30 × N second
 Modeling budgets are wall-clock limits, including provider and tool latency,
 not a measure of hardware compute throughput.
 
@@ -37,11 +37,11 @@ tasks/_harbor/tests/copy_trading_zeroshot/run.sh --seed 73 --size 3
 tasks/_harbor/tests/copy_trading_modeling/run.sh
 ```
 
-These use invented read-only fixtures, no credentials, model calls or real trades. Checked aggregate receipts: [ZeroShot](tests/copy_trading_zeroshot/qualification.json) and [Modeling](tests/copy_trading_modeling/qualification.json). ZeroShot runs a native Harbor dataset job with three distinct synthetic trials by default (true, false and a test-only eight-second timeout). Its normal case manifest retains 300 seconds; the oracle never invokes a model. V2 exercises one fit and 200 sequential live decisions (1,800 seconds + 300 seconds total for live). A new MCP client connection per stage/ordinal cannot use its previous scope; the V2 answering process is still one Harbor agent, not 201 isolated model contexts.
+These use invented read-only fixtures, no credentials, model calls or real trades. Historical checked aggregate receipts: [ZeroShot](tests/copy_trading_zeroshot/qualification.json) and [Modeling](tests/copy_trading_modeling/qualification.json). ZeroShot runs a native Harbor dataset job with three distinct synthetic trials by default (true, false and a test-only eight-second timeout). Its normal case manifest retains 300 seconds; the oracle never invokes a model. Modeling exercises one fit and N sequential live decisions (default 200, 1,800 seconds + 30 × N seconds). A single MCP session can advance one ordinal after each durable submission, and the same Agent/local files persist throughout. The linked earlier Modeling qualification predates this seed-split protocol.
 
 ### ZeroShot native batch
 
-The normal cohort uses `--seed 42 --size 200`; pass another integer seed and positive size to select a different deterministic paper-only cohort. Each requested ordinal becomes one native Harbor task generated from the canonical template, and a job dispatches those trials sequentially (`-n 1`, attempts 1, no retries). The released shared data and private roster are mounted read-only only in the MCP sidecar; no dataset is copied for each case. Each Agent receives a fresh context, reads `get_case` and its role-bound MCP observations, and submits one Boolean. The evaluator writes the decision to disk before acknowledging it. Harbor's 300-second Agent phase is the deadline authority; the trusted batch runner uses the phase receipt to classify actual timeouts as skips and rejects unresolved failures. The original `score_run.evaluate` validates a real, complete ledger and sums realized replay P&L, rather than using Harbor's mean reward. Nonstandard seed/size combinations are separate cohorts and must not be pooled into the pinned leaderboard.
+The normal cohort uses `--seed 42 --size 200 --paper-sample`; `--no-paper-sample` selects all eligible cases rather than the paper subset. pass another integer seed and positive size to select a different deterministic paper-only cohort. Each requested ordinal becomes one native Harbor task generated from the canonical template, and a job dispatches those trials sequentially (`-n 1`, attempts 1, no retries). The released shared data and private roster are mounted read-only only in the MCP sidecar; no dataset is copied for each case. Each Agent receives a fresh context, reads `get_case` and its role-bound MCP observations, and submits one Boolean. The evaluator writes the decision to disk before acknowledging it. Harbor's 300-second Agent phase is the deadline authority; the trusted batch runner uses the phase receipt to classify actual timeouts as skips and rejects unresolved failures. The original `score_run.evaluate` validates a real, complete ledger and sums realized replay P&L, rather than using Harbor's mean reward. Nonstandard seed/size combinations are separate cohorts and must not be pooled into the pinned leaderboard.
 
 Run an actual read-only preflight of the selected release and native taskset without inference:
 
@@ -63,15 +63,16 @@ Choose the corresponding Pi or Codex SDK directory to change the harness. In a d
 
 ### Modeling
 
-For a **separately authorized Modeling run**, supply original release mounts and run the corresponding model/harness directory's `run.sh`. The adjacent `config.json` specifies model, harness and effort. Configure the underlying harness per the [Harbor documentation](https://docs.harborframework.com/agents). Modeling requires a directory containing only the private, owner-readable `roster.json` and its separately pinned SHA-256:
+Supply the original release mounts and the desired seed and size. The trusted runner computes one cutoff in the middle half of elapsed eligible signal time, and samples a private chronological post-cutoff roster. Three Luna Medium native configurations use the same fixed subscription relay and same persistent fit/live Agent; no per-question restart or manually supplied roster is needed.
 
 ```sh
-benchmarks/copy_trading_modeling/codex+GPT-6.3-Astra-Medium/run.sh \
-  --shared /path/to/shared --examples /path/to/examples \
-  --roster /private/approved-roster --roster-sha256 "$APPROVED_SHA256"
+benchmarks/copy_trading_modeling/simple-agent+GPT-6-Luna-Medium/run.sh \
+  --shared /path/to/shared --examples /path/to/examples --seed 42 --size 200
 ```
 
-The launcher builds the local evaluator from tracked source, not the entire working directory. Harbor writes private trial output to `processing/harbor-jobs/` unless `--jobs-dir` is supplied. Inspect `<job>/<trial>/result.json` and its matching sidecar evidence. A ZeroShot job also writes `batch-plan.json`, `resources.json`, private roster/decision receipts, and `batch-result.json`. Only a complete, unique ordered ledger is eligible for aggregate replay; explicit Harbor deadline timeouts are skips, while infrastructure or provider failures prevent a formal score. Modeling retains its independent fit/live deadline and incomplete-run rules. Keep provider logs, credentials, private roster and per-case data out of published results.
+The `--paper-sample` / `--no-paper-sample` switch selects the post-cutoff scope without changing the seeded cutoff. The [Modeling task](../copy_trading_modeling/README.md) defines the pre-cutoff history tools, ordering and 30 × N second shared live deadline. Use `--dry-run` to verify this exact roster and the native descriptor without model calls. One disposable Agent keeps its /work state for the entire fit/live run; requested historical data is mapped read-only and the evaluator ledger and usage meter persist outside the containers.
+
+The launcher builds the local evaluator from tracked source, not the entire working directory. Harbor writes private trial output to `processing/harbor-jobs/` unless `--jobs-dir` is supplied. Inspect `<job>/<trial>/result.json` and its matching sidecar evidence. A ZeroShot job also writes `batch-plan.json`, `resources.json`, private roster/decision receipts, and `batch-result.json`. Only a complete, unique ordered ledger is eligible for aggregate replay; explicit Harbor deadline timeouts are skips, while infrastructure or provider failures prevent a formal score. Modeling receives no aggregate score for an incomplete or late ledger. Keep provider logs, credentials, private roster and per-case data out of published results.
 
 **Kaggle:** this is a local Docker environment, not a registered or hosted Kaggle benchmark. On a supported hosted runner the original Kaggle Datasets belong only in the evaluator container, and the same resource ceilings must be verified there before reporting comparative scores. Do not use local host bind paths or assume a two-container local pass proves hosted dataset delivery, model cancellation, isolated model memory, private artifact retention, or authorized publication. The [hosted admission checklist](../../kaggle-kit/harbor-private-admission.md) remains separate.
 

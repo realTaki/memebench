@@ -20,7 +20,7 @@ class HarborResourcesTest(unittest.TestCase):
             compose = (directory / "environment/docker-compose.yaml").read_text()
             self.assertIn("cpus: 1.0\n    mem_limit: 6g\n    memswap_limit: 6g", compose)
             self.assertIn("image: memebench-mcp:local\n    cpus: 2.0\n    mem_limit: 8g\n    memswap_limit: 8g", compose)
-            self.assertEqual(conf["agent"]["timeout_sec"], 300 if name.endswith("zeroshot") else 2100)
+            self.assertEqual(conf["agent"]["timeout_sec"], 300 if name.endswith("zeroshot") else 7800)
 
     def test_receipt_rejects_actual_limits_outside_profile(self):
         baseline = {name: {"cpus": cpu, "memory_bytes": ram, "memory_and_swap_bytes": ram,

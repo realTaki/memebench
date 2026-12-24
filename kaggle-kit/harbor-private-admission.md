@@ -1,5 +1,8 @@
 # Copy Trading V2: request for a private Kaggle Harbor pilot
 
+**Historical admission record.** The fixed-cutoff five-minute live qualification below refers to the previous Modeling protocol. The current seeded Modeling task uses 30 × N seconds for live decisions and requires fresh hosted admission; this record does not qualify it. See [the current task](../tasks/copy_trading_modeling/README.md).
+
+
 **Decision requested:** Can Kaggle validate one synthetic trial for the original
 owner's `takiwang/copy-trading-v2` project without requiring public release,
 running a model, or charging the account? This is a request for capability

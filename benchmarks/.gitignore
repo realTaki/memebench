@@ -150,3 +150,14 @@
 !/copy_trading_modeling/antigravity-cli+Gemini-4-Neon-Medium/
 !/copy_trading_modeling/antigravity-cli+Gemini-4-Neon-Medium/run.sh
 !/copy_trading_modeling/antigravity-cli+Gemini-4-Neon-Medium/config.json
+
+# Native Modeling Luna configurations; private runs and data remain ignored.
+!/copy_trading_modeling/simple-agent+GPT-6-Luna-Medium/
+!/copy_trading_modeling/simple-agent+GPT-6-Luna-Medium/run.sh
+!/copy_trading_modeling/simple-agent+GPT-6-Luna-Medium/config.json
+!/copy_trading_modeling/pi-agent-session+GPT-6-Luna-Medium/
+!/copy_trading_modeling/pi-agent-session+GPT-6-Luna-Medium/run.sh
+!/copy_trading_modeling/pi-agent-session+GPT-6-Luna-Medium/config.json
+!/copy_trading_modeling/codex-sdk+GPT-6-Luna-Medium/
+!/copy_trading_modeling/codex-sdk+GPT-6-Luna-Medium/run.sh
+!/copy_trading_modeling/codex-sdk+GPT-6-Luna-Medium/config.json

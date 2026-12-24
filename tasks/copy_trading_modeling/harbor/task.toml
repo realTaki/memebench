@@ -5,7 +5,7 @@ artifacts = [{source="/evidence/result.json",service="mcp-server"}]
 name = "memebench/copy-trading-modeling"
 
 [agent]
-timeout_sec = 2100.0
+timeout_sec = 7800.0
 user = "agent"
 
 [verifier]

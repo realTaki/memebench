@@ -1,0 +1,90 @@
+"""Seeded real task roster and native shared-session contract on invented rows."""
+from datetime import datetime, timezone, timedelta
+from hashlib import sha256
+from pathlib import Path
+import tempfile
+import unittest
+
+import pyarrow as pa
+import pyarrow.parquet as pq
+
+from tasks.copy_trading_modeling.intake import Binding, Rejected
+from tasks.copy_trading_modeling.seeded_roster import SeededRoster, select, live_seconds, ticks
+from tasks.copy_trading_modeling.native_session import NativeModelingSession, NS
+from tasks.copy_trading_modeling.native_mcp import validate
+from tasks.copy_trading_modeling.history import CutoffHistory
+from tasks.tests.test_modeling_history import create_fixture
+
+UTC=timezone.utc
+T=datetime(2024,10,1,tzinfo=UTC)
+
+
+class EvaluationFixture:
+    def __init__(self,roster):
+        self.issued={};self.bind={b.sample_id.hex():b for b in roster.bindings};self.x=self
+        self.table=pa.Table.from_pylist([{"sample_id":b.sample_id,"gross_buy_cost_usd":1.,"gross_sell_proceeds_usd":2.,
+                "net_swap_cashflow_usd":1.,"first_trade":{"amount_usd":1.},"replay_status":"reconciled"} for b in roster.bindings])
+    def issue_direct(self,g,o,sid):
+        b=self.bind[sid];assert (g,o)==(b.row_group,b.offset)
+        row={"sample_id":sid,"token_address":"c","wallet_address":"a","first_buy_timestamp":b.time.isoformat(),
+             "first_buy_block_id":b.block,"first_trade":{"amount_usd":1.,"label":"hidden"},"future_label":True}
+        self.issued[sid]=(g,o,row);return row
+    def read_row_group(self,g,columns):return self.table.select(columns)
+
+
+class SeededModeling(unittest.TestCase):
+    def setUp(self):self.d=tempfile.TemporaryDirectory(); self.root=Path(self.d.name)
+    def tearDown(self):self.d.cleanup()
+
+    def test_seed_time_split_and_stable_distinct_order(self):
+        # Deliberately non-uniform timestamp distribution, same time and block
+        # ties, and an ineligible late record must not distort the eligible span.
+        offsets=[0,1,2,3,4,75,80,85,90,90,90,95,96,100,1000]
+        data=pa.table({"sample_id":pa.array([i.to_bytes(16,"big") for i in range(len(offsets))],pa.binary(16)),
+          "first_buy_timestamp":pa.array([T+timedelta(seconds=s) for s in offsets],pa.timestamp("ms",tz="UTC")),
+          "first_buy_block_id":pa.array([s for s in offsets],pa.int64()),
+          "wallet_prior_tokens":pa.array([16]*(len(offsets)-1)+[0],pa.uint32()),"is_paper_sample":pa.array([True]*8+[False]+[True]*(len(offsets)-9))})
+        p=self.root/'sample.parquet';pq.write_table(data,p,row_group_size=4)
+        with pq.ParquetFile(p) as f:
+            a=select(f,42,3);b=select(f,42,3);c=select(f,43,2);all_rows=select(f,42,3,False)
+            self.assertEqual(a,b);self.assertEqual(a[2],all_rows[2]);self.assertNotEqual(a[2],c[2]);self.assertEqual((a[0],a[1]),(T,T+timedelta(seconds=100)))
+            self.assertTrue(T+timedelta(seconds=25)<=a[2]<=T+timedelta(seconds=75))
+            self.assertEqual(len(a[5]),3);self.assertEqual(len({s.sample_id for s in a[5]}),3)
+            self.assertTrue(all(s.time>a[2] for s in a[5]));self.assertEqual(list(a[5]),sorted(a[5],key=lambda s:(s.time,s.block,s.sample_id)))
+            with self.assertRaises(Rejected):select(f,42,0)
+            with self.assertRaises(Rejected):select(f,42,100)
+        self.assertEqual(live_seconds(200),6000);self.assertEqual(live_seconds(3),90)
+    def make_session(self,clock):
+        b=tuple(Binding(i,0,i-1,T+timedelta(seconds=i),100+i,i.to_bytes(16,'big')) for i in range(1,4))
+        roster=SeededRoster(T,b,sha256(b'fixture').hexdigest(),42,T-timedelta(days=7),T+timedelta(days=7))
+        h=CutoffHistory(create_fixture(self.root/'data',T),T)
+        q=self.root/'query';q.mkdir(); e=self.root/'evidence';e.mkdir()
+        return NativeModelingSession(roster,h,EvaluationFixture(roster),e,q,clock=clock)
+    def test_shared_session_history_and_order(self):
+        time=[0];r=self.make_session(lambda:time[0]);self.addCleanup(r.files.close);self.addCleanup(r.history.close)
+        self.assertEqual(r.dispatch('session_status',{})['phase'],'fit')
+        with self.assertRaises(Rejected):r.dispatch('current_signal',{})
+        page=r.dispatch('history_query',{'table':'trading','limit':1});self.assertEqual(page['rows'],1)
+        time[0]=100*NS;r.dispatch('seal_fit',{});self.assertEqual(r.live_end,190*NS)
+        self.assertEqual(r.dispatch('history_query',{'table':'trading','limit':1,'cursor':page['next_cursor']})['rows'],1)
+        for i in range(1,4):
+            sig=r.dispatch('current_signal',{});self.assertEqual(sig,r.dispatch('current_signal',{}));self.assertEqual(sig['signal']['ordinal'],i)
+            self.assertNotIn('label',sig['signal']['first_trade']);self.assertNotIn('sample_id',sig['signal'])
+            with self.assertRaises(Rejected):r.dispatch('submit_follow',{'ordinal':i+1,'follow':False})
+            self.assertEqual(r.dispatch('submit_follow',{'ordinal':i,'follow':True})['submitted'],i)
+        self.assertEqual(r.score()['metrics']['scored_cases'],3)
+        self.assertEqual(r.dispatch('session_status',{})['phase'],'complete')
+        with self.assertRaises(Rejected):r.dispatch('current_signal',{})
+    def test_exact_deadline_and_auto_live(self):
+        time=[0];r=self.make_session(lambda:time[0]);self.addCleanup(r.files.close);self.addCleanup(r.history.close)
+        time[0]=1800*NS
+        self.assertEqual(r.dispatch('session_status',{})['phase'],'live')
+        self.assertEqual(r.live_end,1890*NS)
+        r.dispatch('current_signal',{});time[0]=1890*NS
+        with self.assertRaises(Rejected):r.dispatch('submit_follow',{'ordinal':1,'follow':False})
+        self.assertEqual(r.dispatch('session_status',{})['submitted'],0)
+        with self.assertRaises(Rejected):r.score()
+        with self.assertRaises(ValueError):validate('submit_follow',{'ordinal':1})
+        with self.assertRaises(ValueError):validate('history_query',{'table':'trading','cutoff':'2099-01-01'})
+
+if __name__=='__main__':unittest.main()

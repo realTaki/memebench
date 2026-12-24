@@ -3,7 +3,7 @@
 MEMEBench asks whether a source wallet's observed first buy will close profitably. Coin, Wallet, and Timing roles receive only evidence available at that decision through role-bound MCP tools. A separate evaluator holds the outcomes. The evaluator reports cumulative historical replay investment, profit/loss and ROI. These are research metrics, not live trading results or recommendations.
 
 - [**Copy Trading ZeroShot**](tasks/copy_trading_zeroshot/README.md): each case gets its own five-minute decision budget. There is no separate modeling stage.
-- [**Copy Trading Modeling**](tasks/copy_trading_modeling/README.md): fit on pre-cutoff trade history for up to 30 minutes, then answer 200 chronological signals within **one shared five-minute window**. Report these results separately from ZeroShot.
+- [**Copy Trading Modeling**](tasks/copy_trading_modeling/README.md): fit on seed-split pre-cutoff history for up to 30 minutes, then answer N chronological signals within **one shared 30 × N second window** (100 minutes for 200). Report these results separately from ZeroShot.
 
 Directory names describe the two protocols. Published V1 scorecards retain their original `copy_trading` schema ID and the released `tasks/copy_trading/examples.parquet` dataset key. “V2” / `copy-trading-v2` in earlier publications refers to Modeling; historical IDs and recorded scores are unchanged.
 
@@ -37,7 +37,7 @@ python3 tasks/download_tasks.py --version 1 --dry-run
 python3 tasks/download_tasks.py --version 1
 ```
 
-The two downloaders are independent: [shared data](datasets/download_datasets.py) reads Kaggle `takiwang/memebench/1` (seven canonical files, optionally two labeling recipes); [task examples](tasks/download_tasks.py) reads `takiwang/memebench-copytrading-task/1` (`examples.parquet`). The latter release is shared by ZeroShot and the Modeling evaluator. Modeling's private temporal roster is supplied separately; there is no separately published Modeling task dataset. Task code is in this GitHub checkout.
+The two downloaders are independent: [shared data](datasets/download_datasets.py) reads Kaggle `takiwang/memebench/1` (seven canonical files, optionally two labeling recipes); [task examples](tasks/download_tasks.py) reads `takiwang/memebench-copytrading-task/1` (`examples.parquet`). The latter release is shared by ZeroShot and the Modeling evaluator. Modeling's private temporal roster is generated from seed and size; there is no separately published Modeling task dataset. Task code is in this GitHub checkout.
 
 Each script accepts its own `--version` and `--dest /path/to/mount` (the task destination is the exact directory containing `examples.parquet`). The default task-data path preserves the existing V1 release layout; no duplicate copy is required. [Configure the Kaggle CLI](https://github.com/Kaggle/kaggle-cli#authentication) if needed. Each dry run checks only its own release metadata without downloading files. Existing matching-size files are reused without overwriting them; run the evaluator's release verification before use.
 
