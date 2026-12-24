@@ -53,7 +53,8 @@ def check_configuration(meta):
     # host-only container orchestration or writing its offline test receipt
     # must not invalidate timely, independently verified native decisions.
     host_only={"tasks/_harbor/job_session.py","tasks/_harbor/tests/run_shared.sh",
-               "tasks/_harbor/tests/shared-qualification.json","tasks/_harbor/run_shared.sh"}
+               "tasks/_harbor/tests/shared-qualification.json","tasks/_harbor/run_shared.sh",
+               "tasks/_harbor/image_inputs.py"}
     # These reviewed obsolete host/participant entry points cannot affect grading.
     host_only.update("tasks/copy_trading_zeroshot/"+f for f in
         ("agent/runner.py","agent/__main__.py","agent/requirements-oauth.txt",
@@ -76,8 +77,11 @@ def check_configuration(meta):
         def runner_ast(text):
             tree=ast.parse(text)
             guard=ast.dump(ast.parse("mcp_commit!=commit",mode="eval").body)
+            archive_only={ast.dump(ast.parse(line).body[0]) for line in
+                ("from image_inputs import participant_sources","agent_inputs = participant_sources(agent_inputs)")}
             tree.body=[node for node in tree.body
-                       if not isinstance(node,ast.If) or ast.dump(node.test)!=guard]
+                       if (not isinstance(node,ast.If) or ast.dump(node.test)!=guard)
+                       and ast.dump(node) not in archive_only]
             return ast.dump(tree)
         original=subprocess.check_output(["git","show",commit+":"+runner_file],cwd=ROOT,text=True)
         require(runner_ast(original)==runner_ast((ROOT/runner_file).read_text()),

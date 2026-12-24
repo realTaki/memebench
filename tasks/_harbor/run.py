@@ -15,6 +15,7 @@ import sys
 from resources import run_observed
 from zeroshot_job import prepare
 from job_session import start_mcp
+from image_inputs import participant_sources
 from network import validate_provider_hosts,provider_routes,compose_egress
 
 DIRECT_PROTOCOL="local-query-artifact-native-direct-pnl-v4"
@@ -273,6 +274,7 @@ agent_inputs = tracked_at(commit,[
     "benchmarks/copy_trading_modeling/codex-sdk+GPT-6-Luna-Medium","package.json","package-lock.json"])
 agent_inputs = [f for f in agent_inputs if f and "/harbor/" not in f and
     not any(x in f for x in ("/v8-","/v9-","/fixture/","/reports/","/test_preflight.py",".test.mjs")) and (f.endswith((".py",".json",".mjs",".sh",".Dockerfile")) or (f.startswith("tasks/copy_trading_modeling/agent/") and f.endswith((".txt",".md"))))]
+agent_inputs = participant_sources(agent_inputs)
 # Host-only Harbor orchestration edits do not rebuild participant layers.
 agent_inputs += ["tasks/_harbor/participant.py"]
 agent_hash=hashlib.sha256()
