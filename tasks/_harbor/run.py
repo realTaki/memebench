@@ -10,6 +10,7 @@ import subprocess
 import tarfile
 import tempfile
 import shlex
+import sys
 from resources import run_observed
 from zeroshot_job import prepare
 from job_session import start_mcp
@@ -23,6 +24,7 @@ p.add_argument("--seed", type=int, default=42, help="ZeroShot sampling seed (def
 p.add_argument("--size", type=int, help="ZeroShot case count (default: 200; oracle: 3)")
 p.add_argument("--case", type=int, help="optional single synthetic case for diagnosis")
 p.add_argument("--resume",type=Path,help="Resume only missing independent cases from a verified original native job")
+p.add_argument("--recover-provider-failed",action="store_true",help="Restart one unresolved, explicitly verified upstream failed terminal per ordinal; preserve original usage")
 p.add_argument("--dry-run", action="store_true", help="validate the ZeroShot roster and native taskset, without a trial or model")
 p.add_argument("--roster", type=Path, help="private directory containing only the approved V2 roster.json")
 p.add_argument("--roster-sha256", default="")
@@ -52,6 +54,8 @@ if not 1 <= size <= 10000:
 if a.case is not None and (not smoke or not 1 <= a.case <= size):
     p.error("--case is a single synthetic diagnostic within --size")
 real_luna = zero and not smoke and a.model == "gpt-6-luna" and a.agent in ("simple-agent","pi-agent-session","codex-sdk") and effort=="medium"
+if a.recover_provider_failed and (not real_luna or a.dry_run):
+    p.error("Bounded provider recovery belongs to actual Luna native ZeroShot runs")
 if a.resume and (not real_luna or a.case is not None):
     p.error("Resume requires an existing exact Luna native ZeroShot job")
 if a.resume and json.loads((a.resume.resolve(strict=True)/"batch-plan.json").read_text()).get("evaluation_protocol")!="local-query-artifact-native-v2":
@@ -192,6 +196,7 @@ def harbor_cmd(path):
     return cmd
 
 if zero:
+    retry_job=None
     with tempfile.TemporaryDirectory(prefix="native-taskset-",dir=jobs) as directory:
         dataset = Path(directory)/"tasks"
         plan = prepare(task_dir,dataset,ordinals,seed=a.seed,size=size,synthetic=smoke,persistent=True,provider=real_luna, agent_image=agent_image, agent_auth=False,query_files=real_luna)
@@ -223,33 +228,51 @@ if zero:
         if a.dry_run:
             print("Dry run verified: "+str(job/"batch-plan.json"))
         else:
-            with start_mcp(env,job_name,real=real_luna):
-                run_observed([harbor,"run","-c",str(native_path)],env,task_dir,job,expected_trials=len(ordinals))
-            reconcile=[*evaluator,"-m","tasks.copy_trading_zeroshot.harbor_batch","reconcile",
-                       "--job",str(job),"--ordinals",",".join(map(str,range(1,size+1) if a.resume else ordinals)),
+            try:
+                with start_mcp(env,job_name,real=real_luna):
+                    run_observed([harbor,"run","-c",str(native_path)],env,task_dir,job,expected_trials=len(ordinals))
+            except SystemExit:
+                # Sidecar context has already exited. Only a positively
+                # reviewed provider failure can initiate another native job.
+                if not a.recover_provider_failed or not (job/"stopped.json").is_file():raise
+                subprocess.run([*evaluator,"-m","tasks._harbor.provider_recovery",str(job)],check=True,cwd=ROOT)
+                retry_job=job
+            if retry_job is None:
+                reconcile=[*evaluator,"-m","tasks.copy_trading_zeroshot.harbor_batch","reconcile",
+                           "--job",str(job),"--ordinals",",".join(map(str,range(1,size+1) if a.resume else ordinals)),
                        "--shared",str(paths[0]),"--examples",str(paths[1]),
                        "--seed",str(a.seed),"--size",str(size)]
-            if smoke:
-                reconcile+=["--synthetic"]
-            else:
-                observed=set()
-                for meter in job.glob("*__*/artifacts/evidence/provider.jsonl"):
-                    for line in meter.read_text().splitlines():
-                        row=json.loads(line)
-                        if row.get("event") in ("response.completed","response.done","response.incomplete"):
-                            observed.add(row.get("model"))
-                if not observed or any(not isinstance(m,str) or not (m=="gpt-6-luna" or m.startswith("gpt-6-luna-20")) for m in observed):
-                    raise SystemExit("Provider-returned exact Luna identity absent or mismatched")
-                if len(observed)!=1:raise SystemExit("Mixed provider model revisions")
-                metadata={"configuration":str(entry.relative_to(ROOT)),"system":{
-                    "provider":"openai-codex","requested_model":a.model,"returned_model":next(iter(observed)),
-                    "server_revision":None,"harness":a.agent,"harness_version":
-                    "0.174.0" if a.agent=="codex-sdk" else "1.8.0",
-                    "reasoning_effort":effort,"auth_mode":"subscription_oauth","evaluation_protocol":"local-query-artifact-native-v2"}}
-                metadata_path=job/"system.json"
-                metadata_path.write_text(json.dumps(metadata))
-                reconcile+=["--entry",str(metadata_path)]
-            subprocess.run(reconcile,check=True,cwd=ROOT)
+                if smoke:
+                    reconcile+=["--synthetic"]
+                else:
+                    observed=set()
+                    for meter in job.glob("*__*/artifacts/evidence/provider.jsonl"):
+                        for line in meter.read_text().splitlines():
+                            row=json.loads(line)
+                            if row.get("event") in ("response.completed","response.done","response.incomplete"):
+                                observed.add(row.get("model"))
+                    if not observed or any(not isinstance(m,str) or not (m=="gpt-6-luna" or m.startswith("gpt-6-luna-20")) for m in observed):
+                        raise SystemExit("Provider-returned exact Luna identity absent or mismatched")
+                    if len(observed)!=1:raise SystemExit("Mixed provider model revisions")
+                    metadata={"configuration":str(entry.relative_to(ROOT)),"system":{
+                        "provider":"openai-codex","requested_model":a.model,"returned_model":next(iter(observed)),
+                        "server_revision":None,"harness":a.agent,"harness_version":
+                        "0.174.0" if a.agent=="codex-sdk" else "1.8.0",
+                        "reasoning_effort":effort,"auth_mode":"subscription_oauth","evaluation_protocol":"local-query-artifact-native-v2"}}
+                    metadata_path=job/"system.json"
+                    metadata_path.write_text(json.dumps(metadata))
+                    reconcile+=["--entry",str(metadata_path)]
+                subprocess.run(reconcile,check=True,cwd=ROOT)
+    if retry_job is not None:
+        # Exact same CLI configuration, source, resource profile and roster.
+        # Native run.py validates the hash-bound parent and dispatches missing
+        # ordinals; exec preserves the coordinator's worker PID.
+        if subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip()!=commit:
+            raise SystemExit("Checkout changed before bounded recovery")
+        os.execv(sys.executable,[sys.executable,str(Path(__file__).resolve()),"--entry",str(entry),
+                 "--shared",str(paths[0]),"--examples",str(paths[1]),"--seed",str(a.seed),
+                 "--size",str(size),"--jobs-dir",str(jobs),"--resume",str(retry_job),
+                 "--recover-provider-failed"])
 else:
     run_observed(harbor_cmd(task_dir),env,task_dir,job)
     trial, = job.glob("*/result.json")

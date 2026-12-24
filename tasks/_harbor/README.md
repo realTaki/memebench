@@ -106,6 +106,17 @@ commit and native artifacts; final replay uses the original release and
 preserves per-case execution lineage. A partial or mixed/unverified ledger
 does not produce a final cohort score.
 
+For an explicitly authorized unattended Luna ZeroShot job, add
+`--recover-provider-failed` to the Harbor run command. This is a host-side
+recovery only: a verified upstream HTTP 200 failed terminal with no submitted
+decision, no trial timeout, no MCP failure and no known authorization, quota or
+nontransient error may restart its original ordinal once. The failed attempt
+and its available usage are retained separately. A repeat of the same ordinal,
+a different unresolved failure or a quota/authentication rejection stops the
+job for diagnosis. Native tool use, model transport defaults, and the 300-second
+answer clock are unchanged. Provider error codes are retained as bounded enums
+only, not messages or credentials.
+
 ### Native local-data evaluation protocol
 
 `local-query-artifact-native-v2` is a separate ZeroShot evaluation protocol. The
@@ -159,3 +170,19 @@ reproducible zero-model check of an observed query schedule, use
 It replays the overlapping requests through the actual disposable Agent and
 persistent MCP containers, requiring a response for every query and a single
 active reader. The original scored 300-second deadline is unchanged.
+
+### Native local-tool diagnostic trace
+
+New native runs collect the small, best-effort Agent-originated
+`artifacts/agent/native-tools.jsonl` through Harbor before teardown, including
+partial traces on failures or timeouts. Tool start/end identifiers, execution
+time, actual reported exit/error, safe command/argument shape and working
+directory class, output byte counts, bounded-prefix SHA-256 hashes, error
+categories and allowlisted scalar summaries are diagnostic only. The trace
+never contains raw prompts, model reasoning, arbitrary command literals,
+credentials or transaction rows. Pi and Codex expose combined output, so
+separate stdout/stderr remain null when not reported. Missing terminal events,
+unknown exit codes, truncated SDK output or a trace limit are not proof of a
+successful command. The raw Agent artifact is not trusted scoring evidence.
+No tool response, prompt, phase deadline, data access, or scorer is changed;
+old experiments do not gain retroactive traces.

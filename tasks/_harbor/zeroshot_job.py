@@ -24,7 +24,7 @@ def prepare(template, destination, ordinals, *, seed=42, size=COUNT, synthetic=F
             text=text.replace('artifacts = [{source="/evidence/result.json",service="mcp-server"}]',
               'artifacts = [{source="/evidence/result.json",service="mcp-server"},{source="/evidence/provider.jsonl",service="mcp-server"}]')
         if query_files:
-            text=text.replace('{source="/evidence/provider.jsonl",service="mcp-server"}]','{source="/evidence/provider.jsonl",service="mcp-server"},{source="/evidence/query-audit.jsonl",service="mcp-server"},{source="/evidence/query-events.jsonl",service="mcp-server"}]')
+            text=text.replace('{source="/evidence/provider.jsonl",service="mcp-server"}]','{source="/evidence/provider.jsonl",service="mcp-server"},{source="/evidence/query-audit.jsonl",service="mcp-server"},{source="/evidence/query-events.jsonl",service="mcp-server"},{source="/tmp/memebench-native-tools.jsonl",destination="agent/native-tools.jsonl",service="main"}]')
         manifest.write_text(text)
         compose = target / "environment/docker-compose.yaml"
         yml=compose.read_text()

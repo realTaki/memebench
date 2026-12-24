@@ -80,3 +80,83 @@ class LocalTrace:
         except OSError:self.failed=True
     def close(self):
         if self.fd is not None:os.close(self.fd);self.fd=None
+
+# Harbor-native local executable observation. This file contains no prompt,
+# response, private rows, raw command literals, or credentials. It is an
+# untrusted diagnostic artifact; the sealed evaluator receipt alone is scored.
+NATIVE_PATH=Path("/tmp/memebench-native-tools.jsonl")
+_NATIVE_LIMIT=262144
+_NATIVE_PREFIX=8192
+_native_limited=False
+_NATIVE_WORDS=frozenset("""python python3 sqlite3 pandas numpy sklearn scipy statistics
+    json csv pd np read_json read_csv json_normalize dataframe groupby agg aggregate
+    mean median sum min max std quantile describe value_counts sort_values rolling
+    corr fit predict print import from as for in if else open with
+    jq awk grep sed cat head tail wc sort uniq cut tr ls find bash sh node Rscript
+    cd pwd echo printf cut join paste select where count order limit offset group
+    by distinct avg round case when then end linearregression randomforestclassifier""".lower().split())
+_NATIVE_ERRORS=("ModuleNotFoundError","ImportError","Permission denied","FileNotFoundError",
+                "command not found","SyntaxError","TypeError","ValueError","MemoryError",
+                "No space left on device","timed out","Traceback")
+_NATIVE_AGG=re.compile(r'^\s*["\']?(rows|count|mean|median|sum|std|min|max|unique|win_rate|mean_return|median_return|drawdown|pnl|total)\b["\']?\s*[:= ]\s*(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)\s*[,}]?\s*$',re.I|re.M)
+
+
+def native_command_summary(command):
+    """Allowlisted lexical shape, never arbitrary command literals."""
+    import hashlib
+    raw=command.encode("utf-8",errors="replace")
+    words=[w.lower() for w in re.findall(r"[A-Za-z_][A-Za-z_0-9]*",command[:8192]) if w.lower() in _NATIVE_WORDS]
+    return {"bytes":len(raw),"prefix_sha256":hashlib.sha256(raw[:_NATIVE_PREFIX]).hexdigest(),
+            "hashed_bytes":min(len(raw),_NATIVE_PREFIX),"shape":" ".join(words[:64])}
+
+
+def native_output_summary(path):
+    import hashlib
+    if not path.is_file():return None
+    size=path.stat().st_size
+    with path.open("rb") as f:data=f.read(_NATIVE_PREFIX)
+    text=data.decode("utf-8",errors="replace")
+    return {"bytes":size,"prefix_sha256":hashlib.sha256(data).hexdigest(),"hashed_bytes":len(data),
+            "truncated":size>len(data),"errors":[k for k in _NATIVE_ERRORS if k.lower() in text.lower()],
+            "aggregates":[{"name":m.group(1).lower(),"value":m.group(2)} for m in list(_NATIVE_AGG.finditer(text))[:8]]}
+
+
+def _native_emit(row):
+    global _native_limited
+    if _native_limited:return
+    if os.getenv("MEMEBENCH_HARBOR")!="1":return
+    try:
+        data=(json.dumps(row,separators=(",",":"),allow_nan=False)+"\n").encode()
+        if len(data)>8192:return
+        with os.fdopen(os.open(NATIVE_PATH,os.O_WRONLY|os.O_APPEND|os.O_NOFOLLOW),"ab",buffering=0) as f:
+            size=os.fstat(f.fileno()).st_size
+            if size+len(data)<=_NATIVE_LIMIT-128:f.write(data)
+            else:
+                marker=b'{"event":"trace_limit"}\n'
+                if size+len(marker)<=_NATIVE_LIMIT:f.write(marker)
+                _native_limited=True
+    except Exception:pass
+
+
+def native_start(command):
+    import time
+    from uuid import uuid4
+    if os.getenv("MEMEBENCH_HARBOR")!="1":return None
+    try:
+        token=(uuid4().hex,time.monotonic())
+        _native_emit({"event":"tool_start","tool":"local_shell","id":token[0],"at_ns":time.time_ns(),
+                      "cwd":"/work","command":native_command_summary(command)})
+        return token
+    except Exception:return None
+
+
+def native_end(token,code,stdout,stderr,exception=None):
+    if token is None:return
+    try:
+        import time
+        row={"event":"tool_end","tool":"local_shell","id":token[0],"at_ns":time.time_ns(),
+             "elapsed_ms":round((time.monotonic()-token[1])*1000),"exit_code":code,
+             "is_error":exception is not None or code!=0,"exception_type":type(exception).__name__ if exception else None,
+             "stdout":native_output_summary(stdout),"stderr":native_output_summary(stderr)}
+        _native_emit(row)
+    except Exception:pass

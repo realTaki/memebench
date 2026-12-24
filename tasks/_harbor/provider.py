@@ -9,6 +9,19 @@ from starlette.responses import StreamingResponse, PlainTextResponse
 
 ENDPOINT = "https://chatgpt.com/backend-api/codex/responses"
 METER = Path("/evidence/provider.jsonl")
+ERROR_CODES={"server_error","internal_server_error","rate_limit_exceeded","insufficient_quota",
+             "invalid_api_key","authentication_error","permission_denied","context_length_exceeded",
+             "invalid_request_error","model_not_found","service_unavailable","overloaded",
+             "subscription_sharing_usage_limit_exceeded","subscription_sharing_workplace_individual_usage_limit_exceeded"}
+
+
+def safe_error_code(event):
+    response=event.get("response")
+    raw=(response.get("error") if isinstance(response,dict) else None) or event.get("error") or {}
+    code=raw.get("code") if isinstance(raw,dict) else None
+    code=code or event.get("code")
+    return code if isinstance(code,str) and code in ERROR_CODES else ("other" if code is not None else None)
+
 # Hop-by-hop headers and credentials are never logged; upstream certificate
 # validation and hostname verification stay enabled.
 EXCLUDED = {"host","connection","transfer-encoding","content-length","accept-encoding",
@@ -92,6 +105,10 @@ async def relay(request: Request):
                     if not line.startswith(b"data:"):continue
                     try: event=json.loads(line[5:].strip())
                     except (ValueError,UnicodeError):continue
+                    if event.get("type")=="error":
+                        # Persist an enum only, including a later provider error
+                        # after response.failed; never save raw messages/objects.
+                        record({"event":"provider_error","request":request_id,"error_code":safe_error_code(event)},active)
                     if not terminal_recorded and event.get("type") in ("response.completed","response.done","response.incomplete","response.failed"):
                         terminal_recorded=True
                         terminal=event.get("response") or {}
@@ -99,6 +116,7 @@ async def relay(request: Request):
                         record({"event":event["type"],"request":request_id,"model":terminal.get("model"),"status":terminal.get("status"),
                                 "incomplete_reason": (terminal.get("incomplete_details") or {}).get("reason")
                                     if (terminal.get("incomplete_details") or {}).get("reason") in ("max_output_tokens","content_filter") else None,
+                                **({"error_code":safe_error_code(event)} if event.get("type")=="response.failed" else {}),
                                 "usage":{**{k:usage[k] for k in ("input_tokens","output_tokens","total_tokens") if isinstance(usage.get(k),int)},
                                     **({"cached_input_tokens":usage["input_tokens_details"]["cached_tokens"]}
                                         if isinstance(usage.get("input_tokens_details"),dict) and isinstance(usage["input_tokens_details"].get("cached_tokens"),int) else {})}},active)

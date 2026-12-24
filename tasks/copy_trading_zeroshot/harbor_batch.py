@@ -146,18 +146,27 @@ def reconcile_trial(trial, record, *, timeout, expected, synthetic, participant_
 RESUME_CHANGES = {
     "tasks/_harbor/serve.py", "tasks/_harbor/persistent.py",
     "tasks/_harbor/resources.py", "tasks/_harbor/harbor_agent.py",
+    "tasks/_harbor/provider_recovery.py", "tasks/tests/test_harbor_provider_recovery.py",
     "tasks/_harbor/run.py", "tasks/_harbor/job_session.py",
     "tasks/_harbor/zeroshot_job.py", "tasks/_harbor/README.md", "tasks/_harbor/provider.py",
     "tasks/copy_trading_zeroshot/harbor_batch.py",
     "tasks/copy_trading_zeroshot/score_run.py",
     # Restore the single existing 300-second Harbor deadline, improve
     # diagnostic receipts, and recover only at an inter-case MCP boundary.
+    "tasks/copy_trading_zeroshot/agent/local_trace.py",
+    "tasks/copy_trading_zeroshot/agent/native-local-trace.mjs",
+    "tasks/copy_trading_zeroshot/agent/runner.py",
+    "tasks/tests/test_native_tool_trace.py",
+    "tasks/tests/test_native_tool_trace.mjs",
+    "benchmarks/copy_trading_zeroshot/pi-agent-session+GPT-6-Luna-Medium/adapter.mjs",
+    "benchmarks/copy_trading_zeroshot/codex-sdk+GPT-6-Luna-Medium/agent/orchestrate.mjs",
     "tasks/copy_trading_zeroshot/agent/mcp_client.py",
     "tasks/copy_trading_zeroshot/mcp/server.py",
     "tasks/copy_trading_zeroshot/harbor_service.py",
     "tasks/tests/test_query_artifacts.py", "tasks/_harbor/recovery_probe.py",
     "tasks/_harbor/query_concurrency_probe.py",
     "tasks/tests/test_zeroshot_harbor_batch.py", "tasks/tests/test_harbor_resources.py",
+    "tasks/tests/test_harbor_reviewed_profile.py",
     "tasks/tests/test_harbor_outcomes.py", "tasks/_harbor/participant.py", "tasks/_harbor/outcome.py",
     "benchmarks/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/agent/adapter.py",
     # Reviewed Codex-only transport treatment leaves Simple/Pi unchanged.
@@ -369,17 +378,18 @@ def reviewed_provider_failure(job,directory,trial,record):
     if r.get("schema")!="memebench-provider-failure-review-v1":raise ValueError("Invalid provider review")
     if r.get("trial_id")!=trial["id"] or r.get("item")!=record["item"]:return None
     next_trial=r["next_trial_cancelled_before_agent"]
-    if not re.fullmatch(r"case-\d+__[a-zA-Z0-9]+",next_trial):raise ValueError("Invalid reviewed trial")
+    if next_trial is not None and not re.fullmatch(r"case-\d+__[a-zA-Z0-9]+",next_trial):raise ValueError("Invalid reviewed trial")
     relative=directory.name+"/artifacts/evidence/"
     required={directory.name+"/result.json",directory.name+"/resources.json",directory.name+"/agent/diagnostic.txt",
               directory.name+"/agent/exit-code.txt",relative+"result.json",relative+"provider.jsonl",
-              relative+"query-events.jsonl",relative+"query-audit.jsonl",next_trial+"/result.json","stopped.json"}
+              relative+"query-events.jsonl",relative+"query-audit.jsonl","stopped.json"}
+    if next_trial is not None:required.add(next_trial+"/result.json")
     if set(r["artifact_hashes"])!=required or any(sha256((job/f).read_bytes()).hexdigest()!=h for f,h in r["artifact_hashes"].items()):
         raise ValueError("Original provider failure evidence changed")
     meter=job/(relative+"provider.jsonl")
     rows=[json.loads(l) for l in meter.read_text().splitlines()]
     terms=[x for x in rows if x["event"] in ("response.completed","response.done","response.incomplete","response.failed")]
-    next_result=json.loads((job/next_trial/"result.json").read_text())
+    next_result=json.loads((job/next_trial/"result.json").read_text()) if next_trial is not None else {}
     diagnostics=(directory/"agent/diagnostic.txt").read_text()
     if (record["status"]!="unanswered" or record.get("follow") is not None or record.get("submitted_at") is not None
         or r.get("decision")!="invalid_infrastructure_diagnostic_retry_once" or
@@ -494,13 +504,53 @@ def prepare_resume(previous, output, entry, shared, examples, seed, size, curren
 
 
 
+def reviewed_current_resources(job, profile):
+    """Verify a completed old observer's raw profile without rewriting it.
+
+    Only the independently reviewed no-host-swap measurement discrepancy can
+    repair a false job-level resource verdict. Every dispatched trial must have
+    a matching raw individual receipt and correct actual CPU/RAM ceilings.
+    """
+    from tasks._harbor.resources import verified
+    if not (job/"private/resource-swap-review.json").is_file():
+        raise ValueError("Resource profiles not verified")
+    plan=json.loads((job/"batch-plan.json").read_text())
+    expected={c["item"] for c in plan["cases"]}
+    trials=profile.get("trials",{})
+    if plan.get("synthetic") or profile.get("expected_trials")!=len(expected) or len(trials)!=len(expected):
+        raise ValueError("Resource receipt count does not match native job")
+    seen=set()
+    reviewed=0
+    for name, observed in trials.items():
+        match=re.fullmatch(r"case-(\d+)__[a-zA-Z0-9]+",name)
+        if not match:raise ValueError("Invalid resource trial name")
+        item=int(match[1]);directory=job/name
+        native=json.loads((directory/"result.json").read_text())
+        individual=json.loads((directory/"resources.json").read_text())
+        if item not in expected or item in seen or observed!=individual or any(v.get("kernel_cgroup") is None for v in individual.values()):
+            raise ValueError("Missing, duplicate or inconsistent actual resource receipt")
+        seen.add(item)
+        historical=reviewed_host_swap(job,directory,native)
+        if not verified(individual,reviewed_host_swap_total_bytes=historical):
+            raise ValueError("Actual resource ceiling mismatch")
+        if not verified(individual) and historical==0:reviewed+=1
+    if seen!=expected or reviewed==0:
+        raise ValueError("No evidence that false resource verdict was exclusively the host-swap measurement")
+    return {"kind":"historical_no_host_swap","raw_resource_profile_sha256":sha256((job/"resources.json").read_bytes()).hexdigest(),
+            "review_sha256":sha256((job/"private/resource-swap-review.json").read_bytes()).hexdigest(),
+            "verified_trials":len(seen),"historically_reviewed_trials":reviewed}
+
+
+
 def reconcile_job(job, ordinals, *, roster=None, synthetic=False, entry=None, shared=None, examples=None,
                   seed=SEED, size=COUNT):
     """Require one resource-verified trial per dispatched ordinal before aggregation."""
     job = Path(job)
     profile = json.loads((job / "resources.json").read_text())
+    resource_review=None
     if not profile["resource_limits_verified"]:
-        raise ValueError("Resource profiles not verified")
+        if synthetic:raise ValueError("Resource profiles not verified")
+        resource_review=reviewed_current_resources(job,profile)
     if synthetic:
         expected = {i: {"item": i, "sample_id": synthetic_id(seed,size,i)[0], "release": None} for i in ordinals}
     else:
@@ -606,6 +656,8 @@ def reconcile_job(job, ordinals, *, roster=None, synthetic=False, entry=None, sh
             summary["infrastructure_attempt_usage"]=summarize(invalid_meters)
             meter_paths=[p for p in meter_paths if p.resolve() not in invalid_meters]
         summary["provider_usage"]=summarize(meter_paths)
+    if resource_review is not None:
+        summary["resource_review"]=resource_review
     if resume.is_file():
         summary["roster_commit"]=roster["commit"]
         summary["resumed"]=True

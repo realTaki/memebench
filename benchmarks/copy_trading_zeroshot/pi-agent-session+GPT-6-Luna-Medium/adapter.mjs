@@ -2,6 +2,7 @@
 import {PARENT_OUTPUT_SCHEMA, parseParentDecision} from '../../../tasks/copy_trading_zeroshot/runtime/decision.mjs';
 import assert from 'node:assert/strict';
 import {createLocalTrace} from './local-trace.mjs';
+import {createNativeLocalTrace,NATIVE_TRACE_PATH} from '../../../tasks/copy_trading_zeroshot/agent/native-local-trace.mjs';
 import {emitScratchDiagnostic, scratchHint, toolHint, providerHint, createProviderDiagnostic, failureLayer} from './diagnostics.mjs';
 import {spawn} from 'node:child_process';
 import {mkdtemp, rm} from 'node:fs/promises';
@@ -139,6 +140,7 @@ async function main() {
       'Exact requested effort is absent from the pinned Pi catalog');
   }
   const harbor=process.env.MEMEBENCH_HARBOR==="1" && !test && !step5 && !openaiKey;
+  const nativeTrace=createNativeLocalTrace(harbor?NATIVE_TRACE_PATH:null);
   const credentials=test||step5||openaiKey||harbor?new InMemoryCredentialStore():undefined;
   if(harbor){
     // Model-runtime transport needs the account-id shape, not the owner's OAuth.
@@ -347,7 +349,7 @@ async function main() {
       for(const t of native)assert.equal(s.getToolDefinition(t.name).execute,t.execute);
       // Rejected model inputs and missing private notes go back to the
       // session. They are diagnostics, not a permanent veto on its decision.
-      s.subscribe(e=>{if(e.type==='compaction_start'){compacting=true;nativeEvents.compaction_start++;}
+      s.subscribe(e=>{nativeTrace.pi(role,e,cwd);if(e.type==='compaction_start'){compacting=true;nativeEvents.compaction_start++;}
         if(e.type==='compaction_end'){compacting=false;if(e.result&&!e.aborted)nativeEvents.compaction_completed++;}
         if(e.type==='tool_execution_end'&&['read','bash','write','edit'].includes(e.toolName))nativeEvents[e.toolName]++;
         trace.event(role,e,names);if(e.type==='tool_execution_end'&&e.isError){

@@ -15,6 +15,7 @@ import {makeLauncher} from './launcher.mjs';
 import {selectAuth,applyApiAuth,publicAuth,safeError,assertSubscription} from './auth.mjs';
 import {step5Base} from '../../../../tasks/copy_trading_zeroshot/providers/step5/provider.mjs';
 import {openLocalTrace} from './local-trace.mjs';
+import {createNativeLocalTrace,NATIVE_TRACE_PATH} from '../../../../tasks/copy_trading_zeroshot/agent/native-local-trace.mjs';
 
 const here=dirname(fileURLToPath(import.meta.url)), repo=resolve(here,'../../../..');
 function inventory(canonical,binding,signal) {
@@ -134,7 +135,7 @@ async function main() {
       // Do not shorten the model's window to reserve time for writing usage.
       deadlineMs:budget*1000,caseDeadlineNs:completion?.deadline_ns,
       onParentCompleted:(result,completedNs)=>sealCompletion(completion,completedNs,{follow:result.prediction,usage:summarize().usage,auth:authMetadata,auth_mode:authMetadata.mode}),
-      preflight:signal=>inventory(canonical,binding,signal),canonical,trace:localTrace?.write,caseTimeoutSeconds:budget,
+      preflight:signal=>inventory(canonical,binding,signal),canonical,trace:localTrace?.write,nativeTrace:createNativeLocalTrace(harbor?NATIVE_TRACE_PATH:null),caseTimeoutSeconds:budget,
       onNative:(_role,type)=>{if(Object.hasOwn(nativeEvents,type))nativeEvents[type]++;},
       launchRole:(role,spec,opts,signal)=>makeLauncher(Codex,{env,hidden,signal,root,provider,authMode:auth.mode})(role,spec,opts)});
     // Legacy binary comparator: predict positive source cash flow => paper follow.

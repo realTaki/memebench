@@ -11,7 +11,7 @@ from copy import deepcopy
 import anyio
 
 from . import transport
-from .local_trace import emit as trace_emit, argument_shape
+from .local_trace import emit as trace_emit, argument_shape, native_start, native_end
 from ..prediction import BINARY_V1, FOLLOW_V1, OUTCOME3_V2, OUTCOMES, valid_prediction, valid_protocol
 from .auth import Stop
 from .prompts import case_observation, delegated_observation, delegated_user_prompt, format_subagent_templates
@@ -63,13 +63,20 @@ def local_shell(command):
     folder=Path("/work")
     stamp=uuid4().hex
     stdout,stderr=folder/(stamp+".stdout"),folder/(stamp+".stderr")
-    with stdout.open("wb") as out, stderr.open("wb") as err:
-        proc=subprocess.run(["/bin/sh","-c",command],cwd=folder,stdout=out,stderr=err)
-    def preview(path):
-        with path.open("rb") as f:return f.read(8192).decode(errors="replace")
-    return {"exit_code":proc.returncode,"stdout_path":str(stdout),"stderr_path":str(stderr),
-            "stdout_bytes":stdout.stat().st_size,"stderr_bytes":stderr.stat().st_size,
-            "stdout_preview":preview(stdout),"stderr_preview":preview(stderr)}
+    token=native_start(command)
+    try:
+        with stdout.open("wb") as out, stderr.open("wb") as err:
+            proc=subprocess.run(["/bin/sh","-c",command],cwd=folder,stdout=out,stderr=err)
+        def preview(path):
+            with path.open("rb") as f:return f.read(8192).decode(errors="replace")
+        result={"exit_code":proc.returncode,"stdout_path":str(stdout),"stderr_path":str(stderr),
+                "stdout_bytes":stdout.stat().st_size,"stderr_bytes":stderr.stat().st_size,
+                "stdout_preview":preview(stdout),"stderr_preview":preview(stderr)}
+    except BaseException as exc:
+        native_end(token,None,stdout,stderr,exc)
+        raise
+    native_end(token,proc.returncode,stdout,stderr)
+    return result
 
 
 def wire_tools(specs, *, strict=False):

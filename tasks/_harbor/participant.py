@@ -56,6 +56,12 @@ def outer_check(*, verbose=True):
 
 def run(harness):
     outer_check(verbose=False)
+    # A fresh, private best-effort file is collected by Harbor even on timeout.
+    # Only adapters append sanitized native tool events; no model reasoning.
+    try:
+        fd=os.open("/tmp/memebench-native-tools.jsonl",os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+        os.close(fd)
+    except OSError:pass
     arm=ROOT/"benchmarks/copy_trading_zeroshot"/(harness+"+GPT-6-Luna-Medium")
     if harness not in ARMS:raise ValueError("Unknown harness")
     with tempfile.TemporaryDirectory(prefix="case-") as tmp:
