@@ -27,7 +27,7 @@ V2 = {"README.md", "__init__.py", "fit_data.py", "intake.py", "mcp.py", "session
 # The local Harbor adapter is a separate distribution; recognize its exact
 # files during the audit but never export them into the hosted SDK bundle.
 LOCAL_HARBOR = {"harbor_service.py", "harbor/task.toml", "harbor/instruction.md",
-                "harbor/environment/Dockerfile", "harbor/environment/docker-compose.yaml",
+                "harbor/environment/docker-compose.yaml",
                 "harbor/solution/solve.sh", "harbor/tests/Dockerfile", "harbor/tests/test.sh"}
 KIT_PREFIX = "kaggle-kit/compatibility/"
 KIT = {"README.md", "check_copy_trading_v2.py", "official_v063_mocks.py", "requirements.in",

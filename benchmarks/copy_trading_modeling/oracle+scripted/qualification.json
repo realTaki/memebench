@@ -6,15 +6,48 @@
   "model": null,
   "provider_calls": 0,
   "task": "copy_trading_modeling",
-  "finished_utc": "2026-12-24T01:39:00.347087Z",
-  "trial_id": "9b118ea1-ac06-4014-80ae-c14d6e7cdeeb",
+  "finished_utc": "2026-12-24T03:50:17.612255Z",
+  "trial_id": "ef782427-2c14-4bff-b25d-c8fb70c8c27f",
   "scored_cases": 200,
   "exceptions": 0,
   "verifier": "separate",
-  "evidence_sha256": "6ff26fd2240c5637c595f0f39f816bfee774867ea251806404f0c6f53350687c",
+  "evidence_sha256": "6490e1deb8fd493ffdb599d5ce2c09907947269dc8a26692cda4f52a2372bd8e",
+  "resources": {
+    "host": {
+      "architecture": "aarch64",
+      "cpu_model": "Neoverse-N1",
+      "available_logical_cpus": 4,
+      "parallel_trials": 1
+    },
+    "services": {
+      "main": {
+        "image_id": "sha256:9b78716791bec9fbdb0adc686ba435476e1f21e43a07e6b121acf81c5d03e911",
+        "cpus": 1.0,
+        "memory_bytes": 6442450944,
+        "memory_and_swap_bytes": 6442450944,
+        "kernel_cgroup": {
+          "cpus": 1.0,
+          "memory_bytes": 6442450944,
+          "swap_bytes": 0
+        }
+      },
+      "mcp-server": {
+        "image_id": "sha256:dbda2404d41c36c9b45da88d2f809681b579fb3b40169fd496b8baf01717bcc4",
+        "cpus": 2.0,
+        "memory_bytes": 8589934592,
+        "memory_and_swap_bytes": 8589934592,
+        "kernel_cgroup": {
+          "cpus": 2.0,
+          "memory_bytes": 8589934592,
+          "swap_bytes": 0
+        }
+      }
+    },
+    "resource_limits_verified": true
+  },
   "decisions": 200,
-  "fit_elapsed_ns": 10228091,
-  "live_elapsed_ns": 8931415052,
+  "fit_elapsed_ns": 10627376,
+  "live_elapsed_ns": 7236471386,
   "fit_state_verified": true,
   "distinct_fit_history_rows_exposed": 1
 }

@@ -1,11 +1,18 @@
 services:
   main:
+    cpus: 1.0
+    mem_limit: 6g
+    memswap_limit: 6g
+    pull_policy: never
     networks: [default, evidence]
     depends_on:
       mcp-server:
         condition: service_healthy
   mcp-server:
-    image: ${MEME_SIDECAR_IMAGE:?use the benchmark launcher}
+    image: memebench-mcp:local
+    cpus: 2.0
+    mem_limit: 8g
+    memswap_limit: 8g
     networks: [evidence]
     user: "${MEME_UID:?}:${MEME_GID:?}"
     pull_policy: never

@@ -8,6 +8,7 @@ import shutil
 import hashlib
 import subprocess
 import tarfile
+from resources import run_observed
 
 ROOT = Path(__file__).resolve().parents[2]
 p = argparse.ArgumentParser(description=__doc__)
@@ -55,19 +56,42 @@ inputs = subprocess.check_output(["git","ls-files","-z","--",
         "tasks/_harbor/Dockerfile","LICENSE"],cwd=ROOT).decode().split("\0")
 inputs = [s for s in inputs if s and "/harbor/" not in s and
           (s.endswith((".py",".json","requirements-mcp.txt","Dockerfile")) or s=="LICENSE")]
-# Content-derived image name permits simultaneous builds from different revisions.
+# Fingerprint the MCP build inputs to make the stable image tag reproducible.
 h = hashlib.sha256()
 for s in sorted(inputs):
     h.update(s.encode()+b"\0"+hashlib.sha256((ROOT/s).read_bytes()).digest())
-image = "memebench-harbor-evaluator:"+h.hexdigest()[:20]
-if subprocess.run(["docker","image","inspect",image],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode:
-    with subprocess.Popen(["docker","build","-t",image,"-f","tasks/_harbor/Dockerfile","-"],stdin=subprocess.PIPE) as build:
+# Stable business image tags; a source fingerprint allows reuse across trials
+# and rebuilds only after the corresponding inputs change.
+LABEL = "org.memebench.source-sha256"
+
+def meta(image, field):
+    return subprocess.run(["docker", "image", "inspect", "--format", field, image],
+                          capture_output=True, text=True).stdout.strip()
+
+def ensure_image(image, digest, build):
+    if meta(image, '{{index .Config.Labels "' + LABEL + '"}}') == digest:
+        return
+    old_id = meta(image, "{{.Id}}")
+    build(["docker", "build", "--label", f"{LABEL}={digest}", "-t", image])
+    # Rebuilding a canonical tag does not keep an obsolete untagged image.
+    if old_id and old_id != meta(image, "{{.Id}}") and meta(old_id, "{{json .RepoTags}}") in ("[]", "null"):
+        subprocess.run(["docker", "image", "rm", old_id], check=False)
+
+def build_mcp(args):
+    with subprocess.Popen([*args, "-f", "tasks/_harbor/Dockerfile", "-"], stdin=subprocess.PIPE) as build:
         with tarfile.open(fileobj=build.stdin,mode="w|gz") as tar:
-            for s in inputs:
-                tar.add(ROOT/s,arcname=s,recursive=False)
+            for name in inputs:
+                tar.add(ROOT/name,arcname=name,recursive=False)
         build.stdin.close()
-        if build.wait(): raise SystemExit("building local evaluator failed")
-env = dict(os.environ, MEME_SIDECAR_IMAGE=image, MEME_INPUT_MODE="synthetic" if smoke else "local-release",
+        if build.wait(): raise SystemExit("building local MCP image failed")
+
+def build_agent(args):
+    subprocess.run([*args, "-"], input=agent_dockerfile.read_bytes(), check=True)
+
+agent_dockerfile = ROOT/"tasks/_harbor/agent.Dockerfile"
+ensure_image("memebench-mcp:local", h.hexdigest(), build_mcp)
+ensure_image("memebench-agent:local", hashlib.sha256(agent_dockerfile.read_bytes()).hexdigest(), build_agent)
+env = dict(os.environ, MEME_INPUT_MODE="synthetic" if smoke else "local-release",
            MEME_SHARED=str(paths[0]), MEME_EXAMPLES=str(paths[1]), MEME_ROSTER=str(paths[2]),
            MEME_ROSTER_SHA256=a.roster_sha256,MEME_CASE=str(a.case),
            MEME_UID=str(os.getuid()),MEME_GID=str(os.getgid()))
@@ -78,7 +102,7 @@ job_name = a.task + "-" + uuid.uuid4().hex[:12]
 cmd = [harbor,"run","-p",str(task_dir),"-a",a.agent,"-n","1","-r","0","--job-name",job_name,"-o",str(jobs)]
 if a.model: cmd += ["-m", a.model]
 if effort: cmd += ["--ak", "reasoning_effort="+effort]
-subprocess.run(cmd,env=env,cwd=task_dir,check=True)
+run_observed(cmd, env, task_dir, jobs/job_name)
 # Harbor can return exit zero even when a trial failed during verification.
 trial, = (jobs/job_name).glob("*/result.json")
 rec = json.loads(trial.read_text())

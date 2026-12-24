@@ -89,4 +89,6 @@ The paper-reproduction labels are model predictions based on the [CopyTrading pa
 
 ## License and citation
 
-Original repository code is licensed under [Apache 2.0](LICENSE). Vendored material retains its own notices and license terms. The license does not license the underlying data. If you use MEMEBench, cite [Taki Wang and the MEMEBench Contributors](CITATION.cff), give the code revision, and identify the exact dataset version when reporting data-based results.
+Original repository code is licensed under [Apache 2.0](LICENSE). Vendored material retains its own notices and license terms. The two private Kaggle V1 releases, [shared data](https://www.kaggle.com/datasets/takiwang/memebench/versions/1) and [task examples](https://www.kaggle.com/datasets/takiwang/memebench-copytrading-task/versions/1), use [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) for MEMEBench's original curation, annotations and task/result compilation. Third-party rights remain separate; the license does not change access visibility. See [scope and attribution](LICENSING.md).
+
+If you use MEMEBench in a paper or research project, please cite [Taki Wang and the MEMEBench Contributors](CITATION.cff) and the exact repository revision or release. Include exact dataset versions in data-based results. The citation entry will be updated with the verified companion-paper citation after publication.

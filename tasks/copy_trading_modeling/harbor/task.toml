@@ -16,9 +16,15 @@ environment_mode = "separate"
 service = "mcp-server"
 command = "python tasks/_harbor/serve.py collect"
 
-[environment]
+# Keep verifier overhead separate from the participant resource profile.
+[verifier.environment]
 cpus = 1
 memory_mb = 1024
+
+[environment]
+docker_image = "memebench-agent:local"
+cpus = 1
+memory_mb = 6144
 
 [[environment.mcp_servers]]
 name = "replay"

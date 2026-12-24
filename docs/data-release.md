@@ -5,9 +5,7 @@
 is archival. For new contributions check the [release contract](../tasks/copy_trading_zeroshot/README.md#release-check)
 against both exact numbered inputs in Kaggle. The owner confirmed permission for the original
 fields and historical versions before changing the dataset-level visibility.
-The existing Kaggle license setting is unchanged. The code license does not
-license the dataset. The checklist below applies to subsequent releases and
-does not grant downstream rights.
+Both current V1 Kaggle cards now list [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) for MEMEBench's original curation, annotation, task construction and result compilation. Both remain private; the datasets' contents and versions are unchanged. Public chain facts are not claimed exclusively, and user-authored material, third-party valuations, upstream rights and independent software licenses are outside this grant. Cite Taki Wang and the MEMEBench Contributors with the exact version link and indicate modifications. This metadata update does not change the historical V8 release or constitute permission to publish third-party material. The checklist below governs any subsequent public release.
 
 ## Provenance and release decisions
 
@@ -35,7 +33,7 @@ The current canonical tables descend from the merged v2/08c and Dot exports, as 
 1. Record the exact path/column allowlist, provenance, applicable grant and attribution for every published artifact. Build the public variant in a separate directory; keep the original private.
 2. Review raw text, media/links, addresses, profiles and linkability. Check historical versions and old download links before changing dataset visibility. If historical payloads cannot be cleared, leave the dataset private and document which artifacts would require separate approval.
 3. Rerun schema, row counts, sort keys and index readback; verify task inputs do not expose evaluator labels. Record the manifest, hashes, benchmark-code commit, and any limits on comparability.
-4. Use a clear license label only for material with confirmed rights. **CC BY 4.0 is a candidate for parts MEMEBench can license**, not an assertion about any current file. Preserve applicable third-party notices and clearly exclude material not covered by the grant. If Kaggle's presentation cannot make that distinction clear, separate the artifacts instead. See [Kaggle dataset docs](https://www.kaggle.com/docs/datasets) and [CC BY 4.0 §§2(a)(5)(B), 3(a), and 4](https://creativecommons.org/licenses/by/4.0/legalcode).
+4. Use a clear license label only for material with confirmed rights. **CC BY 4.0 covers the project-authored scope specified for the current V1 releases**, not every underlying input. Verify the applicable grant on future artifacts before publication. Preserve applicable third-party notices and clearly exclude material not covered by the grant. If Kaggle's presentation cannot make that distinction clear, separate the artifacts instead. See [Kaggle dataset docs](https://www.kaggle.com/docs/datasets) and [CC BY 4.0 §§2(a)(5)(B), 3(a), and 4](https://creativecommons.org/licenses/by/4.0/legalcode).
 5. Confirm owner approval of the public artifacts, title, credit list and metadata before making anything public. Keep all existing private versions unchanged unless separately authorized. After publication, verify the public file list without owner credentials.
 
 ## Kaggle data-card draft: How to cite
