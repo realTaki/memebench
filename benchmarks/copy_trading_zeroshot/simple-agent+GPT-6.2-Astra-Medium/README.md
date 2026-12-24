@@ -1,10 +1,3 @@
-# Simple agent + GPT-6.2 Astra (Medium)
+# simple-agent+GPT-6.2-Astra-Medium
 
-This historical configuration is retained for reproducibility. Use the [6.3 arm](../simple-agent+GPT-6.3-Astra-Medium/) for new Astra runs.
-
-Use the shared [Simple OAuth instructions](../simple-agent+GPT-6-Luna-Medium/agent/README.md) with this arm.
-This entry uses the same reference loop and Boolean protocol as the Luna and Sol
-Simple arms, with `gpt-6.2-astra` at `medium`. The provider must offer this exact
-model to your Pi-owned Codex OAuth login. No API-key fallback is used.
-
-`config.json` contains the treatment configuration; no run result is claimed.
+Historical non-Harbor configuration. Existing results and provenance are retained in this directory. Its prior executable entry is archived in [Git at c7d3fc8](https://github.com/realTaki/memebench/tree/c7d3fc899e70eadd0dfff3911b4e5439c02be3d9/benchmarks/copy_trading_zeroshot/simple-agent+GPT-6.2-Astra-Medium); use each result’s own pinned execution revision for exact reproduction. A new comparison requires a qualified native Harbor model/Harness profile; this configuration is not a supported current live entry.

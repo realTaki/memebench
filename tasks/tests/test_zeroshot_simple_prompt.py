@@ -14,7 +14,6 @@ import anyio
 
 from tasks.copy_trading_zeroshot.agent.auth import Stop
 from tasks.copy_trading_zeroshot.agent.contract import ROLE_TOOLS, SHARED_TOOLS
-from tasks.copy_trading_zeroshot.agent.runner import PARENT_POLICY
 from tasks.copy_trading_zeroshot.mcp.schema import tool_specs
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -156,14 +155,6 @@ class SimplePrompt(unittest.TestCase):
                         {"task_instruction": " ", "task_instruction_sha256": digest(" ")}):
                 with self.assertRaises(Stop):
                     self.adapter.task_instruction_from_job(job)
-
-    def test_legacy_nonharbor_fallback_unchanged(self):
-        payloads, receipt = self.execute(None, harbor=False)
-        expected = PARENT_POLICY + ("\nYou have up to 300 seconds total for this case, "
-                                    "including any subagent work. Manage that time yourself and return your decision before the deadline.")
-        self.assertTrue(all(p["instructions"] == expected for p in payloads))
-        self.assertNotIn("task_instruction_sha256", receipt)
-
 
 if __name__ == "__main__":
     unittest.main()

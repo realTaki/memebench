@@ -109,7 +109,7 @@ def body_role(body):
     groups=body.get("tools",[])
     if not groups or groups[0].get("name")=="specialists":return "parent"
     names={t["name"] for g in groups for t in g["tools"]}
-    if os.getenv("MEMEBENCH_HARBOR")=="1":names.discard("local_shell")
+    names.discard("local_shell")
     for role,tools in ROLE_TOOLS.items():
         if names==set(tools) and (body["instructions"]==MODERN_SYSTEM[role] or body["instructions"].startswith(MODERN_SYSTEM[role]+"\n")):return role
     raise Stop("Unrecognized canonical role tool set")
@@ -156,8 +156,6 @@ def snapshot(meter):
 def task_instruction_from_job(job):
     instruction = job.get("task_instruction")
     digest = job.get("task_instruction_sha256")
-    if instruction is None and digest is None and os.getenv("MEMEBENCH_HARBOR") != "1":
-        return None
     if (not isinstance(instruction, str) or not instruction.strip()
             or hashlib.sha256(instruction.encode("utf-8")).hexdigest() != digest):
         raise Stop("Canonical task instruction or SHA-256 missing or mismatched")
@@ -189,8 +187,7 @@ def main(*, wrap_handles=None):
     case_timeout_seconds=int(job.get("case_timeout_seconds",300))
     deadline=time.monotonic()+case_timeout_seconds
     meter={"requests":0,"metered_requests":0}
-    track_context=os.getenv("MEMEBENCH_HARBOR")=="1"
-    if track_context:meter["context_compactions"]=0
+    meter["context_compactions"]=0
     checkpoint={"phase":"mcp_setup","role":None}
     lock=threading.Lock()
     from uuid import uuid4
@@ -211,8 +208,7 @@ def main(*, wrap_handles=None):
                 if isinstance(version, str) and version:
                     protocol_result["task_instruction_version"] = version
             env=dict(os.environ,MEMEBENCH_CASE_REMAINING_MS=str(remaining),MEMEBENCH_SIMPLE_AUTH=mode)
-            if os.getenv("MEMEBENCH_HARBOR")=="1":
-                env["MEMEBENCH_SESSION_ID"]=sessions.setdefault(role,uuid4().hex)
+            env["MEMEBENCH_SESSION_ID"]=sessions.setdefault(role,uuid4().hex)
             if key is not None:
                 env["OPENAI_API_KEY"]=key
             meter["requests"]+=1
@@ -220,7 +216,7 @@ def main(*, wrap_handles=None):
             checkpoint["phase"]="provider_request"
         try:
             cp=subprocess.run([os.environ.get("NODE", "node"),str(HERE/"transport.mjs"),"simple_agent",role],
-                input=json.dumps({"body":body,"budget":budget} if track_context else body,allow_nan=False),text=True,capture_output=True,env=env,
+                input=json.dumps({"body":body,"budget":budget} ,allow_nan=False),text=True,capture_output=True,env=env,
                 timeout=remaining/1000)
         except subprocess.TimeoutExpired:
             raise CaseTimeout("Case deadline exceeded") from None
@@ -243,14 +239,14 @@ def main(*, wrap_handles=None):
             checkpoint["phase"]="provider_output"
             output=result["output"]
             checkpoint["phase"]="agent_consume_output"
-        return TrackedTurn(output,result.get("context_budget"),result.get("compacted_input")) if track_context else output
+        return TrackedTurn(output,result.get("context_budget"),result.get("compacted_input"))
     async def decide(handles):
         checkpoint["phase"]="agent_loop"
         if wrap_handles is not None:
             handles = wrap_handles(handles)
         result=await run_parent(handles,model=job["model"],effort="medium",auth_mode=mode,send=send,
                                 strict_tool_arguments=strict,trace=trace,case_timeout_seconds=case_timeout_seconds,
-                                task_instruction=task_instruction,track_context=track_context)
+                                task_instruction=task_instruction,track_context=True)
         checkpoint["phase"]="mcp_cleanup"
         return result
     try:

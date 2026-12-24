@@ -61,6 +61,7 @@ const external=new Map([
   `],
 ]);
 const fakeTransport=`export async function resolveNativeOAuth(){return 'synthetic-token-not-an-account'};
+  export function measuredUsage(u){return {input:u.input_tokens,output:u.output_tokens,cached_input:u.input_tokens_details?.cached_tokens??0,total:u.total_tokens??u.input_tokens+u.output_tokens}};
   export function directReceipt(){return {event(){},fetch(){throw Error('unexpected network call')}}}`;
 const fakeAuth=`export function selectAuth(){return {mode:'oauth'}};
   export function assertSubscription(){globalThis.${F}.stubbedAuthChecks++};

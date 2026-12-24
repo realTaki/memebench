@@ -56,62 +56,8 @@ score reproduction. Compare harnesses with the same model/settings; call a
 comparison with multiple changed factors a **system comparison**. Keep changes
 to prompts, schemas or acceptance rules in separately identified runs.
 
-## 2. Run in your own Kaggle notebook
-
-For Simple Luna and Step-5, start with the [Kaggle Kit](kaggle-kit/). It handles
-checkout, private queue preview, API-key execution and scoring. For those arms,
-edit only the settings cell and follow the evidence checklist below. Download
-the outer notebook from the same full commit used in its `COMMIT` setting.
-The Kit links to the current template and both pinned V1 datasets.
-
-1. Check out the full agreed commit and install its pinned dependencies. Attach
-   the two exact authorized dataset versions. Show these identities and the safe run
-   configuration in the notebook's saved output.
-2. For API access, add your provider key through **Kaggle Secrets**, grant it to
-   this notebook, and load it into the trusted provider transport. For supported
-   subscription access, use the provider's official login flow and the harness's
-   documented credential location in a private environment. Record the mode
-   independently: Codex or Gemini harness selection alone does not determine
-   API versus subscription billing. Keep values, authorization
-   headers and credential files out of cells, printed environment dumps and
-   output artifacts. You control the provider account, billing and run budget.
-3. Use the selected arm's documented `run.sh` entry point. Check its `--preview`
-   privately first; preview contains sample identifiers. Execute the planned
-   queue, then score the frozen decisions with the pinned trusted evaluator
-   through `python -m tasks.copy_trading_zeroshot.score_run` (see its `--help`).
-4. Preserve detailed logs, decisions, tool failures and token usage in private
-   `log/` or `processing/` storage outside public Kaggle outputs and Git. The
-   notebook should save only its safe setup summary and aggregate `results.json`
-   in its published output directory. Inspect notebook cells, stdout, stderr,
-   attachments and output files before sharing. Dataset access and historical
-   notebook versions also need review when changing visibility.
-5. Use **Save & Run All**, wait for execution to finish, and record the numbered
-   Notebook version. A quick save or a mutable “latest” link is source, not
-   evidence of a completed execution.
-
-Score in the trusted checkout after the run, not inside the answering
-agent. Prepare a private metadata JSON using the public schema's fields except
-`metrics`. The Boolean copy-trading launcher uses prediction
-`follow-bool-v1` and score `wallet-coin-replay-gross-buy-v1`:
-
-```sh
-python -m tasks.copy_trading_zeroshot.score_run --dataset "$DATASET" \
-  --ledger /private/decisions.jsonl --metadata /private/run-metadata.json \
-  --output /kaggle/working/results.json
-```
-
-Pin `code_commit` to the checkout SHA and `configuration.sha256` to the
-tracked file at `configuration.path`. The scorer checks the full ordered
-ledger against the pinned queue and requires every item to be answered or
-an explicit timeout. Resolve execution errors privately before exporting.
-When nobody follows, the ROI is `null`.
-
-A timeout keeps its own local status and counts as no-follow in economic replay.
-An execution error stays missing until investigated; it is never silently turned
-into a negative prediction. State the exclusion/retry policy in the pinned
-configuration and keep its case-level audit trail privately. Accepted aggregate
-results need a defined scoring population. Report small or inconclusive results
-at their actual scope, including contrary findings.
+## 2. Run a native Harbor comparison
+Use the exact configured model/Harness [native entry](tasks/_harbor/README.md), not the archived standalone launch. Mount both authorized pinned releases on the trusted evaluator, run `--dry-run` first, and use the agreed seed, cohort size, task instruction and resource envelope. Credentials are native runtime inputs, never baked into builds or exposed through provider proxy. Keep raw evidence private. The native runner writes the reconciled aggregate and independent verifier receipts; include the exact revision and source lineage. For hosted Kaggle, see the [native admission status](benchmarks/copy_trading_zeroshot/kaggle/README.md). A historical or fixed-feature hosted result is a separate cohort and requires its pinned execution recipe.
 
 ## 3. Submit the aggregate result
 

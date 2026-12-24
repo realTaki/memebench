@@ -5,7 +5,6 @@ import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 
 export function selectAuth(model, source) {
-  if (model === 'step-5') return {mode:'step5-api-key',provider:'memebench_step5'};
   const mode=source.MEMEBENCH_CODEX_AUTH || 'oauth';
   if (!['oauth','api-key'].includes(mode)) throw Error('MEMEBENCH_CODEX_AUTH must be oauth or api-key');
   if (mode==='api-key' && !(typeof source.CODEX_API_KEY==='string' && source.CODEX_API_KEY.trim()))
@@ -25,7 +24,7 @@ export function applyApiAuth(auth, env, root, source) {
 // Retain no raw status output: API-key status can include a masked credential.
 export function assertSubscription(env, cwd) {
   const result=spawnSync(env.BENCH_CODEX_BIN,
-    ['-c','features.plugins=false','-c','cli_auth_credentials_store="file"','login','status'],
+    ['-c','cli_auth_credentials_store="file"','login','status'],
     {env:withoutKeys(env),cwd,encoding:'utf8',timeout:15000,maxBuffer:4096,stdio:['ignore','pipe','pipe']});
   const text=((result.stdout || '')+(result.stderr || '')).trim();
   if(result.status!==0 || text!=='Logged in using ChatGPT')

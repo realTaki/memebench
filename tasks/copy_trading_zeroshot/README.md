@@ -34,14 +34,14 @@ model-visible text. Reproduce V9 scores with V9 data and their pinned commit;
 do not pool them with new runs using the restored identities. If the target release is unavailable, run
 the [offline example](../../README.md#quickstart-no-dataset-or-account).
 
-Use the repository’s `datasets/` directory or both pinned Kaggle mounts (`--dataset` for shared data and `--task-dataset` for examples). The launcher, sampler, MCP server and scorers reject benchmark
+Use both pinned release roots for native Harbor (`--shared` and `--examples`). Historical read-only dataset utilities use `--dataset` and `--task-dataset`.  The launcher, sampler, MCP server and scorers reject benchmark
 inputs under `processing/`, including linked directories and individual
 files. That directory is for local scratch and optional trace **output**
 only. Keep private scoring ledgers, metadata and experiment logs in a
 separate directory (e.g. `$HOME/memebench-runs/`) outside the checkout.
 
 Use the [benchmark launcher](../../benchmarks/README.md#run-a-configuration)
-with `--seed 42 --paper-only --count 200 --case-timeout 300 --preview` first.
+with `--shared /path/to/shared --examples /path/to/examples --seed 42 --size 200 --dry-run` first.
 
 **Decision protocol: `agent-autonomy-v2`.** In Simple Agent, Pi and Codex,
 the coordinator and each optional analyst can access the same 18 read-only

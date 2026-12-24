@@ -1,3 +1,6 @@
+import {createHash} from 'node:crypto';
+const taskInstruction='Assess the case.';
+const taskInstructionSha256=createHash('sha256').update(taskInstruction).digest('hex');
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtempSync,writeFileSync,readFileSync,mkdirSync,rmSync} from 'node:fs';
@@ -45,14 +48,14 @@ test('Codex native orchestration gives equivalent prompts and decisions with loc
       const socket=join(root,'broker'),work=join(root,'work'),binding='fixture-binding-012345';
       mkdirSync(work);
       const roles=Object.fromEntries(Object.entries(toolsByRole).map(([r,names])=>[r,{system:'fixture',user:'observation',tools:names.map(name=>({name}))}]));
-      const inventory={binding,parent_policy:'Assess the case.',roles,max_page_bytes:8192};
+      const inventory={binding,parent_observation:'\nObservation: fixture',roles,max_page_bytes:8192};
       const events=realResults().flatMap((r,i)=>[
         {type:'item.started',item:{type:'command_execution',id:'id'+i,status:'in_progress',command:commands[i]}},
         {type:'item.completed',item:{type:'command_execution',id:'id'+i,status:r.status?'failed':'completed',command:commands[i],exit_code:r.status,aggregated_output:r.text}}]);
       events.push({type:'item.completed',item:{type:'agent_message',text:'{"prediction":true}'}},{type:'turn.completed',usage:{input_tokens:21,cached_input_tokens:10,output_tokens:3}});
       const original=structuredClone(events),prompts=[],native=[];
       const launchRole=async()=>({async runStreamed(prompt,options){prompts.push({prompt,outputSchema:options.outputSchema});return {events:(async function*(){yield* events;})()};}});
-      const out=await orchestrate({inventory,binding,work,socket,receiptJournal:join(root,'meter.jsonl'),row:{sample_id:'1'.repeat(32)},
+      const out=await orchestrate({inventory,binding,work,taskInstruction,taskInstructionSha256,socket,receiptJournal:join(root,'meter.jsonl'),row:{sample_id:'1'.repeat(32)},
         treatment:{model:'gpt-6-luna',effort:'medium'},deadlineMs:10000,launchRole,canonical:{python:'/usr/bin/python3',pyPath:root,rolesConfig:root,home:root},
         onNative:(role,type)=>native.push({role,type}),nativeTrace:withTrace?createNativeLocalTrace(path):undefined});
       assert.deepEqual(events,original);
@@ -98,12 +101,12 @@ test('Codex missing final frame retains exact structural fault and meter in Harb
     const work=join(root,'work');mkdirSync(work);
     const binding='fixture-binding-012345';
     const roles=Object.fromEntries(Object.entries(toolsByRole).map(([r,names])=>[r,{system:'fixture',user:'observation',tools:names.map(name=>({name}))}]));
-    const inventory={binding,parent_policy:'Assess the case.',roles,max_page_bytes:8192};
+    const inventory={binding,parent_observation:'\nObservation: fixture',roles,max_page_bytes:8192};
     const launchRole=async()=>({async runStreamed(){return {events:(async function*(){
       yield {type:'turn.completed',usage:{input_tokens:21,cached_input_tokens:10,output_tokens:3}};
     })()};}});
     const usage={requests:1,metered_requests:1,input_tokens:21,output_tokens:3};
-    await assert.rejects(orchestrate({inventory,binding,work,socket:join(root,'broker'),
+    await assert.rejects(orchestrate({inventory,binding,work,taskInstruction,taskInstructionSha256,socket:join(root,'broker'),
       receiptJournal:join(root,'meter.jsonl'),row:{sample_id:'1'.repeat(32)},
       treatment:{model:'gpt-6-luna',effort:'medium'},deadlineMs:10000,launchRole,
       canonical:{python:'/usr/bin/python3',pyPath:root,rolesConfig:root,home:root},onNative:()=>{}}),

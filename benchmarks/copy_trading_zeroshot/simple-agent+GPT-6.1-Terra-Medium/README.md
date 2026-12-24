@@ -1,3 +1,3 @@
-# Simple + GPT-6.1 Terra Medium
+# simple-agent+GPT-6.1-Terra-Medium
 
-Uses the default point-in-time Copy Trading task and the explicitly supported Codex subscription OAuth transport. Run the standard 200-case V9 cohort with seed 42, paper-only and a 300-second case deadline.
+Historical non-Harbor configuration. Existing results and provenance are retained in this directory. Its prior executable entry is archived in [Git at c7d3fc8](https://github.com/realTaki/memebench/tree/c7d3fc899e70eadd0dfff3911b4e5439c02be3d9/benchmarks/copy_trading_zeroshot/simple-agent+GPT-6.1-Terra-Medium); use each result’s own pinned execution revision for exact reproduction. A new comparison requires a qualified native Harbor model/Harness profile; this configuration is not a supported current live entry.

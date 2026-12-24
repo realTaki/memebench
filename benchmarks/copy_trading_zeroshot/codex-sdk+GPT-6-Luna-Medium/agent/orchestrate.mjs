@@ -121,19 +121,13 @@ async function turn(thread,prompt,role,caseSignal,record,onNative,trace,checkDea
   } finally {caseSignal.removeEventListener('abort',abort);}
 }
 export function mcpSpec({role,python,pyPath,socket,rolesConfig,binding,home,deadlineMs,caseDeadlineNs,pageBytes}){
-  // Codex otherwise clips the middle of valid pages while leaving next_offset
-  // intact. Budget at least one token per possible MCP byte, independently
-  // of the model's own context and generation limits. Scope to our tools.
-  assert.ok(Number.isSafeInteger(pageBytes)&&pageBytes>0);
   return {command:python,args:['-B',gateScript,role,rolesConfig,binding,...(role==='parent'?[socket]:[])],
     env:{PATH:'/usr/bin:/bin',HOME:home,PYTHONPATH:pyPath,OPENBLAS_NUM_THREADS:'1',OMP_NUM_THREADS:'1',...(caseDeadlineNs?{MEMEBENCH_CASE_DEADLINE_NS:caseDeadlineNs}:{})},
     required:true, startup_timeout_sec:Math.max(1,Math.ceil(deadlineMs/1000)),tool_timeout_sec:Math.max(1,Math.ceil(deadlineMs/1000)),
     enabled_tools:role==='parent'?parentTools:toolsByRole[role],
-    tools:Object.fromEntries((role==='parent'?parentTools:toolsByRole[role]).map(name=>[name,{approval_mode:'approve',...(process.env.MEMEBENCH_HARBOR==="1"?{}:{output_token_limit:pageBytes})}]))};
+    tools:Object.fromEntries((role==='parent'?parentTools:toolsByRole[role]).map(name=>[name,{approval_mode:'approve'}]))};
 }
 export function parentPrompt(inventory,taskInstruction,taskInstructionSha256,caseTimeoutSeconds){
-  if(taskInstruction===undefined && taskInstructionSha256===undefined)
-    return inventory.parent_policy+`\nYou have up to ${caseTimeoutSeconds} seconds total for this case, including any subagent work. Manage that time yourself and return your decision before the deadline.`;
   check(typeof taskInstruction==='string' && taskInstruction.length>0 &&
     createHash('sha256').update(taskInstruction,'utf8').digest('hex')===taskInstructionSha256 &&
     typeof inventory.parent_observation==='string' && inventory.parent_observation.length>0,'task_instruction_mismatch');

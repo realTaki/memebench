@@ -52,8 +52,7 @@ print(json.dumps({"type":"turn.completed","usage":{"input_tokens":8,"cached_inpu
   }finally{rmSync(root,{recursive:true,force:true});}
 });
 
-test('legacy path unchanged, submitted hash mismatch fails before inference',()=>{
-  assert.equal(parentPrompt(inventory,undefined,undefined,300),inventory.parent_policy+
-    '\nYou have up to 300 seconds total for this case, including any subagent work. Manage that time yourself and return your decision before the deadline.');
+test('missing canonical task or mismatched hash fails before inference',()=>{
+  assert.throws(()=>parentPrompt(inventory,undefined,undefined,300),/task_instruction_mismatch/);
   assert.throws(()=>parentPrompt(inventory,source+'mutation',sha(source),300),/task_instruction_mismatch/);
 });

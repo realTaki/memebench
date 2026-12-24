@@ -34,7 +34,6 @@ const menus = {parent:["ask_coin","ask_wallet","ask_timing"],coin:tools,wallet:t
 export function validateBody(body, variant, role, mode="oauth") {
   if (!["oauth","api-key"].includes(mode)) throw Error("Unknown Simple auth mode");
   if (variant!=="simple_agent" || typeof role!=="string" || !Object.hasOwn(menus,role)) throw Error("Role not authorized");
-  const harbor=process.env.MEMEBENCH_HARBOR==="1";
   const keys = ["model","reasoning","instructions","stream","store","include","text","tool_choice","tools","input"];
   if (!body || typeof body!=="object" || Object.keys(body).some(k=>!keys.includes(k)) ||
     !SIMPLE_MODELS.includes(body.model) || ([ASTRA_63,TERRA_61].includes(body.model) && mode!=="oauth") || body.reasoning?.effort!=="medium" || Object.keys(body.reasoning).length!==1 ||
@@ -49,7 +48,7 @@ export function validateBody(body, variant, role, mode="oauth") {
         fmt?.schema?.type !== "object" || fmt?.schema?.additionalProperties !== false)
       throw Error("Invalid Simple structured output schema");
   }
-  const available=harbor?[...tools,"local_shell"]:tools;
+  const available=[...tools,"local_shell"];
   const groups=role==="parent"?[["specialists",menus.parent],["memebench",available]]:[["memebench",available]];
   if(!Array.isArray(body.tools) || body.tools.length!==groups.length) throw Error("Unexpected tool set");
   for(const [index,[name,allowed]] of groups.entries()){
@@ -205,11 +204,11 @@ export async function invoke(body,variant,role,token,fetchOnce=globalThis.fetch,
   const receipt=directReceipt({mode,fetchOnce,record});
   try {
     const answer = await selectedStream(model,{messages:[]},{
-      apiKey:token,reasoningEffort:"medium",transport:"sse",...(process.env.MEMEBENCH_HARBOR==="1"?{}:{cacheRetention:"none",maxRetries:0}),
+      apiKey:token,reasoningEffort:"medium",transport:"sse",
       timeoutMs:deadlineMs,signal:AbortSignal.timeout(deadlineMs),
       ...(maxTokens?{maxTokens}:{}),
-      ...(process.env.MEMEBENCH_HARBOR==="1"&&process.env.MEMEBENCH_SESSION_ID?{sessionId:process.env.MEMEBENCH_SESSION_ID}:{}),
-      onPayload:p=>process.env.MEMEBENCH_HARBOR==="1"?{...p,...body}:body,
+      ...(process.env.MEMEBENCH_SESSION_ID?{sessionId:process.env.MEMEBENCH_SESSION_ID}:{}),
+      onPayload:p=>({...p,...body}),
       onProviderStreamEvent:(e)=>{
         receipt.event(e);
         if (PROVIDER_EVENTS.has(e?.type)) {
@@ -222,7 +221,6 @@ export async function invoke(body,variant,role,token,fetchOnce=globalThis.fetch,
       },
       fetch:async (url,init)=>{
         ++attempts;
-        if (process.env.MEMEBENCH_HARBOR!=="1" && attempts!==1) throw Error("Unexpected retry");
         const response = await receipt.fetch(url,init);
         httpStatus=Number.isInteger(response.status) && response.status>=100 && response.status<=599 ? response.status : null;
         noteStatus(response.status);
@@ -230,7 +228,7 @@ export async function invoke(body,variant,role,token,fetchOnce=globalThis.fetch,
       },
     }).result();
     stopReason=enumValue(answer.stopReason,STOP_REASONS);
-    if ((!attempts || (process.env.MEMEBENCH_HARBOR!=="1" && attempts!==1)) || answer.stopReason==="error" || answer.stopReason==="aborted" ||
+    if (!attempts || answer.stopReason==="error" || answer.stopReason==="aborted" ||
         terminal?.status!=="completed" || !Array.isArray(terminal.output)) throw new ProviderResponseError(diagnostic("incomplete_response"));
     // The SDK initializes some counters to 0 when usage is absent. Preserve
     // missing vs zero from the provider's terminal event instead of guessing.
@@ -278,12 +276,11 @@ if (import.meta.url===pathToFileURL(process.argv[1]??"").href) {
     if (process.argv.length!==4) throw Error("Explicit task mode and role required");
     const [, , variant, role] = process.argv;
     const incoming=await readInput();
-    const tracked=process.env.MEMEBENCH_HARBOR==="1"&&Object.hasOwn(incoming,"body");
-    const body=tracked?incoming.body:incoming;
+    const body=incoming.body;
     const mode=authMode();
     validateBody(body,variant,role,mode); // reject invalid body before touching credentials
     const token=mode==="oauth"?await resolveNativeOAuth():apiKey();
-    const request=tracked?invokeSimpleTurn.bind(null,body,incoming.budget):invoke.bind(null,body);
+    const request=invokeSimpleTurn.bind(null,body,incoming.budget);
     const result=await request(variant,role,token,globalThis.fetch,(s)=>{status=s;}, Number(process.env.MEMEBENCH_CASE_REMAINING_MS),mode);
     const encoded=JSON.stringify(result);
     process.stdout.write(encoded);

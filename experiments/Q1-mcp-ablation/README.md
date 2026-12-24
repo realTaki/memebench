@@ -44,7 +44,7 @@ as the native benchmark (seed 42, size 200, paper cohort, independent case
 containers, 300 seconds, 1 CPU/6 GiB Agent and 2 CPU/8 GiB MCP).
 No private decision logs or model calls are produced by --dry-run. The
 historical `policy.py` contains the reviewed projection logic; the old
-`adapter.py`, `adapter.sh`, `audit.py` and legacy scorer are not native execution
+The old standalone adapters remain in the pinned Git history. Historical `audit.py` and scorer are not native execution
 interfaces. Use the original pinned checkout if reproducing a historical run.
 
 ### Minimal native mask integration

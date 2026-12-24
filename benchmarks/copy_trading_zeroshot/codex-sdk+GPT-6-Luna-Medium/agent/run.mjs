@@ -3,17 +3,15 @@ import {execFileSync} from 'node:child_process';
 // MEMEBench's single-case integration; the Codex SDK itself is an upstream dependency.
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
-import {existsSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,writeFileSync} from 'node:fs';
+import {existsSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync} from 'node:fs';
 import {tmpdir,homedir} from 'node:os';
-import {dirname,isAbsolute,join,resolve} from 'node:path';
+import {dirname,join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {randomBytes} from 'node:crypto';
 import {createRequire} from 'node:module';
 import {orchestrate,harborFaultReceipt} from './orchestrate.mjs';
-import {completionContext,sealCompletion} from './completion-receipt.mjs';
 import {makeLauncher} from './launcher.mjs';
-import {selectAuth,applyApiAuth,publicAuth,safeError,assertSubscription} from './auth.mjs';
-import {step5Base} from '../../_shared/step5/provider.mjs';
+import {selectAuth,publicAuth,safeError,assertSubscription} from './auth.mjs';
 import {openLocalTrace} from './local-trace.mjs';
 import {createNativeLocalTrace,NATIVE_TRACE_PATH} from '../../../../tasks/copy_trading_zeroshot/agent/native-local-trace.mjs';
 
@@ -52,70 +50,39 @@ function summarizeTurns(entries) {
 
 async function main() {
   const job=JSON.parse(readFileSync(0,'utf8'));
-  assert.equal(job.harness,'codex-sdk');assert.ok(['gpt-6-luna','gpt-6.1-terra','gpt-6.2-sol','gpt-6.3-astra','step-5'].includes(job.model));assert.equal(job.effort,'medium');
+  assert.equal(job.harness,'codex-sdk');assert.ok(job.model==='gpt-6-luna');assert.equal(job.effort,'medium');
   const auth=selectAuth(job.model,process.env);
-  if(job.model==='gpt-6.1-terra')assert.equal(auth.mode,'oauth','Terra requires Codex OAuth');
+  assert.equal(auth.mode,'oauth','Native Harbor Codex currently requires OAuth');
   const authMetadata=publicAuth(auth);
   const rolesConfig=realpathSync(job.mcp_config);
   const specs=JSON.parse(readFileSync(rolesConfig,'utf8')).roles;
   assert.deepEqual(Object.keys(specs).sort(),['coin','timing','wallet']);
-  const flag=(args,name)=>{const i=args.indexOf(name);assert.ok(i>=0&&args[i+1]);return args[i+1];};
-  const optionalDataset=(args)=>{
-    const i=args.indexOf('--task-dataset');
-    if(i<0)return null;
-    return realpathSync(flag(args,'--task-dataset'));
-  };
-  const harbor=process.env.MEMEBENCH_HARBOR==="1";
-  if(harbor)assert.ok(typeof job.task_instruction==='string' && typeof job.task_instruction_sha256==='string',
+  assert.ok(typeof job.task_instruction==='string' && typeof job.task_instruction_sha256==='string',
     'Harbor task instruction and SHA-256 are required');
-  const python=harbor?"/usr/local/bin/python3":specs.coin.command;
-  const binding=harbor?execFileSync(python,["-m","tasks._harbor.participant","binding",rolesConfig],{encoding:"utf8"}).trim():flag(specs.coin.args,'--run-binding');
-  const dataset=harbor?"/input/shared":realpathSync(flag(specs.coin.args,'--dataset'));assert.ok(isAbsolute(python));
-  const taskDataset=harbor?null:optionalDataset(specs.coin.args);
+  const python="/usr/local/bin/python3";
+  const binding=execFileSync(python,["-m","tasks._harbor.participant","binding",rolesConfig],{encoding:"utf8"}).trim();
   for(const [role,s] of Object.entries(specs)) {
-    if(harbor){assert.equal(s.transport,"streamable-http");assert.equal(s.url,"http://mcp-server:8000/"+role+"/mcp");continue}
-    assert.equal(s.transport,'stdio');assert.equal(s.command,python);
-    assert.equal(flag(s.args,'--role'),role);assert.equal(flag(s.args,'--run-binding'),binding);
-    assert.equal(realpathSync(flag(s.args,'--dataset')),dataset);
-    assert.equal(optionalDataset(s.args),taskDataset);
+    assert.equal(s.transport,"streamable-http");assert.equal(s.url,"http://mcp-server:8000/"+role+"/mcp");
   }
   const target = {arm64: 'aarch64', x64: 'x86_64'}[process.arch];
   if (process.platform !== 'linux' || !target)
     throw Error('This benchmark requires a supported native Linux Codex sandbox.');
   const nativePkg = () => createRequire(import.meta.url).resolve(
     '@openai/codex-linux-' + process.arch + '/package.json');
-  const bin=job.model==='gpt-6.3-astra'
-    ? (await import('../../codex-sdk+GPT-6.3-Astra-Medium/cli.mjs')).astraCli()
-    : realpathSync(process.env.MEMEBENCH_CODEX_BIN ||
+  const bin=realpathSync(process.env.MEMEBENCH_CODEX_BIN ||
     join(dirname(nativePkg()), 'vendor', target + '-unknown-linux-musl', 'bin', 'codex'));
   const {Codex}=await import('@openai/codex-sdk');
-  const completion=completionContext(job,tmpdir());
   const root=mkdtempSync(join(tmpdir(),'memebench-sdk-'));
   let localTrace;
   try{
     localTrace=job.local_trace ? openLocalTrace(repo,job) : undefined;
     const work=join(root,'scratch'),home=join(root,'mcp-home');
     mkdirSync(work,{mode:0o700});mkdirSync(home,{mode:0o700});
-    const env={PATH:harbor?'/usr/local/bin:/usr/bin:/bin':'/usr/bin:/bin',HOME:homedir(),...(harbor?{MEMEBENCH_HARBOR:'1'}:{}),CODEX_HOME:resolve(process.env.CODEX_HOME||join(homedir(),'.codex')),
+    const env={PATH:'/usr/local/bin:/usr/bin:/bin',HOME:homedir(),CODEX_HOME:resolve(process.env.CODEX_HOME||join(homedir(),'.codex')),
       ...(process.env.XDG_RUNTIME_DIR?{XDG_RUNTIME_DIR:process.env.XDG_RUNTIME_DIR}:{}),BENCH_CODEX_BIN:bin};
-    const step5=job.model==='step-5';
-    const provider=step5?{base_url:step5Base(),name:'MEMEBench Step 5',env_key:'STEP5_API_KEY',wire_api:'responses',request_max_retries:0,stream_max_retries:0}:null;
-    if(step5){ env.CODEX_HOME=join(root,'codex-home');mkdirSync(env.CODEX_HOME,{mode:0o700});env.STEP5_API_KEY=process.env.STEP5_API_KEY; }
-    applyApiAuth(auth,env,root,process.env);
-    if(auth.mode==='oauth')assertSubscription(env,root);
+    assertSubscription(env,root);
     localTrace?.write({event:'authentication',auth:authMetadata,auth_mode:authMetadata.mode});
-    const canonical={python,pyPath:repo,rolesConfig,home,...(completion?{caseDeadlineNs:completion.deadline_ns}:{})};
-    const nestedDataset=join(dataset,'datasets');
-    const dataRoot=existsSync(nestedDataset)?realpathSync(nestedDataset):dataset;
-    // Mounting the npm binary can make ancestor directory entries visible.
-    // Probe the actual task, data, and credential paths, not those ancestors.
-    const privateProbe=join(root,'private-probe');
-    writeFileSync(privateProbe,'evaluator-only', {mode: 0o600, flag: 'wx'});
-    const hidden=[join(repo,'README.md'),join(repo,'tasks'),dataRoot,...(taskDataset?[taskDataset]:[]),rolesConfig,privateProbe,
-      join(env.CODEX_HOME,'auth.json'),join(env.CODEX_HOME,'config.toml'),join(env.HOME,'.ssh'),
-      ...(step5?[join(repo,'.env.step5'),join(dataset,'.env.step5')]:[])];
-    if(localTrace)hidden.push(localTrace.path);
-    if(completion)hidden.push(completion.path);
+    const canonical={python,pyPath:repo,rolesConfig,home};
     const journal=join(root,'meter.jsonl');
     const nativeEvents={command_execution:0,file_change:0};
     const budget=Number.isSafeInteger(job.case_timeout_seconds) && job.case_timeout_seconds>0 ? job.case_timeout_seconds : 300;
@@ -127,13 +94,12 @@ async function main() {
     try{
     const p=await orchestrate({binding,work,taskInstruction:job.task_instruction,taskInstructionSha256:job.task_instruction_sha256,socket:join(root,'delegate.sock'),receiptJournal:journal,
       row:{sample_id:randomBytes(16).toString('hex')},treatment:{model:job.model,effort:job.effort},
-      // launch.py enforces the whole-case timeout, including setup and cleanup.
+      // Harbor enforces the whole-case timeout, including setup and cleanup.
       // Do not shorten the model's window to reserve time for writing usage.
-      deadlineMs:budget*1000,caseDeadlineNs:completion?.deadline_ns,
-      onParentCompleted:(result,completedNs)=>sealCompletion(completion,completedNs,{follow:result.prediction,usage:summarize().usage,auth:authMetadata,auth_mode:authMetadata.mode}),
-      preflight:signal=>inventory(canonical,binding,signal),canonical,trace:localTrace?.write,nativeTrace:createNativeLocalTrace(harbor?NATIVE_TRACE_PATH:null),caseTimeoutSeconds:budget,
+      deadlineMs:budget*1000,
+      preflight:signal=>inventory(canonical,binding,signal),canonical,trace:localTrace?.write,nativeTrace:createNativeLocalTrace(NATIVE_TRACE_PATH),caseTimeoutSeconds:budget,
       onNative:(_role,type)=>{if(Object.hasOwn(nativeEvents,type))nativeEvents[type]++;},
-      launchRole:(role,spec,opts,signal)=>makeLauncher(Codex,{env,hidden,signal,root,provider,authMode:auth.mode})(role,spec,opts)});
+      launchRole:(role,spec,opts,signal)=>makeLauncher(Codex,{env})(role,spec,opts)});
     // The bound task's Boolean is sealed by the participant as a follow/skip decision.
     localTrace?.write({event:'decision',status:'answered',follow:p.prediction});
     process.stdout.write(JSON.stringify({follow:p.prediction,usage:summarize().usage,auth:authMetadata,auth_mode:authMetadata.mode,native_events:nativeEvents,...(p.task_instruction_sha256?{task_instruction_sha256:p.task_instruction_sha256}:{})})+'\n');
@@ -141,18 +107,8 @@ async function main() {
       const terminal=summarize();
       localTrace?.write({event:'decision',status:terminal.timeout?'timeout':'error',follow:terminal.timeout?false:null});
       if(!terminal.timeout){
-        if(harbor){
-          // Preserve exact structural fault and metered usage even when the SDK
-          // did not return a decision. The native attempt is not rerun here.
-          process.stdout.write(JSON.stringify(harborFaultReceipt(e,terminal.usage,authMetadata))+'\n');return;
-        }
-        if(['invalid_final_output','missing_specialist_analysis'].includes(e.code)){
-          process.stdout.write(JSON.stringify({status:'error',follow:null,reason:e.code,
-            usage:terminal.usage,auth:authMetadata,auth_mode:authMetadata.mode})+'\n');return;
-        }
-        if(!step5)throw e;
-        console.error('Codex SDK Step 5 case stopped: '+e.message);
-        process.stdout.write(JSON.stringify({status:'error',follow:null,usage:terminal.usage,auth:authMetadata,auth_mode:authMetadata.mode})+'\n');return;
+        // Keep structural fault and usage from the actual native attempt.
+        process.stdout.write(JSON.stringify(harborFaultReceipt(e,terminal.usage,authMetadata))+'\n');return;
       }
       process.stdout.write(JSON.stringify({status:'timeout',follow:false,usage:terminal.usage,auth:authMetadata,auth_mode:authMetadata.mode})+'\n');
     }

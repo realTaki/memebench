@@ -5,15 +5,14 @@ import {createHash} from 'node:crypto';
 import {createLocalTrace} from './local-trace.mjs';
 import {observePiProvider} from './provider-observation.mjs';
 import {createNativeLocalTrace,NATIVE_TRACE_PATH} from '../../../tasks/copy_trading_zeroshot/agent/native-local-trace.mjs';
-import {emitScratchDiagnostic, scratchHint, toolHint, providerHint, createProviderDiagnostic, failureLayer} from './diagnostics.mjs';
+import {toolHint, providerHint, createProviderDiagnostic, failureLayer} from './diagnostics.mjs';
 import {spawn} from 'node:child_process';
 import {mkdtemp, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
-import {step5Base} from '../_shared/step5/provider.mjs';
 import {createInterface} from 'node:readline';
 import {fileURLToPath} from 'node:url';
-import {createAgentSession, createReadToolDefinition, createWriteToolDefinition, createEditToolDefinition, DefaultResourceLoader, ModelRuntime, SessionManager, SettingsManager} from '@earendil-works/pi-coding-agent';
+import {createAgentSession, DefaultResourceLoader, ModelRuntime, SessionManager, SettingsManager} from '@earendil-works/pi-coding-agent';
 import {InMemoryCredentialStore, createAssistantMessageEventStream} from '@earendil-works/pi-ai';
 
 const roles = ['coin','wallet','timing'];
@@ -48,49 +47,6 @@ const delegation = {
   required:['tasks'],
   additionalProperties:false,
 };
-// Pi's native text tools, backed by a per-session Map. No shell, host mounts, symlinks or network.
-function scratchTools(root,observe=()=>{}) {
-  const files=new Map();
-  const key=p=>{const k=path.relative(root,p);assert.ok(k && !k.startsWith('..') && !path.isAbsolute(k));return k;};
-  const ops={
-    readFile:async p=>{const data=files.get(key(p));if(data===undefined)throw Error('No such scratch file');return Buffer.from(data);},
-    access:async p=>{if(!files.has(key(p)))throw Error('No such scratch file');},
-    detectImageMimeType:async()=>null,
-    mkdir:async p=>{if(p!==root)key(p);},
-    writeFile:async(p,txt)=>{assert.equal(typeof txt,'string');files.set(key(p),txt);}
-  };
-  return [createReadToolDefinition,createWriteToolDefinition,createEditToolDefinition].map(make=>{
-    const tool=make(root,{operations:ops});
-    const pathParameter={...tool.parameters.properties.path,description:'Relative scratch name, e.g. notes/summary.txt. Private text only, no host paths.'};
-    return {...tool,parameters:{...tool.parameters,properties:{...tool.parameters.properties,path:pathParameter}},
-      description:tool.description+' Use relative names inside your private, text-only memory scratch.',
-      execute:async(id,args,signal,update,context)=>{
-        try {
-          // Check before native path expansion can consult the host filesystem.
-          assert.ok(typeof args?.path==='string' && args.path.length>0 &&
-            args.path.split('/').every(x=>x==='.'||/^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$/.test(x)),
-            'Expected a relative scratch file name');
-          const result=await tool.execute(id,args,signal,update,{...context,cwd:root});
-          observe({id,tool:tool.name,ok:true});return result;
-        } catch(error) {
-          emitScratchDiagnostic(path.basename(root),tool.name,error);
-          observe({id,tool:tool.name,ok:false,kind:scratchHint(error)});
-          throw error;
-        }
-      }};
-  });
-}
-
-async function checkScratch(root) {
-  const a=Object.fromEntries(scratchTools(root).map(t=>[t.name,t.execute]));
-  await a.write('1',{path:'note.txt',content:'buy 2'});
-  await a.edit('2',{path:'note.txt',edits:[{oldText:'buy 2',newText:'buy 3'}]});
-  const res=await a.read('3',{path:'note.txt'});assert.ok(res.content.some(x=>x.text==='buy 3'));
-  const b=scratchTools(root).find(t=>t.name==='read');await assert.rejects(()=>b.execute('4',{path:'note.txt'}));
-  for(const name of ['/etc/passwd','../../escape','~/.config','https://example.com/x','a/../b'])
-    await assert.rejects(()=>a.read('5',{path:name}));
-}
-
 function mock(model,role,turn) {
   const names = {main:'delegate_specialists',coin:'token_comment_bot',wallet:'wallet_rolling_returns',timing:'timing_amount_quantity'};
   const content = turn === 0 ? [{type:'toolCall',id:'mock_'+role,name:names[role],arguments:role==='main'?{tasks:roles.map(r=>({role:r,prompt:'Assess '+r}))}:{}}] :
@@ -105,12 +61,12 @@ function mock(model,role,turn) {
 async function main() {
   const caseStarted=performance.now();
   let job;
-  if (test && !instructionTest) job = {...arm};
+  if (test && !instructionTest) {const task_instruction='Offline native Pi fixture';job={...arm,task_instruction,task_instruction_sha256:createHash('sha256').update(task_instruction).digest('hex')};}
   else {
     let input = ''; for await (const chunk of process.stdin) {input += chunk; assert.ok(input.length <= 32768);}
     job=JSON.parse(input);
     if (instructionTest) job={...job,...arm};
-    if (['step-5','gpt-6.2-sol',ASTRA_63,TERRA_61].includes(job.model)) arm.model=job.model;
+    if (['gpt-6.2-sol',ASTRA_63,TERRA_61].includes(job.model)) arm.model=job.model;
     for (const [k,v] of Object.entries(arm)) assert.equal(job[k],v,'unexpected arm '+k);
     if(!test)assert.ok(typeof job.mcp_config==='string' && path.isAbsolute(job.mcp_config));
   }
@@ -122,23 +78,22 @@ async function main() {
     assert.equal(sha256(taskInstruction),job.task_instruction_sha256,'Task instruction hash mismatch');
   }
   if(instructionTest)assert.ok(hasInstruction,'Instruction self-test requires task input');
-  if(process.env.MEMEBENCH_HARBOR==='1'&&!test)assert.ok(hasInstruction,'Harbor task instruction and SHA-256 are required');
+  assert.ok(hasInstruction,'Harbor task instruction and SHA-256 are required');
   let instructionHandoff;
   const caseSeconds=job.case_timeout_seconds??300;
   assert.ok(Number.isSafeInteger(caseSeconds) && caseSeconds>0 && caseSeconds*1000<=2147483647,'Invalid case deadline');
   const trace=createLocalTrace(job.local_trace);
-  const step5=arm.model==='step-5';
   const relayMode=process.env.MEMEBENCH_PI_MCP_RELAY??'parallel';
   assert.ok(['serial','parallel'].includes(relayMode),'MEMEBENCH_PI_MCP_RELAY must be serial or parallel');
   const parallelRelay=relayMode==='parallel';
   if(!test)console.error('Pi MCP relay: '+relayMode+'-v1');
   // An installed API key alone never changes a subscription run into a paid API run.
-  const authChoice=step5?'api-key':(process.env.MEMEBENCH_PI_AUTH_MODE??'oauth');
+  const authChoice=(process.env.MEMEBENCH_PI_AUTH_MODE??'oauth');
   assert.ok(['oauth','api-key'].includes(authChoice),'MEMEBENCH_PI_AUTH_MODE must be oauth or api-key');
   if([ASTRA_63,TERRA_61].includes(arm.model))assert.equal(authChoice,'oauth','This model requires Pi Codex OAuth');
-  const openaiKey=!step5 && authChoice==='api-key';
+  const openaiKey=authChoice==='api-key';
   const authMode=authChoice==='api-key'?'api_key':'subscription_oauth';
-  const provider=step5?'memebench-step5':openaiKey?'openai':'openai-codex';
+  const provider=openaiKey?'openai':'openai-codex';
   const apiKey=openaiKey?process.env.OPENAI_API_KEY:undefined;
   if(openaiKey)assert.ok(typeof apiKey==='string' && apiKey.trim().length>0 && !/[\r\n]/.test(apiKey),'Set OPENAI_API_KEY for explicit api-key mode');
   // Retain the key only in the trusted provider closure, not subprocess environments.
@@ -153,13 +108,12 @@ async function main() {
     assert.ok(exact.reasoning && (!exact.thinkingLevelMap || exact.thinkingLevelMap[arm.effort]===arm.effort),
       'Exact requested effort is absent from the pinned Pi catalog');
   }
-  const harbor=process.env.MEMEBENCH_HARBOR==="1" && !test && !step5 && !openaiKey;
+  const harbor=!test;
   const nativeTrace=createNativeLocalTrace(harbor?NATIVE_TRACE_PATH:null);
   // Native Pi owns OAuth inside the runtime Agent. Harbor supplies the existing
   // login only at container runtime, never in the image. No dummy credentials,
   // proxy endpoint, custom API service, or paid API-key fallback.
-  const credentials=test||step5||openaiKey?new InMemoryCredentialStore():undefined;
-  const base=step5?step5Base():undefined;
+  const credentials=test||openaiKey?new InMemoryCredentialStore():undefined;
   const scratch = await mkdtemp(path.join(tmpdir(),'memebench-pi-'));
   const sessions=[], turns=new Map(), reports=new Map();
   const nativeEvents={read:0,bash:0,write:0,edit:0,compaction_start:0,compaction_completed:0};
@@ -233,7 +187,7 @@ async function main() {
     roleChains.set(queue,result);
     return result;
   }
-  let httpStatus, providerFault, phase="inventory";
+  let phase="inventory";
   let timedOut=false, started=0, metered=0, input=0, cached=0, output=0;
   // Keep optional totals only if every metered request reported that counter.
   const details={};
@@ -262,23 +216,18 @@ async function main() {
   },Math.max(0,caseSeconds*1000-(performance.now()-caseStarted)));
   try {
     const inventory=await receive();
-    const parentPrompt=hasInstruction
-      ? taskInstruction+inventory.parent_observation
-      : inventory.parent+`\nYou have up to ${caseSeconds} seconds total for this case, including any subagent work. Manage that time yourself and return your decision before the deadline.`;
+    const parentPrompt=taskInstruction+inventory.parent_observation;
     if(hasInstruction)assert.ok(typeof inventory.parent_observation==='string'&&inventory.parent_observation.startsWith('\nObservation: '),'Missing bound case observation');
     void readReplies();
-    if(test) await checkScratch(scratch);
     async function session(state,tools) {
       const {role}=state;
       // Consultations can overlap, including repeated requests to one role.
       // Case totals cannot distinguish their in-flight calls from missing usage.
       state.unmetered=0;
       const modelRuntime=await ModelRuntime.create({modelsPath:null,modelsStorePath:path.join(scratch,'catalog'),
-        refreshOnCreate:!test&&!step5&&!openaiKey&&!harbor,allowModelNetwork:false,...(credentials?{credentials}:{})});
-      if(harbor)await modelRuntime.refresh({allowNetwork:false,providers:['openai-codex']});
+        refreshOnCreate:false,allowModelNetwork:false,...(credentials?{credentials}:{})});
+      if(harbor&&!openaiKey)await modelRuntime.refresh({allowNetwork:false,providers:['openai-codex']});
       if(openaiKey)await modelRuntime.setRuntimeApiKey('openai',apiKey);
-      // Pi otherwise maps the catalog token count to an API output ceiling.
-      if(step5)modelRuntime.registerProvider(provider,{baseUrl:base,api:'openai-responses',apiKey:'STEP5_API_KEY',models:[{id:arm.model,name:'Step 5',reasoning:true,input:['text','image'],contextWindow:256000,compat:{supportsMaxOutputTokens:false},cost:{input:0,output:0,cacheRead:0,cacheWrite:0}}]});
       let model=modelRuntime.getModel(provider,arm.model);
       if([ASTRA_63,TERRA_61].includes(arm.model)) {
         // The pinned Pi catalog predates 6.3. Inherit transport metadata only, never the old model ID.
@@ -293,7 +242,7 @@ async function main() {
         if(!test)assert.ok(modelRuntime.isUsingOAuth(provider),'Pi requires an openai-codex OAuth login');
       }
       assert.ok(model,'Pi catalog lacks '+provider+'/'+arm.model+'; use an entitled catalog/account');
-      if(harbor)assert.ok(modelRuntime.isUsingOAuth('openai-codex'),'Pi requires the runtime native OAuth login');
+      if(harbor&&!openaiKey)assert.ok(modelRuntime.isUsingOAuth('openai-codex'),'Pi requires the runtime native OAuth login');
       if(test) modelRuntime.hasConfiguredAuth=()=>true;
       let compacting=false;
       const actual=modelRuntime.streamSimple.bind(modelRuntime);
@@ -317,21 +266,13 @@ async function main() {
         const providerDiagnostic=createProviderDiagnostic(t+1,opts.signal);
         const observation=observePiProvider({enabled:harbor});
         state.provider=providerDiagnostic;
-        // Preserve the native Harbor system context exactly. The historical
-        // non-Harbor text-only scratch harness keeps its former cwd alias.
-        const first=ctx.messages[0];
-        const wireCtx=!harbor && first?.role==='system' && first.sections?.cwd
-          ? {...ctx,messages:[{...first,sections:{...first.sections,cwd:'<cwd>\n.\n</cwd>'}},...ctx.messages.slice(1)]}
-          : ctx;
-        return actual(m,wireCtx,{...opts,...(harbor?{}:{transport:'sse',maxRetries:0}),
-          ...(step5?{apiKey:process.env.STEP5_API_KEY,fetch:async (...args)=>{phase='wire'; const reply=await fetch(args[0],{...args[1],redirect:'error'});httpStatus=reply.status;return reply;}}:{}),
+        return actual(m,ctx,{...opts,
           ...(openaiKey?{apiKey,fetch:async(url,options)=>{
             assert.equal(String(url),'https://api.openai.com/v1/responses','Unexpected OpenAI request destination');
             return fetch(url,{...options,redirect:'error'});
           }}:{}),
           onResponse:async(resp,...rest)=>{
             observation.response(resp);providerDiagnostic.response(resp);trace.provider(role,providerDiagnostic.snapshot());
-            if(step5)httpStatus=resp?.status;
             await opts.onResponse?.(resp,...rest);
           },
           onProviderStreamEvent:async(event,...rest)=>{
@@ -346,31 +287,22 @@ async function main() {
           onPayload:async(p,model)=>{phase='payload';const body=await opts.onPayload?.(p,model)??p;
             assert.equal(body.model,arm.model);assert.equal(body.reasoning?.effort,arm.effort);
             assert.equal(body.store,false);
-            if(step5)assert.ok(!Object.hasOwn(body,'max_output_tokens'),'Step-5 output cap in Pi request');
-            if(role==='main' && !step5 && !compacting){
+            if(role==='main' && !compacting){
               body.text={...(body.text&&typeof body.text==='object'?body.text:{}),
                 format:{type:'json_schema',name:'memebench_decision',strict:true,schema:PARENT_OUTPUT_SCHEMA}};
             }
             phase='payload-validated';return body;}});
       };
       const settingsManager=SettingsManager.inMemory();
-      if(!harbor){settingsManager.setCompactionEnabled(false);settingsManager.setRetryEnabled(false);settingsManager.setCacheWarmingMode('off');}
-      // The formal disposable Harbor environment uses Pi's own defaults for
-      // compaction, recovery, cache warming and native local tools.
-      const cwd=harbor?'/work':scratch;
-      const loader=new DefaultResourceLoader({cwd,agentDir:scratch,settingsManager,...(harbor?{}:{noExtensions:true,
-        noSkills:true,noPromptTemplates:true,noThemes:true,noContextFiles:true})});
+      // Native Pi defaults; temporary cwd is only for offline mock tests.
+      const cwd=test?scratch:'/work';
+      const loader=new DefaultResourceLoader({cwd,agentDir:scratch,settingsManager});
       await loader.reload();
-      const native=harbor?[]:scratchTools(path.join(scratch,role),event=>trace.scratch(role,event));
-      tools=[...native,...tools];
-      const names=[...(harbor?['read','bash','edit','write']:[]),...tools.map(t=>t.name)];
+      const names=['read','bash','edit','write',...tools.map(t=>t.name)];
       const {session:s}=await createAgentSession({cwd,agentDir:scratch,modelRuntime,model,thinkingLevel:arm.effort,
         settingsManager,resourceLoader:loader,sessionManager:SessionManager.inMemory(),customTools:tools,tools:names});
       sessions.push(s);
-      if(harbor){for(const name of names)assert.ok(s.getCallableToolNames().includes(name),"Missing configured tool: "+name);}
-      else {assert.deepEqual(s.getActiveToolNames().sort(),[...names].sort());
-        assert.deepEqual(s.getCallableToolNames().sort(),[...names].sort());}
-      for(const t of native)assert.equal(s.getToolDefinition(t.name).execute,t.execute);
+      for(const name of names)assert.ok(s.getCallableToolNames().includes(name),"Missing configured tool: "+name);
       // Rejected model inputs and missing private notes go back to the
       // session. They are diagnostics, not a permanent veto on its decision.
       s.subscribe(e=>{nativeTrace.pi(role,e,cwd);if(e.type==='compaction_start'){compacting=true;nativeEvents.compaction_start++;}
@@ -391,11 +323,10 @@ async function main() {
       const m=s.messages.at(-1);trace.assistant(role,m);
       if(state.provider)trace.provider(role,state.provider.snapshot());
       state.stats={stop_reason:['stop','length','toolUse','error','aborted'].includes(m?.stopReason)?m.stopReason:'other',...(m?.stopReason==='error'?{provider_hint:providerHint(m?.errorMessage)}:{})};
-      if(step5&&m?.role!=='assistant') providerFault='missing-assistant-'+(m?.role??'none');
       assert.equal(m?.role,'assistant');stage('stop-reason');assert.equal(m.stopReason,'stop','Pi returned no completed decision');
       // Only this session has finished. Its own receipts must be complete
       // before handing analysis (or an empty-analysis error) to the parent.
-      stage('metering');if(!harbor)assert.equal(state.unmetered,0,'Incomplete Pi usage');
+      stage('metering');
       const text=m.content.filter(x=>x.type==='text').map(x=>x.text).join('');
       state.stats.text_chars=text.length;
       if(role!=='main'){
@@ -469,7 +400,7 @@ async function main() {
       for(const r of roles)assert.equal(reports.get(r).analysis,'Assessment from '+r);
     }
     trace.finish('decided',out.prediction,usage());
-    console.log(JSON.stringify(test?{follow:out.prediction,auth_mode:authMode,sessions:sessions.length,consulted_specialists:reports.size,scratch_tools:3,model_requests:0,...(instructionTest?instructionHandoff:{})}:{status:'decided',auth_mode:authMode,follow:out.prediction,usage:usage(),native_events:nativeEvents,...(hasInstruction?instructionHandoff:{})}));
+    console.log(JSON.stringify(test?{follow:out.prediction,auth_mode:authMode,sessions:sessions.length,consulted_specialists:reports.size,native_tools:4,model_requests:0,...(instructionTest?instructionHandoff:{})}:{status:'decided',auth_mode:authMode,follow:out.prediction,usage:usage(),native_events:nativeEvents,...(hasInstruction?instructionHandoff:{})}));
   } catch(error) {
     trace.finish(timedOut?'timeout':'error',timedOut?false:null,usage());
     if(!timedOut && relayFailure) {
@@ -495,8 +426,7 @@ async function main() {
         causes.some(c=>c.stage==='metering')?'incomplete_metering':
         phase==='inventory'?'transport_closed':'participant_error';
       const modelOutput=['invalid_final_output','missing_specialist_analysis'].includes(reason);
-      if(!step5 && !(modelOutput && started===metered && metered>0))process.exitCode=1;
-      if(step5)console.error('Pi Step 5 case failed: '+error.name+', provider='+(providerFault??'none')+', HTTP='+(Number.isInteger(httpStatus)?httpStatus:'none')+', phase='+phase+', reports='+reports.size+', tool_errors='+JSON.stringify(Object.fromEntries(failedTools))+', line='+(error.stack?.match(/adapter\.mjs:(\d+)/)?.[1]??'unknown'));
+      if(!(modelOutput && started===metered && metered>0))process.exitCode=1;
       console.log(JSON.stringify({status:'error',auth_mode:authMode,follow:null,reason,usage:usage()}));return;
     }
     console.log(JSON.stringify({status:'timeout',auth_mode:authMode,follow:false,usage:usage()}));
