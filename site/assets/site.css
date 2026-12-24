@@ -529,3 +529,51 @@ path.up, path.down { stroke: currentColor; }
   .axis-controls label span { padding-inline: .65rem; }
   .series-legend ul { gap: .28rem; }
 }
+
+/* Separate native Harbor cohort: never inject these cards into the V9 chart. */
+.native-harbor { margin-top: 0; margin-bottom: 3rem; font-variant-numeric: tabular-nums; }
+.native-harbor .scope { margin-bottom: 1rem; }
+.native-harbor > p { color: var(--quiet); max-width: 65rem; }
+.native-cards { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 1rem; margin-block: 1.2rem; }
+.native-cards article { min-width: 0; padding: 1.3rem; background: var(--paper); border-radius: 1.25rem; box-shadow: var(--elevation); border: 1px solid var(--rule); }
+.native-cards h3 { margin: 0 0 .35rem; font-size: 1.55rem; }
+.native-arm-meta { font-size: .86rem; line-height: 1.45; color: var(--quiet); margin: 0; }
+.native-headline { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; margin: 1.15rem 0 .7rem; }
+.native-headline dt, .native-stats dt, .native-total dt { color: var(--quiet); font-weight: 400; font-size: .84rem; line-height: 1.35; }
+.native-headline dd { color: var(--gain); font-size: clamp(1.1rem,1.8vw,1.4rem); font-weight: 680; line-height: 1.35; letter-spacing: -.03em; margin: .25rem 0 0; }
+.native-stats { display: block; margin: .6rem 0 1rem; }
+.native-stats > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .2rem .55rem; border-top: 1px solid var(--rule); padding: .5rem 0; }
+.native-stats dd { font-weight: 600; font-size: .88rem; overflow-wrap: anywhere; margin: 0; }
+.native-cards a, .native-links a { font-weight: 600; font-size: .91rem; }
+.native-v9 { background: var(--faint); padding: .75rem; margin-bottom: .85rem; border-radius: .65rem; }
+.native-v9 p { font-size: .82rem; line-height: 1.4; margin: .35rem 0; overflow-wrap: anywhere; }
+.native-v9 .native-v9-label { color: var(--quiet); margin-top: 0; font-size: .78rem; }
+.native-v9 .native-v9-change { font-size: 1rem; font-weight: 680; letter-spacing: -.02em; }
+.native-v9-change span { color: var(--quiet); font-size: .82rem; font-weight: 550; white-space: nowrap; }
+.native-v9 a { font-size: .82rem; }
+.native-accounting { padding: 1.25rem 1.4rem; background: var(--paper); border: 1px solid var(--rule); border-radius: 1.15rem; }
+.native-accounting h3 { margin: 0; }
+.native-accounting p { color: var(--quiet); font-size: .94rem; }
+.native-total { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 1rem; margin: 1rem 0; }
+.native-total > div { border-left: 2px solid var(--rule); padding-left: .7rem; min-width: 0; }
+.native-total dd { margin: .15rem 0 0; font-size: 1.22rem; font-weight: 650; overflow-wrap: anywhere; }
+.native-boundary { margin-top: .85rem; }
+.native-links { display: flex; flex-wrap: wrap; gap: .4rem 1.35rem; }
+.historical-summary { margin-bottom: 1rem; }
+@media(max-width:900px) {
+  .native-cards { grid-template-columns: repeat(auto-fit,minmax(min(100%,17.5rem),1fr)); }
+}
+@media(max-width:525px) {
+  .native-cards { grid-template-columns: 1fr; gap: .75rem; }
+  .native-harbor { margin-bottom: 2rem; }
+  .native-cards article, .native-v9 { background: var(--faint); padding: .75rem; margin-bottom: .85rem; border-radius: .65rem; }
+.native-v9 p { font-size: .82rem; line-height: 1.4; margin: .35rem 0; overflow-wrap: anywhere; }
+.native-v9 .native-v9-label { color: var(--quiet); margin-top: 0; font-size: .78rem; }
+.native-v9 .native-v9-change { font-size: 1rem; font-weight: 680; letter-spacing: -.02em; }
+.native-v9-change span { color: var(--quiet); font-size: .82rem; font-weight: 550; white-space: nowrap; }
+.native-v9 a { font-size: .82rem; }
+.native-accounting { padding: 1rem; }
+  .native-total { grid-template-columns: 1fr; gap: .7rem; }
+  .native-headline dd { font-size: 1.28rem; }
+  .native-links { gap: .5rem 1rem; }
+}
