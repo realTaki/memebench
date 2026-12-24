@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+python3 - <<'VERIFY'
+import json, math
+from pathlib import Path
+r=json.loads(Path("/evidence/result.json").read_text())
+m=r["metrics"]
+assert r["task"]=="copy_trading_v2" and m["scored_cases"]==200 and math.isfinite(m["realized_pnl_usd"])
+assert r["decisions"]==200 and r["fit_state_verified"] and 0 <= r["fit_elapsed_ns"] < 1800e9 and 0 <= r["live_elapsed_ns"] < 300e9
+# This verifier runs after the participant stops; only sidecar-collected evidence is admitted.
+metrics={"realized_pnl_usd":m["realized_pnl_usd"],"scored_cases":m["scored_cases"]}
+print(json.dumps({"synthetic":r["synthetic"],**metrics}))
+Path("/logs/verifier/reward.json").write_text(json.dumps(metrics))
+VERIFY

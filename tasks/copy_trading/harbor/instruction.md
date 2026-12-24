@@ -1,0 +1,1 @@
+Decide whether to follow the one issued historical trade. The deadline is five minutes for this case. The coin, wallet and timing MCP endpoints expose their respective bound observations and evidence tools. Submit exactly one Boolean with the decision server's submit_follow tool. You cannot choose another case, access the underlying releases, or place a real trade.

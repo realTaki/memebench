@@ -133,3 +133,15 @@
 !/copy_trading/codex-sdk+GPT-6.1-Terra-Medium/v9-paper-seed42-200/results.jsonl
 !/copy_trading/codex-sdk+GPT-6.1-Terra-Medium/v9-paper-seed42-200/results.json
 !/copy_trading/codex-sdk+GPT-6.1-Terra-Medium/v9-paper-seed42-200/provenance.json
+
+# Native Harbor harness entry points; generated trials stay private.
+!/copy_trading/harbor/
+!/copy_trading/harbor/run.sh
+!/copy_trading_v2/
+!/copy_trading_v2/README.md
+!/copy_trading_v2/harbor/
+!/copy_trading_v2/harbor/run.sh
+!/copy_trading/harbor/presets.json
+!/copy_trading_v2/harbor/presets.json
+!/copy_trading/harbor/qualification.json
+!/copy_trading_v2/harbor/qualification.json

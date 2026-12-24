@@ -1,0 +1,16 @@
+{
+  "kind": "local-synthetic-qualification",
+  "leaderboard_eligible": false,
+  "harbor": "0.15.0",
+  "agent": "oracle",
+  "model": null,
+  "provider_calls": 0,
+  "task": "copy_trading",
+  "finished_utc": "2026-12-24T01:32:42.708170Z",
+  "trial_id": "0189180d-5baa-466d-876e-5f0a68fc20fd",
+  "scored_cases": 1,
+  "exceptions": 0,
+  "verifier": "separate",
+  "evidence_sha256": "d9bb93b8fcffdd89431831d876af484ba449cacd30de2d2a0ad39be80f57c4fc",
+  "seconds": 0.12129768589511514
+}

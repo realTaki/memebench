@@ -1,5 +1,7 @@
 # Copy-trading-v2
 
+[Native Harbor task](harbor/task.toml) · [Benchmark runs](../../benchmarks/copy_trading_v2/harbor/run.sh) · [Local two-container setup](../../kaggle-kit/harbor/README.md)
+
 A historical replay task, separate from [**Copy-trading-zeroshot**](../copy_trading/README.md). V2 provides one fit stage of up to **30 minutes**, then **one shared five-minute window for all 200 chronological signals**. ZeroShot retains five minutes **per question**. Neither task places real trades.
 
 The evaluator pins the historical cutoff, data mounts, and exact roster independently of the participant. In the fit stage, call `fit_history` with `offset: 0` and follow `next_offset` to read a fixed, paginated sample of SOL swap history. Each row contains the recorded time and block, wallet and token addresses, buy/sell direction, and native SOL and token amounts. The evaluator selects the sample independently of the upcoming signals: seven ten-minute excerpts ending at the cutoff and at the same time on the preceding six days, with evenly spaced observations if an excerpt is oversubscribed. The default cap is 1,792 rows (up to 4,096 at the evaluator's configuration), at most 32 per page and two requests per page. No alternate address, time, offset granularity, or field projection is accepted. Both swap coordinates must be strictly before the cutoff; the tracked mint's launch must also precede the swap by recorded time and block.

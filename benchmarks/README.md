@@ -1,5 +1,7 @@
 # Copy Trading benchmarks
 
+**Tasks:** ZeroShot’s model/harness runs and published ranking are below; [V2 entries and results](copy_trading_v2/README.md) are separate. Both have [local Harbor entry points](../kaggle-kit/harbor/README.md).
+
 ## Official ranking
 
 The [leaderboard](https://realtaki.github.io/memebench/#current-ranking) compares
