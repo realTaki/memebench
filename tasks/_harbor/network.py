@@ -13,24 +13,28 @@ import re
 import socket
 import subprocess
 
-# Native Codex subscription SDKs use ChatGPT Responses; the OAuth library
-# may need its official token endpoint. No general DNS or web access.
-SUBSCRIPTION_HOSTS=("chatgpt.com","auth.openai.com")
+def validate_provider_hosts(hosts):
+    if not isinstance(hosts,list) or not hosts or len(set(hosts))!=len(hosts) or any(
+        not isinstance(host,str) or not re.fullmatch(r"[a-z0-9]+(?:[.-][a-z0-9]+)*\.[a-z]{2,}",host)
+        for host in hosts):
+        raise ValueError("Declare native provider gateway hostnames in the model+Harness configuration")
+    return hosts
 
 
-def provider_routes():
+def provider_routes(hosts):
     return {host:sorted({str(ipaddress.IPv4Address(row[4][0])) for row in
             socket.getaddrinfo(host,443,socket.AF_INET,socket.SOCK_STREAM)})
-            for host in SUBSCRIPTION_HOSTS}
+            for host in validate_provider_hosts(hosts)}
 
 
 def compose_egress(routes):
     """Resolve provider names outside the disposable Agent, retaining
     Docker's internal service DNS while disabling external DNS resolution."""
     if not routes:return ""
+    validate_provider_hosts(list(routes))
     lines=["    dns: ['192.0.2.1']","    dns_opt: ['timeout:1', 'attempts:1']","    extra_hosts:"]
     for host, addresses in routes.items():
-        if host not in SUBSCRIPTION_HOSTS or not addresses:raise ValueError("Missing native provider route")
+        if not addresses:raise ValueError("Missing native provider route")
         lines.extend(f'      - "{host}:{ipaddress.IPv4Address(addr)}"' for addr in addresses)
     return "\n".join(lines)+"\n"
 

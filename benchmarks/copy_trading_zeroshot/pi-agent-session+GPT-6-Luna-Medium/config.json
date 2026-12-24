@@ -2,5 +2,6 @@
   "harness": "pi-agent-session",
   "model": "gpt-6-luna",
   "reasoning_effort": "medium",
-  "runtime_auth_file": ".pi/agent/auth.json"
+  "runtime_auth_file": ".pi/agent/auth.json",
+  "provider_hosts": ["chatgpt.com", "auth.openai.com"]
 }

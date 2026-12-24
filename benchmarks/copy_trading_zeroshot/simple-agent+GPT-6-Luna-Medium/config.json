@@ -2,5 +2,11 @@
   "harness": "simple-agent",
   "model": "gpt-6-luna",
   "reasoning_effort": "medium",
-  "runtime_auth_file": ".pi/agent/auth.json"
+  "runtime_auth_file": ".pi/agent/auth.json",
+  "context_window_tokens": 272000,
+  "context_reserve_tokens": 16384,
+  "provider_hosts": [
+    "chatgpt.com",
+    "auth.openai.com"
+  ]
 }

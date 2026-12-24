@@ -16,7 +16,7 @@ import sys
 from resources import run_observed
 from zeroshot_job import prepare
 from job_session import start_mcp
-from network import provider_routes,compose_egress
+from network import validate_provider_hosts,provider_routes,compose_egress
 
 DIRECT_PROTOCOL="local-query-artifact-native-direct-pnl-v4"
 TASK_PROMPT_VERSION="paper-aligned-copy-pnl-v2"
@@ -99,6 +99,7 @@ env = dict(os.environ, MEME_INPUT_MODE="synthetic" if smoke else "local-release"
            MEME_UID=str(os.getuid()), MEME_GID=str(os.getgid()), PYTHONPATH=str(ROOT),
            MEME_SEED=str(a.seed), MEME_SIZE=str(size), MEME_PAPER_SAMPLE="1" if a.paper_sample else "0", MEME_JOB_EVIDENCE=str(job/"private"/"mcp-evidence"))
 if real_luna:
+    hosts=validate_provider_hosts(profile["provider_hosts"])
     auth_rel=profile["runtime_auth_file"]
     if Path(auth_rel).is_absolute() or ".." in Path(auth_rel).parts:
         p.error("runtime_auth_file must be relative to the owner home")
@@ -106,7 +107,7 @@ if real_luna and not a.dry_run:
     auth=Path.home()/auth_rel
     if not auth.is_file() or auth.stat().st_mode & 0o077:
         p.error("Existing private subscription login file required")
-    routes=provider_routes()
+    routes=provider_routes(hosts)
     env.update(MEME_PROVIDER_ROUTES=json.dumps(routes),MEME_AUTH_FILE=str(auth),
                MEME_QUERY_ARTIFACTS="1",MEME_QUERY_ROOT=str(job/"private"/"query-files"),
                MEME_AGENT_TELEMETRY=str(job/"private"/"agent-telemetry"))
