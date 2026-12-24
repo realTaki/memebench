@@ -5,5 +5,6 @@
   "model": "gpt-6-luna",
   "reasoning_effort": "medium",
   "runtime_auth_file": ".codex/auth.json",
-  "provider_hosts": ["chatgpt.com", "auth.openai.com"]
+  "provider_hosts": ["chatgpt.com", "auth.openai.com"],
+  "webSearchMode": "disabled"
 }

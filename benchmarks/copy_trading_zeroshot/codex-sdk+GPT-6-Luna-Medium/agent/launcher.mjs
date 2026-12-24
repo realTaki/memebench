@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
-import { readlinkSync, writeFileSync } from 'node:fs';
+import { readFileSync, readlinkSync, writeFileSync } from 'node:fs';
 import { dirname, resolve, join, sep } from 'node:path';
 import assert from 'node:assert/strict';
 import {withoutKeys} from './auth.mjs';
@@ -58,13 +58,20 @@ if sys.argv[3]:
   } finally { holder?.kill(); }
 }
 export function nativeThread(Codex,{env,role,spec,opts}){
+  // Container egress cannot remove provider-hosted web search. This one native
+  // SDK option is declared in each model × Harness profile for task isolation.
+  const configUrl=role==='modeling'?new URL('../../../copy_trading_modeling/codex-sdk+GPT-6-Luna-Medium/config.json',import.meta.url):new URL('../config.json',import.meta.url);
+  const nativeProfile=JSON.parse(readFileSync(configUrl,'utf8'));
+  assert.equal(nativeProfile.harness,'codex-sdk');
+  assert.equal(nativeProfile.model,opts.model);
+  assert.equal(nativeProfile.webSearchMode,'disabled');
   const configOverrides=['cli_auth_credentials_store="file"',
     'projects='+toml({[opts.workingDirectory]:{trust_level:'trusted'}}),mcpOverride(role,spec)];
   // Existing Harbor Agent container is the disposable execution boundary.
   // Native tools remain enabled, without a nested custom sandbox or fake provider.
   const thread=new Codex({codexPathOverride:env.BENCH_CODEX_BIN,env,configOverrides})
-    .startThread({...opts,sandboxMode:"danger-full-access",approvalPolicy:"never"});
-  return nativeMeter(thread,{model:opts.model,role});
+    .startThread({...opts,webSearchMode:nativeProfile.webSearchMode,sandboxMode:"danger-full-access",approvalPolicy:"never"});
+  return nativeMeter(thread,{model:opts.model,role,webSearchMode:nativeProfile.webSearchMode});
 }
 
 export function makeLauncher(Codex, {env, hidden, signal, root, provider=null, authMode='oauth'}){

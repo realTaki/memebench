@@ -31,6 +31,7 @@ test('Harbor initializes native SDK with native auth and only the benchmark MCP 
   assert.ok(!/MEMEBENCH_LOCAL_RELAY|model_provider|backend-api|disable_compaction|responses_websockets/.test(serialized));
   assert.equal(threadOptions.model,'gpt-6-luna');
   assert.equal(threadOptions.modelReasoningEffort,'medium');
+  assert.equal(threadOptions.webSearchMode,'disabled');
 });
 
 test('SDK turn accounting retains aggregate usage without inventing HTTP or returned model',async ()=>{
@@ -57,10 +58,30 @@ test('SDK turn accounting retains aggregate usage without inventing HTTP or retu
     assert.deepEqual(rows[1].usage,{input_tokens:17,cached_input_tokens:9,output_tokens:3,
       cache_write_input_tokens:4,reasoning_output_tokens:1});
     assert.ok(!readFileSync(path,'utf8').includes('private error body'));
+    assert.equal(rows[1].web_search_observed,false);
+    assert.equal(rows[3].web_search_observed,null);
   }finally{rmSync(root,{recursive:true,force:true});}
 });
 
-test('pinned real SDK forwards native auth/MCP to codex exec and resumes the same modeling thread',async ()=>{
+test('native web search event observation logs only the item type, no query/result',async ()=>{
+  const root=mkdtempSync(join(tmpdir(),'codex-web-search-meter-'));
+  const path=join(root,'meter.jsonl');
+  try{
+    const thread=nativeMeter({async runStreamed(){return {events:(async function*(){
+      const item={type:'web_search',id:'fixture',query:'PRIVATE_TEST_SEARCH_QUERY',result:'PRIVATE_TEST_SEARCH_RESULT'};
+      yield {type:'item.started',item};yield {type:'item.updated',item};yield {type:'item.completed',item};
+      yield {type:'turn.completed',usage:{input_tokens:10,cached_input_tokens:3,output_tokens:2}};
+    })()};}},{model:'gpt-6-luna',role:'modeling',webSearchMode:'disabled',path});
+    for await(const _ of (await thread.runStreamed('offline fixture')).events){}
+    const raw=readFileSync(path,'utf8'),rows=raw.trim().split('\n').map(JSON.parse);
+    assert.deepEqual(rows.map(r=>r.event),['native.turn.requested','native.web_search.observed','native.turn.completed']);
+    assert.ok(rows.every(r=>r.web_search_mode==='disabled'));
+    assert.equal(rows[1].item_event,'item.started');assert.equal(rows[1].web_search_observed,true);
+    assert.equal(rows[2].web_search_observed,true);assert.ok(!raw.includes('PRIVATE_TEST_SEARCH_QUERY')&&!raw.includes('PRIVATE_TEST_SEARCH_RESULT'));
+  }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test('pinned real SDK forwards native auth/MCP/web-search disable for both task variants to codex exec and resumes the same modeling thread',async ()=>{
   const root=mkdtempSync(join(tmpdir(),'codex-native-argv-'));
   try {
     const capture=join(root,'argv.jsonl'), fake=join(root,'codex');
@@ -90,30 +111,37 @@ print(json.dumps({"type":"turn.completed","usage":{"input_tokens":2,"cached_inpu
     }
     const env={HOME:home,CODEX_HOME:codexHome,PATH:'/usr/bin:/bin',BENCH_CODEX_BIN:fake,
       ARGV_CAPTURE:capture,MEMEBENCH_HARBOR:'1'};
-    nativeThread(CaptureActualSDK,{env,role:'modeling',
-      spec:{url:'http://mcp-server:8000/mcp'},
-      opts:{workingDirectory:cwd,model:'gpt-6-luna',modelReasoningEffort:'medium',skipGitRepoCheck:true}});
-    for(let i=0;i<2;i++){
-      let completed=false;
-      for await(const e of (await realThread.runStreamed('offline fixture')).events)
-        if(e.type==='turn.completed')completed=true;
-      assert.ok(completed);
+    for(const role of ['parent','coin','modeling']){
+      nativeThread(CaptureActualSDK,{env,role,
+        spec:{url:'http://mcp-server:8000/'+(role==='modeling'?'mcp':role+'/mcp')},
+        opts:{workingDirectory:cwd,model:'gpt-6-luna',modelReasoningEffort:'medium',skipGitRepoCheck:true}});
+      for(let i=0;i<(role==='modeling'?2:1);i++){
+        let completed=false;
+        for await(const e of (await realThread.runStreamed('offline fixture')).events)
+          if(e.type==='turn.completed')completed=true;
+        assert.ok(completed);
+      }
     }
     const rows=readFileSync(capture,'utf8').trim().split('\n').map(JSON.parse);
-    assert.equal(rows.length,2);
-    for(const row of rows){
+    assert.equal(rows.length,4);
+    const expectedMcp=['mcp_servers={specialists={url="http://mcp-server:8000/parent/mcp"}}',
+      'mcp_servers={coin={url="http://mcp-server:8000/coin/mcp"}}',
+      'mcp_servers={modeling={url="http://mcp-server:8000/mcp"}}',
+      'mcp_servers={modeling={url="http://mcp-server:8000/mcp"}}'];
+    for(const [i,row] of rows.entries()){
       const {argv}=row;
       assert.equal(argv[0],'exec');
       const configs=argv.flatMap((v,i)=>v==='--config'?[argv[i+1]]:[]);
       assert.ok(configs.includes('cli_auth_credentials_store="file"'));
-      assert.ok(configs.includes('mcp_servers={modeling={url="http://mcp-server:8000/mcp"}}'));
+      assert.ok(configs.includes(expectedMcp[i]));
+      assert.deepEqual(configs.filter(c=>c.startsWith('web_search=')),['web_search="disabled"']);
       assert.ok(configs.includes('model_reasoning_effort="medium"'));
       assert.equal(argv[argv.indexOf('--model')+1],'gpt-6-luna');
       assert.equal(row.codex_home,codexHome);
       assert.equal(row.has_key,false);
       assert.ok(!configs.some(c=>/model_provider|openai_base_url|responses_websockets/.test(c)));
     }
-    assert.equal(rows[0].argv.includes('resume'),false);
-    assert.equal(rows[1].argv[rows[1].argv.indexOf('resume')+1],'fixture-thread');
+    assert.ok(rows.slice(0,3).every(row=>!row.argv.includes('resume')));
+    assert.equal(rows[3].argv[rows[3].argv.indexOf('resume')+1],'fixture-thread');
   }finally{rmSync(root,{recursive:true,force:true});}
 });
