@@ -31,6 +31,8 @@ def prepare(template, destination, ordinals, *, seed=42, size=COUNT, synthetic=F
         if persistent:
             yml="""services:
   main:
+    init: true
+    stop_grace_period: 1s
     cpus: 1.0
     mem_limit: 6g
     memswap_limit: 6g

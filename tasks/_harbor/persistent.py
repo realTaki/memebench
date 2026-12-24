@@ -16,6 +16,13 @@ class PersistentMCP(DockerEnvironment):
     """Harbor still starts/stops every Agent and runs its native verifier.
     Only the job-owned MCP sidecar persists between trials.
     """
+    async def _run_docker_compose_command(self, command, check=True, timeout_sec=None, on_output=None):
+        # All participant/verifier artifacts are collected before teardown.
+        # A dead shell/idle PID must not add a ten-second grace per question.
+        if command and command[0] in ("stop","down"):
+            command=[*command,"--timeout","1"]
+        return await super()._run_docker_compose_command(command,check=check,timeout_sec=timeout_sec,on_output=on_output)
+
     async def start(self, force_build: bool):
         if "__verifier__" not in self.session_id and os.getenv("MEME_AUTH_FILE"):
             free=shutil.disk_usage(os.environ["MEME_JOB_EVIDENCE"]).free
