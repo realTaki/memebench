@@ -53,8 +53,12 @@ def check_configuration(meta):
     # host-only container orchestration or writing its offline test receipt
     # must not invalidate timely, independently verified native decisions.
     host_only={"tasks/_harbor/job_session.py","tasks/_harbor/tests/run_shared.sh",
-               "tasks/_harbor/tests/shared-qualification.json",
-               "tasks/copy_trading_zeroshot/agent/runner.py"}
+               "tasks/_harbor/tests/shared-qualification.json","tasks/_harbor/run_shared.sh"}
+    # These reviewed obsolete host/participant entry points cannot affect grading.
+    host_only.update("tasks/copy_trading_zeroshot/"+f for f in
+        ("agent/runner.py","agent/__main__.py","agent/requirements-oauth.txt",
+         "agent/auth.py","agent/transport.py","runtime/launch.py",
+         "run_coin_agent.py","run_wallet_agent.py","run_timing_agent.py"))
     scoring_file="tasks/copy_trading_zeroshot/score_run.py"
     if scoring_file in changed:
         import ast

@@ -199,7 +199,10 @@ if mcp_commit!=commit:
         "tasks/copy_trading_zeroshot","tasks/copy_trading_modeling","tasks/_harbor/serve.py","tasks/_harbor/Dockerfile","tasks/input_releases.py","kaggle-kit/mount.py","kaggle-kit/compatibility/synthetic_cases.py"],cwd=ROOT,text=True).splitlines())
     # No model adapter or documentation is evaluator behavior. The only shared
     # Agent-side Python reference loop may change after the native lanes start.
-    changed={f for f in changed if f!="tasks/copy_trading_zeroshot/agent/runner.py"
+    agent_only={"agent/runner.py","agent/__main__.py","agent/requirements-oauth.txt",
+                "agent/auth.py","agent/transport.py","runtime/launch.py",
+                "run_coin_agent.py","run_wallet_agent.py","run_timing_agent.py"}
+    changed={f for f in changed if f.removeprefix("tasks/copy_trading_zeroshot/") not in agent_only
              and not f.startswith("tasks/copy_trading_modeling/agent/") and not f.endswith(".md")}
     # The scorer's host-only source check may be repaired while the MCP's
     # evaluator image is pinned. All executable scoring logic must still match.
