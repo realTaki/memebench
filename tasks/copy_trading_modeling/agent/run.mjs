@@ -25,7 +25,8 @@ try {
   process.stdout.write(JSON.stringify({harness:job.harness,status:'complete',submitted:final.submitted,
     auth_mode:'subscription_oauth',usage:usage.summary(),task_instruction_version:job.task_instruction_version,
     task_instruction_sha256:final.task_instruction_sha256,fit_transition:final.fit_transition,
-    fit_deadline_steered:final.fit_deadline_steered===true})+'\n');
+    fit_deadline_steered:final.fit_deadline_steered===true,
+    ...(Number.isSafeInteger(final.context_compactions)?{context_compactions:final.context_compactions}:{})})+'\n');
 } catch(error) {
   // The native adapter and evaluator supply actual evidence; do not print raw exceptions or prompts.
   const allowed=['mcp_transport_closed','mcp_transport_error','evaluator_status_error','invalid_evaluator_status',

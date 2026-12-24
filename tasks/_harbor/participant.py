@@ -122,7 +122,10 @@ def run(harness):
         counts=parsed.get("native_events",{})
         allowed={"read","bash","write","edit","compaction_start","compaction_completed","command_execution","file_change"}
         counts={k:v for k,v in counts.items() if k in allowed and type(v) is int and v>=0} if isinstance(counts,dict) else {}
-        if harness=="simple-agent":counts["local_shell"]=sum(line=="MEME_NATIVE_TOOL local_shell" for line in proc.stderr.splitlines())
+        if harness=="simple-agent":
+            counts["local_shell"]=sum(line=="MEME_NATIVE_TOOL local_shell" for line in proc.stderr.splitlines())
+            if type(parsed["usage"].get("context_compactions")) is int:
+                counts["compaction_completed"]=parsed["usage"]["context_compactions"]
         print(json.dumps({"harness":harness,"follow":parsed["follow"],"auth_mode":parsed["auth_mode"],"usage":parsed["usage"],"native_events":counts,
                          "task_instruction_version":prompt_job["task_instruction_version"],"task_instruction_sha256":parsed["task_instruction_sha256"]}))
 

@@ -1,14 +1,17 @@
 // Reference Responses loop: one full run, no per-signal context reset.
 import {spawn} from 'node:child_process';
-import {createHash} from 'node:crypto';
+import {createHash,randomUUID} from 'node:crypto';
+import {openSync,closeSync,readSync,readFileSync,statSync} from 'node:fs';
+import {join} from 'node:path';
 import {createModels} from '@earendil-works/pi-ai/models';
 import {openaiCodexProvider} from '@earendil-works/pi-ai/providers/openai-codex';
 import {stream as codexStream} from '@earendil-works/pi-ai/api/openai-codex-responses';
 import {cleanEnv,complete,continuePrompt,cwd,newSessionId,toolText,fitTransition,FIT_STEER,FIT_DEADLINE_REASON} from '../../../tasks/copy_trading_modeling/agent/common.mjs';
 import {createNativeLocalTrace,NATIVE_TRACE_PATH} from '../../../tasks/copy_trading_zeroshot/agent/native-local-trace.mjs';
-import {resolveNativeOAuth,directReceipt} from '../../copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/agent/transport.mjs';
+import {resolveNativeOAuth,directReceipt,measuredUsage} from '../../copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/agent/transport.mjs';
+import {compactContext,contextConfig,contextBudget,contextEvent} from '../../copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/agent/context.mjs';
 
-const localTool={type:'function',name:'local_shell',description:'Execute a shell command in the persistent local analysis workspace /work. Python, local files, and shell tools are available.',parameters:{type:'object',properties:{command:{type:'string'}},required:['command'],additionalProperties:false},strict:true};
+const localTool={type:'function',name:'local_shell',description:'Execute a shell command in the persistent local analysis workspace /work. Python, local files, and shell tools are available. Returns output paths and a short preview; inspect files locally as needed.',parameters:{type:'object',properties:{command:{type:'string'}},required:['command'],additionalProperties:false},strict:true};
 
 export async function shell(command,trace,id,signal,workDir=cwd){
   if(typeof command!=='string')return JSON.stringify({error:'command must be a string'});
@@ -18,18 +21,21 @@ export async function shell(command,trace,id,signal,workDir=cwd){
   return new Promise(resolve=>{
     // The Simple reference Agent owns this local subprocess. Its fit-only
     // abort signal stops the process group, including long-running children.
-    const p=spawn('bash',['-lc',command],{cwd:workDir,env:cleanEnv(),stdio:['ignore','pipe','pipe'],detached:!!signal});
-    let stdout='',stderr='';
+    const stamp=randomUUID(),stdout=join(workDir,stamp+'.stdout'),stderr=join(workDir,stamp+'.stderr');
+    const out=openSync(stdout,'wx',0o600),err=openSync(stderr,'wx',0o600);
+    let p;
+    try{p=spawn('bash',['-lc',command],{cwd:workDir,env:cleanEnv(),stdio:['ignore',out,err],detached:!!signal});}
+    finally{closeSync(out);closeSync(err);}
+    const preview=path=>{const fd=openSync(path,'r');try{const buffer=Buffer.alloc(8192),n=readSync(fd,buffer,0,buffer.length,0);return buffer.subarray(0,n).toString('utf8');}finally{closeSync(fd);}};
     const interrupt=()=>{if(p.pid)try{process.kill(-p.pid,'SIGKILL');}catch(error){if(error.code!=='ESRCH')p.kill('SIGKILL');}};
     const cleanup=()=>signal?.removeEventListener('abort',interrupt);
     signal?.addEventListener('abort',interrupt,{once:true});
     if(signal?.aborted)interrupt();
-    p.stdout.setEncoding('utf8');p.stderr.setEncoding('utf8');
-    p.stdout.on('data',s=>{stdout+=s;});p.stderr.on('data',s=>{stderr+=s;});
     p.on('error',()=>{cleanup();resolve(JSON.stringify({error:'local_shell_start_failed'}));});
     p.on('close',(code,termination)=>{
       cleanup();
-      const output=JSON.stringify({exit_code:code,signal:termination,stdout,stderr,...
+      const output=JSON.stringify({exit_code:code,signal:termination,stdout_path:stdout,stderr_path:stderr,
+        stdout_bytes:statSync(stdout).size,stderr_bytes:statSync(stderr).size,stdout_preview:preview(stdout),stderr_preview:preview(stderr),...
         (signal?.aborted?{interrupted:signal.reason===FIT_DEADLINE_REASON?'fit_deadline':'phase_status_error'}:{})});
       trace.pi('modeling',{type:'tool_execution_end',toolName:'bash',toolCallId:id,isError:code!==0,
         durationMs:performance.now()-started,result:{structuredContent:{exit_code:code,output}}},workDir);
@@ -38,48 +44,65 @@ export async function shell(command,trace,id,signal,workDir=cwd){
   });
 }
 
-export async function run(job,client,meter,prompt,initial){
+export async function run(job,client,meter,prompt,initial,contextOptions={}){
   const phase=fitTransition(client,initial??await client.status());
   try {
   const catalog=createModels({authContext:{env:async()=>undefined,fileExists:async()=>false}});
   catalog.setProvider(openaiCodexProvider());
   const model=catalog.getModel('openai-codex',job.model);
   if(!model||model.id!==job.model||model.thinkingLevelMap?.medium!=='medium')throw Error('provider_catalog_missing');
+  const profile=JSON.parse(readFileSync(new URL('./config.json',import.meta.url),'utf8'));
+  const config=contextConfig(profile,model);
   const tools=[...client.tools.map(t=>({type:'function',name:t.name,description:t.description,parameters:t.inputSchema,strict:false})),localTool];
   const input=[{role:'user',content:[{type:'input_text',text:prompt}]}];
   const sessionId=newSessionId(),trace=createNativeLocalTrace(NATIVE_TRACE_PATH);
-  let consumedHash;
+  let consumedHash,budget=null,compactions=0;
   const steer=()=>input.push({role:'user',content:[{type:'input_text',text:FIT_STEER}]});
-  while(true){
-    if(phase.takeSteer())steer();
+  const event=contextOptions.record??contextEvent;
+  async function request(body,maxTokens){
+    const token=await resolveNativeOAuth();
+    if(phase.pending)throw Error(FIT_DEADLINE_REASON);
     meter.request();
     let terminal;
-    const body={model:job.model,reasoning:{effort:job.effort},instructions:'Carry out the ongoing Modeling task using all available tools.',stream:true,store:false,include:['reasoning.encrypted_content'],tools,tool_choice:'auto',input};
-    const receipt=directReceipt();
-    const token=await resolveNativeOAuth();
-    if(phase.takeSteer())steer();
-    let answer;
-    try{answer=await codexStream(model,{messages:[]},{
+    const receipt=directReceipt(maxTokens?{record:row=>contextEvent({...row,purpose:'context_compaction'})}:{});
+    const answer=await codexStream(model,{messages:[]},{
       apiKey:token,reasoningEffort:job.effort,transport:'sse',sessionId,signal:phase.signal,
+      ...(maxTokens?{maxTokens}:{}),
       onPayload:p=>{
         const payload={...p,...body};
-        if(!consumedHash){consumedHash=createHash('sha256').update(payload.input[0].content[0].text,'utf8').digest('hex');
+        if(!maxTokens&&!consumedHash){consumedHash=createHash('sha256').update(payload.input[0].content[0].text,'utf8').digest('hex');
           if(consumedHash!==job.task_instruction_sha256)throw Error('invalid_task_instruction');}
         return payload;
       },fetch:receipt.fetch,
       onProviderStreamEvent:e=>{receipt.event(e);if(['response.completed','response.done'].includes(e?.type))terminal=e.response;}
-    }).result();}catch(error){
+    }).result();
+    if(answer.stopReason==='error'||answer.stopReason==='aborted'||terminal?.status!=='completed'||!Array.isArray(terminal.output))
+      throw Error('provider_terminal_failure');
+    meter.observe(terminal.usage);
+    return {output:terminal.output,usage:measuredUsage(terminal.usage)};
+  }
+  while(true){
+    if(phase.takeSteer())steer();
+    const body={model:job.model,reasoning:{effort:job.effort},instructions:'Carry out the ongoing Modeling task using all available tools.',stream:true,store:false,include:['reasoning.encrypted_content'],tools,tool_choice:'auto',input};
+    let turn;
+    try{
+      const checkpoint=await compactContext(body,budget,config,request,contextOptions);
+      if(checkpoint.compacted){
+        input.splice(0,input.length,...checkpoint.body.input);
+        budget=null;compactions++;
+      }
+      if(phase.takeSteer()){steer();continue;}
+      turn=await request({...body,input});
+      if(checkpoint.compacted)event({event:'context.resumed',input_tokens:turn.usage.input});
+    }catch(error){
       if(phase.takeSteer()){steer();continue;}
       throw error;
     }
-    if(answer.stopReason==='error'||answer.stopReason==='aborted'||terminal?.status!=='completed'||!Array.isArray(terminal.output)){
-      if(phase.takeSteer()){steer();continue;}
-      throw Error('provider_terminal_failure');
-    }
-    meter.observe(terminal.usage);
-    // Retain actual messages, reasoning/encrypted content and tool outputs throughout the run.
-    input.push(...terminal.output);
-    for(const call of terminal.output.filter(o=>o.type==='function_call')){
+    // Retain actual messages, opaque reasoning and tool outputs; only a
+    // metered context checkpoint can replace older completed turns.
+    budget=contextBudget(turn.usage,input.length+turn.output.length,input.length);
+    input.push(...turn.output);
+    for(const call of turn.output.filter(o=>o.type==='function_call')){
       let output;
       let args;
       try {args=JSON.parse(call.arguments);} catch {output=JSON.stringify({error:'Invalid JSON arguments.'});}
@@ -94,10 +117,9 @@ export async function run(job,client,meter,prompt,initial){
       input.push({type:'function_call_output',call_id:call.call_id,output});
     }
     const status=await client.status();phase.observe(status);
-    if(complete(job,status))return {...status,task_instruction_sha256:consumedHash,fit_deadline_steered:phase.steered};
+    if(complete(job,status))return {...status,task_instruction_sha256:consumedHash,fit_deadline_steered:phase.steered,context_compactions:compactions};
     if(phase.takeSteer()){steer();continue;}
-    // Only continue the same session when the model actually stops before the evaluator's completion.
-    if(!terminal.output.some(o=>o.type==='function_call'))
+    if(!turn.output.some(o=>o.type==='function_call'))
       input.push({role:'user',content:[{type:'input_text',text:continuePrompt(status)}]});
   }
 } finally {phase.close();}

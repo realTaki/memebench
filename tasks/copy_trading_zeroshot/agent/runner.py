@@ -7,6 +7,7 @@ import subprocess
 from pathlib import Path
 from uuid import uuid4
 from copy import deepcopy
+from dataclasses import dataclass
 
 import anyio
 
@@ -309,8 +310,24 @@ async def _invoke_send(send, payload):
     return await anyio.to_thread.run_sync(send, payload)
 
 
+@dataclass
+class TrackedTurn:
+    """Opt-in Simple transport context checkpoint, not a task policy."""
+    output: list
+    budget: dict | None
+    input: list | None = None
+
+
+def _tracked_reply(reply, context):
+    if isinstance(reply, TrackedTurn):
+        if reply.input is not None:
+            context[:] = reply.input
+        return reply.output, reply.budget
+    return reply, None
+
+
 async def _run_role(*, role, system, user, tools, model, effort, send, delegated=False,
-                    prompt=None, strict=False, trace=None, case_timeout_seconds=300):
+                    prompt=None, strict=False, trace=None, case_timeout_seconds=300, track_context=False):
     specs = local_specs(role_registry(role, tools))
     if delegated:
         # The coordinator authors the subagent prompt (including any time budget).
@@ -329,10 +346,14 @@ async def _run_role(*, role, system, user, tools, model, effort, send, delegated
     trace_emit(trace, "role_start", role=role)
     seen = set()
     requests = 0
+    budget = None
     while True:
         requests += 1
         trace_emit(trace, "role_request", role=role, request=requests, calls_used=len(seen))
-        output = await _invoke_send(send, dict(base, input=list(context)))
+        payload = dict(base, input=list(context))
+        if track_context:
+            payload["_simple_context_budget"] = budget
+        output, budget = _tracked_reply(await _invoke_send(send, payload), context)
         output, pending = _turn(output, {NS: specs}, seen)
         if not pending:
             result = analysis_report(role, output) if delegated else transport.final_vote(role, output)
@@ -430,7 +451,7 @@ def parent_output_schema(prediction_protocol=BINARY_V1):
 
 async def run_parent(handles, *, model, effort, auth_mode, send, prediction_protocol=BINARY_V1,
                      strict_tool_arguments=False, trace=None, case_timeout_seconds=300,
-                     task_instruction=None):
+                     task_instruction=None, track_context=False):
     """Model-owned delegation loop. send(body) handles provider transport and metering."""
     if not valid_protocol(prediction_protocol):
         raise Stop("Unknown prediction protocol")
@@ -472,6 +493,7 @@ async def run_parent(handles, *, model, effort, auth_mode, send, prediction_prot
             "schema": parent_output_schema(prediction_protocol),
         }
     }
+    budget = None
     while True:
         base = {"model": model, "reasoning": {"effort": effort}, "instructions": policy,
                 "input": list(context), "store": False, "stream": True,
@@ -486,7 +508,9 @@ async def run_parent(handles, *, model, effort, auth_mode, send, prediction_prot
                            "parameters": deepcopy(SUBAGENT_PROMPT_SCHEMA),
                            "strict": True} for n, r in functions.items()]}] + wire_tools(specs, strict=strict)
         requests += 1
-        output = await _invoke_send(send, base)
+        if track_context:
+            base["_simple_context_budget"] = budget
+        output, budget = _tracked_reply(await _invoke_send(send, base), context)
         output, calls = _turn(output, {NS: specs, PARENT_NS: functions}, seen)
         if not calls:
             try:
@@ -526,6 +550,7 @@ async def run_parent(handles, *, model, effort, auth_mode, send, prediction_prot
                     role=role, system=handle.observation["system"],
                     user=handle.observation["user"], tools=handle, model=model, effort=effort,
                     send=send, delegated=True, prompt=args["prompt"], strict=strict, trace=trace,
+                    track_context=track_context,
                 )
             except Stop as exc:
                 if getattr(exc, "reply_error", None) == "missing_specialist_analysis":

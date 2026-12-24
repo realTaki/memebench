@@ -1,5 +1,5 @@
 import { mkdtemp, rm } from "node:fs/promises";
-import { appendFileSync } from "node:fs";
+import { appendFileSync,readFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { ModelRuntime, readStoredCredential } from "@earendil-works/pi-coding-agent";
 import { tmpdir } from "node:os";
@@ -10,6 +10,7 @@ import { openaiCodexProvider } from "@earendil-works/pi-ai/providers/openai-code
 import { stream as codexStream } from "@earendil-works/pi-ai/api/openai-codex-responses";
 import { openaiProvider } from "@earendil-works/pi-ai/providers/openai";
 import { stream as apiStream } from "@earendil-works/pi-ai/api/openai-responses";
+import {compactContext,contextConfig,contextBudget,contextEvent} from "./context.mjs";
 
 export function authMode(env=process.env) {
   const mode=env.MEMEBENCH_SIMPLE_AUTH ?? "oauth";
@@ -171,7 +172,7 @@ export class ProviderResponseError extends Error {
   }
 }
 
-export async function invoke(body,variant,role,token,fetchOnce=globalThis.fetch,noteStatus=()=>{}, deadlineMs=300000, mode="oauth", record) {
+export async function invoke(body,variant,role,token,fetchOnce=globalThis.fetch,noteStatus=()=>{}, deadlineMs=300000, mode="oauth", record, maxTokens) {
   if(!Number.isSafeInteger(deadlineMs)||deadlineMs<1||deadlineMs>2147483647)throw Error("case deadline missing");
   validateBody(body,variant,role,mode);
   if (mode==="api-key") apiKey({OPENAI_API_KEY:token});
@@ -206,6 +207,7 @@ export async function invoke(body,variant,role,token,fetchOnce=globalThis.fetch,
     const answer = await selectedStream(model,{messages:[]},{
       apiKey:token,reasoningEffort:"medium",transport:"sse",...(process.env.MEMEBENCH_HARBOR==="1"?{}:{cacheRetention:"none",maxRetries:0}),
       timeoutMs:deadlineMs,signal:AbortSignal.timeout(deadlineMs),
+      ...(maxTokens?{maxTokens}:{}),
       ...(process.env.MEMEBENCH_HARBOR==="1"&&process.env.MEMEBENCH_SESSION_ID?{sessionId:process.env.MEMEBENCH_SESSION_ID}:{}),
       onPayload:p=>process.env.MEMEBENCH_HARBOR==="1"?{...p,...body}:body,
       onProviderStreamEvent:(e)=>{
@@ -240,16 +242,49 @@ export async function invoke(body,variant,role,token,fetchOnce=globalThis.fetch,
   }
 }
 
+// The one native model transport handles normal and checkpoint requests, under
+// the same Agent deadline and stable native session ID/cache key.
+export async function invokeSimpleTurn(body,budget,variant,role,token,fetchOnce=globalThis.fetch,noteStatus=()=>{},deadlineMs=300000,mode="oauth",record,options={}) {
+  validateBody(body,variant,role,mode);
+  const profileDir=({'gpt-6-luna':'simple-agent+GPT-6-Luna-Medium','gpt-6.2-sol':'simple-agent+GPT-6.2-Sol-Medium',
+    'gpt-6.3-astra':'simple-agent+GPT-6.3-Astra-Medium'})[body.model];
+  if(!profileDir)throw Error('simple_context_profile_missing');
+  const profile=JSON.parse(readFileSync(new URL(`../../${profileDir}/config.json`,import.meta.url),'utf8'));
+  const catalog=createModels({authContext:{env:async()=>undefined,fileExists:async()=>false}});
+  catalog.setProvider(mode==='oauth'?openaiCodexProvider():openaiProvider());
+  const model=catalog.getModel(mode==='oauth'?'openai-codex':'openai',body.model);
+  // Astra 6.3 has no exact pinned SDK catalog entry; its native verified
+  // provider window lives in its own profile, not the transport fallback.
+  if(!model&&body.model!==ASTRA_63)throw Error("simple_context_model_missing");
+  const config=contextConfig(profile,model??{id:body.model});
+  const start=performance.now();
+  const emit=record??(row=>appendFileSync(PROVIDER_METER_PATH,JSON.stringify(row)+"\n",{mode:0o600}));
+  function request(payload,maxTokens){
+    const remaining=Math.floor(deadlineMs-(performance.now()-start));
+    if(remaining<1)throw Error('simple_context_case_deadline');
+    const receipt=maxTokens?row=>emit({...row,purpose:'context_compaction'}):emit;
+    return invoke(payload,variant,role,token,fetchOnce,noteStatus,remaining,mode,receipt,maxTokens);
+  }
+  const compacted=await compactContext(body,budget,config,request,options);
+  const turn=await request(compacted.body);
+  if(compacted.compacted)(options.record??contextEvent)({event:"context.resumed",input_tokens:turn.usage.input});
+  return {...turn,context_budget:contextBudget(turn.usage,compacted.body.input.length+turn.output.length,compacted.body.input.length),
+    ...(compacted.compacted?{compacted_input:compacted.body.input,summary_usage:compacted.summary_usage}:{})};
+}
+
 if (import.meta.url===pathToFileURL(process.argv[1]??"").href) {
   let status;
   try {
     if (process.argv.length!==4) throw Error("Explicit task mode and role required");
     const [, , variant, role] = process.argv;
-    const body=await readInput();
+    const incoming=await readInput();
+    const tracked=process.env.MEMEBENCH_HARBOR==="1"&&Object.hasOwn(incoming,"body");
+    const body=tracked?incoming.body:incoming;
     const mode=authMode();
     validateBody(body,variant,role,mode); // reject invalid body before touching credentials
     const token=mode==="oauth"?await resolveNativeOAuth():apiKey();
-    const result=await invoke(body,variant,role,token,globalThis.fetch,(s)=>{status=s;}, Number(process.env.MEMEBENCH_CASE_REMAINING_MS),mode);
+    const request=tracked?invokeSimpleTurn.bind(null,body,incoming.budget):invoke.bind(null,body);
+    const result=await request(variant,role,token,globalThis.fetch,(s)=>{status=s;}, Number(process.env.MEMEBENCH_CASE_REMAINING_MS),mode);
     const encoded=JSON.stringify(result);
     process.stdout.write(encoded);
   } catch (error) {

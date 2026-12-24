@@ -19,7 +19,7 @@ from tasks.copy_trading_zeroshot.agent.prompts import MODERN_SYSTEM
 from tasks.copy_trading_zeroshot.agent.auth import Stop
 from tasks.copy_trading_zeroshot.agent.contract import ROLE_TOOLS, EvidenceBoundaryError, EvidenceTimeout
 from tasks.copy_trading_zeroshot.agent.mcp_client import with_roles, tool_failure_diagnostics
-from tasks.copy_trading_zeroshot.agent.runner import run_parent
+from tasks.copy_trading_zeroshot.agent.runner import run_parent, TrackedTurn
 from tasks.copy_trading_zeroshot.agent.json_diagnostics import SHAPES
 from tasks.copy_trading_zeroshot.agent.local_trace import LocalTrace, emit as trace_emit
 
@@ -189,11 +189,14 @@ def main(*, wrap_handles=None):
     case_timeout_seconds=int(job.get("case_timeout_seconds",300))
     deadline=time.monotonic()+case_timeout_seconds
     meter={"requests":0,"metered_requests":0}
+    track_context=os.getenv("MEMEBENCH_HARBOR")=="1"
+    if track_context:meter["context_compactions"]=0
     checkpoint={"phase":"mcp_setup","role":None}
     lock=threading.Lock()
     from uuid import uuid4
     sessions={}
     def send(body):
+        budget=body.pop("_simple_context_budget",None)
         role = body_role(body)
         with lock:
             checkpoint["phase"]="provider_prepare"
@@ -217,7 +220,7 @@ def main(*, wrap_handles=None):
             checkpoint["phase"]="provider_request"
         try:
             cp=subprocess.run([os.environ.get("NODE", "node"),str(HERE/"transport.mjs"),"simple_agent",role],
-                input=json.dumps(body,allow_nan=False),text=True,capture_output=True,env=env,
+                input=json.dumps({"body":body,"budget":budget} if track_context else body,allow_nan=False),text=True,capture_output=True,env=env,
                 timeout=remaining/1000)
         except subprocess.TimeoutExpired:
             raise CaseTimeout("Case deadline exceeded") from None
@@ -231,19 +234,23 @@ def main(*, wrap_handles=None):
             if result.get("auth_mode") != auth_result["auth_mode"]:
                 raise Stop("Provider auth mode mismatch")
             checkpoint["phase"]="provider_usage"
+            if "summary_usage" in result:
+                meter["requests"]+=1
+                meter["context_compactions"]+=1
+                record_usage(meter,result["summary_usage"])
             record_usage(meter,result["usage"])
             trace_emit(trace,"provider_usage",role=role,usage=snapshot(meter))
             checkpoint["phase"]="provider_output"
             output=result["output"]
             checkpoint["phase"]="agent_consume_output"
-        return output
+        return TrackedTurn(output,result.get("context_budget"),result.get("compacted_input")) if track_context else output
     async def decide(handles):
         checkpoint["phase"]="agent_loop"
         if wrap_handles is not None:
             handles = wrap_handles(handles)
         result=await run_parent(handles,model=job["model"],effort="medium",auth_mode=mode,send=send,
                                 strict_tool_arguments=strict,trace=trace,case_timeout_seconds=case_timeout_seconds,
-                                task_instruction=task_instruction)
+                                task_instruction=task_instruction,track_context=track_context)
         checkpoint["phase"]="mcp_cleanup"
         return result
     try:

@@ -55,7 +55,7 @@ class SimplePrompt(unittest.TestCase):
     def setUp(self):
         self.adapter = load_adapter()
 
-    def execute(self, instruction, *, harbor=True):
+    def execute(self, instruction, *, harbor=True, checkpoint=False):
         handles = {role: Handle(role) for role in ROLE_TOOLS}
         job = {"model": "gpt-6-luna", "effort": "medium", "harness": "simple-agent",
                "mcp_config": "synthetic.json", "case_timeout_seconds": 300}
@@ -66,26 +66,43 @@ class SimplePrompt(unittest.TestCase):
         # final Boolean parsing. Only the MCP handles and native provider
         # subprocess are synthetic, so actual network/model calls are zero.
         captured = []
+        budgets = []
 
         def with_roles(_path, _selected, _registry, body):
             return anyio.run(body, handles)
 
         def native_provider(args, *, input, **kwargs):
             self.assertEqual(args[-2:], ["simple_agent", "parent"])
-            body = json.loads(input)
+            envelope = json.loads(input)
+            body = envelope["body"] if harbor else envelope
+            if harbor:
+                self.assertIn("budget", envelope)
+                budgets.append(envelope["budget"])
+                self.assertEqual(envelope["budget"] is None,len(captured)==0)
             captured.append(body)
             self.assertEqual(body["model"], "gpt-6-luna")
             self.assertEqual(body["reasoning"]["effort"], "medium")
-            if len(captured) == 1:
+            extra = {}
+            actual_input = body["input"]
+            if len(captured) == 1 or checkpoint and len(captured)==2:
+                if len(captured)==2:
+                    self.assertEqual(budgets[-1]["tokens"],255616)
+                    actual_input=[body["input"][0],{"role":"user","content":"Synthetic context checkpoint"}]
+                    extra.update(compacted_input=actual_input,summary_usage={"input":100,"output":8,"cached_input":20,"total":108})
                 response = [{"type": "function_call", "namespace": "memebench",
-                             "name": "token_metadata", "arguments": "{}", "call_id": "metadata"}]
+                             "name": "token_metadata", "arguments": "{}", "call_id": f"metadata-{len(captured)}"}]
             else:
                 self.assertEqual(body["input"][-1]["type"], "function_call_output")
+                if checkpoint:
+                    self.assertEqual(body["input"][1]["content"],"Synthetic context checkpoint")
+                    self.assertEqual(len(body["input"]),4)
                 response = [{"type": "message", "role": "assistant",
                              "content": [{"type": "output_text", "text": '{"prediction":true}'}]}]
-            stdout = json.dumps({"auth_mode": "subscription_oauth", "output": response,
-                                 "usage": {"input": 10, "output": 2, "cached_input": 4,
-                                           "total": 12}})
+            usage={"input":250000,"output":5616,"cached_input":4,"total":255616} if checkpoint and len(captured)==1 else {"input":10,"output":2,"cached_input":4,"total":12}
+            if harbor:
+                extra["context_budget"]={"tokens":usage["total"],"input_tokens":usage["input"],
+                    "through":len(actual_input)+len(response),"input_items":len(actual_input)}
+            stdout=json.dumps({"auth_mode":"subscription_oauth","output":response,"usage":usage,**extra})
             return subprocess.CompletedProcess(args, 0, stdout, "")
 
         out = io.StringIO()
@@ -98,9 +115,13 @@ class SimplePrompt(unittest.TestCase):
             self.adapter.main()
         receipt = json.loads(out.getvalue())
         self.assertTrue(receipt["follow"])
-        self.assertEqual(receipt["usage"]["metered_requests"], 2)
-        self.assertEqual(len(captured), 2)
-        self.assertEqual(handles["coin"].calls, [("token_metadata", {})])
+        self.assertEqual(receipt["usage"]["metered_requests"], 4 if checkpoint else 2)
+        self.assertEqual(len(captured), 3 if checkpoint else 2)
+        self.assertEqual(handles["coin"].calls, [("token_metadata", {})]*(2 if checkpoint else 1))
+        if checkpoint:
+            self.assertEqual(receipt["usage"]["context_compactions"],1)
+            self.assertEqual(receipt["usage"]["requests"],4)
+            self.assertEqual(receipt["usage"]["input_tokens"],250120)
         return captured, receipt
 
     def test_exact_canonical_instruction_and_mutation(self):
@@ -121,6 +142,12 @@ class SimplePrompt(unittest.TestCase):
         a, b = dict(first[0]), dict(second[0])
         del a["instructions"], b["instructions"]
         self.assertEqual(a, b)
+
+    def test_compacted_context_reaches_next_real_loop_turn(self):
+        text=INSTRUCTION.read_text()
+        payloads,receipt=self.execute(text,checkpoint=True)
+        self.assertTrue(all(p["instructions"]==text for p in payloads))
+        self.assertEqual(receipt["task_instruction_sha256"],digest(text))
 
     def test_missing_or_mismatched_prompt_fails_before_transport(self):
         with patch.dict(os.environ, {"MEMEBENCH_HARBOR": "1"}, clear=True):

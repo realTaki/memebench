@@ -4,9 +4,12 @@ import json
 
 def summarize(paths):
     terminals, requests, turns, turn_requests = {}, {}, {}, {}
-    for path in paths:
+    compactions=[];resumed=[]
+    for path in dict.fromkeys(paths):
         for line in path.read_text().splitlines():
             row=json.loads(line)
+            if row.get('event')=='context.compaction':compactions.append(row)
+            elif row.get('event')=='context.resumed':resumed.append(row)
             request=row.get('request')
             if not request:continue  # legacy inline-page cohorts have separate accounting
             if row.get('event')=='http':requests.setdefault(request,row)
@@ -44,6 +47,18 @@ def summarize(paths):
                       native_turns_missing=len(set(turn_requests)-set(turns)),
                       requested_models=sorted({r['requested_model'] for r in [*turn_requests.values(),*turns.values()] if isinstance(r.get('requested_model'),str)}),
                       usage_scope='native-sdk-turn',cache_request_hit_rate=None)
+    # Context summary requests are real provider work already in the totals.
+    # These counters describe the subset without adding the same tokens again.
+    summaries=[r.get('usage',{}) for r in terminals.values() if r.get('purpose')=='context_compaction']
+    if compactions or summaries or resumed:
+        result.update(context_compactions_completed=sum(r.get('status')=='completed' for r in compactions),
+            context_compactions_failed=sum(r.get('status')=='failed' for r in compactions),
+            context_summary_wall_ms=sum(r['summary_wall_ms'] for r in compactions if type(r.get('summary_wall_ms')) is int),
+            context_summary_terminal_responses=len(summaries),
+            context_summary_input_tokens_reported=sum(r['input_tokens'] for r in summaries if type(r.get('input_tokens')) is int),
+            context_summary_output_tokens_reported=sum(r['output_tokens'] for r in summaries if type(r.get('output_tokens')) is int),
+            context_summary_usage_missing=sum(type(r.get('input_tokens')) is not int or type(r.get('output_tokens')) is not int for r in summaries),
+            context_resumed_input_tokens=[r['input_tokens'] for r in resumed if type(r.get('input_tokens')) is int])
     return result
 
 def identity_evidence(usage,harness,requested):

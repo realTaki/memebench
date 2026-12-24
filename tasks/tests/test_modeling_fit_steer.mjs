@@ -34,7 +34,8 @@ try{
   // Live analysis is still available, simply under the existing live budget.
   const continued=JSON.parse(await shell('cat existing-model; printf improved > live-model',{pi(){}},'live-tool',phase.signal,dir));
   assert.equal(continued.exit_code,0);
-  assert.equal(continued.stdout,'fitted state fixture');
+  assert.equal(continued.stdout_preview,'fitted state fixture');
+  assert.equal(await readFile(continued.stdout_path,'utf8'),'fitted state fixture');
   assert.equal(await readFile(join(dir,'live-model'),'utf8'),'improved');
   phase.close();
 
