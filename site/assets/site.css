@@ -461,7 +461,7 @@ path.up, path.down { stroke: currentColor; }
 #point-details .primary-stat dd { font-size: 1.08rem; }
 #point-details .positive dd { color: var(--gain); }
 #point-details .negative dd { color: var(--loss); }
-#point-details .cost-explainer { margin-bottom: .35rem; }
+#point-details .cost-explainer, #point-details .time-explainer { margin-bottom: .35rem; }
 #point-details a { font-size: .86rem; font-weight: 600; }
 #runs h3 { margin: .55rem 0 .15rem; font-size: 2rem; }
 #runs p { margin: 0; color: var(--quiet); font-size: .95rem; }
@@ -477,6 +477,8 @@ path.up, path.down { stroke: currentColor; }
 #current-ranking:not(.enhanced) #runs { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,16rem),1fr)); gap: 2rem; }
 
 #runs .cost-explainer { margin: -.62rem 0 .8rem; font-size: .8rem; line-height: 1.4; }
+#runs .time-explainer { margin: -.62rem 0 .8rem; font-size: .8rem; line-height: 1.4; }
+#runs .time-explainer + .cost-explainer { margin-top: 0; }
 .method { display: grid; grid-template-columns: 1fr 2fr; gap: .55rem 2rem; margin-top: 3.5rem; }
 .method h2 { font-size: clamp(1.4rem, 2vw, 1.8rem); }
 .method p, .method nav { grid-column: 2; font-size: 1rem; margin: 0; color: var(--quiet); }
@@ -506,7 +508,7 @@ path.up, path.down { stroke: currentColor; }
   .series-legend button { min-height: 2.6rem; }
   #comparison .series-legend { gap: .55rem; margin-bottom: .9rem; }
   .axis-controls fieldset:first-child { flex-direction: row; justify-self: start; margin: 0; }
-  .axis-controls fieldset:last-child { margin: .15rem 0 0; }
+  .axis-controls fieldset:last-child { margin: .15rem 0 0; max-width: 100%; }
   .axis-controls label span { min-height: 42px; min-width: 3.3rem; font-size: .865rem; padding-inline: .82rem; }
   #comparison .name { font-size: 12px; }
   #comparison .chart-plot > svg { font-size: 12px; height: 24rem; }
@@ -524,10 +526,12 @@ path.up, path.down { stroke: currentColor; }
   .series-legend .legend-label { font-size: .77rem; }
   .series-legend ul { font-size: .79rem; }
   .series-legend .legend-toggle { padding-inline: .55rem; }
+  .axis-controls fieldset:last-child label span { min-width: 0; padding-inline: .55rem; }
   #runs h3 { font-size: 1.7rem; }
 }
 @media (max-width: 374px) {
   #comparison .chart-plot > svg { height: 27rem; }
   .axis-controls label span { padding-inline: .65rem; }
+  .axis-controls fieldset:last-child { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); }
   .series-legend ul { gap: .28rem; }
 }

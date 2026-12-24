@@ -11,11 +11,12 @@
   const detail = popover?.querySelector(".detail-content");
   const closeButton = popover?.querySelector(".close-details");
   const runs = [...section.querySelectorAll("#runs article")];
-  const metric = {copied: "Copies", invested: "Capital", cost: "estimated cost per task (US cents)", pnl: "P&L", roi: "ROI"};
+  const metric = {copied: "Copies", invested: "Capital", cost: "estimated cost per task (US cents)", time: "Agent time per task (seconds)", pnl: "P&L", roi: "ROI"};
   const captions = {
     copied: "Copies count the buys the agent chose to follow out of 200.",
     invested: "Capital includes the first $1 and every additional buy in the replay.",
-    cost: "Cost/task is an API estimate in US cents, not an invoice. The frontier uses base estimates."
+    cost: "Cost/task is an API estimate in US cents, not an invoice. The frontier uses base estimates.",
+    time: "Seconds of Agent work per question, including Modeling fit. Historical ZeroShot uses accepted-answer timing; setup and verification are excluded."
   };
   // Bank of Canada, 11 Dec 2026: CAD per CNY / CAD per USD.
   // Freeze the cross-rate so the chart can be reproduced offline.
@@ -110,6 +111,7 @@
   function format(metric, value, digits = 2) {
     if (metric === "copied") return String(value);
     if (metric === "cost") return value.toFixed(digits) + "¢";
+    if (metric === "time") return value.toFixed(digits) + "s";
     const sign = value < 0 ? "−" : "";
     const magnitude = Math.abs(value).toFixed(digits);
     return sign + (metric === "roi" ? magnitude + "%" : "$" + magnitude);
@@ -172,7 +174,7 @@
   // gets a readable nonzero domain and integral copy-count ticks.
   function scale(values, ticks, start, end, metric, draw) {
     const observedMin = Math.min(...values), observedMax = Math.max(...values);
-    const nonnegative = ["copied", "invested", "cost"].includes(metric);
+    const nonnegative = ["copied", "invested", "cost", "time"].includes(metric);
     let min = observedMin, max = observedMax;
     if (min === max) {
       const minimum = metric === "copied" ? 1 : metric === "cost" ? .01 : .1;
