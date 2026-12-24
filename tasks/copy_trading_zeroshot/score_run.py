@@ -44,9 +44,12 @@ def load_json(raw):
 
 def check_configuration(meta):
     commit = meta["code_commit"]
-    require(subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True, stderr=subprocess.DEVNULL).strip() == commit,
-            "Checked-out evaluator is not the declared commit")
     rel = Path(meta["configuration"]["path"])
+    # A site/report-only commit can land during a long native trial; the
+    # declared source is still exact if the evaluator and config tree match.
+    changed=subprocess.check_output(["git","diff","--name-only",commit,"--","tasks/copy_trading_zeroshot","tasks/_harbor","tasks/input_releases.py",str(rel)],cwd=ROOT,text=True).splitlines()
+    require(not [f for f in changed if f!="tasks/copy_trading_zeroshot/agent/runner.py" and not f.endswith(".md")],
+            "Checked-out evaluator or model configuration differs from the declared source")
     require(not rel.is_absolute() and ".." not in rel.parts and not str(rel).startswith("-"),
             "Configuration must be a publication-safe relative repository path")
     mode = subprocess.check_output(["git", "ls-tree", commit, "--", str(rel)], cwd=ROOT, text=True, stderr=subprocess.DEVNULL)

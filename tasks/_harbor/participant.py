@@ -88,7 +88,10 @@ def run(harness):
         cfg.chmod(0o600)
         # Observation delivery starts only inside the native Agent phase.
         asyncio.run(decision("get_case",{}))
-        job={**prompt_job,"model":"gpt-6-luna","effort":"medium","harness":harness,
+        model=prompt_job["model"]
+        if prompt_job.get("effort")!="medium" or not (model=="gpt-6-luna" or harness=="simple-agent" and model in ("gpt-6.2-sol","gpt-6.3-astra")):
+            raise ValueError("Unexpected native model+Harness")
+        job={**prompt_job,"model":model,"effort":"medium","harness":harness,
              "mcp_config":str(cfg),"case_timeout_seconds":300}
         env={k:v for k,v in os.environ.items() if k not in ("OPENAI_API_KEY","CODEX_API_KEY","STEP5_API_KEY","ANTHROPIC_API_KEY")}
         env.update(MEMEBENCH_HARBOR="1",MEMEBENCH_SIMPLE_AUTH="oauth",MEMEBENCH_PI_AUTH_MODE="oauth",MEMEBENCH_CODEX_AUTH="oauth")

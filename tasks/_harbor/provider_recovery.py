@@ -11,7 +11,7 @@ import sys
 
 from tasks._harbor.meter import summarize
 from tasks._harbor.resources import verified
-from tasks.copy_trading_zeroshot.harbor_batch import prior_jobs, atomic_json, _instant, provider_fault_diagnostic
+from tasks.copy_trading_zeroshot.harbor_batch import prior_jobs, atomic_json, _instant, provider_fault_diagnostic, exact_provider_models
 
 TERMINALS={"response.completed","response.done","response.failed","response.incomplete"}
 TRANSIENT_CODES={None,"other","server_error","internal_server_error","service_unavailable","overloaded"}
@@ -33,7 +33,9 @@ def review(job):
     require(re.fullmatch(r"case-\d+__[a-zA-Z0-9]+",name) and
             stopped.get("error")=="RuntimeError" and stopped.get("provider_status")==[] and
             stopped.get("model_mismatch") is False,"Unverified stop or subscription/model rejection")
-    require(load(job/"batch-plan.json").get("evaluation_protocol") in ("local-query-artifact-native-v2","local-query-artifact-native-direct-v3","local-query-artifact-native-direct-pnl-v4"),
+    plan=load(job/"batch-plan.json")
+    requested=plan.get("requested_model","gpt-6-luna")
+    require(plan.get("evaluation_protocol") in ("local-query-artifact-native-v2","local-query-artifact-native-direct-v3","local-query-artifact-native-direct-pnl-v4"),
             "Not the same native cohort")
     d=job/name; evidence=d/"artifacts/evidence"
     result=load(d/"result.json"); decision=load(evidence/"result.json"); item=decision["item"]
@@ -59,7 +61,7 @@ def review(job):
     require(http and terms and len(http)==len(terms)==len({x.get("request") for x in http}) and
             [x.get("request") for x in http]==[x.get("request") for x in terms] and
             all(x.get("status")==200 for x in http) and
-            {x.get("model") for x in terms}=={"gpt-6-luna"} and
+            exact_provider_models(terms,requested) and
             all(x.get("event") in {"response.completed","response.done","response.failed"} for x in terms) and
             len(failed)==1 and terms[-1]==failed[0] and
             failed[0].get("status")=="failed" and failed[0].get("usage")=={},

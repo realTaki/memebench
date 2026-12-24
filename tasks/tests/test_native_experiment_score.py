@@ -1,0 +1,239 @@
+"""Invented receipts and exact economic influence checks, not benchmark inference."""
+from copy import deepcopy
+from hashlib import sha256
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from experiments import native_score as s
+
+
+class ScoreFixture(unittest.TestCase):
+    def setUp(self):
+        self.n=5
+        self.cases=[{"item":i+1,"sample_id":f"{i+1:064x}","row_group":0,"offset":i} for i in range(self.n)]
+        self.rows=[{"sample_id":bytes.fromhex(c["sample_id"]),"replay_status":"reconciled",
+                    "gross_buy_cost_usd":10,"gross_sell_proceeds_usd":10+p,"net_swap_cashflow_usd":p,
+                    "first_trade":{"amount_usd":1},"token_address":f"synthetic-mint-{i}"}
+                   for i,(c,p) in enumerate(zip(self.cases,[100,-4,-3,5,2],strict=True))]
+        self.release={"invented":"fixture"}
+        self.dataset={"ref":"fixture","version":1,"task":{"ref":"fixture","version":1}}
+        self.commit="a"*40;self.digest="b"*64;self.prompt=(s.PROMPT_VERSION,"c"*64)
+        self.prompt_dict=dict(zip(s.PROMPT_FIELDS,self.prompt))
+        self.qsha=sha256("".join(c["sample_id"]+"\n" for c in self.cases).encode()).hexdigest()
+        self.full=self.ledger([False,False,False,True,False])
+        self.arm=self.ledger([True,True,True,False,False])
+    def ledger(self,votes,statuses=None):
+        statuses=statuses or ["answered"]*self.n
+        return [dict(item=c["item"],sample_id=c["sample_id"],release=self.release,status=st,follow=v,
+                     seconds=300 if st=="timeout" else 1.0,auth_mode="subscription_oauth")
+                for c,v,st in zip(self.cases,votes,statuses,strict=True)]
+
+    def test_pnl_influence_never_changes_primary(self):
+        a=deepcopy(self.full);b=deepcopy(self.arm)
+        # Last ordinal is a true timeout, not an answered skip. It must remain
+        # in the official denominator; answered-only is descriptive.
+        b[-1]["status"]="timeout";b[-1]["seconds"]=300
+        result=s.paired_analysis(self.cases,self.rows,a,b)
+        self.assertEqual(result["first"]["scored_cases"],5)
+        self.assertEqual(result["second"]["scored_cases"],5)
+        self.assertEqual(result["first"]["realized_pnl_usd"],5)
+        self.assertEqual(result["second"]["realized_pnl_usd"],93)
+        self.assertEqual(result["delta"]["realized_pnl_usd"],88)
+        self.assertEqual(result["influence"]["top_absolute_pnl_flips"][0]["ordinal"],1)
+        self.assertEqual(result["influence"]["exclude_top1_descriptive"]["delta"]["realized_pnl_usd"],-12)
+        self.assertEqual(result["influence"]["exclude_top2_descriptive"]["delta"]["realized_pnl_usd"],-7)
+        self.assertEqual(result["status_pairs"],{"answered->answered":4,"answered->timeout":1})
+        self.assertEqual(result["influence"]["answered_by_both_descriptive"]["retained_count"],4)
+        self.assertEqual(result["uncertainty"]["paired_draws"],10_000)
+        self.assertEqual(a,self.full)
+        self.assertEqual(self.arm[-1]["status"],"answered")
+
+    def test_modeling_time_includes_fit_and_live(self):
+        timing=s.modeling_time({"fit_elapsed_ns":30_000_000_000,"live_elapsed_ns":90_000_000_000,"decisions":5})
+        self.assertEqual(timing["fit_seconds"],30)
+        self.assertEqual(timing["live_seconds"],90)
+        self.assertEqual(timing["time_per_task_seconds"],24)
+        with self.assertRaises(ValueError):
+            s.modeling_time({"fit_elapsed_ns":0,"live_elapsed_ns":1,"decisions":0})
+
+    def test_modeling_receipt_report_pinned_time(self):
+        def save(path,doc):
+            path.parent.mkdir(parents=True,exist_ok=True);data=json.dumps(doc).encode()
+            path.write_bytes(data);return sha256(data).hexdigest()
+        prompt=b"model {{SEED}} with {{SIZE}} cases, {{FIT_SECONDS}} fit + {{LIVE_SECONDS}} live"
+        digest=sha256(b"model 42 with 5 cases, 1800 fit + 150 live").hexdigest()
+        prompt_doc=dict(zip(s.PROMPT_FIELDS,(s.PROMPT_VERSION,digest)))
+        cfg={"harness":s.SIMPLE,"model":s.LUNA,"reasoning_effort":"medium","provider_hosts":["chatgpt.com"]}
+        def blob(commit,path,required=True):
+            return prompt if path.endswith("instruction.md") else json.dumps(cfg).encode()
+        with tempfile.TemporaryDirectory() as tmp:
+            job=Path(tmp)
+            roster={"seed":42,"size":self.n,"paper_sample":True,"dataset":self.dataset,
+                    "cutoff":"2024-01-01","ordered_identity_sha256":self.qsha}
+            rsha=save(job/"private/roster/roster.json",roster)
+            plan={"schema":"memebench-native-modeling-plan-v1","commit":self.commit,"synthetic":False,
+                  "evaluation_protocol":s.PROTOCOL,**prompt_doc,"seed":42,"size":5,"paper_sample":True,
+                  "fit_seconds":1800,"shared_live_seconds":150,"native_trials":1,"cutoff":"2024-01-01",
+                  "roster_sha256":rsha,"ordered_identity_sha256":self.qsha,"network_policy":s.NETWORK_POLICY,
+                  "configuration":"benchmarks/copy_trading_modeling/simple-agent+GPT-6-Luna-Medium/config.json"}
+            receipt={"task":"copy_trading_modeling","synthetic":False,"seed":42,"paper_sample":True,
+                     "decisions":5,"cutoff":"2024-01-01","roster_sha256":rsha,"fit_limit_seconds":1800,
+                     "shared_live_limit_seconds":150,"fit_elapsed_ns":30_000_000_000,"live_elapsed_ns":90_000_000_000,
+                     "metrics":{"scored_cases":5}}
+            save(job/"batch-plan.json",plan)
+            save(job/"private/mcp-evidence/result.json",receipt)
+            save(job/"private/mcp-evidence/egress.json",{"provider_https_ipv4":{"chatgpt.com":["192.0.2.1"]},
+                 "ipv6":False,"mcp":"same_bridge","other_web":"reject","host_services":"reject",
+                 "external_dns":"disabled_by_agent_resolver_and_bridge_policy","scope":"fixture"})
+            save(job/"native-job-input.json",{"agents":[{"model_name":s.LUNA,"kwargs":{"harness":s.SIMPLE,**prompt_doc}}],
+                    "n_attempts":1,"n_concurrent_trials":1})
+            trial=job/"modeling__fixture"
+            save(trial/"result.json",{"id":"trial","verifier_result":{"rewards":{"scored_cases":5}},
+                 "agent_execution":{"started_at":"2024-01-01T00:00:00Z","finished_at":"2024-01-01T00:02:01Z"}})
+            save(trial/"agent/task-instruction.json",prompt_doc)
+            save(trial/"agent/inference.json",{**prompt_doc,"submitted":5})
+            meter=trial/"artifacts/evidence/provider.jsonl"
+            meter.parent.mkdir(parents=True)
+            meter.write_text(json.dumps({"event":"response.completed","request":"s","model":s.LUNA,
+                 "usage":{"input_tokens":50,"cached_input_tokens":20,"output_tokens":10}})+"\n")
+            save(job/"batch-result.json",{"plan":plan,"receipt":receipt,"resource_limits_verified":True,
+                 "trial_id":"trial","provider_usage":{"models":[s.LUNA],"terminal_responses":1},
+                 "provider_identity":{"requested_model":s.LUNA,"returned_model":s.LUNA,"transport":"native-direct"}})
+            with (patch.object(s,"N",self.n),patch.object(s,"MODELING_PROMPT_SHA",digest),
+                  patch.object(s,"dataset_identity",return_value=self.dataset),patch.object(s,"git_blob",side_effect=blob)):
+                report=s.load_modeling(s.SIMPLE,job)
+                self.assertEqual(report["time"]["time_per_task_seconds"],24)
+                self.assertEqual(report["native_agent_phase_seconds"],121)
+                self.assertEqual(report["provider_usage"]["usage"]["input_tokens_reported"],50)
+                self.assertEqual(report["provenance"]["ordered_identity_sha256"],self.qsha)
+                with self.assertRaises(ValueError):s.load_modeling(s.PI,job)
+
+    def test_source_profile_exact_and_implicit_full(self):
+        config=json.dumps({"harness":s.SIMPLE,"model":s.LUNA,"reasoning_effort":"medium"}).encode()
+        prompt=b"fixture prompt\n";projection=b"fixture mask module"
+        blobs={s.PROMPT_PATH:prompt,s.SERVICE_PATH:b"def full(): pass"}
+        def blob(commit,path,required=True):
+            if path.endswith("/config.json"):return config
+            return blobs.get(path)
+        correct=(s.PROMPT_VERSION,sha256(prompt).hexdigest())
+        with patch.object(s,"git_blob",side_effect=blob), patch.object(s,"PROMPT_SHA",correct[1]):
+            path,digest=s.source_profile(self.commit,s.SIMPLE,s.LUNA,"full",correct,None,baseline_commit=self.commit)
+            self.assertEqual(digest,sha256(config).hexdigest())
+            with self.assertRaises(ValueError):
+                s.source_profile(self.commit,s.SIMPLE,s.LUNA,"no-comments",correct,None,baseline_commit=self.commit)
+            blobs[s.PROJECTION_PATH]=projection
+            self.assertEqual(s.source_profile(self.commit,s.SIMPLE,s.LUNA,"no-comments",correct,
+                sha256(projection).hexdigest(),baseline_commit=None),(path,digest))
+            with self.assertRaises(ValueError):
+                s.source_profile(self.commit,s.SIMPLE,s.LUNA,"no-comments",correct,"bad",baseline_commit=None)
+
+    def write_job(self,job):
+        def save(path,obj):
+            path.parent.mkdir(parents=True,exist_ok=True)
+            raw=json.dumps(obj).encode();path.write_bytes(raw);return sha256(raw).hexdigest()
+        projection=dict(zip(s.PROJECTION_FIELDS,("no-comments",self.digest)))
+        plan={"evaluation_protocol":s.PROTOCOL,"commit":self.commit,"seed":42,"size":self.n,
+              "paper_sample":True,"synthetic":False,"official_cohort":True,"queue_sha256":self.qsha,
+              "network_policy":s.NETWORK_POLICY,
+              **self.prompt_dict,**projection}
+        roster={"schema":"memebench-zeroshot-roster-v1","dataset":self.dataset,"release":self.release,
+                "seed":42,"size":self.n,"paper_only":True,"queue_sha256":self.qsha,
+                "commit":self.commit,"cases":self.cases}
+        roster_sha=save(job/"private/roster.json",roster);plan["roster_sha256"]=roster_sha
+        save(job/"batch-plan.json",plan)
+        save(job/"private/mcp-evidence/egress.json",{"provider_https_ipv4":{"chatgpt.com":["192.0.2.1"]},
+            "ipv6":False,"mcp":"same_bridge","other_web":"reject","host_services":"reject",
+            "external_dns":"disabled_by_agent_resolver_and_bridge_policy","scope":"fixture"})
+        save(job/"native-job-input.json",{"n_concurrent_trials":1,"n_attempts":1,
+            "agents":[{"model_name":s.LUNA,"kwargs":{"harness":s.SIMPLE,**self.prompt_dict}}]})
+        # The final case is an actual timeout skip in this invented completed
+        # native ledger. Verify timing classification, not just Boolean sums.
+        ledger=deepcopy(self.arm);ledger[-1].update(status="timeout",seconds=300)
+        ledger_sha=save(job/"private/decisions.json",ledger)
+        metrics,_=s.replay_metrics([(c["sample_id"],v["follow"],r) for c,v,r in zip(self.cases,self.arm,self.rows,strict=True)])
+        system={"evaluation_protocol":s.PROTOCOL,"model":s.LUNA,"requested_model":s.LUNA,
+                "returned_model":s.LUNA,"provider":"openai-codex","reasoning_effort":"medium",
+                "auth_mode":"subscription_oauth","harness":s.SIMPLE,"harness_version":"fixture",
+                **self.prompt_dict,**projection}
+        save(job/"aggregate.json",{"system":system,"task":"copy_trading","dataset":self.dataset,
+            "code_commit":self.commit,"configuration":{"path":"fixture/config.json","sha256":"f"*64},
+            "queue":{"seed":42,"count":self.n,"paper_only":True},"metrics":metrics,
+            "protocol":{"prediction":s.PREDICTION,"scoring":s.SCORING,"web_search":False,"point_in_time_tools":True}})
+        details=[]
+        for c,v in zip(self.cases,ledger,strict=True):
+            item=c["item"]; folder=job/f"case-{item:03d}__fixture"; tid=f"t{item}"
+            timed_out=v["status"]=="timeout"
+            trial={"id":tid,"agent_execution":{"started_at":"2024-01-01T00:00:00Z",
+                    "finished_at":"2024-01-01T00:05:00Z" if timed_out else "2024-01-01T00:00:02Z"}}
+            if timed_out:trial["exception_info"]={"exception_type":"AgentTimeoutError"}
+            save(folder/"result.json",trial)
+            ev={**{k:v[k] for k in ("item","sample_id","release","follow")},
+                "status":"unanswered" if timed_out else "submitted",
+                "submitted_at":None if timed_out else "2024-01-01T00:00:01Z","roster_sha256":roster_sha,
+                "synthetic":False,**projection}
+            if timed_out:ev["follow"]=None
+            h=save(folder/"artifacts/evidence/result.json",ev)
+            save(folder/"agent/task-instruction.json",self.prompt_dict)
+            if not timed_out:
+                save(folder/"agent/inference.json",{"task_instruction_sha256":self.prompt[1],"native_events":{"compaction_start":0,"compaction_completed":0}})
+                meter=folder/"artifacts/evidence/provider.jsonl"
+                meter.write_text(json.dumps({"event":"response.completed","request":tid,"model":s.LUNA,"usage":{"input_tokens":3,"output_tokens":1,"cached_input_tokens":2}})+"\n")
+            details.append({"item":item,"status":v["status"],"trial_id":tid,"evidence_sha256":h,
+                            "execution_commit":self.commit,"job":job.name})
+        save(job/"batch-result.json",{"evaluation_protocol":s.PROTOCOL,"synthetic":False,"official_cohort":True,
+            "seed":42,"size":self.n,"scored_cases":self.n,"ledger_sha256":ledger_sha,"metrics":metrics,
+            "status_counts":{"answered":self.n-1,"timeout":1,"no_answer":0},"cases":details,
+            "provider_usage":{"models":[s.LUNA],"terminal_responses":20},**self.prompt_dict,**projection})
+
+    def test_selected_native_receipts_and_tampering(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            job=Path(tmp)/"job";self.write_job(job)
+            with (patch.object(s,"N",self.n),patch.object(s,"QUEUE_SHA",self.qsha),
+                  patch.object(s,"PROMPT_SHA",self.prompt[1]),
+                  patch.object(s,"git_blob",return_value=json.dumps({"provider_hosts":["chatgpt.com"],"context_window_tokens":272000}).encode()),
+                  patch.object(s,"receipt",return_value=self.release),
+                  patch.object(s,"dataset_identity",return_value=self.dataset),
+                  patch.object(s,"source_profile",return_value=("fixture/config.json","f"*64))):
+                result=s.load_arm("no-comments",job)
+                self.assertEqual(result["metrics"]["realized_pnl_usd"],93)
+                self.assertEqual(result["status_counts"],{"answered":4,"timeout":1,"no_answer":0})
+                self.assertEqual(result["ledger"][-1]["status"],"timeout")
+                timing=result["observations"]
+                self.assertEqual(timing["selected_time_per_task_seconds"],(4*2+300)/5)
+                self.assertEqual(timing["answered_only_submission_latency"]["mean_seconds_observed"],1)
+                self.assertEqual(timing["answered_only_agent_phase"]["mean_seconds_observed"],2)
+                self.assertEqual(timing["selected_all_scored_usage"]["meter_files_missing"],1)
+                self.assertEqual(timing["answered_only_usage"]["usage"]["input_tokens_reported"],12)
+                self.assertEqual(result["provenance"]["native_network_receipts"][0]["provider_hosts"],["chatgpt.com"])
+                self.assertNotIn("192.0.2.1",json.dumps(result["provenance"]))
+                self.assertEqual(result["provenance"]["evidence_projection"],"no-comments")
+                self.assertEqual(result["provenance"]["evidence_projection_sha256"],self.digest)
+                # An aborted consumed attempt is retained in usage, but its
+                # missing end time never becomes a zero-second duration.
+                interrupted=job/"case-001__failed/artifacts/evidence/provider.jsonl"
+                interrupted.parent.mkdir(parents=True)
+                interrupted.write_text(json.dumps({"event":"response.failed","request":"failed",
+                    "model":s.LUNA,"usage":{"input_tokens":7,"output_tokens":0}})+"\n")
+                extra=s.load_arm("no-comments",job)["observations"]
+                self.assertEqual(extra["all_consumed_attempt_agent_phase"]["missing"],1)
+                self.assertIsNone(extra["all_consumed_agent_seconds_per_scored_task"])
+                self.assertEqual(extra["all_consumed_attempt_usage"]["usage"]["input_tokens_reported"],19)
+                self.assertEqual(extra["selected_all_scored_usage"]["usage"]["input_tokens_reported"],12)
+                with self.assertRaises(ValueError):s.load_arm("no-basic-metadata",job)
+                # Change actual native prompt receipt without touching selected summary.
+                prompt=job/"case-001__fixture/agent/task-instruction.json"
+                orig=prompt.read_text()
+                prompt.write_text(json.dumps({**self.prompt_dict,"task_instruction_sha256":"0"*64}))
+                with self.assertRaisesRegex(ValueError,"prompt"):s.load_arm("no-comments",job)
+                prompt.write_text(orig)
+                ev=job/"case-001__fixture/artifacts/evidence/result.json"
+                orig=ev.read_text();ev.write_text(orig+" ")
+                with self.assertRaisesRegex(ValueError,"evidence"):s.load_arm("no-comments",job)
+                ev.write_text(orig)
+                ledger=job/"private/decisions.json";ledger.write_text(ledger.read_text()+" ")
+                with self.assertRaisesRegex(ValueError,"cohort"):s.load_arm("no-comments",job)
+
+if __name__=="__main__":unittest.main()

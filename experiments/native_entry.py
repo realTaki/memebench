@@ -24,15 +24,11 @@ def main(question, argv=None):
     cfg = json.loads((HERE / question / a.arm / "config.json").read_text())
     if cfg["arm"] != a.arm or cfg["orchestrator"] != "harbor":
         p.error("The registered experiment must use its native Harbor profile.")
-    readiness = cfg["readiness"]
-    if readiness == "blocked_evaluator_mask":
-        p.error(f"{a.arm}: native evaluator-side evidence projection not implemented. "
-                "An unmasked dry run would not validate this arm; use full --dry-run for the shared roster. No legacy fallback.")
-    if readiness == "blocked_provider_qualification" and not a.dry_run:
-        p.error(f"{a.arm}: exact native model/provider route is not qualified. "
-                "Only --dry-run is available for descriptor/roster validation. No model substitution or legacy fallback.")
-    if readiness not in ("native-local-qualified", "blocked_provider_qualification"):
-        p.error("Unknown experiment readiness")
+    if cfg["readiness"] not in ("native-local-configured","native-local-qualified"):
+        p.error("Native experiment profile is not configured; no legacy or substitute fallback")
+    if (cfg.get("evaluation_protocol"),cfg.get("task_instruction_version")) != (
+            "local-query-artifact-native-direct-pnl-v4","paper-aligned-copy-pnl-v2"):
+        p.error("Experiment profile differs from the current versioned native task")
     entry = (ROOT / cfg["benchmark_config"]).resolve(strict=True)
     if entry.parent.parent != ROOT / "benchmarks/copy_trading_zeroshot":
         p.error("Experiment must reuse a named canonical ZeroShot benchmark profile.")
@@ -45,6 +41,9 @@ def main(question, argv=None):
     cmd = [sys.executable, str(ROOT / "tasks/_harbor/run.py"), "--entry", str(entry),
            "--shared", str(a.shared.resolve(strict=True)), "--examples", str(a.examples.resolve(strict=True)),
            "--seed", str(cfg["seed"]), "--size", str(cfg["count"]), "--paper-sample"]
+    if question=="Q1-mcp-ablation":
+        if cfg.get("evidence_projection")!=a.arm:p.error("Ablation projection does not match the registered arm")
+        cmd+=["--evidence-projection",a.arm]
     if a.jobs_dir is not None:
         cmd += ["--jobs-dir", str(a.jobs_dir.absolute())]
     if a.dry_run:

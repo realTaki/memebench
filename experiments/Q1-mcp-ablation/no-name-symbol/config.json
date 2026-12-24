@@ -13,7 +13,7 @@
   "web_search": false,
   "evidence_projection": "no-name-symbol",
   "orchestrator": "harbor",
-  "evaluation_protocol": "local-query-artifact-native-v2",
+  "evaluation_protocol": "local-query-artifact-native-direct-pnl-v4",
   "dataset": {
     "ref": "takiwang/memebench",
     "version": 1,
@@ -22,5 +22,6 @@
       "version": 1
     }
   },
-  "readiness": "blocked_evaluator_mask"
+  "readiness": "native-local-configured",
+  "task_instruction_version": "paper-aligned-copy-pnl-v2"
 }

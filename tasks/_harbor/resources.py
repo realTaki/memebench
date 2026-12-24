@@ -130,7 +130,8 @@ def run_observed(cmd, env, cwd, job, *, expected_trials=1):
                     entries=[json.loads(line) for line in meter.read_text().splitlines()] if meter.is_file() else []
                     rejected=[r["status"] for r in entries if r.get("event")=="http" and r.get("status") in (401,403,429)]
                     models={r.get("model") for r in entries if r.get("event") in ("response.completed","response.done","response.incomplete")}
-                    wrong=any(not isinstance(m,str) or not (m=="gpt-6-luna" or m.startswith("gpt-6-luna-20")) for m in models)
+                    requested=env.get("MEME_REQUESTED_MODEL","gpt-6-luna")
+                    wrong=any(not isinstance(m,str) or not (m==requested or m.startswith(requested+"-20")) for m in models)
                     if (error and error!="AgentTimeoutError") or rejected or wrong:
                         stopped={"trial":directory.name,"error":error,"provider_status":rejected,"model_mismatch":wrong}
                         (job/"stopped.json").write_text(json.dumps(stopped))

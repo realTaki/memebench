@@ -8,7 +8,7 @@ import stat
 from urllib.parse import urlsplit
 
 from .auth import Stop
-from .contract import EvidenceTimeout, ROLE_TOOLS
+from .contract import EvidenceTimeout, EvidenceWithheld, ROLE_TOOLS
 
 RESOURCE = "memebench://case/observation"
 ROLES = ("coin", "wallet", "timing")
@@ -130,7 +130,10 @@ class RoleConnection:
                 exc.tool_diagnostic["chart_category"] = category
             # A caller may serialize Stop text. Keep diagnostics in a separate attribute.
             raise exc
-        return result.structuredContent
+        page = result.structuredContent
+        if set(page)=={"evidence_withheld"} and page["evidence_withheld"] is True:
+            raise EvidenceWithheld
+        return page
 
 
 def transport_timeout(url):

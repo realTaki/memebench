@@ -12,6 +12,7 @@ from mcp.server import Server
 
 from .harbor_batch import atomic_json, load_case, synthetic_case
 from .mcp.server import create_server, safe_observation
+from .mcp.evidence_projection import validate_projection
 from .score_run import replay_issued, replay_metrics
 
 
@@ -24,6 +25,12 @@ def build_servers(fixture, persist, response, shared_task=None):
     ordinal = int(os.environ["MEME_CASE"])
     seed, size = int(os.environ["MEME_SEED"]), int(os.environ["MEME_SIZE"])
     digest = os.environ.get("MEME_ROSTER_SHA256","")
+    # This environment belongs to the evaluator lane; participants cannot
+    # choose treatment. Default and explicit full expose identical evidence.
+    projection, projection_digest = validate_projection(
+        os.getenv("MEME_EVIDENCE_PROJECTION","full"),
+        os.getenv("MEME_EVIDENCE_PROJECTION_SHA256"))
+
     if fixture:
         task, sample, scoring = synthetic_case(ordinal, shared, examples, seed, size)
         sid, release = scoring["sample_id"], None
@@ -47,7 +54,8 @@ def build_servers(fixture, persist, response, shared_task=None):
     # All three roles use one Evaluation and cached CanonicalHistoryReader.
     # PyArrow ParquetFile handles and lazy caches must not be used concurrently.
     tool_limiter = anyio.CapacityLimiter(1)
-    roles = {role: create_server(task, sample, role, run_binding=binding,artifact_root=query_root,artifact_audit=query_audit,query_events=query_events,tool_limiter=tool_limiter)
+    roles = {role: create_server(task, sample, role, run_binding=binding,artifact_root=query_root,artifact_audit=query_audit,query_events=query_events,tool_limiter=tool_limiter,
+                                 evidence_projection=projection)
              for role in ("coin", "wallet", "timing")}
     decision = Server("copy-trading-zeroshot")
     # Never expose the evaluator-only sample ID, release, or outcome to main.
@@ -55,6 +63,7 @@ def build_servers(fixture, persist, response, shared_task=None):
     answer_path = (evidence/"decision.json")
     answer = {"item": ordinal, "sample_id": sid, "release": release, "synthetic": fixture,
               "seed": seed, "size": size, "roster_sha256": digest,
+              "evidence_projection": projection, "evidence_projection_sha256": projection_digest,
               "status": "unanswered", "follow": None, "submitted_at": None}
     atomic_json(answer_path, answer)
 

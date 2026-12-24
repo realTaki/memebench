@@ -12,15 +12,32 @@ No web search. Q1 changes the evidence; Q3 leaves it intact.
 | `sol` | `gpt-6.2-sol` | Medium |
 | `astra` | `gpt-6.3-astra` | Medium |
 
-## Current native readiness
+## Direct native Harbor rerun
 
-Luna Simple is the only qualified native local provider route for this
-three-model design. Its reviewed 200-case native baseline follows 77/200
-(38.5%); do not compare it directly to the historical V9 Sol/Astra scores.
-Sol and Astra have registered experiment profiles, but their live entry
-points fail until the exact models are qualified through the native
-subscription relay. They may run a structural --dry-run without verifying a
-model response. No legacy adapter fallback or model substitution is allowed.
+The exact three-model comparison uses Simple with subscription OAuth, direct
+provider transport and the common paper-aligned USD P&L task instruction
+(version `paper-aligned-copy-pnl-v2`).
+Luna, Sol and Astra share the same Simple implementation and native local
+evidence interface; the benchmark profile selects the exact requested model.
+Use the matched current direct-native-v4 Luna control (also the Q1 full and
+Q2 Simple arm). Earlier relay/inline cases and historical V9 are different
+protocols and must not be combined with the new results.
+
+Structural route checks are offline: the installed Codex SDK model catalog
+contains Luna and Sol Medium; Astra 6.3 uses the existing descriptor
+compatibility path with the **exact gpt-6.3-astra request ID**. The native
+[Codex subscription model catalog](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/models-manager/models.json)
+(CLI 0.180.0, retrieved
+2026-12-24T23:10:43Z) declares Sol 6.2's default context window as
+500,000 tokens and Astra 6.3's as 272,000 tokens, matching the respective
+benchmark profiles. Both declare an optional maximum of 872,000; do not
+substitute that maximum or the paid API context window. The [official Codex model guide](https://learn.chatgpt.com/docs/models)
+confirms both default values. Simple's explicit
+context reserve is 16,384 tokens in both profiles; native OAuth inference
+and refresh hosts are chatgpt.com and auth.openai.com. Mocked native
+Responses requests confirm exact model IDs and medium effort without a real
+provider call. Actual model acceptance is verified separately from returned
+provider identity; no substitution or paid API-key fallback.
 
 ```sh
 cd experiments/Q3-model-comparison
@@ -29,18 +46,14 @@ cd experiments/Q3-model-comparison
 ./astra/run.sh --shared /path/to/shared-v1 --examples /path/to/examples-v1 --dry-run
 ```
 
-For live qualification, the existing native runner, Harbor Agent dispatcher
-and participant config must accept an exact allowlisted model, propagate it
-to the participant and evaluator relay, validate each request model/effort
-and record every actual provider-returned model. Current Luna checks are
-fixed in `tasks/_harbor/run.py`, `provider.py`, `harbor_agent.py`,
-`participant.py` and ZeroShot reconciliation. Implement that qualified
-configuration-specific route, not a generic provider bypass or a reused Luna
-result with changed labels. Keep OAuth and identical evidence, images,
-resource ceilings, Harbor version, roster and 300-second budget; then run
-Sol/Astra and a comparable Luna control. No new provider calls are authorized
-by this migration. The existing historical scorer and result do not represent native
-receipts.
+Record the pinned cohort, prompt digest, full per-case decisions, submitted
+versus failed/timeout/no-answer outcomes, returned model identity and usage
+before declaring a comparison complete. Compare realized USD P&L and ROI as
+well as follow-rate/paired flips. Keep the official all-case score unchanged;
+report leave-one-mint and top-positive-contribution sensitivity separately
+to explain whether unusual results are infrastructure faults, valid model
+decisions, or research findings. No model inference was started by the route
+checks.
 
 ## Historical matched V9 results (not Harbor)
 

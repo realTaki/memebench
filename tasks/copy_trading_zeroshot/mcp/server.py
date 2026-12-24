@@ -13,7 +13,8 @@ from mcp.server.lowlevel.helper_types import ReadResourceContents
 from mcp.shared.exceptions import McpError
 from pydantic import AnyUrl
 
-from ..agent.contract import bind_role_tools
+from ..agent.contract import bind_role_tools, EvidenceWithheld
+from .evidence_projection import ARMS, WITHHELD_RECEIPT, mask_page
 from ..agent.prompts import MODERN_SYSTEM, ROLE_PROMPTS
 from .chart_diagnostics import CHART_ARGUMENT_HINTS, chart_error_category
 from ._data._history import _cutoff_ticks
@@ -91,8 +92,11 @@ def parameter_hint(violation, schema):
 
 
 def create_server(task, sample, role, *, allow_reply_text=True, run_binding=None, chart_diagnostics=False,
-                  record_call=None, artifact_root=None, artifact_audit=None, query_events=None, tool_limiter=None):
+                  record_call=None, artifact_root=None, artifact_audit=None, query_events=None, tool_limiter=None,
+                  evidence_projection="full"):
     """Bind a trusted issued sample with existing task/role policy, not client input."""
+    if evidence_projection not in ARMS:
+        raise ValueError("Unknown Q1 arm")
     def capture(*,system,user,tools):
         if system == ROLE_PROMPTS[role].SYSTEM:
             system = MODERN_SYSTEM[role]
@@ -179,6 +183,16 @@ def create_server(task, sample, role, *, allow_reply_text=True, run_binding=None
                 page=await anyio.to_thread.run_sync(lambda: tools(name,**arguments))
             phase="output_policy"
             _check_output(page)
+            # Apply the evaluator-owned treatment before any page/image is
+            # materialized or serialized. Full skips the mask entirely.
+            if evidence_projection != "full":
+                try:
+                    page=mask_page(evidence_projection,name,page,allow_reply_text=allow_reply_text)
+                except EvidenceWithheld:
+                    outcome="completed"
+                    return types.CallToolResult(
+                        content=[types.TextContent(type="text",text="Evidence unavailable. Do not infer a value or row count.")],
+                        structuredContent=WITHHELD_RECEIPT)
             phase="serialize"
             serial=json.dumps(page,ensure_ascii=False,allow_nan=False,default=str)
             if artifact_root is not None:

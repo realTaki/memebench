@@ -8,8 +8,9 @@ from harbor.agents.base import BaseAgent
 class LunaHarness(BaseAgent):
     def __init__(self,*args,harness,runtime_auth_file,task_instruction_version,task_instruction_sha256,**kwargs):
         super().__init__(*args,**kwargs)
-        if harness not in ("simple-agent","pi-agent-session","codex-sdk") or self.model_name!="gpt-6-luna":
-            raise ValueError("Only exact Luna Medium harnesses accepted")
+        if not (self.model_name=="gpt-6-luna" and harness in ("simple-agent","pi-agent-session","codex-sdk")
+                or harness=="simple-agent" and self.model_name in ("gpt-6.2-sol","gpt-6.3-astra")):
+            raise ValueError("Expected an exact native model and harness")
         self.harness=harness
         self.runtime_auth_file=runtime_auth_file
         self.task_instruction_version=task_instruction_version
@@ -43,7 +44,7 @@ class LunaHarness(BaseAgent):
             raise ValueError("Adapter did not confirm the pinned first task block")
 
     async def run(self, instruction, environment, context):
-        job=self.instruction_job(instruction)
+        job={**self.instruction_job(instruction),"model":self.model_name,"effort":"medium"}
         command="printf '%s' "+shlex.quote(json.dumps(job))+" | HOME=/home/agent python3 -m tasks._harbor.participant "+self.harness
         result=await environment.exec(command,cwd="/opt/memebench")
         (self.logs_dir/"exit-code.txt").write_text(str(result.return_code)+"\n")
@@ -65,6 +66,7 @@ class LunaModelingHarness(LunaHarness):
     """One native harness session for the full seeded fit/live Harbor trial."""
     def __init__(self,*args,harness,seed,size,**kwargs):
         super().__init__(*args,harness=harness,**kwargs)
+        if self.model_name!="gpt-6-luna":raise ValueError("Modeling currently uses Luna Medium")
         self.seed,self.size=seed,size
 
     @staticmethod

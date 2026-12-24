@@ -435,12 +435,13 @@ def reviewed_provider_failure(job,directory,trial,record):
     terms=[x for x in rows if x["event"] in ("response.completed","response.done","response.incomplete","response.failed")]
     next_result=json.loads((job/next_trial/"result.json").read_text()) if next_trial is not None else {}
     diagnostics=(directory/"agent/diagnostic.txt").read_text()
+    requested=json.loads((job/"batch-plan.json").read_text()).get("requested_model","gpt-6-luna")
     if (record["status"]!="unanswered" or record.get("follow") is not None or record.get("submitted_at") is not None
         or r.get("decision")!="invalid_infrastructure_diagnostic_retry_once" or
         r.get("reason")!="upstream_http_200_response_failed_terminal" or r.get("failed_terminal_usage")!="not_reported" or
         not terms or terms[-1]["event"]!="response.failed" or terms[-1].get("status")!="failed" or terms[-1].get("usage")!={}
         or len(terms)!=r["actual_http_requests"] or any(x.get("status")!=200 for x in rows if x["event"]=="http")
-        or {x.get("model") for x in terms}!={"gpt-6-luna"} or not provider_fault_diagnostic(diagnostics)
+        or not exact_provider_models(terms,requested) or not provider_fault_diagnostic(diagnostics)
         or next_result.get("agent_execution") is not None):
         raise ValueError("Missing matching unsealed upstream failed terminal evidence")
     phase=trial["agent_execution"]
@@ -448,6 +449,22 @@ def reviewed_provider_failure(job,directory,trial,record):
             "reason":r["reason"],"review_sha256":sha256(path.read_bytes()).hexdigest(),
             "actual_provider_requests":len(terms),"previous_agent_seconds":(_instant(phase["finished_at"])-_instant(phase["started_at"])).total_seconds(),
             "meter_path":str(meter),"failed_terminal_usage":"not_reported"}
+
+
+PROJECTION_KEYS=("evidence_projection","evidence_projection_sha256")
+
+
+def check_projection(plan, receipt):
+    selected={key:plan[key] for key in PROJECTION_KEYS if key in plan}
+    observed={key:receipt[key] for key in PROJECTION_KEYS if key in receipt}
+    if selected!=observed or (selected and len(selected)!=len(PROJECTION_KEYS)):
+        raise ValueError("MCP evidence projection differs from the native plan")
+    return selected
+
+
+def exact_provider_models(rows,requested):
+    models={row.get("model") for row in rows}
+    return len(models)==1 and all(isinstance(m,str) and (m==requested or m.startswith(requested+"-20")) for m in models)
 
 
 def read_verified_prior(jobs, roster, entry, *, current_commit):
@@ -461,10 +478,14 @@ def read_verified_prior(jobs, roster, entry, *, current_commit):
     cfg=json.loads((ROOT/entry).read_text())
     expected={c["item"]:{**c,"release":roster["release"]} for c in roster["cases"]}
     rows,details,models,invalidated={},[],set(),[]
+    prior_projection=None
     for job in jobs:
         if (job/"private/roster.json").read_bytes()!=raw:
             raise ValueError("Prior roster differs byte-for-byte")
         plan=json.loads((job/"batch-plan.json").read_text())
+        projection={key:plan[key] for key in PROJECTION_KEYS if key in plan}
+        if prior_projection is None:prior_projection=projection
+        if projection!=prior_projection:raise ValueError("Mixed evidence projection across resumed jobs")
         if plan["queue_sha256"]!=roster["queue_sha256"] or plan["roster_sha256"]!=digest:
             raise ValueError("Prior plan differs from the sealed roster")
         verify_resume_revision(roster["commit"],plan["commit"])
@@ -483,6 +504,7 @@ def read_verified_prior(jobs, roster, entry, *, current_commit):
             record=json.loads(ev.read_text())
             if record.get("item")!=i:
                 continue  # stale copied prior-case artifact is not execution
+            check_projection(plan,record)
             if i not in expected or record.get("roster_sha256")!=digest or record.get("sample_id")!=expected[i]["sample_id"]:
                 raise ValueError("Prior artifact identity/roster mismatch")
             if not result_path.is_file():
@@ -603,6 +625,9 @@ def reconcile_job(job, ordinals, *, roster=None, synthetic=False, entry=None, sh
     """Require one resource-verified trial per dispatched ordinal before aggregation."""
     job = Path(job)
     profile = json.loads((job / "resources.json").read_text())
+    plan_path=job/"batch-plan.json"
+    plan=json.loads(plan_path.read_text()) if plan_path.is_file() else {}
+    if not synthetic and entry is not None:check_projection(plan,entry["system"])
     resource_review=None
     if not profile["resource_limits_verified"]:
         if synthetic:raise ValueError("Resource profiles not verified")
@@ -632,6 +657,7 @@ def reconcile_job(job, ordinals, *, roster=None, synthetic=False, entry=None, sh
         result = json.loads((directory / "result.json").read_text())
         ev = directory / "artifacts/evidence/result.json"
         record = json.loads(ev.read_text())
+        check_projection(plan,record)
         i = record["item"]
         if i not in ordinals or i in rows or record["seed"] != seed or record["size"] != size:
             raise ValueError("Unexpected or duplicate case receipt")
@@ -711,6 +737,7 @@ def reconcile_job(job, ordinals, *, roster=None, synthetic=False, entry=None, sh
                "status_counts": {status: sum(r["status"] == status for r in ledger) for status in ("answered", "timeout", "no_answer")},
                "cases": sorted(details, key=lambda d: d["item"]),
                "ledger_sha256": sha256((private/"decisions.json").read_bytes()).hexdigest()}
+    summary.update({key:plan[key] for key in PROJECTION_KEYS if key in plan})
     if not synthetic and entry["system"].get("evaluation_protocol") in ("local-query-artifact-native-v2","local-query-artifact-native-direct-v3","local-query-artifact-native-direct-pnl-v4"):
         from tasks._harbor.meter import summarize
         summary["evaluation_protocol"]=entry["system"]["evaluation_protocol"]

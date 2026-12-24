@@ -13,7 +13,7 @@ analysis. Do not pool those results with native attempts.
 | --- | --- |
 | `full` | No additional mask beyond the standard point-in-time and text policy. |
 | `no-name-symbol` | Only the issued name and symbol. Other metadata, including any eligible description, social links and structural flags, remains unchanged. |
-| `no-comments` | Reply records, pagination and comment-bot statistics. The control already withholds reply bodies: a reply timestamp does not establish the body at that time. This measures activity and annotations, not sentiment in the text. |
+| `no-comments` | Reply records (including any reply text supplied by the canonical control), pagination and comment-bot statistics. This measures all supplied comment evidence; the native control uses the standard reply policy. A reply timestamp by itself does not establish that a mutable body had that content at the time. |
 | `no-derived-finance` | Precomputed market, entry-relative and wallet performance/position summaries, OHLCV and charts. Preserve lifecycle facts, addresses, entry facts, raw history and the original timing gate. |
 | `no-basic-metadata` | Direct launch/graduation facts, creator/pool identifiers, structural flags and direct launch anchors in early-buy, bundle and overview chart metadata. Keep name and symbol, chart pixels and caller-specified fixed windows. |
 
