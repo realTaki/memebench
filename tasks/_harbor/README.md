@@ -149,3 +149,13 @@ only a synthetic fixture with no model or credential. A consumed, unsealed
 attempt is rerun only under an explicit hash-bound infrastructure review; its
 original usage remains a separate diagnostic aggregate. Sealed answers never
 receive a second chance.
+
+The three role servers share one evaluation reader. Their data reads are
+serialized across roles because a shared ParquetFile and its lazy caches
+cannot be used concurrently; model and agent work remain parallel. Record
+query dispatch, execution start, and completion separately. For a
+reproducible zero-model check of an observed query schedule, use
+`python -m tasks._harbor.query_concurrency_probe --shared <release> --examples <examples> --roster <roster.json> --case <ordinal> <query-events.jsonl>`.
+It replays the overlapping requests through the actual disposable Agent and
+persistent MCP containers, requiring a response for every query and a single
+active reader. The original scored 300-second deadline is unchanged.

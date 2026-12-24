@@ -59,6 +59,37 @@ class ZeroShotNativeBatchTests(unittest.TestCase):
         with self.assertRaises(ValueError):reconcile_trial(failed,no_answer,**args)
         with self.assertRaises(ValueError):reconcile_trial(trial,{**receipt,"sample_id":"b"*32},**args)
 
+    def test_reviewed_concurrent_reader_failure_cannot_hide_a_sealed_answer(self):
+        from hashlib import sha256
+        from tasks.copy_trading_zeroshot.harbor_batch import reviewed_reader_stall
+        with TemporaryDirectory() as directory:
+            job=Path(directory)
+            trial=job/"case-001__fixture"; evidence=trial/"artifacts/evidence"
+            evidence.mkdir(parents=True); (job/"private").mkdir()
+            start=datetime(2026,1,1,tzinfo=timezone.utc)
+            record={"item":1,"status":"unanswered","follow":None,"submitted_at":None}
+            native={"id":"fixture","agent_execution":{"started_at":start.isoformat(),
+                     "finished_at":(start+timedelta(seconds=300)).isoformat()},
+                    "exception_info":{"exception_type":"AgentTimeoutError"}}
+            proof={"schema":"memebench-shared-reader-reproduction-v1","old_reproductions":[{"pending":1}],
+                   "fixed_reproductions":[{"item":1,"dispatched":3,"completed":3,"pending":0} for _ in range(3)]}
+            files={trial/"result.json":native,trial/"resources.json":{},evidence/"result.json":record,
+                   evidence/"provider.jsonl":{"event":"response.completed","model":"gpt-6-luna"},
+                   evidence/"query-events.jsonl":{"event":"dispatch","request":"fixture","at":start.isoformat()},
+                   evidence/"query-audit.jsonl":{},job/"private/query-race-reproduction.json":proof}
+            for file,value in files.items():file.write_text(json.dumps(value)+"\n")
+            path=job/"private/reviewed-infrastructure.json";path.write_text("{}")
+            review={"kind":"timeout","decision":"invalid_infrastructure_diagnostic_retry_once",
+                    "reason":"shared_reader_concurrent_stall","actual_provider_requests":1,
+                    "artifact_hashes":{str(f.relative_to(job)):sha256(f.read_bytes()).hexdigest() for f in files}}
+            actual=reviewed_reader_stall(job,trial,native,record,review,path)
+            self.assertEqual(actual["item"],1)
+            with self.assertRaises(ValueError):
+                reviewed_reader_stall(job,trial,native,{**record,"status":"submitted"},review,path)
+            (evidence/"query-events.jsonl").write_text("{}")
+            with self.assertRaises(ValueError):
+                reviewed_reader_stall(job,trial,native,record,review,path)
+
     def test_trusted_receipt_is_atomic_and_private(self):
         with TemporaryDirectory() as directory:
             p=Path(directory)/"ledger.json"

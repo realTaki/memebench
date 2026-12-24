@@ -156,6 +156,7 @@ RESUME_CHANGES = {
     "tasks/copy_trading_zeroshot/mcp/server.py",
     "tasks/copy_trading_zeroshot/harbor_service.py",
     "tasks/tests/test_query_artifacts.py", "tasks/_harbor/recovery_probe.py",
+    "tasks/_harbor/query_concurrency_probe.py",
     "tasks/tests/test_zeroshot_harbor_batch.py", "tasks/tests/test_harbor_resources.py",
     "tasks/tests/test_harbor_outcomes.py", "tasks/_harbor/participant.py", "tasks/_harbor/outcome.py",
     "benchmarks/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/agent/adapter.py",
@@ -229,6 +230,64 @@ def reviewed_legacy_no_answer(job,directory,trial,record,observed):
             "usage":{"metered_requests":len(completed),"terminal_requests":len(terminal)}}
 
 
+def reviewed_reader_stall(job, directory, trial, record, review, path):
+    """Bind this explicitly reviewed concurrent-reader failure to native receipts."""
+    relative=directory.name+"/artifacts/evidence/"
+    proof_path="private/query-race-reproduction.json"
+    required={directory.name+"/result.json",directory.name+"/resources.json",
+              relative+"result.json",relative+"provider.jsonl",relative+"query-events.jsonl",
+              relative+"query-audit.jsonl",proof_path}
+    interrupted=review.get("kind")=="interrupted"
+    if interrupted:
+        snapshot="private/interrupted-case-"+str(record["item"]).zfill(3)+"/"
+        required.update(snapshot+n for n in ("active.json","decision.json","provider.jsonl",
+                                              "query-events.jsonl","stop-reason.json"))
+    if set(review["artifact_hashes"])!=required or any(
+         sha256((job/f).read_bytes()).hexdigest()!=h for f,h in review["artifact_hashes"].items()):
+        raise ValueError("Reviewed reader-stall source evidence changed")
+    if (record["status"]!="unanswered" or record.get("follow") is not None or
+        record.get("submitted_at") is not None or
+        review.get("decision")!="invalid_infrastructure_diagnostic_retry_once"):
+        raise ValueError("A sealed or unreviewed attempt cannot be retried")
+    phase=trial["agent_execution"]
+    finish=_instant(phase["finished_at"])
+    elapsed=(finish-_instant(phase["started_at"])).total_seconds()
+    exception=(trial.get("exception_info") or {}).get("exception_type")
+    if interrupted:
+        active=json.loads((job/(snapshot+"active.json")).read_text())
+        decision=json.loads((job/(snapshot+"decision.json")).read_text())
+        stop=json.loads((job/(snapshot+"stop-reason.json")).read_text())
+        if (exception!="CancelledError" or not 0<elapsed<SECONDS or
+            active!={"item":record["item"],"trial":directory.name} or
+            any(decision.get(k)!=record.get(k) for k in ("item","sample_id","status","follow","submitted_at","roster_sha256")) or
+            stop.get("trial")!=directory.name or stop.get("reason")!="repeat_concurrent_mcp_queries_never_completed" or
+            (job/(snapshot+"provider.jsonl")).read_bytes()!=(job/(relative+"provider.jsonl")).read_bytes() or
+            (job/(snapshot+"query-events.jsonl")).read_bytes()!=(job/(relative+"query-events.jsonl")).read_bytes()):
+            raise ValueError("Missing matching interrupted reader-stall attempt")
+    elif exception!="AgentTimeoutError" or elapsed<SECONDS-1:
+        raise ValueError("Missing matching native timeout")
+    events=[json.loads(l) for l in (job/(relative+"query-events.jsonl")).read_text().splitlines()]
+    ended={e["request"] for e in events if e["event"] in ("completed","cancelled","failed")}
+    pending=[e for e in events if e["event"]=="dispatch" and e["request"] not in ended]
+    if not pending or max((finish-_instant(e["at"])).total_seconds() for e in pending)<120:
+        raise ValueError("No sustained unfinished reader request")
+    proof=json.loads((job/proof_path).read_text())
+    fixed=[r for r in proof["fixed_reproductions"] if r["item"]==record["item"]]
+    if (proof["schema"]!="memebench-shared-reader-reproduction-v1" or not proof["old_reproductions"] or
+        len(fixed)<3 or any(r["dispatched"]!=r["completed"] or r["pending"]!=0 for r in fixed)):
+        raise ValueError("Reader fix requires repeated same-case no-model replay")
+    meter=job/(relative+"provider.jsonl")
+    provider=[json.loads(l) for l in meter.read_text().splitlines()]
+    terminals=[e for e in provider if e.get("event") in ("response.completed","response.done","response.incomplete","response.failed")]
+    if (not terminals or len(terminals)!=review["actual_provider_requests"] or
+        any(e.get("status")!=200 for e in provider if e.get("event")=="http") or
+        {e.get("model") for e in terminals}!={"gpt-6-luna"}):
+        raise ValueError("Original provider usage must remain measured")
+    return {"item":record["item"],"job":job.name,"trial":directory.name,"trial_id":trial["id"],
+            "reason":review["reason"],"review_sha256":sha256(path.read_bytes()).hexdigest(),
+            "actual_provider_requests":len(terminals),"previous_agent_seconds":elapsed,"meter_path":str(meter)}
+
+
 def reviewed_infrastructure(job,directory,trial,record):
     """Allow only an explicit hash-bound review of an unsealed infra attempt.
 
@@ -243,6 +302,8 @@ def reviewed_infrastructure(job,directory,trial,record):
     if not items:return None
     if len(items)!=1:raise ValueError("Duplicate infrastructure review")
     r=items[0]
+    if r.get("reason")=="shared_reader_concurrent_stall":
+        return reviewed_reader_stall(job,directory,trial,record,r,path)
     if r.get("reason")!="early_transport_timeout_then_stalled_mcp_activation":raise ValueError("Unsupported infrastructure review reason")
     next_trial=r["next_trial"]
     if not re.fullmatch(r"case-\d+__[a-zA-Z0-9]+",next_trial):raise ValueError("Invalid reviewed next trial")

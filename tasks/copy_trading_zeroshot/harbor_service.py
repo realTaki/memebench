@@ -5,6 +5,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
 
+import anyio
+
 from mcp import types
 from mcp.server import Server
 
@@ -38,7 +40,10 @@ def build_servers(fixture, persist, response, shared_task=None):
     query_audit=Path("/evidence/query-audit.jsonl") if query_root is not None else None
     query_events=Path("/evidence/query-events.jsonl") if query_root is not None else None
     if query_audit is not None:query_audit.touch();query_events.touch()
-    roles = {role: create_server(task, sample, role, run_binding=binding,artifact_root=query_root,artifact_audit=query_audit,query_events=query_events)
+    # All three roles use one Evaluation and cached CanonicalHistoryReader.
+    # PyArrow ParquetFile handles and lazy caches must not be used concurrently.
+    tool_limiter = anyio.CapacityLimiter(1)
+    roles = {role: create_server(task, sample, role, run_binding=binding,artifact_root=query_root,artifact_audit=query_audit,query_events=query_events,tool_limiter=tool_limiter)
              for role in ("coin", "wallet", "timing")}
     decision = Server("copy-trading-zeroshot")
     # Never expose the evaluator-only sample ID, release, or outcome to main.

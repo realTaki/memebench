@@ -91,7 +91,7 @@ def parameter_hint(violation, schema):
 
 
 def create_server(task, sample, role, *, allow_reply_text=True, run_binding=None, chart_diagnostics=False,
-                  record_call=None, artifact_root=None, artifact_audit=None, query_events=None):
+                  record_call=None, artifact_root=None, artifact_audit=None, query_events=None, tool_limiter=None):
     """Bind a trusted issued sample with existing task/role policy, not client input."""
     def capture(*,system,user,tools):
         if system == ROLE_PROMPTS[role].SYSTEM:
@@ -119,8 +119,10 @@ def create_server(task, sample, role, *, allow_reply_text=True, run_binding=None
         observation["run_binding"]=run_binding
     observation=json.dumps(observation,ensure_ascii=False)
     server=Server("memebench-modern")
-    # Share one case reader/cache per server; let independent servers run in parallel.
-    tool_limiter = anyio.CapacityLimiter(1)
+    # Bound roles may share the same mutable ParquetFile/reader and cache.
+    # Serialize those readers across roles, not just requests within a role.
+    if tool_limiter is None:
+        tool_limiter = anyio.CapacityLimiter(1)
 
     @server.list_tools()
     async def list_tools():
@@ -172,7 +174,9 @@ def create_server(task, sample, role, *, allow_reply_text=True, run_binding=None
             phase="execute"
             request_id=uuid4().hex; started=time.monotonic()
             event("dispatch",arguments={k:v for k,v in arguments.items() if k in ("limit","offset","order","window_minutes","interval_seconds","window_end")})
-            page=await anyio.to_thread.run_sync(lambda: tools(name,**arguments), limiter=tool_limiter)
+            async with tool_limiter:
+                event("begin_execute")
+                page=await anyio.to_thread.run_sync(lambda: tools(name,**arguments))
             phase="output_policy"
             _check_output(page)
             phase="serialize"
