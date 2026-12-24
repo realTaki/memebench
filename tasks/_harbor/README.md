@@ -133,3 +133,19 @@ an actual authentication/rate-limit rejection. The common wall-clock deadline,
 Boolean answer schema, read-only evidence, and 1/6 + 2/8 CPU/GiB resource envelope
 remain unchanged. Actual provider terminal events record model, request IDs,
 input/output tokens, and cached input tokens when reported (not zero when absent).
+
+### Recover a stalled evaluator without changing a scored deadline
+
+The native Harbor 300-second Agent phase is the sole scored deadline. Internal
+MCP HTTP reads do not impose an earlier 120-second cutoff. Per-case sanitized
+query dispatch/completion/failure timestamps and actual provider receipts make
+transport faults distinguishable from model non-answers. If requests remain
+unfinished at collected teardown, or the next pre-Agent activation fails, the
+job-owned MCP is restarted at most once before that next timed phase; healthy
+trials retain the same evaluator process. Lifecycle recovery is recorded in the
+job's private evidence, and `python -m tasks._harbor.recovery_probe` (using the
+pinned Harbor Python) uses
+only a synthetic fixture with no model or credential. A consumed, unsealed
+attempt is rerun only under an explicit hash-bound infrastructure review; its
+original usage remains a separate diagnostic aggregate. Sealed answers never
+receive a second chance.

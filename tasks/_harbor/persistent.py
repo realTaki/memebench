@@ -8,9 +8,48 @@ from pathlib import Path
 import subprocess
 import shutil
 import time
+from datetime import datetime,timezone
 
 from harbor.environments.docker.docker import DockerEnvironment
 from harbor.environments.base import ExecResult
+
+def pending_query_events(path):
+    """Only trusted sidecar events, never model text or query result data."""
+    if not path.is_file():return set()
+    dispatched=set(); finished=set(); cancelled=set()
+    for line in path.read_text().splitlines():
+        row=json.loads(line); request=row.get("request")
+        if row.get("event")=="dispatch":dispatched.add(request)
+        elif row.get("event") in ("completed","failed"):finished.add(request)
+        elif row.get("event")=="cancelled":cancelled.add(request)
+    return (dispatched-finished)|cancelled
+
+
+async def restart_job_mcp(container, evidence, trial, reason):
+    """Recover a stuck prior server ONLY outside the timed Agent phase."""
+    if not re.fullmatch(r"copy_trading_zeroshot-[a-f0-9]{12}-mcp",container):
+        raise ValueError("Not the job-owned MCP container")
+    evidence=Path(evidence)
+    def log(event):
+        with (evidence/"lifecycle.jsonl").open("a") as f:
+            f.write(json.dumps({"event":event,"trial":trial,"reason":reason,"at":datetime.now(timezone.utc).isoformat()})+"\n")
+    log("restart_start")
+    # Preserve any failed activation receipt before restarting a stale worker.
+    failed=evidence/"activation-error.json"
+    if failed.exists():failed.rename(evidence/f"activation-error-{time.time_ns()}.json")
+    proc=await asyncio.create_subprocess_exec("docker","restart","--time","1",container,stdout=asyncio.subprocess.DEVNULL,stderr=asyncio.subprocess.PIPE)
+    _,err=await asyncio.wait_for(proc.communicate(),timeout=30)
+    if proc.returncode:raise RuntimeError("Could not restart job-owned MCP: "+err.decode(errors="replace")[-180:])
+    deadline=time.monotonic()+120
+    while time.monotonic()<deadline:
+        health=await asyncio.create_subprocess_exec("docker","exec",container,"python","-c",
+            "import urllib.request; urllib.request.urlopen('http://localhost:8000/health',timeout=2)",stdout=asyncio.subprocess.DEVNULL,stderr=asyncio.subprocess.DEVNULL)
+        if await health.wait()==0:
+            log("restart_ready")
+            return
+        await asyncio.sleep(.5)
+    raise RuntimeError("Recovered job-owned MCP not healthy")
+
 
 class PersistentMCP(DockerEnvironment):
     """Harbor still starts/stops every Agent and runs its native verifier.
@@ -39,12 +78,27 @@ class PersistentMCP(DockerEnvironment):
         match=re.match(r"^case-(\d+)__",self.session_id)
         if not match:raise RuntimeError("Expected native ZeroShot case trial ID")
         ordinal=int(match.group(1))
-        await self._exec_mcp("python tasks/_harbor/serve.py activate "+str(ordinal)+" "+self.session_id, timeout_sec=80)
+        evidence=Path(os.environ["MEME_JOB_EVIDENCE"])
+        marker=evidence/"restart-required.json"
+        recovered=False
+        if marker.exists():
+            await restart_job_mcp(os.environ["MEME_MCP_CONTAINER"],evidence,self.session_id,"previous_query_not_finished")
+            marker.unlink()
+            recovered=True
+        activate="python tasks/_harbor/serve.py activate "+str(ordinal)+" "+self.session_id
+        try:
+            await self._exec_mcp(activate,timeout_sec=80)
+        except (RuntimeError,asyncio.TimeoutError):
+            if recovered:raise
+            await restart_job_mcp(os.environ["MEME_MCP_CONTAINER"],evidence,self.session_id,"activation_failed")
+            await self._exec_mcp(activate,timeout_sec=80)
 
     async def _exec_mcp(self, command, *, timeout_sec=60):
         p=await asyncio.create_subprocess_exec("docker","exec",os.environ["MEME_MCP_CONTAINER"],
               "sh","-c",command,stdout=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.PIPE)
-        out,err=await asyncio.wait_for(p.communicate(),timeout=timeout_sec)
+        try:out,err=await asyncio.wait_for(p.communicate(),timeout=timeout_sec)
+        except asyncio.TimeoutError:
+            p.kill();await p.wait();raise
         if p.returncode:
             raise RuntimeError("Persistent MCP command failed: "+err.decode(errors="replace")[-400:])
         return ExecResult(stdout=out.decode(),stderr=err.decode(),return_code=0)
@@ -58,6 +112,10 @@ class PersistentMCP(DockerEnvironment):
                 # Agent has stopped; only query counts/hashes remain. Do not
                 # accumulate raw pages across 200 disposable trials.
                 if os.getenv("MEME_QUERY_ARTIFACTS")=="1":
+                    evidence=Path(os.environ["MEME_JOB_EVIDENCE"])
+                    pending=pending_query_events(evidence/"query-events.jsonl")
+                    if pending:
+                        (evidence/"restart-required.json").write_text(json.dumps({"trial":self.session_id,"pending_query_count":len(pending)}))
                     case=self.session_id.split("__",1)[0]
                     shutil.rmtree(Path(os.environ["MEME_QUERY_ROOT"])/case,ignore_errors=True)
                 return result

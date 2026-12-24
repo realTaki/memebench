@@ -87,7 +87,13 @@ def error_diagnostic(exc, checkpoint):
             if key in phases:
                 phase, source = phases[key], "traceback"
             tb = tb.tb_next
-        detail = {"category": category, "phase": phase, "phase_source": source}
+        # SDK background request failures may emerge from context teardown,
+        # without the original RoleConnection.call frame. Preserve class and
+        # the sanitized transport source rather than only a shared checkpoint.
+        if isinstance(leaf,httpx.TimeoutException):
+            phase,source="mcp_transport","exception_type"
+        detail = {"category": category, "phase": phase, "phase_source": source,
+                  "exception_kind": type(leaf).__name__ if type(leaf).__name__ in ("TimeoutError","ReadTimeout","ConnectTimeout","WriteTimeout","PoolTimeout","EvidenceTimeout","CaseTimeout","TimeoutExpired","TransportError","ReadError","ConnectError","RemoteProtocolError") else "other"}
         # Inspect only approved enum/counter attributes, never exception text or replies.
         shape = getattr(leaf, "json_shape_diagnostic", None)
         if type(shape) is str and shape in SHAPES:

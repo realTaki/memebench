@@ -28,3 +28,9 @@ class OutcomeTest(unittest.TestCase):
         answer={"status":"no_answer","reason":"unclassified_adapter_failure","auth_mode":"subscription_oauth","follow":None,"usage":{"metered_requests":1}}
         row=reconcile_trial(trial,record,timeout=300,expected={"item":1,"sample_id":"case","release":None},synthetic=False,participant_no_answer=answer)
         self.assertEqual((row["status"],row["follow"],row["seconds"]),("no_answer",False,50))
+
+    def test_background_mcp_read_timeout_is_not_no_answer(self):
+        diag='{"event":"simple_oauth_error","phase":"agent_consume_output","leaves":[{"category":"timeout","phase":"mcp_transport","phase_source":"exception_type","exception_kind":"ReadTimeout"}]}'
+        result=classify(self.attempt,diag,0)
+        self.assertEqual(result[0],"infrastructure")
+        self.assertEqual(result[2][0]["leaves"][0]["exception_kind"],"ReadTimeout")

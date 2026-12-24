@@ -78,13 +78,14 @@ def tool_failure_diagnostics(exc):
     raw=getattr(exc,"tool_diagnostic",None)
     if not isinstance(raw,dict): return []
     names={name for tools in ROLE_TOOLS.values() for name in tools}
-    phases={"call_budget","tool_registry","request_size","schema","execute",
+    phases={"call_budget","tool_registry","request_size","schema","execute","transport",
             "output_policy","serialize","page_size","missing_page","unclassified"}
-    kinds={"rejected","ValueError","TypeError","OverflowError","TimeoutError","RuntimeError","other"}
+    kinds={"rejected","ValueError","TypeError","OverflowError","TimeoutError","RuntimeError","ReadTimeout","ConnectTimeout","TransportError","other"}
     if not all(type(raw.get(key)) is str for key in ("tool","phase","kind")): return []
     if (raw.get("tool") not in names or raw.get("phase") not in phases
             or raw.get("kind") not in kinds): return []
     diagnostic = {key:raw[key] for key in ("tool","phase","kind")}
+    if raw.get("role") in ROLES:diagnostic["role"]=raw["role"]
     from ..mcp.chart_diagnostics import CATEGORIES
     category = raw.get("chart_category")
     if raw["tool"] == "token_candlestick_chart" and type(category) is str and category in CATEGORIES:
@@ -102,12 +103,20 @@ class RoleConnection:
     async def call(self, name, **args):
         if name not in self.names: raise Stop("Unregistered MCP tool for this role")
         from mcp.shared.exceptions import McpError
+        import httpx
         try:
             result = await self._session.call_tool(name,args)
         except McpError as e:
             if e.error.code == 408:
-                raise EvidenceTimeout from None
+                exc=EvidenceTimeout()
+                exc.tool_diagnostic={"tool":name,"phase":"transport","kind":"TimeoutError","role":self.observation["role"]}
+                raise exc from None
             raise
+        except httpx.TransportError as e:
+            exc=EvidenceTimeout() if isinstance(e,httpx.TimeoutException) else Stop("MCP transport failed")
+            kind=type(e).__name__
+            exc.tool_diagnostic={"tool":name,"phase":"transport","kind":kind if kind in ("ReadTimeout","ConnectTimeout") else "TransportError","role":self.observation["role"]}
+            raise exc from None
         if result.isError or not isinstance(result.structuredContent,dict):
             exc=Stop("MCP tool failed or returned no structured page")
             meta=getattr(result,"meta",None)
@@ -124,6 +133,12 @@ class RoleConnection:
         return result.structuredContent
 
 
+def transport_timeout(url):
+    import httpx
+    harbor=url.startswith("http://mcp-server:8000/")
+    return httpx.Timeout(None if harbor else 120,connect=10)
+
+
 async def _connect(stack, role, ep, required):
     from mcp import ClientSession, StdioServerParameters
     from mcp.client.stdio import stdio_client
@@ -137,8 +152,10 @@ async def _connect(stack, role, ep, required):
         read,write = await stack.enter_async_context(stdio_client(params,errlog=quiet))
     else:
         import httpx
+        # Harbor already owns an absolute 300s per-case deadline. A shorter
+        # task-local HTTP read timeout can terminate a valid attempt early.
         http = await stack.enter_async_context(httpx.AsyncClient(
-            timeout=httpx.Timeout(120,connect=10),trust_env=False,follow_redirects=False))
+            timeout=transport_timeout(ep["url"]),trust_env=False,follow_redirects=False))
         read,write,_ = await stack.enter_async_context(streamable_http_client(ep["url"],http_client=http))
     # The case owner enforces one deadline across local MCP and model calls.
     # Keep the standalone HTTP transport timeout independent of that policy.

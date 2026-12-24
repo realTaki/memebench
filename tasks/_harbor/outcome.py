@@ -29,9 +29,9 @@ def diagnostics(stderr):
         if event=="simple_oauth_error":
             issues.append({"event":event,"phase":enum(raw.get("phase")),
                            "last_model_role":enum(raw.get("last_model_role")),
-                           "leaves":[{k:enum(x.get(k)) for k in ("category","phase","phase_source","json_shape")}
+                           "leaves":[{k:enum(x.get(k)) for k in ("category","phase","phase_source","json_shape","exception_kind")}
                                      for x in raw.get("leaves",[])[:16] if isinstance(x,dict)],
-                           "tool_failures":[{k:enum(x.get(k)) for k in ("tool","phase","kind","chart_category")}
+                           "tool_failures":[{k:enum(x.get(k)) for k in ("tool","phase","kind","chart_category","role")}
                                      for x in raw.get("tool_failures",[])[:16] if isinstance(x,dict)]})
         elif event=="simple_provider_diagnostic":
             issues.append({"event":event,**{k:enum(raw.get(k)) for k in
@@ -85,10 +85,10 @@ def classify(parsed, stderr, rc):
             # A documented max-output terminal can return through a generic
             # provider wrapper Stop. That is not a second infrastructure fault.
             expected_limit_wrapper=limit and phase in ("provider_request","provider_decode","agent_consume_output") and category=="contract_stop"
-            if not expected_limit_wrapper and (phase in INFRA_PHASES or category in ("connection_error","os_error") or (phase=="mcp_tool_call" and category=="timeout")):
+            if not expected_limit_wrapper and (phase in INFRA_PHASES or category in ("connection_error","os_error") or (phase in ("mcp_tool_call","mcp_transport") and category=="timeout")):
                 infra=True
         for tool in n.get("tool_failures",[]):
-            if tool.get("phase") in ("tool_registry","missing_page","serialize") or (
+            if tool.get("phase") in ("tool_registry","missing_page","serialize","transport") or (
                tool.get("phase")=="execute" and tool.get("kind") in ("TimeoutError","RuntimeError")):
                 infra=True
         for f in n.get("failures",[]):

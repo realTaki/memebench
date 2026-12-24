@@ -150,6 +150,12 @@ RESUME_CHANGES = {
     "tasks/_harbor/zeroshot_job.py", "tasks/_harbor/README.md", "tasks/_harbor/provider.py",
     "tasks/copy_trading_zeroshot/harbor_batch.py",
     "tasks/copy_trading_zeroshot/score_run.py",
+    # Restore the single existing 300-second Harbor deadline, improve
+    # diagnostic receipts, and recover only at an inter-case MCP boundary.
+    "tasks/copy_trading_zeroshot/agent/mcp_client.py",
+    "tasks/copy_trading_zeroshot/mcp/server.py",
+    "tasks/copy_trading_zeroshot/harbor_service.py",
+    "tasks/tests/test_query_artifacts.py", "tasks/_harbor/recovery_probe.py",
     "tasks/tests/test_zeroshot_harbor_batch.py", "tasks/tests/test_harbor_resources.py",
     "tasks/tests/test_harbor_outcomes.py", "tasks/_harbor/participant.py", "tasks/_harbor/outcome.py",
     "benchmarks/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/agent/adapter.py",
@@ -223,6 +229,49 @@ def reviewed_legacy_no_answer(job,directory,trial,record,observed):
             "usage":{"metered_requests":len(completed),"terminal_requests":len(terminal)}}
 
 
+def reviewed_infrastructure(job,directory,trial,record):
+    """Allow only an explicit hash-bound review of an unsealed infra attempt.
+
+    This is not an automated retry policy. A timely submitted Boolean is never
+    invalidated. Keep original consumed tokens in a separate diagnostic meter.
+    """
+    path=job/"private/reviewed-infrastructure.json"
+    if not path.is_file():return None
+    review=json.loads(path.read_text())
+    if review.get("schema")!="memebench-reviewed-infrastructure-v1":raise ValueError("Invalid infrastructure review schema")
+    items=[r for r in review.get("reviewed",[]) if r.get("trial_id")==trial["id"] and r.get("item")==record["item"]]
+    if not items:return None
+    if len(items)!=1:raise ValueError("Duplicate infrastructure review")
+    r=items[0]
+    if r.get("reason")!="early_transport_timeout_then_stalled_mcp_activation":raise ValueError("Unsupported infrastructure review reason")
+    next_trial=r["next_trial"]
+    if not re.fullmatch(r"case-\d+__[a-zA-Z0-9]+",next_trial):raise ValueError("Invalid reviewed next trial")
+    required={f"{directory.name}/result.json",f"{directory.name}/agent/inference.json",
+              f"{directory.name}/artifacts/evidence/result.json",f"{directory.name}/artifacts/evidence/provider.jsonl",
+              f"{directory.name}/artifacts/evidence/query-audit.jsonl",f"{next_trial}/result.json",
+              "stopped.json","private/mcp-evidence/active.json","private/mcp-evidence/activate.json"}
+    if set(r["artifact_hashes"])!=required or any(sha256((job/f).read_bytes()).hexdigest()!=h for f,h in r["artifact_hashes"].items()):
+        raise ValueError("Reviewed infrastructure source evidence changed")
+    receipt=participant_receipt(directory)
+    failures=[leaf for d in (receipt or {}).get("diagnostics",[]) for leaf in d.get("leaves",[]) if leaf.get("category")=="timeout"]
+    phase=trial.get("agent_execution") or {}; elapsed=(_instant(phase["finished_at"])-_instant(phase["started_at"])).total_seconds()
+    next_result=json.loads((job/next_trial/"result.json").read_text()); stopped=json.loads((job/"stopped.json").read_text())
+    old=json.loads((job/"private/mcp-evidence/active.json").read_text()); requested=json.loads((job/"private/mcp-evidence/activate.json").read_text())
+    provider=[json.loads(l) for l in (directory/"artifacts/evidence/provider.jsonl").read_text().splitlines()]
+    terminals=[e for e in provider if e.get("event") in ("response.completed","response.done","response.incomplete","response.failed")]
+    if (record.get("status")!="unanswered" or record.get("follow") is not None or record.get("submitted_at") is not None or not receipt or
+        len(failures)<1 or not 0<elapsed<SECONDS or r.get("decision")!="invalid_infrastructure_diagnostic_retry_once" or
+        next_result.get("agent_execution") is not None or "MCP new case not ready" not in (next_result.get("exception_info") or {}).get("exception_message","") or
+        stopped.get("trial")!=next_trial or old!={"item":record["item"],"trial":directory.name} or requested!={"item":record["item"]+1,"trial":next_trial} or
+        not terminals or len(terminals)!=r["actual_provider_requests"] or any(e.get("status")!=200 for e in provider if e.get("event")=="http") or
+        (job/next_trial/"artifacts/evidence/provider.jsonl").exists()):
+        raise ValueError("Infrastructure review lacks a matching unsealed attempt and stalled next activation")
+    return {"item":record["item"],"job":job.name,"trial":directory.name,"trial_id":trial["id"],
+            "reason":r["reason"],"review_sha256":sha256(path.read_bytes()).hexdigest(),
+            "actual_provider_requests":len(terminals),"previous_agent_seconds":elapsed,
+            "meter_path":str(directory/"artifacts/evidence/provider.jsonl")}
+
+
 def read_verified_prior(jobs, roster, entry, *, current_commit):
     """Extract only matching, sealed, resource-verified native trials.
     A timely sealed answer that needs grader repair blocks duplicate inference.
@@ -233,7 +282,7 @@ def read_verified_prior(jobs, roster, entry, *, current_commit):
     digest=sha256(raw).hexdigest()
     cfg=json.loads((ROOT/entry).read_text())
     expected={c["item"]:{**c,"release":roster["release"]} for c in roster["cases"]}
-    rows,details,models={},[],set()
+    rows,details,models,invalidated={},[],set(),[]
     for job in jobs:
         if (job/"private/roster.json").read_bytes()!=raw:
             raise ValueError("Prior roster differs byte-for-byte")
@@ -262,6 +311,10 @@ def read_verified_prior(jobs, roster, entry, *, current_commit):
                 if record.get("status")=="submitted":raise ValueError("Prior sealed answer needs native phase recovery; do not rerun")
                 continue
             result=json.loads(result_path.read_text())
+            invalid=reviewed_infrastructure(job,directory,result,record)
+            if invalid is not None:
+                invalidated.append(invalid)
+                continue
             try:
                 meter=directory/"artifacts/evidence/provider.jsonl"
                 observed=[json.loads(line) for line in meter.read_text().splitlines()]
@@ -295,7 +348,7 @@ def read_verified_prior(jobs, roster, entry, *, current_commit):
                                 "native_verifier":"original_exception" if row["legacy_uncertain"] else "unanswered_skip"}
                                if row["status"]=="no_answer" else {})})
     if len(models)>1:raise ValueError("Mixed model revisions across resumed jobs")
-    return rows,details,models
+    return rows,details,models,invalidated
 
 
 def prepare_resume(previous, output, entry, shared, examples, seed, size, current_commit):
@@ -307,11 +360,11 @@ def prepare_resume(previous, output, entry, shared, examples, seed, size, curren
     verify_resume_revision(roster["commit"],current_commit)
     if encoded(preflight(shared,examples,roster["commit"],seed,size))+b"\n"!=raw:
         raise ValueError("Preflight no longer reproduces the original exact roster")
-    rows,details,models=read_verified_prior(jobs,roster,entry,current_commit=current_commit)
+    rows,details,models,invalidated=read_verified_prior(jobs,roster,entry,current_commit=current_commit)
     atomic_json(output,roster)
     resume={"prior_jobs":[str(j) for j in jobs],"retained":sorted(rows),
             "missing":[i for i in range(1,size+1) if i not in rows],
-            "models":sorted(models),"execution_lineage":sorted(details,key=lambda r:r["item"])}
+            "models":sorted(models),"execution_lineage":sorted(details,key=lambda r:r["item"]),"invalidated_infrastructure_attempts":invalidated}
     atomic_json(output.parent/"resume.json",resume)
     return {"retained":len(rows),"missing":len(resume["missing"]),"queue_sha256":roster["queue_sha256"],"models":sorted(models)}
 
@@ -335,8 +388,9 @@ def reconcile_job(job, ordinals, *, roster=None, synthetic=False, entry=None, sh
     if resume.is_file() and not synthetic:
         prior=json.loads(resume.read_text())
         execution_commit=json.loads((job/"batch-plan.json").read_text())["commit"]
-        rows,details,prior_models=read_verified_prior([Path(p) for p in prior["prior_jobs"]],roster,
+        rows,details,prior_models,invalidated=read_verified_prior([Path(p) for p in prior["prior_jobs"]],roster,
                                              entry["configuration"],current_commit=execution_commit)
+        if invalidated!=prior.get("invalidated_infrastructure_attempts",[]):raise ValueError("Infrastructure review changed after resume")
         if prior_models and prior_models!={entry["system"]["returned_model"]}:
             raise ValueError("Provider returned a different model revision after recovery")
     else:
@@ -422,6 +476,11 @@ def reconcile_job(job, ordinals, *, roster=None, synthetic=False, entry=None, sh
         if resume.is_file():
             for prior_job in json.loads(resume.read_text())["prior_jobs"]:
                 meter_paths.extend(Path(prior_job).glob("*__*/artifacts/evidence/provider.jsonl"))
+        if resume.is_file() and invalidated:
+            invalid_meters={Path(r["meter_path"]) for r in invalidated}
+            summary["invalidated_infrastructure_attempts"]=[{k:v for k,v in r.items() if k!="meter_path"} for r in invalidated]
+            summary["infrastructure_attempt_usage"]=summarize(invalid_meters)
+            meter_paths=[p for p in meter_paths if p.resolve() not in invalid_meters]
         summary["provider_usage"]=summarize(meter_paths)
     if resume.is_file():
         summary["roster_commit"]=roster["commit"]

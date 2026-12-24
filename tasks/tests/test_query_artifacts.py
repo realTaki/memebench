@@ -41,3 +41,18 @@ class QueryArtifacts(unittest.TestCase):
             report=summarize([p,p])
             self.assertEqual((report['http_requests'],report['terminal_responses'],report['missing_terminal_responses']),(3,2,1))
             self.assertEqual((report['cache_metered_responses'],report['cache_missing_responses'],report['cache_token_hit_rate']),(1,1,.75))
+
+    def test_pending_query_marks_only_unfinished_or_cancelled(self):
+        from tasks._harbor.persistent import pending_query_events
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp)/'query-events.jsonl'
+            events=[('a','dispatch'),('a','completed'),('b','dispatch'),('c','dispatch'),('c','cancelled'),('d','dispatch'),('d','failed')]
+            p.write_text('\n'.join(json.dumps({'request':r,'event':e}) for r,e in events))
+            self.assertEqual(pending_query_events(p),{'b','c'})
+
+    def test_harbor_http_has_no_shorter_read_deadline(self):
+        from tasks.copy_trading_zeroshot.agent.mcp_client import transport_timeout
+        formal=transport_timeout('http://mcp-server:8000/coin/mcp')
+        self.assertIsNone(formal.read)
+        self.assertEqual(formal.connect,10)
+        self.assertEqual(transport_timeout('http://127.0.0.1:8000/mcp').read,120)

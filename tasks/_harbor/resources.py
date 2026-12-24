@@ -87,6 +87,13 @@ def run_observed(cmd, env, cwd, job, *, expected_trials=1):
             for directory in job.glob("*__*"):
                 if not directory.is_dir() or directory.name in receipts:
                     continue
+                # A recovering MCP may have a new PID after pre-Agent
+                # startup. Measure the actual activated trial, not its stale
+                # predecessor before the bounded recovery finishes.
+                if env.get("MEME_MCP_CONTAINER"):
+                    try:active=json.loads((Path(env["MEME_JOB_EVIDENCE"])/"active.json").read_text())
+                    except (OSError,ValueError):continue
+                    if active.get("trial")!=directory.name:continue
                 try:
                     observed = observe(directory)
                 except subprocess.CalledProcessError:

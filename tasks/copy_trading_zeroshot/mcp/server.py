@@ -1,6 +1,9 @@
 """Trusted MCP service for one modern decision and one role."""
 import json
 import re
+import time
+from datetime import datetime,timezone
+from uuid import uuid4
 
 import anyio
 from jsonschema import Draft202012Validator, FormatChecker, validators
@@ -88,7 +91,7 @@ def parameter_hint(violation, schema):
 
 
 def create_server(task, sample, role, *, allow_reply_text=True, run_binding=None, chart_diagnostics=False,
-                  record_call=None, artifact_root=None, artifact_audit=None):
+                  record_call=None, artifact_root=None, artifact_audit=None, query_events=None):
     """Bind a trusted issued sample with existing task/role policy, not client input."""
     def capture(*,system,user,tools):
         if system == ROLE_PROMPTS[role].SYSTEM:
@@ -140,6 +143,14 @@ def create_server(task, sample, role, *, allow_reply_text=True, run_binding=None
         if name not in validators:
             return deny("tool_registry", message="Unknown tool. Use a name from the current tool catalog.")
         phase="request_size"
+        request_id=None
+        started=None
+        outcome="cancelled"
+        def event(kind,**details):
+            if query_events is not None and request_id is not None:
+                with query_events.open("a") as stream:
+                    stream.write(json.dumps({"request":request_id,"event":kind,"role":role,"tool":name,
+                         "at":datetime.now(timezone.utc).isoformat(),**details})+"\n")
         try:
             if len(json.dumps(arguments).encode())>4096:
                 return deny(phase, message="Request too large. Pass only the parameters shown in the tool schema.")
@@ -159,6 +170,8 @@ def create_server(task, sample, role, *, allow_reply_text=True, run_binding=None
                         return deny(phase, chart_category=category, message=CHART_ARGUMENT_HINTS[category])
                 return deny(phase, message=parameter_hint(violation, specs[name]["input_schema"]))
             phase="execute"
+            request_id=uuid4().hex; started=time.monotonic()
+            event("dispatch",arguments={k:v for k,v in arguments.items() if k in ("limit","offset","order","window_minutes","interval_seconds","window_end")})
             page=await anyio.to_thread.run_sync(lambda: tools(name,**arguments), limiter=tool_limiter)
             phase="output_policy"
             _check_output(page)
@@ -166,12 +179,15 @@ def create_server(task, sample, role, *, allow_reply_text=True, run_binding=None
             serial=json.dumps(page,ensure_ascii=False,allow_nan=False,default=str)
             if artifact_root is not None:
                 receipt=materialize(artifact_root, artifact_audit, name, arguments, page)
+                outcome="completed"
                 return types.CallToolResult(content=[types.TextContent(type="text",text=json.dumps(receipt,ensure_ascii=False))],structuredContent=receipt)
             if len(serial.encode())>MAX_PAGE_BYTES:
                 return deny("page_size", message="Page too large. Lower limit, then page via next_offset.")
+            outcome="completed"
             return types.CallToolResult(content=[types.TextContent(type="text",text="Read-only evidence page in structuredContent.")],
                                         structuredContent=json.loads(serial))
         except Exception as exc:
+            outcome="failed"
             # Fixed type categories only: never exception messages, paths or values.
             kind=type(exc).__name__
             if kind not in {"ValueError", "TypeError", "OverflowError", "TimeoutError", "RuntimeError"}:
@@ -180,5 +196,7 @@ def create_server(task, sample, role, *, allow_reply_text=True, run_binding=None
             if phase == "execute" and category in CHART_ARGUMENT_HINTS:
                 return deny(phase, kind, category, message=CHART_ARGUMENT_HINTS[category])
             return deny(phase, kind, category if chart_diagnostics else None)
+        finally:
+            if started is not None:event(outcome,phase=phase,elapsed_ms=round((time.monotonic()-started)*1000))
 
     return server
