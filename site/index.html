@@ -7,8 +7,8 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Copy trading leaderboard · MEMEBench</title>
-  <link rel="stylesheet" href="assets/site.css?v=c536fa241791">
-  <script src="assets/leaderboard.js?v=b58582298fc7" defer></script>
+  <link rel="stylesheet" href="assets/site.css?v=524e93fa7ed0">
+  <script src="assets/leaderboard.js?v=1cb93b009fc3" defer></script>
 </head>
 <body class="leaderboard">
   <a class="skip" href="#main">Skip to content</a>
@@ -66,7 +66,7 @@
           <span id="measure"></span>
           <span id="fx-note" hidden>Step-5 uses a fixed conversion of 1 CNY ≈ US$0.149676 (<a href="https://www.bankofcanada.ca/rates/exchange/daily-exchange-rates/">Bank of Canada, 11 Dec 2026</a>, 0.2151 ÷ 1.4371). Reports retain CNY.</span>
           <span id="omitted" role="status"></span>
-          <span id="frontier-key" class="frontier-key" hidden><strong>Pareto frontier.</strong> Within each task, no shown point is at least as far left and as high, while improving one of the two.</span>
+          <span id="frontier-key" class="frontier-key" hidden><strong>Pareto frontier.</strong> Within each task and protocol, no shown point is at least as far left and as high, while improving one of the two.</span>
         </figcaption>
       </figure>
       <div id="runs" class="scorecard">
@@ -383,6 +383,21 @@
           <p class="time-explainer">Fit 71.18 + live 933.22 s, divided by 200.</p>
           <p class="cost-explainer">Reference API base rates, total fit + live usage per 200 cases.</p>
           <a href="https://github.com/realTaki/memebench/blob/e090378ad687925c9f8689bd148403ccd318a907/benchmarks/copy_trading_modeling/native-direct-profit-sign-seed42-200.md">View report<span class="sr"> for Codex + historical native direct Modeling</span></a>
+        </article>
+        <article data-task="Modeling" data-protocol="harbor-direct-pnl-v2" data-cases="200" data-arm="simple-agent+GPT-6-Luna-Medium+Modeling-PnL-v2" data-copied="0" data-invested="0.0" data-pnl="0.0" data-roi="" data-currency="USD" data-cost="0.12906272" data-low="0.12906272" data-high="0.12906272" data-time="3.61690987831" data-time-n="200" data-time-scope="fit-live" data-fit-seconds="27.413136725" data-live-seconds="695.968838937">
+          <h3>Simple Agent</h3>
+          <p>GPT-6 Luna · Medium · Modeling · Native direct P&amp;L v2</p>
+          <dl>
+            <div class="primary-stat"><dt>Realized P&amp;L</dt><dd>$0.00</dd></div>
+            <div class="primary-stat"><dt>ROI</dt><dd>N/A (no capital)</dd></div>
+            <div><dt>Copies</dt><dd>0 (0.0%)</dd></div>
+            <div><dt>Capital</dt><dd>$0.00</dd></div>
+            <div><dt>Cost/task</dt><dd>0.065¢</dd></div>
+            <div><dt>Time/task</dt><dd>3.62 s</dd></div>
+          </dl>
+          <p class="time-explainer">Fit 27.41 + live 695.97 s, divided by 200.</p>
+          <p class="cost-explainer">Reference API base rates, total fit + live usage per 200 cases.</p>
+          <a href="https://github.com/realTaki/memebench/blob/a27688ec893dc01785a17d8c75a7b53997fcb6c8/benchmarks/copy_trading_modeling/native-direct-pnl-v2-simple-seed42-200.md">View report<span class="sr"> for Simple Agent + native direct Modeling P&amp;L v2</span></a>
         </article>
       </div>
     </section>

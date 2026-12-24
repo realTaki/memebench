@@ -199,7 +199,14 @@
     const margin = .15 * step;
     if (observedMin - low < margin && !(nonnegative && low === 0)) low -= margin;
     if (observedMax > high - margin) high += margin;
-    if (nonnegative) low = Math.max(0, low);
+    if (nonnegative) {
+      low = Math.max(0, low);
+      if (observedMin === 0 && low === 0) {
+        // Leave room for a real zero marker without showing negative ticks.
+        const extent = Math.abs(end - start), edge = Math.min(14, extent * .08);
+        low = -high * edge / (extent - edge);
+      }
+    }
     const position = value => start + (end - start) * (value - low) / (high - low);
     let digits = Math.max(0, -Math.floor(Math.log10(step)));
     if (Math.abs(step * 10 ** digits - Math.round(step * 10 ** digits)) > 1e-8) digits++;
@@ -256,13 +263,14 @@
 
   function onFrontier(point, candidates) {
     return !candidates.some(other =>
-      other.task === point.task && other.a <= point.a && other.b >= point.b &&
+      other.task === point.task && other.protocol === point.protocol && other.a <= point.a && other.b >= point.b &&
       (other.a < point.a || other.b > point.b));
   }
 
   function render() {
     const x = axis("x"), y = axis("y");
     const omitted = [];
+    const unavailableRoi = [];
     const candidates = [];
     const focus = points.find(p => p.group === document.activeElement);
     if (!pinned) clearDetails();
@@ -273,7 +281,8 @@
       const d = entry.dataset;
       const {task, model, harness} = labels(entry);
       const protocol = d.protocol || "v9";
-      const suffix = protocol === "harbor-direct-profit-sign" ? " · Modeling old" :
+      const suffix = protocol === "harbor-direct-pnl-v2" ? " · Modeling P&L v2" :
+        protocol === "harbor-direct-profit-sign" ? " · Modeling old" :
         protocol === "harbor-relay" ? " · Harbor relay" : model === "GPT-6 Luna" ? " · V9" : "";
       const name = harness + " · " + model.replace(/^GPT-/, "") + suffix;
       const n = number(d.cases);
@@ -284,7 +293,10 @@
       const a = x === "cost" ? cost : number(d[x]);
       const b = number(d[y]);
       if (a === null || b === null || a < 0) {
-        omitted.push(name);
+        if (!excluded.task.has(task) && !excluded.model.has(model) && !excluded.harness.has(harness)) {
+          if (y === "roi" && b === null && number(d.invested) === 0) unavailableRoi.push(name);
+          else omitted.push(name);
+        }
         continue;
       }
       const low = centsPerTask(number(d.low)), high = centsPerTask(number(d.high));
@@ -299,14 +311,16 @@
     emptySelection.textContent = candidates.length ? "No runs match these filters." : "No runs have both selected metrics.";
     const status = points.length ? "Showing " + points.length + " of " + candidates.length + " plottable runs." : emptySelection.textContent;
     if (filterStatus.textContent !== status) filterStatus.textContent = status;
-    figure.querySelector("#omitted").textContent = omitted.length
-      ? " Missing comparable " + metric[x] + " or " + metric[y] + ": " + omitted.join(", ") + "." : "";
+    const omissionNotes = [];
+    if (omitted.length) omissionNotes.push("Missing comparable " + metric[x] + " or " + metric[y] + ": " + omitted.join(", ") + ".");
+    if (unavailableRoi.length) omissionNotes.push("ROI N/A (no invested capital): " + unavailableRoi.join(", ") + ". View P&L to compare.");
+    figure.querySelector("#omitted").textContent = omissionNotes.join(" ");
     figure.querySelector("#measure").textContent = captions[x] + (points.length ? " Hover or select a point for details." : "");
     const fx = figure.querySelector("#fx-note");
     if (fx) fx.hidden = x !== "cost" || !points.some(p => p.entry.dataset.currency === "CNY");
     const taskNotes = [];
     if (!excluded.task.has("ZeroShot")) taskNotes.push("Solid: ZeroShot V9. Open: ZeroShot relay (historical).");
-    if (!excluded.task.has("Modeling")) taskNotes.push("Tinted: Modeling direct, profit-sign (historical).");
+    if (!excluded.task.has("Modeling")) taskNotes.push("Tinted: Modeling profit-sign (historical). Dark outline: Modeling P&L v2.");
     taskNote.textContent = "Same 200 seed-42 cases. " + taskNotes.join(" ");
     svg.classList.toggle("empty", !points.length);
     figure.querySelector("#frontier-key").hidden = !points.length;
@@ -330,12 +344,13 @@
 
     const frontier = points.filter(p => onFrontier(p, points)).sort((a, b) => a.a - b.a);
     const frontierSet = new Set(frontier);
-    // Separate frontiers: different task protocols are not a pooled ranking.
-    const frontiers = [...new Set(frontier.map(p => p.task))].map(task => frontier.filter(p => p.task === task));
+    // Keep separate Pareto frontiers for each task/protocol.
+    const condition = p => p.task + ":" + p.protocol;
+    const frontiers = [...new Set(frontier.map(condition))].map(key => frontier.filter(p => condition(p) === key));
     for (const series of frontiers) {
       const coordinates = [...new Set(series.map(p => X(p.a) + "," + Y(p.b)))];
       if (coordinates.length > 1) {
-        shape(svg, "polyline", {class: "frontier-line", "data-task": series[0].task, points: coordinates.join(" "), "aria-hidden": "true"});
+        shape(svg, "polyline", {class: "frontier-line", "data-task": series[0].task, "data-protocol": series[0].protocol, points: coordinates.join(" "), "aria-hidden": "true"});
       }
     }
 
