@@ -7,8 +7,8 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Copy trading leaderboard · MEMEBench</title>
-  <link rel="stylesheet" href="assets/site.css?v=890e9f108572">
-  <script src="assets/leaderboard.js?v=eb613e3ea561" defer></script>
+  <link rel="stylesheet" href="assets/site.css?v=dc3e4850aa6c">
+  <script src="assets/leaderboard.js?v=6b3e8eac36eb" defer></script>
 </head>
 <body class="leaderboard">
   <a class="skip" href="#main">Skip to content</a>
@@ -21,109 +21,7 @@
       <h1>Copy trading leaderboard</h1>
       <p>Public blockchains let anyone see what individual wallets buy. In memecoin markets, retail traders already use bots to act on that information. MEMEBench tests the judgment behind that automation: given a real buy and only the information available at the time, can an AI agent decide whether it’s worth copying?</p>
     </header>
-    <section id="native-harbor" class="native-harbor" aria-labelledby="native-title">
-      <div class="scope"><b>New results · Native local Harbor</b><span><time datetime="2026-12-24">24 Dec 2026 (UTC)</time> · Seed 42 · 200 cases per harness</span></div>
-      <h2 id="native-title">GPT-6 Luna Medium · three native harnesses</h2>
-      <p>Simple Agent, Pi and Codex SDK completed the same 200 ordered historical cases using the same provider-returned model. Each case had a fresh Agent container (1 vCPU / 6 GiB), a batch-lived MCP evaluator (2 vCPU / 8 GiB), local analysis files and a 300-second Agent phase. <strong>600/600 timely Boolean answers; zero final timeouts or no-answers.</strong></p>
-      <div class="native-cards">
-        <article>
-          <h3>Simple Agent</h3>
-          <p class="native-arm-meta">GPT-6 Luna · Medium · 200/200 timely answers</p>
-          <dl class="native-headline">
-            <div><dt>Realized P&amp;L</dt><dd>+$6.599927</dd></div>
-            <div><dt>ROI</dt><dd>+3.9064%</dd></div>
-          </dl>
-          <dl class="native-stats">
-            <div><dt>Follow / skip</dt><dd>77 / 123</dd></div>
-            <div><dt>Gross buys</dt><dd>$168.952354</dd></div>
-            <div><dt>Accepted / consumed attempts</dt><dd>200 / 203</dd></div>
-            <div><dt>Provider requests (accepted)</dt><dd>2,469</dd></div>
-            <div><dt>Input / output tokens (accepted)</dt><dd>14,161,064 / 451,622</dd></div>
-            <div><dt>Cache token hit (accepted)</dt><dd>64.36%</dd></div>
-            <div><dt>Mean Agent phase (accepted)</dt><dd>49.89 s</dd></div>
-            <div><dt>Mean full trial (accepted)</dt><dd>63.03 s</dd></div>
-          </dl>
-          <div class="native-v9">
-            <p class="native-v9-label">Historical V9 reference · follow rate</p>
-            <p class="native-v9-change">9.0% → 38.5% <span>(+29.5 pp)</span></p>
-            <p>V9: 18 / 182 follow / skip; +$2.155057 P&amp;L; +4.0581% ROI; mean decision 46.44 s.</p>
-            <a href="https://github.com/realTaki/memebench/blob/b5da6fb82d033d24d4e209fb5530768f070137cf/benchmarks/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/v9-paper-seed42-200/report.md">V9 report<span class="sr"> for Simple Agent</span></a>
-          </div>
-          <a href="https://github.com/realTaki/memebench/blob/b5da6fb82d033d24d4e209fb5530768f070137cf/benchmarks/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/native-local-paper-seed42-200/results.json">Verified aggregate<span class="sr"> for Simple Agent</span></a>
-        </article>
-        <article>
-          <h3>Pi</h3>
-          <p class="native-arm-meta">GPT-6 Luna · Medium · 200/200 timely answers</p>
-          <dl class="native-headline">
-            <div><dt>Realized P&amp;L</dt><dd>+$3.353444</dd></div>
-            <div><dt>ROI</dt><dd>+1.5208%</dd></div>
-          </dl>
-          <dl class="native-stats">
-            <div><dt>Follow / skip</dt><dd>104 / 96</dd></div>
-            <div><dt>Gross buys</dt><dd>$220.498840</dd></div>
-            <div><dt>Accepted / consumed attempts</dt><dd>200 / 202</dd></div>
-            <div><dt>Provider requests (accepted)</dt><dd>1,901</dd></div>
-            <div><dt>Input / output tokens (accepted)</dt><dd>17,563,007 / 285,784</dd></div>
-            <div><dt>Cache token hit (accepted)</dt><dd>74.96%</dd></div>
-            <div><dt>Mean Agent phase (accepted)</dt><dd>32.59 s</dd></div>
-            <div><dt>Mean full trial (accepted)</dt><dd>45.58 s</dd></div>
-          </dl>
-          <div class="native-v9">
-            <p class="native-v9-label">Historical V9 reference · follow rate</p>
-            <p class="native-v9-change">2.0% → 52.0% <span>(+50.0 pp)</span></p>
-            <p>V9: 4 / 196 follow / skip; +$0.311848 P&amp;L; +4.6812% ROI; mean decision 17.25 s.</p>
-            <a href="https://github.com/realTaki/memebench/blob/b5da6fb82d033d24d4e209fb5530768f070137cf/benchmarks/copy_trading_zeroshot/pi-agent-session+GPT-6-Luna-Medium/v9-paper-seed42-200/report.md">V9 report<span class="sr"> for Pi</span></a>
-          </div>
-          <a href="https://github.com/realTaki/memebench/blob/b5da6fb82d033d24d4e209fb5530768f070137cf/benchmarks/copy_trading_zeroshot/pi-agent-session+GPT-6-Luna-Medium/native-local-paper-seed42-200/results.json">Verified aggregate<span class="sr"> for Pi</span></a>
-        </article>
-        <article>
-          <h3>Codex SDK</h3>
-          <p class="native-arm-meta">GPT-6 Luna · Medium · 200/200 timely answers</p>
-          <dl class="native-headline">
-            <div><dt>Realized P&amp;L</dt><dd>+$21.828162</dd></div>
-            <div><dt>ROI</dt><dd>+10.3398%</dd></div>
-          </dl>
-          <dl class="native-stats">
-            <div><dt>Follow / skip</dt><dd>109 / 91</dd></div>
-            <div><dt>Gross buys</dt><dd>$211.108658</dd></div>
-            <div><dt>Accepted / consumed attempts</dt><dd>200 / 201</dd></div>
-            <div><dt>Provider requests (accepted)</dt><dd>1,976</dd></div>
-            <div><dt>Input / output tokens (accepted)</dt><dd>31,400,744 / 311,147</dd></div>
-            <div><dt>Cache token hit (accepted)</dt><dd>82.51%</dd></div>
-            <div><dt>Mean Agent phase (accepted)</dt><dd>34.13 s</dd></div>
-            <div><dt>Mean full trial (accepted)</dt><dd>46.41 s</dd></div>
-          </dl>
-          <div class="native-v9">
-            <p class="native-v9-label">Historical V9 reference · follow rate</p>
-            <p class="native-v9-change">3.0% → 54.5% <span>(+51.5 pp)</span></p>
-            <p>V9: 6 / 194 follow / skip; −$4.489685 P&amp;L; −17.6796% ROI; mean decision 35.85 s.</p>
-            <a href="https://github.com/realTaki/memebench/blob/b5da6fb82d033d24d4e209fb5530768f070137cf/benchmarks/copy_trading_zeroshot/codex-sdk+GPT-6-Luna-Medium/v9-paper-seed42-200/report.md">V9 report<span class="sr"> for Codex SDK</span></a>
-          </div>
-          <a href="https://github.com/realTaki/memebench/blob/b5da6fb82d033d24d4e209fb5530768f070137cf/benchmarks/copy_trading_zeroshot/codex-sdk+GPT-6-Luna-Medium/native-local-paper-seed42-200/results.json">Verified aggregate<span class="sr"> for Codex SDK</span></a>
-        </article>
-      </div>
-      <aside class="native-accounting" aria-label="Attempt and usage accounting">
-        <h3>Accepted answers and consumed attempts are different</h3>
-        <p>600 accepted answers required 606 consumed attempts: six initial failures were recovered. The original Codex case #108 runtime failure had no sealed answer; its one owner-authorized repeat returned a timely <em>false</em>. Its original usage remains in all-attempt accounting, not accepted-answer statistics. The original cause is unresolved; the economic aggregate is byte-identical.</p>
-        <dl class="native-total">
-          <div><dt>All-attempt provider requests</dt><dd>6,393</dd></div>
-          <div><dt>Known input tokens</dt><dd>63,532,038</dd></div>
-          <div><dt>Known output tokens</dt><dd>1,056,645</dd></div>
-        </dl>
-        <p class="note">Known usage is a lower bound: two failed Pi terminal events omitted usage. Cache hit above is weighted cached-input tokens / reported input tokens for accepted attempts, not an average per request. Timing is observational: Simple and Pi partly overlapped on the same host, so this is not a controlled isolated latency comparison.</p>
-        <p class="note">Codex all-attempt usage: 1,992 requests; 31,642,512 input and 313,934 output tokens; 82.52% weighted cache token hit. <a href="https://github.com/realTaki/memebench/blob/b5da6fb82d033d24d4e209fb5530768f070137cf/benchmarks/copy_trading_zeroshot/codex-sdk+GPT-6-Luna-Medium/native-local-paper-seed42-200/run-summary.json">Reconciled machine-readable audit</a>.</p>
-      </aside>
-      <p class="native-boundary note"><strong>Same ordered sample IDs, different protocol.</strong> The historical V9 release pins and native V1 report share the exact seed-42, 200-case ordered-ID fingerprint (<code>8a0d4213…cf51</code>). V9 exposes 198/200 issuance name/symbol pairs versus 200/200 in V1; the metadata fingerprints differ. The native run also changes local analysis tools, container execution and transport/cache behavior. The follow-rate contrast is descriptive, not an isolated causal effect of the model or harness. V9 decision time and the native Agent phase are separately labeled.</p>
-      <p class="native-boundary note">This local exploratory ZeroShot comparison is separate from the historical V9 leaderboard below, the Kaggle fixed-feature Community benchmark, and Modeling. All figures are historical replay, not actual trades or subscription bills.</p>
-      <nav class="native-links" aria-label="Native Harbor evidence">
-        <a href="https://github.com/realTaki/memebench/blob/b5da6fb82d033d24d4e209fb5530768f070137cf/benchmarks/copy_trading_zeroshot/native-local-luna-medium-seed42-200.md">Full native run report →</a>
-        <a href="https://github.com/realTaki/memebench/blob/b5da6fb82d033d24d4e209fb5530768f070137cf/tasks/_harbor/README.md">Harbor protocol</a>
-        <a href="#current-ranking">Historical leaderboard ↓</a>
-      </nav>
-    </section>
-    <section id="current-ranking" data-chart="3" aria-label="Historical V9 copy trading results">
-      <h2 class="historical-title">Historical V9 leaderboard</h2>
-      <p class="historical-summary note">Published V9 comparison, retained at its original protocol and prices. New native Harbor local results are shown separately above.</p>
+    <section id="current-ranking" data-chart="3" aria-label="Copy trading results">
       <figure id="comparison" hidden>
         <div class="series-legend">
           <div class="legend-group">
@@ -159,7 +57,7 @@
           </aside>
         </div>
         <figcaption>
-          <span>This historical V9 leaderboard compares agents on the same 200 cases sampled from the larger MEMEBench dataset.</span>
+          <span>Same 200 seed-42 cases. Solid markers: V9. Open markers: native Harbor (local).</span>
           <span id="measure"></span>
           <span id="fx-note" hidden>Step-5 uses a fixed conversion of 1 CNY ≈ US$0.149676 (<a href="https://www.bankofcanada.ca/rates/exchange/daily-exchange-rates/">Bank of Canada, 11 Dec 2026</a>, 0.2151 ÷ 1.4371). Reports retain CNY.</span>
           <span id="omitted" role="status"></span>
@@ -208,7 +106,7 @@
         </article>
         <article data-cases="200" data-arm="simple-agent+GPT-6-Luna-Medium" data-copied="18" data-invested="53.10457539473229" data-pnl="2.155057382800413" data-roi="4.0581388077799865" data-currency="USD" data-cost="1.01368872" data-low="1.01368872" data-high="1.01368872">
           <h3>Simple Agent</h3>
-          <p>GPT-6 Luna · Medium</p>
+          <p>GPT-6 Luna · Medium · V9</p>
           <dl>
             <div class="primary-stat positive"><dt>Realized P&amp;L</dt><dd>+$2.16</dd></div>
             <div class="primary-stat positive"><dt>ROI</dt><dd>+4.06%</dd></div>
@@ -218,9 +116,22 @@
           </dl>
           <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/v9-paper-seed42-200/report.md">View report<span class="sr"> for Simple Agent + GPT-6 Luna</span></a>
         </article>
+        <article data-protocol="native-harbor" data-cases="200" data-arm="simple-agent+GPT-6-Luna-Medium+Native-Harbor" data-copied="77" data-invested="168.95235360729257" data-pnl="6.599927331125068" data-roi="3.9063837763785925" data-currency="USD" data-cost="0.82165821" data-low="0.82165821" data-high="0.82165821">
+          <h3>Simple Agent</h3>
+          <p>GPT-6 Luna · Medium · Native Harbor</p>
+          <dl>
+            <div class="primary-stat positive"><dt>Realized P&amp;L</dt><dd>+$6.60</dd></div>
+            <div class="primary-stat positive"><dt>ROI</dt><dd>+3.91%</dd></div>
+            <div><dt>Copies</dt><dd>77 (38.5%)</dd></div>
+            <div><dt>Capital</dt><dd>$168.95</dd></div>
+            <div><dt>Cost/task</dt><dd>0.41¢</dd></div>
+          </dl>
+          <p class="cost-explainer">Local run; same V9 API base rates, accepted attempts only.</p>
+          <a href="https://github.com/realTaki/memebench/blob/b5da6fb82d033d24d4e209fb5530768f070137cf/benchmarks/copy_trading_zeroshot/native-local-luna-medium-seed42-200.md#results">View report<span class="sr"> for Simple Agent + native Harbor</span></a>
+        </article>
         <article data-cases="200" data-arm="pi-agent-session+GPT-6-Luna-Medium" data-copied="4" data-invested="6.661739130434782" data-pnl="0.311848306976597" data-roi="4.681184610665534" data-currency="USD" data-cost="1.09780724" data-low="1.09780724" data-high="1.09780724">
           <h3>Pi</h3>
-          <p>GPT-6 Luna · Medium</p>
+          <p>GPT-6 Luna · Medium · V9</p>
           <dl>
             <div class="primary-stat positive"><dt>Realized P&amp;L</dt><dd>+$0.31</dd></div>
             <div class="primary-stat positive"><dt>ROI</dt><dd>+4.68%</dd></div>
@@ -231,9 +142,22 @@
           <p class="cost-explainer">Estimated at API list prices, not a subscription charge.</p>
           <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/pi-agent-session+GPT-6-Luna-Medium/v9-paper-seed42-200/report.md">View report<span class="sr"> for Pi + GPT-6 Luna</span></a>
         </article>
+        <article data-protocol="native-harbor" data-cases="200" data-arm="pi-agent-session+GPT-6-Luna-Medium+Native-Harbor" data-copied="104" data-invested="220.49883999390872" data-pnl="3.353444333108519" data-roi="1.520844433105026" data-currency="USD" data-cost="0.71432263" data-low="0.71432263" data-high="0.71432263">
+          <h3>Pi</h3>
+          <p>GPT-6 Luna · Medium · Native Harbor</p>
+          <dl>
+            <div class="primary-stat positive"><dt>Realized P&amp;L</dt><dd>+$3.35</dd></div>
+            <div class="primary-stat positive"><dt>ROI</dt><dd>+1.52%</dd></div>
+            <div><dt>Copies</dt><dd>104 (52.0%)</dd></div>
+            <div><dt>Capital</dt><dd>$220.50</dd></div>
+            <div><dt>Cost/task</dt><dd>0.36¢</dd></div>
+          </dl>
+          <p class="cost-explainer">Local run; same V9 API base rates, accepted attempts only.</p>
+          <a href="https://github.com/realTaki/memebench/blob/b5da6fb82d033d24d4e209fb5530768f070137cf/benchmarks/copy_trading_zeroshot/native-local-luna-medium-seed42-200.md#results">View report<span class="sr"> for Pi + native Harbor</span></a>
+        </article>
         <article data-cases="200" data-arm="codex-sdk+GPT-6-Luna-Medium" data-copied="6" data-invested="25.394751495902888" data-pnl="-4.489685393902479" data-roi="-17.679579950317024" data-currency="USD" data-cost="2.16575262" data-low="2.16575262" data-high="2.16575262">
           <h3>Codex</h3>
-          <p>GPT-6 Luna · Medium</p>
+          <p>GPT-6 Luna · Medium · V9</p>
           <dl>
             <div class="primary-stat negative"><dt>Realized P&amp;L</dt><dd>−$4.49</dd></div>
             <div class="primary-stat negative"><dt>ROI</dt><dd>−17.68%</dd></div>
@@ -243,6 +167,19 @@
           </dl>
           <p class="cost-explainer">Estimated at API list prices, not a subscription charge.</p>
           <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/codex-sdk+GPT-6-Luna-Medium/v9-paper-seed42-200/report.md">View report<span class="sr"> for Codex + GPT-6 Luna</span></a>
+        </article>
+        <article data-protocol="native-harbor" data-cases="200" data-arm="codex-sdk+GPT-6-Luna-Medium+Native-Harbor" data-copied="109" data-invested="211.10865779844858" data-pnl="21.82816183977716" data-roi="10.339775766381464" data-currency="USD" data-cost="0.96383772" data-low="0.96383772" data-high="0.96383772">
+          <h3>Codex</h3>
+          <p>GPT-6 Luna · Medium · Native Harbor</p>
+          <dl>
+            <div class="primary-stat positive"><dt>Realized P&amp;L</dt><dd>+$21.83</dd></div>
+            <div class="primary-stat positive"><dt>ROI</dt><dd>+10.34%</dd></div>
+            <div><dt>Copies</dt><dd>109 (54.5%)</dd></div>
+            <div><dt>Capital</dt><dd>$211.11</dd></div>
+            <div><dt>Cost/task</dt><dd>0.48¢</dd></div>
+          </dl>
+          <p class="cost-explainer">Local run; same V9 API base rates, accepted attempts only.</p>
+          <a href="https://github.com/realTaki/memebench/blob/b5da6fb82d033d24d4e209fb5530768f070137cf/benchmarks/copy_trading_zeroshot/native-local-luna-medium-seed42-200.md#results">View report<span class="sr"> for Codex + native Harbor</span></a>
         </article>
         <article data-cases="200" data-arm="codex-sdk+GPT-6.2-Sol-Medium" data-copied="35" data-invested="67.81000989930187" data-pnl="14.662353095624052" data-roi="21.622697176121495" data-currency="USD" data-cost="35.8947632" data-low="35.8947632" data-high="36.0711694">
           <h3>Codex</h3>

@@ -243,7 +243,9 @@
     for (const entry of runs) {
       const d = entry.dataset;
       const {model, harness} = labels(entry);
-      const name = harness + " · " + model.replace(/^GPT-/, "");
+      const protocol = d.protocol === "native-harbor" ? "native-harbor" : "v9";
+      const name = harness + " · " + model.replace(/^GPT-/, "") +
+        (protocol === "native-harbor" ? " · Harbor" : model === "GPT-6 Luna" ? " · V9" : "");
       const n = number(d.cases);
       const rate = usdRates.get(d.currency);
       const centsPerTask = value => value !== null && value >= 0 && n > 0 && rate !== undefined
@@ -258,7 +260,7 @@
       const low = centsPerTask(number(d.low)), high = centsPerTask(number(d.high));
       const range = x === "cost" && low !== null && high !== null && low >= 0 && low <= a && high >= a && high > low;
       const summary = format(x, a) + " · " + (b > 0 ? "+" : "") + format(y, b);
-      candidates.push({entry, name, model, harness, a, b, cost, low, high, range, summary});
+      candidates.push({entry, name, model, harness, protocol, a, b, cost, low, high, range, summary});
     }
     points = candidates.filter(p => !excluded.model.has(p.model) && !excluded.harness.has(p.harness))
       .sort((u, v) => v.b - u.b);
@@ -302,7 +304,7 @@
     const occupied = [];
     const radius = width < 500 ? 6 : 7.5;
     for (const p of points) {
-      const group = shape(svg, "g", {class: "point", "data-ink": modelColor(p.model), "data-marker": harnessShape(p.harness), role: "button", tabindex: "0", "aria-pressed": "false", "aria-expanded": "false", "aria-controls": "point-details",
+      const group = shape(svg, "g", {class: "point", "data-protocol": p.protocol, "data-ink": modelColor(p.model), "data-marker": harnessShape(p.harness), role: "button", tabindex: "0", "aria-pressed": "false", "aria-expanded": "false", "aria-controls": "point-details",
         "aria-label": p.name + ", " + metric[x] + " " + format(x, p.a) + ", " + metric[y] + " " + format(y, p.b) +
           (frontierSet.has(p) ? ", on the Pareto frontier." : "")});
       const px = X(p.a), py = Y(p.b);
