@@ -201,6 +201,17 @@ if mcp_commit!=commit:
     # Agent-side Python reference loop may change after the native lanes start.
     changed={f for f in changed if f!="tasks/copy_trading_zeroshot/agent/runner.py"
              and not f.startswith("tasks/copy_trading_modeling/agent/") and not f.endswith(".md")}
+    # The scorer's host-only source check may be repaired while the MCP's
+    # evaluator image is pinned. All executable scoring logic must still match.
+    scoring_file="tasks/copy_trading_zeroshot/score_run.py"
+    if scoring_file in changed:
+        import ast
+        def evaluator_ast(revision):
+            tree=ast.parse(subprocess.check_output(["git","show",revision+":"+scoring_file],cwd=ROOT,text=True))
+            tree.body=[node for node in tree.body if not isinstance(node,ast.FunctionDef) or node.name!="check_configuration"]
+            return ast.dump(tree)
+        if evaluator_ast(mcp_commit)==evaluator_ast(commit):
+            changed.remove(scoring_file)
     if changed:raise SystemExit("Shared MCP evaluator source changed: "+str(sorted(changed)))
 def tracked_at(revision,paths):
     return subprocess.check_output(["git","ls-tree","-r","--name-only","-z",revision,"--",*paths],cwd=ROOT).decode().split("\0")

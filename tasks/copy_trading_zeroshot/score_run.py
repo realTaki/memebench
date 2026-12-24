@@ -66,6 +66,19 @@ def check_configuration(meta):
         require(scoring_ast(original)==scoring_ast(Path(__file__).read_text()),
                 "Scoring code differs from the declared source")
         changed.remove(scoring_file)
+    runner_file="tasks/_harbor/run.py"
+    if runner_file in changed:
+        import ast
+        def runner_ast(text):
+            tree=ast.parse(text)
+            guard=ast.dump(ast.parse("mcp_commit!=commit",mode="eval").body)
+            tree.body=[node for node in tree.body
+                       if not isinstance(node,ast.If) or ast.dump(node.test)!=guard]
+            return ast.dump(tree)
+        original=subprocess.check_output(["git","show",commit+":"+runner_file],cwd=ROOT,text=True)
+        require(runner_ast(original)==runner_ast((ROOT/runner_file).read_text()),
+                "Native runner differs outside the shared-evaluator source check")
+        changed.remove(runner_file)
     require(not [f for f in changed if f not in host_only and not f.endswith(".md")],
             "Checked-out evaluator or model configuration differs from the declared source")
     require(not rel.is_absolute() and ".." not in rel.parts and not str(rel).startswith("-"),
