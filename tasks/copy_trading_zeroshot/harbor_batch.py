@@ -216,6 +216,8 @@ def reviewed_legacy_no_answer(job,directory,trial,record,observed):
     if len(entries)!=1:raise ValueError("Duplicate legacy review")
     r=entries[0]
     required={"result.json","artifacts/evidence/result.json","artifacts/evidence/provider.jsonl","agent/diagnostic.txt","agent/exit-code.txt"}
+    if r["reason"]=="legacy_unclassified_codex_failure":
+        required.update({"resources.json","artifacts/evidence/query-events.jsonl","artifacts/agent/native-tools.jsonl"})
     if set(r["artifact_hashes"])!=required or any(sha256((directory/f).read_bytes()).hexdigest()!=h for f,h in r["artifact_hashes"].items()):
         raise ValueError("Original legacy review artifacts changed")
     completed=[e for e in observed if e.get("event")=="response.completed"]
@@ -223,6 +225,36 @@ def reviewed_legacy_no_answer(job,directory,trial,record,observed):
     diag=(directory/"agent/diagnostic.txt").read_text()
     if r["reason"]=="legacy_unclassified_adapter_failure":
         cause="Adapter did not return a complete Boolean: error" in diag
+    elif r["reason"]=="legacy_unclassified_codex_failure":
+        # Exact reviewed old runtime failure with no retained SDK fault code.
+        # All provider responses completed and no data request remained open;
+        # this is a conservative $0 no-answer, NOT a verified participant
+        # cause or a fabricated successful native verifier.
+        q=[json.loads(l) for l in (directory/"artifacts/evidence/query-events.jsonl").read_text().splitlines()]
+        starts={x["request"] for x in q if x["event"]=="dispatch"}
+        closed={x["request"] for x in q if x["event"]=="completed"}
+        http=[e for e in observed if e.get("event")=="http"]
+        phase=trial["agent_execution"]
+        cause=(
+            'Adapter infrastructure: {"reason": "unclassified_infrastructure", "diagnostics": []}' in diag
+            and r.get("decision")=="unresolved_runtime_no_answer_skip"
+            and r.get("native_verifier")=="original_exception"
+            and record.get("submitted_at") is None and trial.get("verifier_result") is None
+            and 0<(_instant(phase["finished_at"])-_instant(phase["started_at"])).total_seconds()<SECONDS
+            and all(e["event"] in ("response.completed","response.done") for e in terminal)
+            and {e["request"] for e in http}=={e["request"] for e in terminal}
+            and len(http)==len(terminal)==len({e["request"] for e in http})
+            and starts==closed and not any(x["event"] in ("failed","cancelled") for x in q))
+        next_trial=r.get("next_trial_cancelled_before_agent","")
+        if not re.fullmatch(r"case-\d+__[a-zA-Z0-9]+",next_trial):cause=False
+        else:
+            next_result=job/next_trial/"result.json"
+            nxt=json.loads(next_result.read_text())
+            cause=(cause and int(next_trial.split("__")[0][5:])==record["item"]+1
+                   and sha256(next_result.read_bytes()).hexdigest()==r.get("next_result_sha256")
+                   and nxt.get("agent_execution") is None
+                   and (nxt.get("exception_info") or {}).get("exception_type")=="CancelledError"
+                   and not (job/next_trial/"artifacts/evidence/provider.jsonl").exists())
     elif r["reason"]=="legacy_output_token_limit":
         from tasks._harbor.outcome import diagnostics,pi_output_limit,is_output_limit
         cause=any(is_output_limit(n) or any(pi_output_limit(f) for f in n.get("failures",[]))
@@ -370,6 +402,11 @@ def reviewed_host_swap(job,directory,trial):
     return 0
 
 
+def provider_fault_diagnostic(text):
+    return any(f'"reason": "{reason}"' in text for reason in
+               ("provider_error","sdk_turn_failed","sdk_event_stream_failed"))
+
+
 def reviewed_provider_failure(job,directory,trial,record):
     """Retain one explicitly reviewed upstream failed terminal separately from scoring."""
     path=job/"private/provider-infrastructure-review.json"
@@ -396,7 +433,7 @@ def reviewed_provider_failure(job,directory,trial,record):
         r.get("reason")!="upstream_http_200_response_failed_terminal" or r.get("failed_terminal_usage")!="not_reported" or
         not terms or terms[-1]["event"]!="response.failed" or terms[-1].get("status")!="failed" or terms[-1].get("usage")!={}
         or len(terms)!=r["actual_http_requests"] or any(x.get("status")!=200 for x in rows if x["event"]=="http")
-        or {x.get("model") for x in terms}!={"gpt-6-luna"} or '"reason": "provider_error"' not in diagnostics
+        or {x.get("model") for x in terms}!={"gpt-6-luna"} or not provider_fault_diagnostic(diagnostics)
         or next_result.get("agent_execution") is not None):
         raise ValueError("Missing matching unsealed upstream failed terminal evidence")
     phase=trial["agent_execution"]
@@ -658,6 +695,13 @@ def reconcile_job(job, ordinals, *, roster=None, synthetic=False, entry=None, sh
         summary["provider_usage"]=summarize(meter_paths)
     if resource_review is not None:
         summary["resource_review"]=resource_review
+    unresolved=[d["item"] for d in details if d.get("no_answer_reason")=="legacy_unclassified_codex_failure"]
+    if unresolved:
+        summary["unclassified_runtime_no_answer"]={"ordinals":sorted(unresolved),"count":len(unresolved),
+            "native_verifier":"original_exception","score_treatment":"no_answer_zero_trade",
+            "sensitivity_excluding_unresolved":{"case_count":size-len(unresolved),
+                "realized_pnl_usd":metrics["realized_pnl_usd"],"gross_buy_usd":metrics["gross_buy_usd"],
+                "return_pct":metrics["return_pct"]}}
     if resume.is_file():
         summary["roster_commit"]=roster["commit"]
         summary["resumed"]=True

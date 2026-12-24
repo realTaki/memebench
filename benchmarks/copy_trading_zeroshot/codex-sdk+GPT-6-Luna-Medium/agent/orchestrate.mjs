@@ -12,6 +12,18 @@ const roles=Object.keys(toolsByRole),serverName='specialists', delegates=['deleg
 class Fault extends Error {constructor(code){super(code);this.code=code;}}
 const check=(ok,code)=>{if(!ok)throw new Fault(code);};
 const codeOf=(e,fallback)=>e instanceof Fault?e.code:fallback;
+// Only internal structural fault enums and already-metered totals leave the
+// disposable adapter; no exception messages, model text or hidden reasoning.
+const harborFaults=new Set(['missing_final_frame','invalid_final_output','missing_specialist_analysis',
+  'forbidden_web_search','unexpected_parent_route','cross_role_tool','sdk_turn_init_failed','sdk_turn_failed',
+  'sdk_event_stream_failed','missing_turn_completion','missing_turn_meter','specialist_launch_failed',
+  'specialist_turn_invalid','specialist_unavailable','canonical_mcp_preflight_failed','parent_launch_failed',
+  'incomplete_parent_dependencies','orchestrator_validation_failed','case_deadline']);
+export function harborFaultReceipt(error,usage,auth){
+  return {status:'error',follow:null,reason:harborFaults.has(error?.code)?error.code:'codex_unclassified_fault',
+    usage,auth,auth_mode:auth.mode};
+}
+
 const gateScript=fileURLToPath(new URL('./mcp_gate.py',import.meta.url));
 function specialistPrompt(h,prompt){
   // The coordinator authors the subagent prompt (including any time budget).

@@ -9,7 +9,7 @@ import {dirname,isAbsolute,join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {randomBytes} from 'node:crypto';
 import {createRequire} from 'node:module';
-import {orchestrate} from './orchestrate.mjs';
+import {orchestrate,harborFaultReceipt} from './orchestrate.mjs';
 import {completionContext,sealCompletion} from './completion-receipt.mjs';
 import {makeLauncher} from './launcher.mjs';
 import {selectAuth,applyApiAuth,publicAuth,safeError,assertSubscription} from './auth.mjs';
@@ -145,6 +145,11 @@ async function main() {
       const terminal=summarize();
       localTrace?.write({event:'decision',status:terminal.timeout?'timeout':'error',follow:terminal.timeout?false:null});
       if(!terminal.timeout){
+        if(harbor){
+          // Preserve exact structural fault and metered usage even when the SDK
+          // did not return a decision. The native attempt is not rerun here.
+          process.stdout.write(JSON.stringify(harborFaultReceipt(e,terminal.usage,authMetadata))+'\n');return;
+        }
         if(['invalid_final_output','missing_specialist_analysis'].includes(e.code)){
           process.stdout.write(JSON.stringify({status:'error',follow:null,reason:e.code,
             usage:terminal.usage,auth:authMetadata,auth_mode:authMetadata.mode})+'\n');return;

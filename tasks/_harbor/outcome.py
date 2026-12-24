@@ -3,10 +3,18 @@ import json
 import re
 
 NO_ANSWER_REASONS={"invalid_final_output","missing_specialist_analysis","adapter_timeout",
-                   "participant_error","unclassified_adapter_failure","legacy_unclassified_adapter_failure",
+                   "participant_error","unclassified_adapter_failure","legacy_unclassified_adapter_failure","legacy_unclassified_codex_failure",
                    "output_token_limit","legacy_output_token_limit"}
 INFRA_REASONS={"provider_error","incomplete_metering","transport_closed","transport_error",
                "actual_mcp_timeout","relay_closed","relay_timeout","mcp_timeout","connection_error"}
+CODEX_PARTICIPANT={"missing_final_frame":"invalid_final_output","invalid_final_output":"invalid_final_output",
+                   "missing_specialist_analysis":"missing_specialist_analysis","forbidden_web_search":"participant_error",
+                   "unexpected_parent_route":"participant_error","cross_role_tool":"participant_error"}
+CODEX_UNRESOLVED={"sdk_turn_init_failed","sdk_turn_failed","sdk_event_stream_failed","missing_turn_completion",
+                  "missing_turn_meter","specialist_launch_failed","specialist_turn_invalid","specialist_unavailable",
+                  "canonical_mcp_preflight_failed","parent_launch_failed","incomplete_parent_dependencies",
+                  "orchestrator_validation_failed","codex_unclassified_fault","case_deadline"}
+INFRA_REASONS.update(CODEX_UNRESOLVED)
 INFRA_PHASES={"mcp_setup","mcp_config","mcp_cleanup","tool_registry_validation",
               "provider_prepare","provider_request","provider_decode","provider_usage"}
 
@@ -76,6 +84,10 @@ def classify(parsed, stderr, rc):
     attempted=usage.get("requests")
     metered=usage.get("metered_requests")
     actual=isinstance(metered,int) and metered>0
+    if reason in CODEX_UNRESOLVED or reason in ("missing_final_frame","forbidden_web_search","unexpected_parent_route","cross_role_tool"):
+        notes.append({"event":"codex_sdk_fault","reason":reason,
+                      "requested_turns":attempted if type(attempted) is int and attempted>=0 else None,
+                      "metered_turns":metered if type(metered) is int and metered>=0 else None})
     limit=any(is_output_limit(n) or any(pi_output_limit(f) for f in n.get("failures",[])) for n in notes)
     infra=(reason in INFRA_REASONS and not (reason=="provider_error" and limit)) or parsed.get("auth_mode")!="subscription_oauth"
     for n in notes:
@@ -102,7 +114,9 @@ def classify(parsed, stderr, rc):
         return "no_answer","adapter_timeout",notes
     if infra or not actual:
         return "infrastructure",reason or "unclassified_infrastructure",notes
-    if reason in ("invalid_final_output","missing_specialist_analysis","participant_error"):
+    if reason in CODEX_PARTICIPANT:
+        return "no_answer",CODEX_PARTICIPANT[reason],notes
+    if reason=="participant_error":
         return "no_answer",reason,notes
     return "no_answer","unclassified_adapter_failure",notes
 

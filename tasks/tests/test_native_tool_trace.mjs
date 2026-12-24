@@ -6,7 +6,7 @@ import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
 import {createNativeLocalTrace} from '../copy_trading_zeroshot/agent/native-local-trace.mjs';
-import {orchestrate} from '../../benchmarks/copy_trading_zeroshot/codex-sdk+GPT-6-Luna-Medium/agent/orchestrate.mjs';
+import {orchestrate,harborFaultReceipt} from '../../benchmarks/copy_trading_zeroshot/codex-sdk+GPT-6-Luna-Medium/agent/orchestrate.mjs';
 import {toolsByRole} from '../../benchmarks/copy_trading_zeroshot/codex-sdk+GPT-6-Luna-Medium/agent/adapter.mjs';
 
 const commands=["python3 -c \"print('rows 3'); print('sk-fixture-secret-1234567890')\"",
@@ -88,5 +88,33 @@ test('pinned Pi Bash real success/failure result is observed without mutation',
     assert.equal(rows.length,4);assert.equal(rows[1].exit_code,0);assert.equal(rows[3].exit_code,7);
     assert.equal(rows[3].is_error,true);assert.equal(rows[1].tool_truncated,false);
     assert.ok(!readFileSync(path,'utf8').includes('sk-fixture-secret'));
+  }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+
+test('Codex missing final frame retains exact structural fault and meter in Harbor',async()=>{
+  const root=mkdtempSync(join(tmpdir(),'native-codex-fault-'));
+  try{
+    const work=join(root,'work');mkdirSync(work);
+    const binding='fixture-binding-012345';
+    const roles=Object.fromEntries(Object.entries(toolsByRole).map(([r,names])=>[r,{system:'fixture',user:'observation',tools:names.map(name=>({name}))}]));
+    const inventory={binding,parent_policy:'Assess the case.',roles,max_page_bytes:8192};
+    const launchRole=async()=>({async runStreamed(){return {events:(async function*(){
+      yield {type:'turn.completed',usage:{input_tokens:21,cached_input_tokens:10,output_tokens:3}};
+    })()};}});
+    const usage={requests:1,metered_requests:1,input_tokens:21,output_tokens:3};
+    await assert.rejects(orchestrate({inventory,binding,work,socket:join(root,'broker'),
+      receiptJournal:join(root,'meter.jsonl'),row:{sample_id:'1'.repeat(32)},
+      treatment:{model:'gpt-6-luna',effort:'medium'},deadlineMs:10000,launchRole,
+      canonical:{python:'/usr/bin/python3',pyPath:root,rolesConfig:root,home:root},onNative:()=>{}}),
+      error=>{
+        assert.equal(error.code,'missing_final_frame');
+        const receipt=harborFaultReceipt(error,usage,{mode:'subscription_oauth'});
+        assert.equal(receipt.reason,'missing_final_frame');assert.deepEqual(receipt.usage,usage);
+        assert.equal(receipt.follow,null);assert.equal(receipt.auth_mode,'subscription_oauth');
+        return true;
+      });
+    assert.equal(harborFaultReceipt({code:'sdk_turn_failed'},usage,{mode:'subscription_oauth'}).reason,'sdk_turn_failed');
+    assert.equal(harborFaultReceipt({code:'fake-secret-string'},usage,{mode:'subscription_oauth'}).reason,'codex_unclassified_fault');
   }finally{rmSync(root,{recursive:true,force:true});}
 });

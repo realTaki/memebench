@@ -34,3 +34,16 @@ class OutcomeTest(unittest.TestCase):
         result=classify(self.attempt,diag,0)
         self.assertEqual(result[0],"infrastructure")
         self.assertEqual(result[2][0]["leaves"][0]["exception_kind"],"ReadTimeout")
+
+
+    def test_codex_exact_structural_fault_preserves_classification(self):
+        result=classify({**self.attempt,"reason":"missing_final_frame"},"",0)
+        self.assertEqual(result[:2],("no_answer","invalid_final_output"))
+        self.assertEqual(result[2][0],{"event":"codex_sdk_fault","reason":"missing_final_frame",
+                                     "requested_turns":6,"metered_turns":6})
+        self.assertEqual(classify({**self.attempt,"reason":"cross_role_tool"},"",0)[:2],
+                         ("no_answer","participant_error"))
+        for reason in ("sdk_turn_failed","missing_turn_meter","codex_unclassified_fault"):
+            result=classify({**self.attempt,"reason":reason},"",0)
+            self.assertEqual(result[:2],("infrastructure",reason))
+            self.assertEqual(result[2][0]["reason"],reason)

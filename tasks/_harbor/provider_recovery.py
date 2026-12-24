@@ -11,7 +11,7 @@ import sys
 
 from tasks._harbor.meter import summarize
 from tasks._harbor.resources import verified
-from tasks.copy_trading_zeroshot.harbor_batch import prior_jobs, atomic_json, _instant
+from tasks.copy_trading_zeroshot.harbor_batch import prior_jobs, atomic_json, _instant, provider_fault_diagnostic
 
 TERMINALS={"response.completed","response.done","response.failed","response.incomplete"}
 TRANSIENT_CODES={None,"other","server_error","internal_server_error","service_unavailable","overloaded"}
@@ -75,7 +75,7 @@ def review(job):
         for percent in (h.get("quota") or {}).values():
             require(float(percent)<100,"Provider quota exhausted")
     diagnostic=d/"agent/diagnostic.txt"
-    require('"reason": "provider_error"' in diagnostic.read_text(),
+    require(provider_fault_diagnostic(diagnostic.read_text()),
             "Adapter did not confirm provider error")
     events_q=rows(evidence/"query-events.jsonl")
     dispatch={x["request"] for x in events_q if x["event"]=="dispatch"}
