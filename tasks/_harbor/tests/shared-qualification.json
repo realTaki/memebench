@@ -25,5 +25,17 @@
     "topology": "d272b9fc3bb89f1d988f86d57ccf9db5f8a7fa37113d08cd0c01177c6186e938",
     "zero_resources": "608e2b0119c92b462f861cdea680a42c499cfc8ddfdedc5676c5765d170dfd4b",
     "modeling_resources": "26f8bc8adc803a36e71838ce21a9a212119163e92cddb497df654f833b6746dc"
+  },
+  "primary_anchor_rotation_regression": {
+    "actual_docker_network_rotation": true,
+    "same_container": true,
+    "old_lane_removed": true,
+    "next_lane_connected": true,
+    "peer_lane_retained": true,
+    "inert_primary_retained": true,
+    "model_calls": 0,
+    "data_mounts": 0,
+    "date_utc": "2026-12-24T23:37Z",
+    "proof_sha256": "eed310ba9f5819c7588667495b26f476f18aa2b6d15a57c99dd58a350db2cd1f"
   }
 }

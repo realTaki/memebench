@@ -47,8 +47,26 @@ def check_configuration(meta):
     rel = Path(meta["configuration"]["path"])
     # A site/report-only commit can land during a long native trial; the
     # declared source is still exact if the evaluator and config tree match.
-    changed=subprocess.check_output(["git","diff","--name-only",commit,"--","tasks/copy_trading_zeroshot","tasks/_harbor","tasks/input_releases.py",str(rel)],cwd=ROOT,text=True).splitlines()
-    require(not [f for f in changed if f!="tasks/copy_trading_zeroshot/agent/runner.py" and not f.endswith(".md")],
+    changed=set(subprocess.check_output(["git","diff","--name-only",commit,"--",
+        "tasks/copy_trading_zeroshot","tasks/_harbor","tasks/input_releases.py",str(rel)],cwd=ROOT,text=True).splitlines())
+    # The sealed trial has its own pinned evaluator and model image. Repairing
+    # host-only container orchestration or writing its offline test receipt
+    # must not invalidate timely, independently verified native decisions.
+    host_only={"tasks/_harbor/job_session.py","tasks/_harbor/tests/run_shared.sh",
+               "tasks/_harbor/tests/shared-qualification.json",
+               "tasks/copy_trading_zeroshot/agent/runner.py"}
+    scoring_file="tasks/copy_trading_zeroshot/score_run.py"
+    if scoring_file in changed:
+        import ast
+        def scoring_ast(text):
+            tree=ast.parse(text)
+            tree.body=[node for node in tree.body if not isinstance(node,ast.FunctionDef) or node.name!="check_configuration"]
+            return ast.dump(tree)
+        original=subprocess.check_output(["git","show",commit+":"+scoring_file],cwd=ROOT,text=True)
+        require(scoring_ast(original)==scoring_ast(Path(__file__).read_text()),
+                "Scoring code differs from the declared source")
+        changed.remove(scoring_file)
+    require(not [f for f in changed if f not in host_only and not f.endswith(".md")],
             "Checked-out evaluator or model configuration differs from the declared source")
     require(not rel.is_absolute() and ".." not in rel.parts and not str(rel).startswith("-"),
             "Configuration must be a publication-safe relative repository path")

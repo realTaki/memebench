@@ -137,9 +137,16 @@ def start_shared_lane(env, job_name, *, real, task):
         fcntl.flock(lock,fcntl.LOCK_EX)
         p=subprocess.run(["docker","inspect","--format","{{.State.Running}}",name],capture_output=True,text=True)
         _docker("network","create",*([] if real else ["--internal"]),network)
+        anchor=name+"-anchor"
         try:
             if p.returncode:
-                _docker("run","-d","--name",name,"--network",network,"--network-alias","mcp-server","--init",
+                # Docker records the initial network in HostConfig.NetworkMode.
+                # Removing that first lane prevents future network.connect even
+                # while other lanes run. Give the shared container its own
+                # inert primary bridge for its entire lifetime.
+                _docker("network","create","--internal",anchor)
+                try:
+                    _docker("run","-d","--name",name,"--network",anchor,"--init",
                 "--label","org.memebench.shared-mcp-root="+str(root),
                 "--cpus","2","--memory","8g","--memory-swap","8g",
                 "--user",env["MEME_UID"]+":"+env["MEME_GID"],
@@ -149,6 +156,9 @@ def start_shared_lane(env, job_name, *, real, task):
                 "--mount",f"type=bind,source={root},target=/jobs",
                 "--mount",f"type=bind,source={root},target=/input/jobs,readonly",
                 "memebench-mcp:local","sleep","infinity")
+                except Exception:
+                    subprocess.run(["docker","network","rm",anchor],check=False,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+                    raise
             else:
                 info=json.loads(_docker("inspect",name))[0]
                 mounts={m["Destination"]:Path(m["Source"]).resolve() for m in info["Mounts"]}
@@ -156,7 +166,7 @@ def start_shared_lane(env, job_name, *, real, task):
                     or info["Image"]!=_docker("image","inspect","--format","{{.Id}}","memebench-mcp:local")
                     or mounts.get("/input/shared")!=common_shared or mounts.get("/input/examples")!=common_examples):
                     raise RuntimeError("Shared MCP container differs from this run's source or mounts")
-                _docker("network","connect","--alias","mcp-server",network,name)
+            _docker("network","connect","--alias","mcp-server",network,name)
         except Exception:
             subprocess.run(["docker","network","rm",network],check=False)
             raise

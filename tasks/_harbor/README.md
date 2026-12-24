@@ -208,11 +208,14 @@ modeling=$!
 wait "$zero"; zero_status=$?
 wait "$modeling"; modeling_status=$?
 docker rm -f "$MEME_SHARED_MCP_NAME"
+docker network rm "$MEME_SHARED_MCP_NAME-anchor"
 ```
 
 Create the root first. Each job starts/stops only its own native MCP process
-and private network; the outer owner stops the shared container only after
-both jobs end. The source tree and common shared/examples mount must remain
+and private network. The shared container stays attached to a dedicated inert
+internal primary network throughout its lifetime, so Docker accepts new lane
+networks after an earlier job is removed. No Agent joins this anchor. The outer
+owner stops the shared container and removes its anchor only after both queues end. The source tree and common shared/examples mount must remain
 the same for the entire shared run. Individual ZeroShot case containers still
 rotate independently, while Modeling keeps one session. The isolated
 synthetic qualification `tasks/_harbor/tests/run_shared.sh` uses no models; the [checked receipt](tests/shared-qualification.json) records the actual two-lane resource and verifier results.

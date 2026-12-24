@@ -11,7 +11,7 @@ export MEME_SHARED_MCP_JOB_ROOT="$jobroot"
 export MEME_SHARED_MCP_NAME="memebench-shared-smoke-$$-mcp"
 export MEME_SHARED_MCP_COMMON_SHARED="$root/tasks/_harbor/fixture/shared"
 export PYTHONDONTWRITEBYTECODE=1
-trap 'docker rm -f "$MEME_SHARED_MCP_NAME" >/dev/null 2>&1 || :' EXIT
+trap 'docker rm -f "$MEME_SHARED_MCP_NAME" >/dev/null 2>&1 || :; docker network rm "$MEME_SHARED_MCP_NAME-anchor" >/dev/null 2>&1 || :' EXIT
 tasks/_harbor/tests/copy_trading_zeroshot/run.sh --size 3 --jobs-dir "$jobroot/zero" > "$jobroot/zero.log" 2>&1 &
 zero=$!
 tasks/_harbor/tests/copy_trading_modeling/run.sh --size 20 --jobs-dir "$jobroot/modeling" > "$jobroot/modeling.log" 2>&1 &
