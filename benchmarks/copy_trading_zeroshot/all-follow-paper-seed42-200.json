@@ -1,0 +1,64 @@
+{
+  "baseline": "always-follow",
+  "dataset": {
+    "ref": "takiwang/memebench",
+    "task": {
+      "ref": "takiwang/memebench-copytrading-task",
+      "version": 1
+    },
+    "version": 1
+  },
+  "historical_v9_reference": {
+    "dataset": {
+      "ref": "takiwang/meme-bench",
+      "version": 9
+    },
+    "flat_cases": 2,
+    "followed_cases": 200,
+    "gross_buy_usd": 402.4580558179832,
+    "historical_results_jsonl_sha256": "6119c36b651d1eb4d67c393b8e61ca527b8a6b9bc0141347ba5fd17755580a8c",
+    "losing_cases": 106,
+    "note": "Ordered normalized invested/P&L pairs match 200/200 exactly; not a test of visible task data or all release contents.",
+    "ordered_economic_pairs_exactly_equal": 200,
+    "profitable_cases": 92,
+    "realized_pnl_usd": 29.171244880371233,
+    "return_pct": 7.2482695919905495,
+    "scored_cases": 200,
+    "source": "benchmarks/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/v9-paper-seed42-200/results.jsonl"
+  },
+  "label_hash_encoding": "SHA-256 of ordered UTF-8 compact sorted-key JSON lines including sample_id (lowercase hex), first_trade_amount_usd, gross_buy_cost_usd, gross_sell_proceeds_usd, net_swap_cashflow_usd, replay_status; LF after every record. Floating-point serialization as Python json.dumps(ensure_ascii=True, allow_nan=False, sort_keys=True, separators=(\",\",\":\")).",
+  "metrics": {
+    "flat_cases": 2,
+    "followed_cases": 200,
+    "gross_buy_usd": 402.4580558179832,
+    "losing_cases": 106,
+    "profitable_cases": 92,
+    "realized_pnl_usd": 29.171244880371233,
+    "return_pct": 7.2482695919905495,
+    "scored_cases": 200
+  },
+  "model_calls": 0,
+  "roster": {
+    "ordered_roster_sha256": "8a0d4213a4d455ad7e883f902b3101816e953be36357193aa5abe0f64161cf51",
+    "ordered_scoring_labels_sha256": "42d4f67eeed56c3f68dfa87ab59e92fb08cce738076fe9d936bd6421a3dda60c",
+    "paper_sample": true,
+    "roster_identity_encoding": "lowercase hex sample IDs, LF after each",
+    "roster_schema": "memebench-zeroshot-roster-v1",
+    "roster_source_commit": "e090378ad687925c9f8689bd148403ccd318a907",
+    "seed": 42,
+    "source_roster_document_sha256": "1760d06cf79cdaa6e7287b8dfa6b8c8a98649c132057151a27086a4a729ce3b3"
+  },
+  "schema": "memebench.copy-trading.all-follow-baseline.v1",
+  "scoring": "wallet-coin-replay-gross-buy-v1",
+  "source": {
+    "bytes": 2917203420,
+    "file": "tasks/copy_trading/examples.parquet",
+    "file_sha256": "7a8e02596c09e2989d666a118278f108ce6057524d03fd4ae38c126fa217ef2e",
+    "footer_sha256": "62a44e06ef4a1d1e4f0533de5b79db355db9be16f6cc1f542f7df80071d87687",
+    "scorer_checkout_commit": "ccb8f1c0dd087d72fa2afb2a53e7b369b7035202",
+    "scorer_function": "replay_metrics",
+    "scorer_path": "tasks/copy_trading_zeroshot/score_run.py",
+    "scorer_sha256": "3e68ef6152b0c0952a172070ee8aadd24250c7b239d147e8ae83bba0fc45694a"
+  },
+  "task": "copy_trading_zeroshot"
+}

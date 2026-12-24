@@ -1,0 +1,47 @@
+{
+  "baseline": "always-follow",
+  "dataset": {
+    "ref": "takiwang/memebench",
+    "task": {
+      "ref": "takiwang/memebench-copytrading-task",
+      "version": 1
+    },
+    "version": 1
+  },
+  "label_hash_encoding": "SHA-256 of ordered UTF-8 compact sorted-key JSON lines including sample_id (lowercase hex), first_trade_amount_usd, gross_buy_cost_usd, gross_sell_proceeds_usd, net_swap_cashflow_usd, replay_status; LF after every record. Floating-point serialization as Python json.dumps(ensure_ascii=True, allow_nan=False, sort_keys=True, separators=(\",\",\":\")).",
+  "metrics": {
+    "flat_cases": 1,
+    "followed_cases": 200,
+    "gross_buy_usd": 333.8314741399629,
+    "losing_cases": 99,
+    "profitable_cases": 100,
+    "realized_pnl_usd": 53.48731828352951,
+    "return_pct": 16.02225147324015,
+    "scored_cases": 200
+  },
+  "model_calls": 0,
+  "roster": {
+    "cutoff": "2024-10-17T14:43:57.963000+00:00",
+    "ordered_roster_sha256": "8e47e6f32f31feaaa30f285ad1322a2263e11f29ebb33689490d204d6cce24f2",
+    "ordered_scoring_labels_sha256": "37036b1d26ea8f56f925b5d1612dcb2d5f91725c753d9af0bee2cfdf60814c75",
+    "paper_sample": true,
+    "roster_identity_encoding": "concatenated 16-byte opaque sample IDs",
+    "roster_schema": "memebench-copy-trading-modeling-seeded-v1",
+    "roster_source_commit": "fb90005818778c8c762421381ea0bb994ff52c33",
+    "seed": 42,
+    "source_roster_document_sha256": "f7c91fcf14e2ee418ec4a4249d8aed459ff2425eb564cab15eba1384c5bd2c07"
+  },
+  "schema": "memebench.copy-trading.all-follow-baseline.v1",
+  "scoring": "wallet-coin-replay-gross-buy-v1",
+  "source": {
+    "bytes": 2917203420,
+    "file": "tasks/copy_trading/examples.parquet",
+    "file_sha256": "7a8e02596c09e2989d666a118278f108ce6057524d03fd4ae38c126fa217ef2e",
+    "footer_sha256": "62a44e06ef4a1d1e4f0533de5b79db355db9be16f6cc1f542f7df80071d87687",
+    "scorer_checkout_commit": "ccb8f1c0dd087d72fa2afb2a53e7b369b7035202",
+    "scorer_function": "replay_metrics",
+    "scorer_path": "tasks/copy_trading_zeroshot/score_run.py",
+    "scorer_sha256": "3e68ef6152b0c0952a172070ee8aadd24250c7b239d147e8ae83bba0fc45694a"
+  },
+  "task": "copy_trading_modeling"
+}
