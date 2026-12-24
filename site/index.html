@@ -7,8 +7,8 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Copy trading leaderboard · MEMEBench</title>
-  <link rel="stylesheet" href="assets/site.css?v=dfce8c7fdca8">
-  <script src="assets/leaderboard.js?v=244195aa5028" defer></script>
+  <link rel="stylesheet" href="assets/site.css?v=f52ce127b5b6">
+  <script src="assets/leaderboard.js?v=447f1a7fd08a" defer></script>
 </head>
 <body class="leaderboard">
   <a class="skip" href="#main">Skip to content</a>
@@ -24,6 +24,10 @@
     <section id="current-ranking" data-chart="3" aria-label="Copy trading results">
       <figure id="comparison" hidden>
         <div class="series-legend">
+          <div class="legend-group">
+            <span id="task-legend-label" class="legend-label">Task</span>
+            <ul id="task-legend" role="list" aria-labelledby="task-legend-label"></ul>
+          </div>
           <div class="legend-group">
             <span id="model-legend-label" class="legend-label">Model</span>
             <ul id="model-legend" role="list" aria-labelledby="model-legend-label"></ul>
@@ -57,11 +61,11 @@
           </aside>
         </div>
         <figcaption>
-          <span>Same 200 seed-42 cases. Solid markers: V9. Open markers: Harbor relay (historical).</span>
+          <span id="task-note">Same 200 seed-42 cases. Solid: V9. Open: Harbor relay (historical).</span>
           <span id="measure"></span>
           <span id="fx-note" hidden>Step-5 uses a fixed conversion of 1 CNY ≈ US$0.149676 (<a href="https://www.bankofcanada.ca/rates/exchange/daily-exchange-rates/">Bank of Canada, 11 Dec 2026</a>, 0.2151 ÷ 1.4371). Reports retain CNY.</span>
           <span id="omitted" role="status"></span>
-          <span id="frontier-key" class="frontier-key" hidden><strong>Pareto frontier.</strong> Among shown points, no other point is at least as far left and as high, while improving one of the two.</span>
+          <span id="frontier-key" class="frontier-key" hidden><strong>Pareto frontier.</strong> Within each task, no shown point is at least as far left and as high, while improving one of the two.</span>
         </figcaption>
       </figure>
       <div id="runs" class="scorecard">
@@ -297,6 +301,45 @@
           </dl>
           <p class="cost-explainer">Includes retries after a service error, three handoff errors and four invalid integers. Integer retries used corrected error feedback. Costs cover selected attempts.</p>
           <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/simple-agent+Step-5-Medium/v9-paper-seed42-200/report.md">View report<span class="sr"> for Simple + Step-5</span></a>
+        </article>
+        <article data-task="Modeling" data-protocol="harbor-direct-profit-sign" data-cases="200" data-arm="simple-agent+GPT-6-Luna-Medium+Modeling-Profit-Sign-Historical" data-copied="17" data-invested="18.201994486142805" data-pnl="0.8767971594067903" data-roi="4.817038924356871" data-currency="USD" data-cost="0.15207062" data-low="0.15207062" data-high="0.15207062">
+          <h3>Simple Agent</h3>
+          <p>GPT-6 Luna · Medium · Modeling · Native direct, profit-sign (historical)</p>
+          <dl>
+            <div class="primary-stat positive"><dt>Realized P&amp;L</dt><dd>+$0.88</dd></div>
+            <div class="primary-stat positive"><dt>ROI</dt><dd>+4.82%</dd></div>
+            <div><dt>Copies</dt><dd>17 (8.5%)</dd></div>
+            <div><dt>Capital</dt><dd>$18.20</dd></div>
+            <div><dt>Cost/task</dt><dd>0.076¢</dd></div>
+          </dl>
+          <p class="cost-explainer">Reference API base rates, total fit + live usage per 200 cases.</p>
+          <a href="https://github.com/realTaki/memebench/blob/e090378ad687925c9f8689bd148403ccd318a907/benchmarks/copy_trading_modeling/native-direct-profit-sign-seed42-200.md">View report<span class="sr"> for Simple Agent + historical native direct Modeling</span></a>
+        </article>
+        <article data-task="Modeling" data-protocol="harbor-direct-profit-sign" data-cases="200" data-arm="pi-agent-session+GPT-6-Luna-Medium+Modeling-Profit-Sign-Historical" data-copied="78" data-invested="118.59261297123825" data-pnl="26.97454252331563" data-roi="22.745550374084132" data-currency="USD" data-cost="0.58872787" data-low="0.58872787" data-high="0.58872787">
+          <h3>Pi</h3>
+          <p>GPT-6 Luna · Medium · Modeling · Native direct, profit-sign (historical)</p>
+          <dl>
+            <div class="primary-stat positive"><dt>Realized P&amp;L</dt><dd>+$26.97</dd></div>
+            <div class="primary-stat positive"><dt>ROI</dt><dd>+22.75%</dd></div>
+            <div><dt>Copies</dt><dd>78 (39.0%)</dd></div>
+            <div><dt>Capital</dt><dd>$118.59</dd></div>
+            <div><dt>Cost/task</dt><dd>0.294¢</dd></div>
+          </dl>
+          <p class="cost-explainer">Reference API base rates, total fit + live usage per 200 cases.</p>
+          <a href="https://github.com/realTaki/memebench/blob/e090378ad687925c9f8689bd148403ccd318a907/benchmarks/copy_trading_modeling/native-direct-profit-sign-seed42-200.md">View report<span class="sr"> for Pi + historical native direct Modeling</span></a>
+        </article>
+        <article data-task="Modeling" data-protocol="harbor-direct-profit-sign" data-cases="200" data-arm="codex-sdk+GPT-6-Luna-Medium+Modeling-Profit-Sign-Historical" data-copied="28" data-invested="32.09426859109892" data-pnl="16.301298140058133" data-roi="50.79192907539624" data-currency="USD" data-cost="0.03685967" data-low="0.03685967" data-high="0.03685967">
+          <h3>Codex</h3>
+          <p>GPT-6 Luna · Medium · Modeling · Native direct, profit-sign (historical)</p>
+          <dl>
+            <div class="primary-stat positive"><dt>Realized P&amp;L</dt><dd>+$16.30</dd></div>
+            <div class="primary-stat positive"><dt>ROI</dt><dd>+50.79%</dd></div>
+            <div><dt>Copies</dt><dd>28 (14.0%)</dd></div>
+            <div><dt>Capital</dt><dd>$32.09</dd></div>
+            <div><dt>Cost/task</dt><dd>0.018¢</dd></div>
+          </dl>
+          <p class="cost-explainer">Reference API base rates, total fit + live usage per 200 cases.</p>
+          <a href="https://github.com/realTaki/memebench/blob/e090378ad687925c9f8689bd148403ccd318a907/benchmarks/copy_trading_modeling/native-direct-profit-sign-seed42-200.md">View report<span class="sr"> for Codex + historical native direct Modeling</span></a>
         </article>
       </div>
     </section>

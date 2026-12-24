@@ -424,6 +424,7 @@ path.up, path.down { stroke: currentColor; }
 #comparison .hit { fill: transparent; }
 #comparison .dot { fill: currentColor; stroke: white; stroke-width: 1.6; }
 #comparison .point[data-protocol="harbor-relay"] .dot { fill: white; stroke: currentColor; stroke-width: 2.2; }
+#comparison .point[data-protocol="harbor-direct-profit-sign"] .dot { fill-opacity: .32; stroke: currentColor; stroke-width: 2.2; }
 #comparison .halo { pointer-events: none; fill: none; stroke: currentColor; stroke-width: 1.6; opacity: 0; }
 #comparison .point[aria-pressed="true"] .halo, #comparison .point:hover .halo { opacity: 1; }
 #comparison .name { fill: var(--ink); font-weight: 650; font-size: 14px; letter-spacing: -.015em; }

@@ -20,15 +20,18 @@
   // Bank of Canada, 11 Dec 2026: CAD per CNY / CAD per USD.
   // Freeze the cross-rate so the chart can be reproduced offline.
   const usdRates = new Map([["USD", 1], ["CNY", 0.2151 / 1.4371]]);
+  const taskLegend = figure.querySelector("#task-legend");
+  const taskNote = figure.querySelector("#task-note");
   const modelLegend = figure.querySelector("#model-legend");
   const harnessLegend = figure.querySelector("#harness-legend");
   const resetFilters = figure.querySelector("#show-all");
   const filterStatus = figure.querySelector("#filter-status");
   const emptySelection = figure.querySelector(".empty-selection");
-  const excluded = {model: new Set(), harness: new Set()};
+  const excluded = {task: new Set(["Modeling"]), model: new Set(), harness: new Set()};
   const labels = entry => {
     const harness = entry.querySelector("h3").textContent.trim();
     return {
+      task: entry.dataset.task || "ZeroShot",
       model: entry.querySelector("h3 + p")?.textContent.split(" · ")[0] || "Unknown model",
       harness: harness === "Simple" ? "Simple Agent" : harness
     };
@@ -138,16 +141,18 @@
   }
 
   function initLegend(list, values, type) {
-    for (const value of [...new Set(values)].sort()) {
+    for (const value of [...new Set(values)].sort(type === "task" ? (a, b) => b.localeCompare(a) : undefined)) {
       const item = document.createElement("li");
       const button = document.createElement("button");
       button.type = "button";
       button.className = "legend-toggle";
-      button.setAttribute("aria-pressed", "true");
+      button.setAttribute("aria-pressed", String(!excluded[type].has(value)));
       button.setAttribute("aria-controls", svg.id);
-      const key = shape(button, "svg", {viewBox: "0 0 20 20", "aria-hidden": "true", focusable: "false"});
-      if (type === "model") button.dataset.ink = modelColor(value);
-      marker(key, type === "model" ? "circle" : harnessShape(value), 10, 10, 6, {class: "swatch"});
+      if (type !== "task") {
+        const key = shape(button, "svg", {viewBox: "0 0 20 20", "aria-hidden": "true", focusable: "false"});
+        if (type === "model") button.dataset.ink = modelColor(value);
+        marker(key, type === "model" ? "circle" : harnessShape(value), 10, 10, 6, {class: "swatch"});
+      }
       const label = document.createElement("span");
       label.textContent = value;
       button.append(label);
@@ -203,7 +208,7 @@
   }
 
   // Prefer a directly adjacent label; keep the text clear of points, ranges and other labels.
-  function annotate(p, occupied, left, width, bottom, frontier) {
+  function annotate(p, occupied, left, width, bottom, frontiers) {
     const {group, px, py, name, summary} = p;
     const label = shape(group, "g", {});
     const title = shape(label, "text", {class: "name", y: 15}, name);
@@ -228,12 +233,12 @@
       if (x < left || x + w > width - 1 || y < 0 || y + h > bottom + 8) continue;
       if (occupied.some(r => x < r.right && x + w > r.left && y < r.bottom && y + h > r.top)) continue;
       // Keep the dashed line legible between adjacent markers.
-      if (frontier.some((b, i) => {
+      if (frontiers.some(frontier => frontier.some((b, i) => {
         const a = frontier[i - 1];
         if (!a || a.px === b.px || b.px < x || a.px > x + w) return false;
         const lineY = u => a.py + (b.py - a.py) * (u - a.px) / (b.px - a.px);
         return lineY(Math.max(x, a.px)) >= y && lineY(Math.min(x + w, b.px)) <= y + h;
-      })) continue;
+      }))) continue;
       occupied.push({left: x - 6, top: y - 6, right: x + w + 6, bottom: y + h + 6});
       label.setAttribute("transform", "translate(" + x + " " + y + ")");
       const hit = shape(label, "rect", {class: "hit", x: -3, y: -3, width: w + 6, height: h + 6});
@@ -249,7 +254,7 @@
 
   function onFrontier(point, candidates) {
     return !candidates.some(other =>
-      other.a <= point.a && other.b >= point.b &&
+      other.task === point.task && other.a <= point.a && other.b >= point.b &&
       (other.a < point.a || other.b > point.b));
   }
 
@@ -264,10 +269,11 @@
     svg.setAttribute("aria-label", metric[y] + " by " + metric[x] + ". Select an agent to see its report.");
     for (const entry of runs) {
       const d = entry.dataset;
-      const {model, harness} = labels(entry);
-      const protocol = d.protocol === "harbor-relay" ? "harbor-relay" : "v9";
-      const name = harness + " · " + model.replace(/^GPT-/, "") +
-        (protocol === "harbor-relay" ? " · Harbor relay" : model === "GPT-6 Luna" ? " · V9" : "");
+      const {task, model, harness} = labels(entry);
+      const protocol = d.protocol || "v9";
+      const suffix = protocol === "harbor-direct-profit-sign" ? " · Modeling old" :
+        protocol === "harbor-relay" ? " · Harbor relay" : model === "GPT-6 Luna" ? " · V9" : "";
+      const name = harness + " · " + model.replace(/^GPT-/, "") + suffix;
       const n = number(d.cases);
       const rate = usdRates.get(d.currency);
       const centsPerTask = value => value !== null && value >= 0 && n > 0 && rate !== undefined
@@ -282,11 +288,11 @@
       const low = centsPerTask(number(d.low)), high = centsPerTask(number(d.high));
       const range = x === "cost" && low !== null && high !== null && low >= 0 && low <= a && high >= a && high > low;
       const summary = format(x, a) + " · " + (b > 0 ? "+" : "") + format(y, b);
-      candidates.push({entry, name, model, harness, protocol, a, b, cost, low, high, range, summary});
+      candidates.push({entry, name, task, model, harness, protocol, a, b, cost, low, high, range, summary});
     }
-    points = candidates.filter(p => !excluded.model.has(p.model) && !excluded.harness.has(p.harness))
+    points = candidates.filter(p => !excluded.task.has(p.task) && !excluded.model.has(p.model) && !excluded.harness.has(p.harness))
       .sort((u, v) => v.b - u.b);
-    resetFilters.hidden = excluded.model.size === 0 && excluded.harness.size === 0;
+    resetFilters.hidden = Object.values(excluded).every(set => set.size === 0);
     emptySelection.hidden = points.length > 0;
     emptySelection.textContent = candidates.length ? "No runs match these filters." : "No runs have both selected metrics.";
     const status = points.length ? "Showing " + points.length + " of " + candidates.length + " plottable runs." : emptySelection.textContent;
@@ -295,7 +301,11 @@
       ? " Missing comparable " + metric[x] + " or " + metric[y] + ": " + omitted.join(", ") + "." : "";
     figure.querySelector("#measure").textContent = captions[x] + (points.length ? " Hover or select a point for details." : "");
     const fx = figure.querySelector("#fx-note");
-    if (fx) fx.hidden = x !== "cost";
+    if (fx) fx.hidden = x !== "cost" || !points.some(p => p.entry.dataset.currency === "CNY");
+    const taskNotes = [];
+    if (!excluded.task.has("ZeroShot")) taskNotes.push("Solid: ZeroShot V9. Open: ZeroShot relay (historical).");
+    if (!excluded.task.has("Modeling")) taskNotes.push("Tinted: Modeling direct, profit-sign (historical).");
+    taskNote.textContent = "Same 200 seed-42 cases. " + taskNotes.join(" ");
     svg.classList.toggle("empty", !points.length);
     figure.querySelector("#frontier-key").hidden = !points.length;
     if (!points.length) {
@@ -318,16 +328,20 @@
 
     const frontier = points.filter(p => onFrontier(p, points)).sort((a, b) => a.a - b.a);
     const frontierSet = new Set(frontier);
-    const coordinates = [...new Set(frontier.map(p => X(p.a) + "," + Y(p.b)))];
-    if (coordinates.length > 1) {
-      shape(svg, "polyline", {class: "frontier-line", points: coordinates.join(" "), "aria-hidden": "true"});
+    // Separate frontiers: different task protocols are not a pooled ranking.
+    const frontiers = [...new Set(frontier.map(p => p.task))].map(task => frontier.filter(p => p.task === task));
+    for (const series of frontiers) {
+      const coordinates = [...new Set(series.map(p => X(p.a) + "," + Y(p.b)))];
+      if (coordinates.length > 1) {
+        shape(svg, "polyline", {class: "frontier-line", "data-task": series[0].task, points: coordinates.join(" "), "aria-hidden": "true"});
+      }
     }
 
     const occupied = [];
     const radius = width < 500 ? 6 : 7.5;
     for (const p of points) {
-      const group = shape(svg, "g", {class: "point", "data-protocol": p.protocol, "data-ink": modelColor(p.model), "data-marker": harnessShape(p.harness), role: "button", tabindex: "0", "aria-pressed": "false", "aria-expanded": "false", "aria-controls": "point-details",
-        "aria-label": p.name + ", " + metric[x] + " " + format(x, p.a) + ", " + metric[y] + " " + format(y, p.b) +
+      const group = shape(svg, "g", {class: "point", "data-task": p.task, "data-protocol": p.protocol, "data-ink": modelColor(p.model), "data-marker": harnessShape(p.harness), role: "button", tabindex: "0", "aria-pressed": "false", "aria-expanded": "false", "aria-controls": "point-details",
+        "aria-label": p.task + ": " + p.name + ", " + metric[x] + " " + format(x, p.a) + ", " + metric[y] + " " + format(y, p.b) +
           (frontierSet.has(p) ? ", on the Pareto frontier." : "")});
       const px = X(p.a), py = Y(p.b);
       Object.assign(p, {group, px, py});
@@ -367,7 +381,7 @@
         }
       });
     }
-    for (const p of frontier) annotate(p, occupied, left, width, bottom, frontier);
+    for (const p of frontier) annotate(p, occupied, left, width, bottom, frontiers);
     const current = points.find(p => p.entry === selected);
     if (pinned && current) showDetails(current, true);
     else clearDetails();
@@ -387,9 +401,10 @@
     }
   }
 
-  if (!plot || !svg || !detail || !closeButton || !modelLegend || !harnessLegend ||
+  if (!plot || !svg || !detail || !closeButton || !taskLegend || !taskNote || !modelLegend || !harnessLegend ||
       !resetFilters || !filterStatus || !emptySelection || !runs.length) return;
   const series = runs.map(labels);
+  initLegend(taskLegend, series.map(p => p.task), "task");
   initLegend(modelLegend, series.map(p => p.model), "model");
   initLegend(harnessLegend, series.map(p => p.harness), "harness");
   resetFilters.addEventListener("click", () => {
