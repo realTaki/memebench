@@ -13,7 +13,7 @@ import {orchestrate,harborFaultReceipt} from './orchestrate.mjs';
 import {completionContext,sealCompletion} from './completion-receipt.mjs';
 import {makeLauncher} from './launcher.mjs';
 import {selectAuth,applyApiAuth,publicAuth,safeError,assertSubscription} from './auth.mjs';
-import {step5Base} from '../../../../tasks/copy_trading_zeroshot/providers/step5/provider.mjs';
+import {step5Base} from '../../_shared/step5/provider.mjs';
 import {openLocalTrace} from './local-trace.mjs';
 import {createNativeLocalTrace,NATIVE_TRACE_PATH} from '../../../../tasks/copy_trading_zeroshot/agent/native-local-trace.mjs';
 

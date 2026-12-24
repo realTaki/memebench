@@ -8,7 +8,7 @@ import {spawn} from 'node:child_process';
 import {mkdtemp, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
-import {step5Base} from '../../../tasks/copy_trading_zeroshot/providers/step5/provider.mjs';
+import {step5Base} from '../_shared/step5/provider.mjs';
 import {createInterface} from 'node:readline';
 import {fileURLToPath} from 'node:url';
 import {createAgentSession, createReadToolDefinition, createWriteToolDefinition, createEditToolDefinition, DefaultResourceLoader, ModelRuntime, SessionManager, SettingsManager} from '@earendil-works/pi-coding-agent';

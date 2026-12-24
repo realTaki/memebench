@@ -92,9 +92,9 @@ The agent now uses MCP's schema and transport checks for the bound page and
 still validates PNG format. The old 3 MB cap on requests and Node results,
 32 kB serialized reply check and 12 MB Python stream/JSON check could
 reject valid messages, including encrypted reasoning. They were local
-checks, not provider limits. The Step-5 request now uses the time left in
-the case instead of a separate 90-second timeout; the standalone command
-also uses the 300-second case alarm for inference. Provider context windows,
+checks, not provider limits. Benchmark-specific transport adapters should
+use the time remaining in the case; the standalone command uses a
+300-second case alarm for inference. Provider context windows,
 generation limits, availability and the native MCP contract still apply.
 Do not combine results from the earlier agent or prompt with this protocol.
 

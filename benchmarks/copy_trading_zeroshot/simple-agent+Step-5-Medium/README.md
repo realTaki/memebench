@@ -1,5 +1,10 @@
 # Step-5 API setup (Simple, Pi and Codex SDK)
 
+The three Step-5 benchmark arms share only their local provider setup in
+[`../_shared/step5/`](../_shared/step5/); the task contains no Step-5
+provider implementation or required credentials. Other benchmark authors
+provide their own model transport against the same task contract.
+
 All three Step-5 arms already read their provider credentials from the environment:
 
 | Variable | Value |

@@ -4,9 +4,9 @@ import {fileURLToPath} from 'node:url';
 import {dirname, join, resolve} from 'node:path';
 import {mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
-import {probeSandbox} from '../../../../benchmarks/copy_trading_zeroshot/codex-sdk+GPT-6-Luna-Medium/agent/launcher.mjs';
+import {probeSandbox} from '../codex-sdk+GPT-6-Luna-Medium/agent/launcher.mjs';
 
-const root = fileURLToPath(new URL('../../../../', import.meta.url));
+const root = fileURLToPath(new URL('../../../', import.meta.url));
 const base = root;
 const req = createRequire(join(base, 'package.json'));
 const pkg = file => JSON.parse(readFileSync(file, 'utf8'));
@@ -34,7 +34,7 @@ if (!pi) {
     // A non-secret marker selects the same process-isolation checks as live.
     // The native sandbox probe strips all provider credentials before spawn.
     await probeSandbox({cwd,hidden:[join(root,'tasks'),resolve(data),...(taskData?[resolve(taskData)]:[]),sentinel],
-      env:{BENCH_CODEX_BIN:bin,PATH:'/usr/bin:/bin',HOME:home,CODEX_HOME:home,STEP5_API_KEY:'no-credential'},
+      env:{BENCH_CODEX_BIN:bin,PATH:'/usr/bin:/bin',HOME:home,CODEX_HOME:home,CODEX_API_KEY:'no-credential'},
       signal:AbortSignal.timeout(30000)});
   } finally { rmSync(dir,{recursive:true,force:true}); }
 }

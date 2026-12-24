@@ -24,7 +24,6 @@ from tasks.copy_trading_zeroshot.agent.local_trace import LocalTrace, emit as tr
 
 # Explicit model and effort allowlist, scoped to this adapter process.
 MODELS=("gpt-6-luna","gpt-6.1-terra","gpt-6.2-sol","gpt-6.2-astra","gpt-6.3-astra")
-transport.MODEL_EFFORTS={**transport.MODEL_EFFORTS,**{model:transport.MODEL_EFFORTS[model] | {"medium"} for model in ("gpt-6.2-sol","gpt-6.2-astra")}, "gpt-6.3-astra": {"medium"}, "gpt-6.1-terra": {"medium"}}
 
 class CaseTimeout(Stop):
     """Keep case deadlines identifiable through MCP context cleanup."""

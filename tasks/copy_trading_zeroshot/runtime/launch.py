@@ -200,6 +200,15 @@ def append_trace_index(run_dir, record):
         print("Private trace index write failed; case result is unchanged.", file=sys.stderr)
 
 
+def apply_auth_expectation(result, expected):
+    """Preserve the configured benchmark arm's auth treatment in its ledger."""
+    if expected is not None:
+        if result.get("auth_mode", expected) != expected:
+            result.update(status="error", follow=None, reason="auth_mode_mismatch")
+        result["auth_mode"] = expected
+    return result
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("arm_dir", type=Path, help=argparse.SUPPRESS)
@@ -214,6 +223,8 @@ def main():
     p.add_argument("--case-timeout", type=int, default=300, help="Seconds allowed for one item (default: 300)")
     p.add_argument("--strict-tool-arguments", action="store_true",
                    help="Use strict provider schemas for GPT Simple Agent tools")
+    p.add_argument("--expected-auth-mode", choices=("api_key", "subscription_oauth"),
+                   help="Pinned authentication treatment of the selected benchmark adapter")
     p.add_argument("--local-trace", action="store_true", help="Keep private per-case traces in ignored processing/runtime")
     p.add_argument("--chart-diagnostics", action="store_true",
                    help="Enable payload-free local MCP chart failure categories; tool schema unchanged")
@@ -333,11 +344,7 @@ def main():
                     ROOT / "benchmarks/copy_trading_zeroshot/codex-sdk+GPT-6-Luna-Medium/agent/run.mjs") else None)
                 out.update(run_case(adapter, job, args.case_timeout, case_tmp=case_tmp))
                 out.update(read_meter(meter, binding))
-                if arm["model"] == "step-5":
-                    # A pinned Step-5 arm has no subscription or alternate provider route.
-                    if out.get("auth_mode", "api_key") != "api_key":
-                        out.update(status="error", follow=None, reason="auth_mode_mismatch")
-                    out["auth_mode"] = "api_key"
+                apply_auth_expectation(out, args.expected_auth_mode)
                 if trace_dir is not None:
                     transcript = trace_dir / f"{item:05}.jsonl"
                     append_trace_index(trace_dir, {"event": "case_finished", **out, "trace":

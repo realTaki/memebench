@@ -7,7 +7,6 @@ from .prompts import ROLE_PROMPTS
 from .json_diagnostics import classify_json_shape
 
 MODEL_EFFORTS = {
-    "step-5": {"medium"},
     "gpt-6-luna": {"medium"},
     "gpt-6.2-sol": {"high", "xhigh", "max", "ultra"},
     "gpt-6.2-astra": {"high", "xhigh", "max", "ultra"},
