@@ -41,8 +41,7 @@
   };
   // Keep each published model's color as new results arrive or axes change.
   const modelColors = new Map([
-    ["GPT-6.3 Astra", 0], ["GPT-6 Luna", 1], ["GPT-6.2 Sol", 2], ["GPT-6.1 Terra", 3],
-    ["Step-5", 4]
+    ["GPT-6.3 Astra", 0], ["GPT-6 Luna", 1], ["GPT-6.2 Sol", 2], ["GPT-6.1 Terra", 3]
   ]);
   const harnessShapes = new Map([["Simple Agent", "circle"], ["Pi", "square"], ["Codex", "triangle"]]);
   const modelColor = model => modelColors.get(model.replace(/‑/g, "-")) ?? 6;

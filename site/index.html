@@ -7,8 +7,8 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Copy trading leaderboard · MEMEBench</title>
-  <link rel="stylesheet" href="assets/site.css?v=dc632cf47c23">
-  <script src="assets/leaderboard.js?v=066fca591e06" defer></script>
+  <link rel="stylesheet" href="assets/site.css?v=de5724ddc2c8">
+  <script src="assets/leaderboard.js?v=09e9f79c4503" defer></script>
 </head>
 <body class="leaderboard">
   <a class="skip" href="#main">Skip to content</a>
@@ -64,7 +64,6 @@
         <figcaption>
           <span id="task-note">200 seed-42 cases per task; different task rosters. Older ZeroShot runs are marked historical.</span>
           <span id="measure"></span>
-          <span id="fx-note" hidden>Step-5 uses a fixed conversion of 1 CNY ≈ US$0.149676 (<a href="https://www.bankofcanada.ca/rates/exchange/daily-exchange-rates/">Bank of Canada, 11 Dec 2026</a>, 0.2151 ÷ 1.4371). Reports retain CNY.</span>
           <span id="omitted" role="status"></span>
           <span id="baseline-key" class="baseline-key" hidden></span>
           <span id="frontier-key" class="frontier-key" hidden><strong>Pareto frontier.</strong> Within each task’s current protocol, no shown current point is at least as far left and as high, while improving one of the two.</span>
@@ -309,51 +308,6 @@
           <p class="time-explainer">Decision mean: 200 selected answers.</p>
           <p class="cost-explainer">Estimated at API list prices, not a subscription charge.</p>
           <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/codex-sdk+GPT-6.1-Terra-Medium/v9-paper-seed42-200/report.md">View report<span class="sr"> for Codex + GPT-6.1 Terra</span></a>
-        </article>
-        <article data-cases="200" data-arm="codex-sdk+Step-5-Medium" data-copied="69" data-invested="153.2582107487904" data-pnl="29.659221194101967" data-roi="19.352451688684518" data-currency="CNY" data-cost="186.4758480" data-low="186.4758480" data-high="186.4758480" data-time="43.551473895" data-time-n="200" data-time-scope="decision-accepted">
-          <h3>Codex</h3>
-          <p>Step-5 · Medium · V9 (historical)</p>
-          <dl>
-            <div class="primary-stat positive"><dt>Realized P&amp;L</dt><dd>+$29.66</dd></div>
-            <div class="primary-stat positive"><dt>ROI</dt><dd>+19.35%</dd></div>
-            <div><dt>Copies</dt><dd>69 (34.5%)</dd></div>
-            <div><dt>Capital</dt><dd>$153.26</dd></div>
-            <div><dt>Cost/task</dt><dd>CNY 0.9324</dd></div>
-            <div><dt>Time/task</dt><dd>43.55 s</dd></div>
-          </dl>
-          <p class="time-explainer">Decision mean: 200 selected answers.</p>
-          <p class="cost-explainer">Includes retries after 7 errors, including a missing wallet observation in case 196. Cost covers selected attempts.</p>
-          <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/codex-sdk+Step-5-Medium/v9-paper-seed42-200/report.md">View report<span class="sr"> for Codex + Step-5</span></a>
-        </article>
-        <article data-cases="200" data-arm="pi-agent-session+Step-5-Medium" data-copied="47" data-invested="86.04494320332954" data-pnl="-0.4772809700880904" data-roi="-0.5546879948078365" data-currency="CNY" data-cost="132.5735560" data-low="132.5735560" data-high="132.5735560" data-time="32.35273527" data-time-n="200" data-time-scope="decision-accepted">
-          <h3>Pi</h3>
-          <p>Step-5 · Medium · V9 (historical)</p>
-          <dl>
-            <div class="primary-stat negative"><dt>Realized P&amp;L</dt><dd>−$0.48</dd></div>
-            <div class="primary-stat negative"><dt>ROI</dt><dd>-0.55%</dd></div>
-            <div><dt>Copies</dt><dd>47 (23.5%)</dd></div>
-            <div><dt>Capital</dt><dd>$86.04</dd></div>
-            <div><dt>Cost/task</dt><dd>CNY 0.6629</dd></div>
-            <div><dt>Time/task</dt><dd>32.35 s</dd></div>
-          </dl>
-          <p class="time-explainer">Decision mean: 200 selected answers.</p>
-          <p class="cost-explainer">Includes four retries: one service error and three tool errors. Cost covers selected attempts.</p>
-          <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/pi-agent-session+Step-5-Medium/v9-paper-seed42-200/report.md">View report<span class="sr"> for Pi + Step-5</span></a>
-        </article>
-        <article data-cases="200" data-arm="simple-agent+Step-5-Medium" data-copied="8" data-invested="8.0" data-pnl="14.041513902278908" data-roi="175.51892377848634" data-currency="CNY" data-cost="124.3049886" data-low="124.3049886" data-high="124.3049886" data-time="52.288538105" data-time-n="200" data-time-scope="decision-accepted">
-          <h3>Simple</h3>
-          <p>Step-5 · Medium · V9 (historical)</p>
-          <dl>
-            <div class="primary-stat positive"><dt>Realized P&amp;L</dt><dd>+$14.04</dd></div>
-            <div class="primary-stat positive"><dt>ROI</dt><dd>+175.52%</dd></div>
-            <div><dt>Copies</dt><dd>8 (4.0%)</dd></div>
-            <div><dt>Capital</dt><dd>$8.00</dd></div>
-            <div><dt>Cost/task</dt><dd>CNY 0.6215</dd></div>
-            <div><dt>Time/task</dt><dd>52.29 s</dd></div>
-          </dl>
-          <p class="time-explainer">Decision mean: 200 selected answers.</p>
-          <p class="cost-explainer">Includes retries after a service error, three handoff errors and four invalid integers. Integer retries used corrected error feedback. Costs cover selected attempts.</p>
-          <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/simple-agent+Step-5-Medium/v9-paper-seed42-200/report.md">View report<span class="sr"> for Simple + Step-5</span></a>
         </article>
         <article data-task="ZeroShot" data-protocol="harbor-direct-pnl-v5" data-cases="200" data-arm="simple-agent+GPT-6.3-Astra-Medium+ZeroShot-PnL-v5-Direct" data-copied="87" data-invested="205.52285682736826" data-pnl="24.907555769451676" data-roi="12.119117140519858" data-currency="USD" data-cost="32.93628" data-time="44.278418224999996" data-time-n="200" data-time-scope="agent-accepted">
           <h3>Simple Agent</h3>

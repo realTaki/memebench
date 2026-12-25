@@ -85,6 +85,30 @@ section { margin-top: 2.6rem; }
   .mast a { padding-block: .48rem; }
 }
 
+/* Task-specific Progress views: one current cohort visible at a time. */
+.progress .progress-task-switch {
+  width: fit-content; gap: .125rem; padding: .2rem; margin: 0 0 1rem;
+  font-size: .95rem; color: var(--quiet); background: var(--faint);
+  border: 1px solid var(--rule); border-radius: .875rem;
+}
+.progress .progress-task-switch label { min-width: 7.5rem; }
+#progress-zeroshot:checked ~ .progress-task-switch [for="progress-zeroshot"],
+#progress-modeling:checked ~ .progress-task-switch [for="progress-modeling"] {
+  background: var(--paper); color: var(--accent); font-weight: 650;
+  box-shadow: 0 1px 4px #1d345824, 0 1px 1px #1d34580a;
+}
+#progress-zeroshot:focus-visible ~ .progress-task-switch [for="progress-zeroshot"],
+#progress-modeling:focus-visible ~ .progress-task-switch [for="progress-modeling"] {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+#progress-zeroshot:checked ~ .progress-mode-content [data-progress-task="Modeling"],
+#progress-modeling:checked ~ .progress-mode-content [data-progress-task="ZeroShot"] { display: none; }
+.progress .core-matrix small { display: block; color: var(--quiet); font-size: .85em; }
+.progress [data-status="pending"] td, .progress td[data-status="pending"] { color: var(--quiet); }
+@media (max-width: 360px) {
+  .progress .progress-task-switch label { min-width: 6.8rem; padding-inline: .6rem; }
+}
+
 /* Progress: each experiment has its own small diagram and evidence link. */
 .contents { justify-content: start; gap: .4rem 1.9rem; font-size: .945rem; }
 .contents a { font-weight: 550; text-decoration: none; padding-block: .3rem; }
