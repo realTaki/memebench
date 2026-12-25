@@ -13,7 +13,8 @@ Usage: tasks/_harbor/run_shared.sh --jobs-dir NEW_OUTPUT
   [--zero-resume EXACT_PRIOR_ZEROSHOT_JOB]
 
 Repeat --zero or --modeling to queue more configurations sequentially in
-that lane. The same seeded task parameters apply to both lanes. A registered
+that lane. At least one lane is required; an idle peer can be adopted later.
+The same seeded task parameters apply to both lanes. A registered
 Q1/Q2/Q3 arm directory (experiments/Q.../ARM) is also a valid --zero or
 --modeling entry; it uses its own run.sh --task and fixed paper cohort.
 Repeat the normal benchmark entry for a distinct Q4 repetition.
@@ -94,7 +95,7 @@ if [[ -n "$adopt_peer" ]]; then
     fi
     [[ "$adopt_peer" =~ ^[0-9]+$ && "$adopt_name" =~ ^memebench-[a-z0-9-]+-mcp$ && "$adopt_source" =~ ^[a-f0-9]{40}$ ]] || die "Specify verified existing peer, MCP name and immutable image commit"
 else
-    ((${#zero[@]} && ${#modeling[@]})) || die "Choose at least one entry in each lane"
+    ((${#zero[@]} + ${#modeling[@]})) || die "Choose at least one entry across the two lanes"
     [[ -z "$adopt_name$adopt_source" ]] || die "Adoption options require a peer PID"
 fi
 [[ -n "$jobroot" && -n "$shared" && -n "$examples" ]] || die "Supply --jobs-dir, --shared and --examples"
