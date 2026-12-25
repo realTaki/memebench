@@ -35,12 +35,12 @@ class ScoreFixture(unittest.TestCase):
                      seconds=300 if st=="timeout" else 1.0,auth_mode="subscription_oauth")
                 for c,v,st in zip(self.cases,votes,statuses,strict=True)]
 
-    def test_frozen_v5_zeroshot_and_modeling_prompt(self):
+    def test_frozen_v5_zeroshot_and_v6_modeling_prompt(self):
         root=Path(__file__).resolve().parents[2]
         self.assertEqual(s.PROMPT_VERSION,"paper-aligned-copy-pnl-v5-zeroshot-initial-metadata")
         self.assertEqual(sha256((root/s.PROMPT_PATH).read_bytes()).hexdigest(),s.PROMPT_SHA)
         template=(root/"tasks/copy_trading_modeling/harbor/instruction.md").read_bytes()
-        self.assertEqual(s.MODELING_PROMPT_VERSION,"paper-aligned-copy-pnl-v5-modeling-dynamic-t")
+        self.assertEqual(s.MODELING_PROMPT_VERSION,"paper-aligned-copy-pnl-v6-modeling-dynamic-t")
         self.assertEqual(sha256(template).hexdigest(),s.MODELING_TEMPLATE_SHA)
         rendered=template.decode().replace("{{SEED}}","42").replace("{{SIZE}}","200").replace("{{FIT_SECONDS}}","1800").replace("{{LIVE_SECONDS}}","6000")
         self.assertEqual(sha256(rendered.encode()).hexdigest(),s.MODELING_PROMPT_SHA)
@@ -59,6 +59,11 @@ class ScoreFixture(unittest.TestCase):
         self.assertEqual(s.signal_identity_proof(s.MODELING_MIN_SOURCE,(s.SIGNAL_IDENTITY_POLICY,s.SIGNAL_PROOF_SHA)),
                          dict(zip(s.SIGNAL_FIELDS,(s.SIGNAL_IDENTITY_POLICY,s.SIGNAL_PROOF_SHA))))
         with self.assertRaises(ValueError):s.qualified_modeling_source("2aa8d21084a1d8d0d3016f5c4d9f5f3e185d54fc")
+        with self.assertRaises(ValueError):s.qualified_modeling_source("facb651d370fa5594aa4d6aa01a8048408cf2613")
+        s.qualified_modeling_source(s.MODELING_MIN_SOURCE)
+        terra=json.loads(s.git_blob(s.MODELING_MIN_SOURCE,"benchmarks/copy_trading_modeling/simple-agent+GPT-6.1-Terra-Medium/config.json"))
+        self.assertEqual((terra["model"],terra["harness"],terra["reasoning_effort"],terra["context_window_tokens"]),
+                         (s.TERRA,s.SIMPLE,"medium",500000))
 
     def test_all_registered_v5_native_entries(self):
         # Exercise each actual thin launcher through its exec boundary without
@@ -128,7 +133,7 @@ class ScoreFixture(unittest.TestCase):
                     "cutoff":"2024-01-01","ordered_identity_sha256":cohort,"cases":cases}
             rsha=save(job/"private/roster/roster.json",roster)
             plan={"schema":"memebench-native-modeling-plan-v1","commit":self.commit,"synthetic":False,
-                  "evaluation_protocol":s.MODELING_PROTOCOL,"history_policy":s.MODELING_HISTORY_POLICY,**self.signal_doc,**prompt_doc,"seed":42,"size":5,"paper_sample":True,
+                  "evaluation_protocol":s.MODELING_PROTOCOL,"history_policy":s.MODELING_HISTORY_POLICY,"history_pagination_policy":s.MODELING_PAGINATION_POLICY,**self.signal_doc,**prompt_doc,"seed":42,"size":5,"paper_sample":True,
                   "fit_seconds":1800,"shared_live_seconds":150,"native_trials":1,"cutoff":"2024-01-01",
                   "roster_sha256":rsha,"ordered_identity_sha256":cohort,"network_policy":s.NETWORK_POLICY,
                   "execution_topology":"two-agents-shared-mcp","mcp_source_commit":self.commit,
@@ -137,7 +142,7 @@ class ScoreFixture(unittest.TestCase):
             receipt={"task":"copy_trading_modeling","synthetic":False,"seed":42,"paper_sample":True,
                      "decisions":5,"cutoff":"2024-01-01","roster_sha256":rsha,"fit_limit_seconds":1800,
                      "shared_live_limit_seconds":150,"fit_elapsed_ns":30_000_000_000,"live_elapsed_ns":90_000_000_000,
-                     "metrics":{"scored_cases":5,"followed_cases":1},"history_policy":s.MODELING_HISTORY_POLICY,**self.signal_doc,
+                     "metrics":{"scored_cases":5,"followed_cases":1},"history_policy":s.MODELING_HISTORY_POLICY,"history_pagination_policy":s.MODELING_PAGINATION_POLICY,**self.signal_doc,
                      "history_final_cutoff":cases[-1]["signal_time"],"history_final_before_block":cases[-1]["signal_block"]}
             save(job/"batch-plan.json",plan)
             save(job/"private/mcp-evidence/result.json",receipt)
@@ -184,6 +189,7 @@ class ScoreFixture(unittest.TestCase):
                 self.assertEqual(report["provenance"]["ordered_identity_sha256"],cohort)
                 self.assertEqual(s.pick(report["provenance"],s.SIGNAL_FIELDS),self.signal_fields)
                 self.assertEqual(report["provenance"]["progressive_history"]["verified_signal_boundaries"],5)
+                self.assertEqual(report["provenance"]["progressive_history"]["history_pagination_policy"],s.MODELING_PAGINATION_POLICY)
                 self.assertEqual(report["provenance"]["mcp_source"]["service_overlay_sha256"],"e"*64)
                 self.assertEqual(report["provenance"]["mcp_source"]["declared_image_build_source_sha256"],"f"*64)
                 # A stale or incorrectly bounded claim cannot be a dynamic result.
@@ -204,6 +210,36 @@ class ScoreFixture(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError,"mismatched native Modeling"):s.load_modeling(s.SIMPLE,job)
                 save(job/"batch-plan.json",plan);save(job/"batch-result.json",prior)
                 with self.assertRaises(ValueError):s.load_modeling(s.PI,job)
+                # Old v5, and a claimed v6 without its actual pagination receipt, are ineligible.
+                stale=deepcopy(plan);stale["evaluation_protocol"]="local-query-artifact-native-direct-pnl-v5-modeling-dynamic-t"
+                save(job/"batch-plan.json",stale);save(job/"batch-result.json",{**prior,"plan":stale})
+                with self.assertRaisesRegex(ValueError,"mismatched native Modeling"):s.load_modeling(s.SIMPLE,job)
+                stale=deepcopy(plan);stale.pop("history_pagination_policy")
+                save(job/"batch-plan.json",stale);save(job/"batch-result.json",{**prior,"plan":stale})
+                with self.assertRaisesRegex(ValueError,"pagination"):s.load_modeling(s.SIMPLE,job)
+                bad_receipt={**receipt,"history_pagination_policy":"legacy-offset"}
+                save(job/"batch-plan.json",plan);save(job/"batch-result.json",{**prior,"receipt":bad_receipt})
+                with self.assertRaisesRegex(ValueError,"pagination"):s.load_modeling(s.SIMPLE,job)
+                save(job/"batch-result.json",prior)
+                # The identical completed cohort can also be checked for the distinct Terra arm,
+                # without introducing mandatory tool use into the evaluator.
+                cfg.update(model=s.TERRA,context_window_tokens=500000)
+                terra={**plan,"configuration":"benchmarks/copy_trading_modeling/simple-agent+GPT-6.1-Terra-Medium/config.json"}
+                save(job/"batch-plan.json",terra)
+                ni=json.loads((job/"native-job-input.json").read_text());ni["agents"][0]["model_name"]=s.TERRA
+                save(job/"native-job-input.json",ni)
+                meter.write_text(meter.read_text().replace(s.LUNA,s.TERRA))
+                tr={**prior,"plan":terra,"provider_usage":{"models":[s.TERRA],"terminal_responses":1},
+                    "provider_identity":{"requested_model":s.TERRA,"returned_model":s.TERRA,"transport":"native-direct"}}
+                save(job/"batch-result.json",tr)
+                got=s.load_modeling(s.SIMPLE,job,model=s.TERRA)
+                self.assertEqual(got["provenance"]["returned_model"],s.TERRA)
+                self.assertEqual(got["provenance"]["runtime_configuration"]["context_window_tokens"],500000)
+                self.assertEqual(got["provenance"]["ordered_identity_sha256"],cohort)
+                with self.assertRaises(ValueError):s.load_modeling(s.SIMPLE,job)
+                with self.assertRaises(ValueError):s.load_modeling(s.PI,job,model=s.TERRA)
+                cfg["context_window_tokens"]=272000
+                with self.assertRaisesRegex(ValueError,"context"):s.load_modeling(s.SIMPLE,job,model=s.TERRA)
 
     def test_source_profile_exact_and_required_full(self):
         config=json.dumps({"harness":s.SIMPLE,"model":s.LUNA,"reasoning_effort":"medium"}).encode()
