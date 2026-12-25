@@ -85,10 +85,32 @@ def verify_prompt(task, plan):
                .replace("{{LIVE_SECONDS}}", str(condition["shared_live_seconds"]))).encode()
     need(sha256(raw).hexdigest() == plan["task_instruction_sha256"],
          "Pinned source does not reproduce the recorded instruction")
+    minimum = design_value(task, "minimum_execution_source_commit")
+    need(isinstance(minimum,str) and len(minimum)==40, "Q4 execution source is not yet qualified")
     need(subprocess.run(["git", "merge-base", "--is-ancestor",
-                         design_value(task, "minimum_execution_source_commit"), plan["commit"]],
+                         minimum, plan["commit"]],
                         cwd=ROOT, check=False).returncode == 0,
          "Execution source predates the task-specific qualified prompt/evaluator and session logging condition")
+
+
+def verify_signal_metadata(plan, receipt):
+    """Bind the issued metadata to the immutable evaluator proof pack."""
+    policy = DESIGN["signal_identity_policy"]
+    proof = DESIGN["signal_metadata_proof_sha256"]
+    need(isinstance(proof,str) and len(proof)==64, "Q4 metadata proof pack is not frozen")
+    for record in (plan, receipt):
+        need(record.get("signal_identity_policy")==policy and record.get("signal_metadata_proof_sha256")==proof,
+             "Signal identity policy/proof pack differs from the frozen v5 condition")
+    # The launcher hashes the immutable pack included in the actual evaluator
+    # image; a shared Modeling lane can have a separate service-source pin.
+    source = plan.get("mcp_image_source_commit",plan.get("mcp_source_commit",plan["commit"]))
+    try:
+        raw = source_bytes(source, DESIGN["signal_metadata_proof_path"])
+    except subprocess.CalledProcessError as exc:
+        raise ValueError("Pinned evaluator source does not contain the v5 proof pack") from exc
+    need(sha256(raw).hexdigest()==proof, "Pinned evaluator proof pack bytes differ from the v5 receipt")
+    return {"signal_identity_policy":policy, "signal_metadata_proof_sha256":proof}
+
 
 
 def verify_modeling_history(job, plan, receipt, roster):
@@ -109,10 +131,6 @@ def verify_modeling_history(job, plan, receipt, roster):
          (cases[-1]["signal_time"], cases[-1]["signal_block"]),
          "Final Modeling history boundary differs from the issued roster")
     mcp_commit = plan.get("mcp_source_commit", plan["commit"])
-    need(subprocess.run(["git", "merge-base", "--is-ancestor",
-                         design_value(task, "minimum_execution_source_commit"), mcp_commit],
-                        cwd=ROOT, check=False).returncode == 0,
-         "MCP evaluator source predates the dynamic history condition")
     # If this task joined a previously deployed shared image, retain the
     # actual base and exact service overlay evidence; do not label it a full
     # rebuild or assume equivalent source for a later repetition.
@@ -145,6 +163,10 @@ def freeze_identity(job, task, config):
     need(profile["model"] == DESIGN["model"] and profile["reasoning_effort"] == DESIGN["reasoning_effort"],
          "Model/effort differs from the Q4 design")
     mcp_commit = plan.get("mcp_source_commit", plan["commit"])
+    need(subprocess.run(["git", "merge-base", "--is-ancestor",
+                         design_value(task, "minimum_execution_source_commit"), mcp_commit],
+                        cwd=ROOT, check=False).returncode == 0,
+         "MCP evaluator source predates the qualified v5 condition")
     profile_hash = sha256(source_bytes(plan["commit"], config)).hexdigest()
     common = {"commit": plan["commit"], "mcp_source_commit": mcp_commit,
               "source_sha256": source_signature(plan["commit"], config),
@@ -161,6 +183,9 @@ def freeze_identity(job, task, config):
         need(b["synthetic"] is False and b["scored_cases"]==DESIGN["size"]
              and b["official_cohort"] is True, "Incomplete or nonofficial ZeroShot receipt")
         agg, _ = read(job/"aggregate.json"); system=agg["system"]
+        common.update(verify_signal_metadata(plan,b))
+        need(all(system.get(k)==common[k] for k in ("signal_identity_policy","signal_metadata_proof_sha256")),
+             "ZeroShot published system proof identity disagrees with native receipt")
         need(agg["code_commit"]==plan["commit"] and agg["configuration"]["sha256"]==profile_hash
              and agg["dataset"]==DESIGN["dataset"] and agg["metrics"]==b["metrics"], "Aggregate provenance mismatch")
         need(system["harness"]==profile["harness"] and system["requested_model"]==profile["model"]
@@ -185,6 +210,7 @@ def freeze_identity(job, task, config):
     else:
         need(b["plan"]==plan and b["resource_limits_verified"] is True,"Modeling receipt disagrees with plan")
         rec=b["receipt"]
+        common.update(verify_signal_metadata(plan,rec))
         need(not rec["synthetic"] and rec["decisions"]==DESIGN["size"]
              and rec["fit_limit_seconds"]==1800 and rec["shared_live_limit_seconds"]==6000,
              "Incomplete or wrong Modeling fit/live receipt")
@@ -284,7 +310,8 @@ def main():
     runs=[freeze_identity(j.resolve(),a.task,config) for j in a.jobs]
     first=runs[0]["identity"]
     frozen_keys=("profile_sha256","source_sha256","mcp_source_sha256","task_instruction_sha256",
-                 "ordered_identity_sha256","execution_topology","network_policy")
+                 "ordered_identity_sha256","execution_topology","network_policy",
+                 "signal_identity_policy","signal_metadata_proof_sha256")
     if a.task == "copy_trading_modeling":
         frozen_keys += ("history_policy","mcp_image_source_sha256","mcp_service_source_sha256")
     need(all(first[k]==condition[k] for k in frozen_keys),"Run differs from the prelaunch freeze")

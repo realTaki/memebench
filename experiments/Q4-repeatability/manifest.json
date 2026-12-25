@@ -1,8 +1,8 @@
 {
   "question": "Q4-repeatability",
   "status": "planned_offline_only",
-  "evaluation_protocol": "local-query-artifact-native-direct-pnl-v4",
-  "task_instruction_version": "paper-aligned-copy-pnl-v3",
+  "evaluation_protocol": "local-query-artifact-native-direct-pnl-v5",
+  "task_instruction_version": "paper-aligned-copy-pnl-v5-zeroshot-initial-metadata",
   "seed": 42,
   "size": 200,
   "paper_sample": true,
@@ -26,8 +26,8 @@
         "benchmarks/copy_trading_zeroshot/pi-agent-session+GPT-6-Luna-Medium/config.json",
         "benchmarks/copy_trading_zeroshot/codex-sdk+GPT-6-Luna-Medium/config.json"
       ],
-      "task_instruction_template_sha256": "9abc0f894356551c2bcf61555e8a7b69d2f96affbf868d45f79e5aaa7abed4da",
-      "task_instruction_sha256": "9abc0f894356551c2bcf61555e8a7b69d2f96affbf868d45f79e5aaa7abed4da",
+      "task_instruction_template_sha256": "0e1c13073630b40771a4c1a2c69f49a6a7363e99f1a26b85c1f1a75b3e01969b",
+      "task_instruction_sha256": "0e1c13073630b40771a4c1a2c69f49a6a7363e99f1a26b85c1f1a75b3e01969b",
       "session_log_pattern": "private/agent-telemetry/case-*/session.jsonl"
     },
     "copy_trading_modeling": {
@@ -38,21 +38,24 @@
         "benchmarks/copy_trading_modeling/pi-agent-session+GPT-6-Luna-Medium/config.json",
         "benchmarks/copy_trading_modeling/codex-sdk+GPT-6-Luna-Medium/config.json"
       ],
-      "task_instruction_template_sha256": "ca13c9d4845b647dea8be6fb0aaabb8ba2ab3f51eb88300fd4470ad77a6f0439",
-      "task_instruction_sha256": "89677abd58f3ccc7c435590e36e0010c48b3ffc4971731615d06c4d7e08c7a13",
+      "task_instruction_template_sha256": "cfd1eef97f8714f7049235d2a2bc7645e96de2787fc2ec0b68226838010bc79d",
+      "task_instruction_sha256": "381d2b69bb3dc2182f1f47f38cb2f8a2d8c0eb1036df48bfb171964be144f484",
       "session_log_pattern": "private/session.jsonl",
-      "evaluation_protocol": "local-query-artifact-native-direct-pnl-v4-modeling-dynamic-t",
-      "task_instruction_version": "paper-aligned-copy-pnl-v4-modeling-dynamic-t",
+      "evaluation_protocol": "local-query-artifact-native-direct-pnl-v5-modeling-dynamic-t",
+      "task_instruction_version": "paper-aligned-copy-pnl-v5-modeling-dynamic-t",
       "history_policy": "progressive-asof-current-signal-v1",
-      "minimum_execution_source_commit": "2aa8d21084a1d8d0d3016f5c4d9f5f3e185d54fc"
+      "minimum_execution_source_commit": "ffda4ebe1a6ada6de3c6d4a626faec8acd984f92"
     }
   },
   "priority": [
     {
       "task": "copy_trading_modeling",
       "harness": "simple-agent",
-      "reason": "Earlier fixed-cutoff Modeling groups are retired and cannot be R1. Measure the progressive as-of condition without retuning."
+      "reason": "Earlier pre-v5 groups are retired and cannot be R1. Measure the current progressive as-of and verified initial metadata condition without retuning."
     }
   ],
-  "minimum_execution_source_commit": "51acfe3f1b0b2d6048afd650ed627709419c66cd"
+  "minimum_execution_source_commit": "ffda4ebe1a6ada6de3c6d4a626faec8acd984f92",
+  "signal_identity_policy": "launch-tx-initial-metadata-before-signal-v1",
+  "signal_metadata_proof_path": "datasets/launches/launch_identity_supplement.json",
+  "signal_metadata_proof_sha256": "4970d914091f5c98440f15f846e1f11414a90fcf9ef2821798d373e3a161f891"
 }

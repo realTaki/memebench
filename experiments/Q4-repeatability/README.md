@@ -10,22 +10,25 @@ between models or Harnesses.
 with Simple, Pi and Codex SDK, separately on ZeroShot and Modeling. Each of the
 six model/Harness/task combinations has **three** genuinely independent runs of
 the same seed-42, 200-example paper cohort (the two pinned private V1 datasets).
-ZeroShot retains the canonical direct-native P&L v4 protocol and prompt
-`paper-aligned-copy-pnl-v3`. Modeling uses its separate
-`local-query-artifact-native-direct-pnl-v4-modeling-dynamic-t` protocol and
-`paper-aligned-copy-pnl-v4-modeling-dynamic-t` instruction: the fit starts
-with the seeded historical cutoff, then history advances to the currently
-issued signal's time/block. The manifest pins each exact prompt/template,
-including the rendered seed-42/N200 Modeling prompt. A first exact completed
-official run under the applicable task condition may be reused as repetition 1; if all six qualify, only 12 extra runs (2,400 decisions) are
-needed. Otherwise run the unmatched first repetition as well. No repetitions
-have started here. Launch only after the current core and Q1–Q3 finish and the
-exact execution inputs are frozen. Prioritize Modeling + Simple + Luna first.
-The earlier fixed-cutoff Modeling groups were retired at the owner's
-direction. They are not eligible R1 for this dynamic-as-of condition.
-Only a completed, matching dynamic Modeling core run or matching ZeroShot
-v3 core run can serve as R1 for its respective task. Never force follows or
-change the prompt based on the score.
+Both tasks use the final v5 metadata condition. ZeroShot uses
+`local-query-artifact-native-direct-pnl-v5` and
+`paper-aligned-copy-pnl-v5-zeroshot-initial-metadata`; Modeling uses
+`local-query-artifact-native-direct-pnl-v5-modeling-dynamic-t` and
+`paper-aligned-copy-pnl-v5-modeling-dynamic-t`. Directly available initial
+metadata follows the common verified earlier launch policy; small derived
+summaries are returned through MCP, while detailed history remains in local
+files. Modeling advances history to each issued signal's time/block after its
+seeded fit cutoff. The manifest pins both prompts/templates (including
+rendered seed-42/N200 Modeling) and the exact evaluator-only historical
+launch proof pack.
+
+A first **completed matching v5** official run may be reused as repetition 1;
+if all six qualify, only 12 extra runs (2,400 decisions) are needed. Otherwise
+run unmatched first repetitions as well. Earlier groups were retired or
+belong to distinct conditions: none can be reused as R1 for v5. No Q4 runs have
+started here. Launch only after current core and Q1–Q3 finish and the actual
+execution inputs are frozen. Prioritize Modeling + Simple + Luna first;
+never force follows or change prompts based on scores.
 
 For a combination, freeze the profile bytes, task instruction digest, relevant
 execution source and MCP source, ordered roster identity, resource/network
@@ -33,24 +36,24 @@ condition and execution topology *before* the new repetitions. The source
 comparison includes runtime source, the participant archive allowlist and
 package locks and the final visible-session logging implementation; a docs-only
 Q4 commit does not by itself change the runtime.
-The pre-fix Modeling Simple image exposed four prior aggregate-result JSON
-files (actual reads unknown; the fixed-cutoff groups have since been retired).
-Freeze the clean
-participant archive from commit `59ce4d0` or a later qualified source before
-new repetitions. Commit `51acfe3` is the earliest source that includes both
-the ZeroShot v3 instruction and native session logger, not a claimed live
-receipt. Modeling's separate minimum qualified execution/evaluator source
-is `2aa8d21`, the qualified progressive-visibility source including the
-shared-lane archive correction. Freeze each
-combination's actual qualified execution and MCP source
-from its launch receipts, with the same artifact contract for all repeats:
+Use the clean participant archive and native session logger in the qualified
+v5 source `ffda4eb` recorded in the manifest. Both task images passed native
+no-model shared qualification at this revision (runtime and proof pack
+from `5821bf7`, unchanged by its documentation commit). The minimum source is not a claimed
+live receipt: freeze each combination's actual qualified execution and
+MCP source from its launch receipts, with the same artifact contract for all
+repeats. Freeze the actual signal identity policy and proof-pack SHA-256
+from the evaluator image; it must match the committed pack bytes and native
+job plan, receipt and published aggregate provenance. No raw proof records
+need to appear in the Q4 report.
 ZeroShot writes one visible session log per case
 (`private/agent-telemetry/case-*/session.jsonl`); Modeling writes one
 fit/live session log (`private/session.jsonl`). The native job retention
 receipt records the selected pattern. A timeout can have a partial log;
 that does not change its task score.
 A core run with a different prompt, model, code, evidence projection, roster,
-logging/participant archive condition or execution condition is not R1.
+identity policy/proof pack, logging/participant archive condition or execution
+condition is not R1.
 Modeling must use the same seeded fit cutoff/ordered live signals each time,
 perform a new fit, and advance history to each issued signal boundary. The
 analysis checks the actual per-ordinal accepted-time history receipts.
@@ -81,7 +84,8 @@ publication. The record contains `configuration` (manifest path),
 `mcp_source_sha256` (analysis module's `source_signature(commit, configuration)`),
 `task_instruction_sha256`, `ordered_identity_sha256` (ZeroShot
 `queue_sha256`; Modeling its named ordered digest), `execution_topology`
-(default `single-agent-job` if absent), `network_policy`, plus for Modeling
+(default `single-agent-job` if absent), `network_policy`,
+`signal_identity_policy` and `signal_metadata_proof_sha256`, plus for Modeling
 `history_policy`, `mcp_image_source_sha256` and `mcp_service_source_sha256`
 (null if there is no service overlay). Record effective evaluator source and
 actual base image/overlay as distinct provenance; a different overlay or
