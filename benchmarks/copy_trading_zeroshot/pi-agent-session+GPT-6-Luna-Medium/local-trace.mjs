@@ -8,8 +8,7 @@ import {toolHint, providerHint, providerFacts} from './diagnostics.mjs';
 const ROLES=['main','coin','wallet','timing'];
 const KEYS=new Set(['path','offset','limit','content','edits','oldText','newText','start','end','start_time','end_time','start_timestamp','end_timestamp','window','window_days','days','interval','timeframe','token','token_address','wallet','wallet_address','address','coin','amount','quantity','count','top_k','period','format']);
 const NUMBER_KEYS=new Set(['offset','limit','window','window_days','days','count','top_k','period','start_time','end_time','start_timestamp','end_timestamp','amount','quantity']);
-const KINDS=['scratch_missing','scratch_path_rejected','scratch_offset_out_of_range','hint_schema_validation','hint_arguments_decode','unclassified'];
-const NONE={event(){},scratch(){},assistant(){},provider(){},report(){},parent(){},relay(){},usage(){},finish(){},close(){}};
+const NONE={event(){},assistant(){},provider(){},report(){},parent(){},relay(){},usage(){},finish(){},close(){}};
 function safe(fn,fallback){try{return fn();}catch{return fallback;}}
 export function createLocalTrace(spec) {
   if(!spec)return NONE;
@@ -72,7 +71,7 @@ export function createLocalTrace(spec) {
           previous_success_seq:lastSuccess.get(role)??null});
       }else {
         const p=pending.get(id),ok=event.isError!==true;
-        const kind=ok?null:p?.scratchKind??toolHint(event.result);
+        const kind=ok?null:toolHint(event.result);
         const endSeq=sequence+1;
         emit('tool_end',{role,tool,call:id,ok,kind,start_seq:p?.start_seq??null,
           elapsed_ms:Number.isFinite(event.durationMs)?Math.max(0,Math.round(event.durationMs)):null});
@@ -83,10 +82,6 @@ export function createLocalTrace(spec) {
         }else if(errors.length<64)errors.push({role,tool,kind,error_seq:endSeq,previous_success_seq:lastSuccess.get(role)??null,next_success_seq:null});
         pending.delete(id);
       }
-    }),
-    scratch:guarded((role,event)=>{
-      const id=typeof event?.id==='string'?hash(roleOf(role)+'\0'+event.id):'unknown';
-      const p=pending.get(id);if(p&&!event.ok)p.scratchKind=KINDS.includes(event.kind)?event.kind:'unclassified';
     }),
     relay:guarded((role,tool,stage)=>emit('relay',{role:roleOf(role),tool:typeof tool==='string'&&/^[a-z_][a-z0-9_]{0,63}$/.test(tool)?tool:'unknown',stage:['queued','dispatched','received','error'].includes(stage)?stage:'error'})),
     parent:guarded(out=>emit('parent_decision',{prediction:typeof out?.prediction==='boolean'?out.prediction:null})),

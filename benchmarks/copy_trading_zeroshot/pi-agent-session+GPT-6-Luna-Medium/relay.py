@@ -27,7 +27,7 @@ def emit(obj):
     print(json.dumps(obj, allow_nan=False), flush=True)
 
 
-async def serve(handles, *, parallel=False):
+async def serve(handles):
     specs = {r: delegated_specs(role_registry(r, h)) for r, h in handles.items()}
     parent_observation = case_observation(handles["coin"].observation["user"])
     emit({"parent": PARENT_POLICY + parent_observation, "parent_observation": parent_observation, "roles": {r: {"system": h.observation["system"],
@@ -69,12 +69,6 @@ async def serve(handles, *, parallel=False):
               "argument_rejected": getattr(parts, "argument_rejected", False)})
         return True
 
-    if not parallel:
-        while line := await anyio.to_thread.run_sync(sys.stdin.readline):
-            if not await dispatch(json.loads(line)):
-                return
-        return
-
     busy = set()
     last_id = 0
 
@@ -97,9 +91,6 @@ async def serve(handles, *, parallel=False):
 
 def main():
     args=sys.argv[1:]
-    parallel=args[:1]==["--parallel"]
-    if parallel:
-        args=args[1:]
     with tempfile.TemporaryDirectory(prefix="memebench-pi-relay-") as tmp:
         if args == ["--self-test"]:
             binding = uuid4().hex
@@ -114,7 +105,7 @@ def main():
             raise ValueError("Expected owner-provided MCP config")
         try:
             with_roles(config, tuple(ROLE_TOOLS), ROLE_TOOLS,
-                       lambda handles: serve(handles, parallel=parallel))
+                       serve)
         except Exception as error:
             print("Pi relay lifecycle diagnostic: " + json.dumps({
                 "stage": "relay_lifecycle", "kinds": failure_kinds(error),

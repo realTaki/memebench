@@ -5,13 +5,6 @@ function text(value) {
     return typeof s==='string'?s.slice(0,512):'';
   } catch { return ''; }
 }
-export function scratchHint(error) {
-  const s=text(error);
-  if(s==='No such scratch file')return 'scratch_missing';
-  if(s==='Expected a relative scratch file name')return 'scratch_path_rejected';
-  if(/^Offset [0-9]+ is beyond end of file \([0-9]+ lines total\)$/.test(s))return 'scratch_offset_out_of_range';
-  return 'unclassified';
-}
 export function toolHint(result) {
   try {
     if(result?.details?.argument_rejected===true)return 'argument_rejected';
@@ -32,14 +25,6 @@ export function providerHint(error) {
   if(/^(?:Error: )?(?:fetch failed|ECONNRESET|ECONNREFUSED|ETIMEDOUT)\b/.test(s))return 'hint_transport';
   return 'unclassified';
 }
-export function emitScratchDiagnostic(rootRole,tool,error) {
-  try {
-    const role=['main','coin','wallet','timing'].includes(rootRole)?rootRole:'unknown';
-    const name=['read','write','edit'].includes(tool)?tool:'unknown';
-    console.error('Pi scratch diagnostic: '+JSON.stringify({role,tool:name,kind:scratchHint(error)}));
-  } catch { /* Logging must never replace the original failure. */ }
-}
-
 // Per-request observation only. Never retain provider objects, messages, IDs or headers.
 const terminalEvents=['response.completed','response.done','response.incomplete','response.failed','error'];
 const responseStatuses=['completed','incomplete','failed','cancelled','in_progress','queued'];

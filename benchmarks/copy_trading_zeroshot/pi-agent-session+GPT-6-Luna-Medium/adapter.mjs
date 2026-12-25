@@ -83,10 +83,6 @@ async function main() {
   const caseSeconds=job.case_timeout_seconds??300;
   assert.ok(Number.isSafeInteger(caseSeconds) && caseSeconds>0 && caseSeconds*1000<=2147483647,'Invalid case deadline');
   const trace=createLocalTrace(job.local_trace);
-  const relayMode=process.env.MEMEBENCH_PI_MCP_RELAY??'parallel';
-  assert.ok(['serial','parallel'].includes(relayMode),'MEMEBENCH_PI_MCP_RELAY must be serial or parallel');
-  const parallelRelay=relayMode==='parallel';
-  if(!test)console.error('Pi MCP relay: '+relayMode+'-v1');
   // An installed API key alone never changes a subscription run into a paid API run.
   const authChoice=(process.env.MEMEBENCH_PI_AUTH_MODE??'oauth');
   assert.ok(['oauth','api-key'].includes(authChoice),'MEMEBENCH_PI_AUTH_MODE must be oauth or api-key');
@@ -121,7 +117,7 @@ async function main() {
   const childEnv={...process.env};
   for(const name of Object.keys(childEnv))
     if(/(?:API_KEY|ACCESS_TOKEN|AUTH_TOKEN|SECRET|PASSWORD)$/i.test(name))delete childEnv[name];
-  const child=spawn(process.env.PYTHON || 'python3',[path.join(here,'relay.py'),...(parallelRelay?['--parallel']:[]),test?'--self-test':job.mcp_config],
+  const child=spawn(process.env.PYTHON || 'python3',[path.join(here,'relay.py'),test?'--self-test':job.mcp_config],
     {cwd:path.resolve(here,'../../..'),env:childEnv,stdio:['pipe','pipe','inherit']});
   const completion = new Promise(resolve=>{child.on('error',()=>resolve(-1));child.on('close',resolve);});
   child.stdin.on('error',()=>{});
@@ -172,7 +168,7 @@ async function main() {
   }
   function call(role,name,args) {
     trace.relay(role,name,'queued');
-    const queue=parallelRelay?role:'shared';
+    const queue=role;
     const result=(roleChains.get(queue)??Promise.resolve()).then(async()=>{
       if(relayClosed || relayFailure)throw Error('Role MCP relay stopped');
       const id=++relaySequence;

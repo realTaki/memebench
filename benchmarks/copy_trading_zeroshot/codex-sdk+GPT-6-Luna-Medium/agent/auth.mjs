@@ -1,7 +1,5 @@
 // Authentication is selected explicitly; ambient keys never change the default route.
-import {mkdirSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
-import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 
 export function selectAuth(model, source) {
@@ -10,14 +8,6 @@ export function selectAuth(model, source) {
   if (mode==='api-key' && !(typeof source.CODEX_API_KEY==='string' && source.CODEX_API_KEY.trim()))
     throw Error('Explicit Codex api-key mode requires CODEX_API_KEY');
   return {mode,provider:mode==='oauth'?'openai-codex':'openai'};
-}
-
-export function applyApiAuth(auth, env, root, source) {
-  if (auth.mode!=='api-key') return;
-  // A newly created, private file-store home cannot reuse the owner's OAuth or keyring.
-  env.CODEX_HOME=join(root,'api-codex-home');
-  mkdirSync(env.CODEX_HOME,{mode:0o700});
-  env.CODEX_API_KEY=source.CODEX_API_KEY;
 }
 
 // 0.174.0 cli/src/login.rs emits this exact line for ChatGPT auth on stderr.
