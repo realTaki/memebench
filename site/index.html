@@ -7,8 +7,8 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Copy trading leaderboard · MEMEBench</title>
-  <link rel="stylesheet" href="assets/site.css?v=21f82d44ec3f">
-  <script src="assets/leaderboard.js?v=cc3f652fa18a" defer></script>
+  <link rel="stylesheet" href="assets/site.css?v=ed80fea30461">
+  <script src="assets/leaderboard.js?v=fb9db6b0fb89" defer></script>
 </head>
 <body class="leaderboard">
   <a class="skip" href="#main">Skip to content</a>
@@ -339,81 +339,6 @@
           <p class="time-explainer">Decision mean: 200 selected answers.</p>
           <p class="cost-explainer">Includes retries after a service error, three handoff errors and four invalid integers. Integer retries used corrected error feedback. Costs cover selected attempts.</p>
           <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/simple-agent+Step-5-Medium/v9-paper-seed42-200/report.md">View report<span class="sr"> for Simple + Step-5</span></a>
-        </article>
-        <article data-task="Modeling" data-protocol="harbor-direct-profit-sign" data-cases="200" data-arm="simple-agent+GPT-6-Luna-Medium+Modeling-Profit-Sign-Historical" data-copied="17" data-invested="18.201994486142805" data-pnl="0.8767971594067903" data-roi="4.817038924356871" data-currency="USD" data-cost="0.15207062" data-low="0.15207062" data-high="0.15207062" data-time="4.237926735065" data-time-n="200" data-time-scope="fit-live" data-fit-seconds="36.300087819" data-live-seconds="811.285259194">
-          <h3>Simple Agent</h3>
-          <p>GPT-6 Luna · Medium · Modeling · Native direct, profit-sign (historical)</p>
-          <dl>
-            <div class="primary-stat positive"><dt>Realized P&amp;L</dt><dd>+$0.88</dd></div>
-            <div class="primary-stat positive"><dt>ROI</dt><dd>+4.82%</dd></div>
-            <div><dt>Copies</dt><dd>17 (8.5%)</dd></div>
-            <div><dt>Capital</dt><dd>$18.20</dd></div>
-            <div><dt>Cost/task</dt><dd>0.076¢</dd></div>
-            <div><dt>Time/task</dt><dd>4.24 s</dd></div>
-          </dl>
-          <p class="time-explainer">Fit 36.30 + live 811.29 s, divided by 200.</p>
-          <p class="cost-explainer">Reference API base rates, total fit + live usage per 200 cases.</p>
-          <a href="https://github.com/realTaki/memebench/blob/e090378ad687925c9f8689bd148403ccd318a907/benchmarks/copy_trading_modeling/native-direct-profit-sign-seed42-200.md">View report<span class="sr"> for Simple Agent + historical native direct Modeling</span></a>
-        </article>
-        <article data-task="Modeling" data-protocol="harbor-direct-profit-sign" data-cases="200" data-arm="pi-agent-session+GPT-6-Luna-Medium+Modeling-Profit-Sign-Historical" data-copied="78" data-invested="118.59261297123825" data-pnl="26.97454252331563" data-roi="22.745550374084132" data-currency="USD" data-cost="0.58872787" data-low="0.58872787" data-high="0.58872787" data-time="11.14722485639" data-time-n="200" data-time-scope="fit-live" data-fit-seconds="39.946134835" data-live-seconds="2189.498836443">
-          <h3>Pi</h3>
-          <p>GPT-6 Luna · Medium · Modeling · Native direct, profit-sign (historical)</p>
-          <dl>
-            <div class="primary-stat positive"><dt>Realized P&amp;L</dt><dd>+$26.97</dd></div>
-            <div class="primary-stat positive"><dt>ROI</dt><dd>+22.75%</dd></div>
-            <div><dt>Copies</dt><dd>78 (39.0%)</dd></div>
-            <div><dt>Capital</dt><dd>$118.59</dd></div>
-            <div><dt>Cost/task</dt><dd>0.294¢</dd></div>
-            <div><dt>Time/task</dt><dd>11.15 s</dd></div>
-          </dl>
-          <p class="time-explainer">Fit 39.95 + live 2189.50 s, divided by 200.</p>
-          <p class="cost-explainer">Reference API base rates, total fit + live usage per 200 cases.</p>
-          <a href="https://github.com/realTaki/memebench/blob/e090378ad687925c9f8689bd148403ccd318a907/benchmarks/copy_trading_modeling/native-direct-profit-sign-seed42-200.md">View report<span class="sr"> for Pi + historical native direct Modeling</span></a>
-        </article>
-        <article data-task="Modeling" data-protocol="harbor-direct-profit-sign" data-cases="200" data-arm="codex-sdk+GPT-6-Luna-Medium+Modeling-Profit-Sign-Historical" data-copied="28" data-invested="32.09426859109892" data-pnl="16.301298140058133" data-roi="50.79192907539624" data-currency="USD" data-cost="0.03685967" data-low="0.03685967" data-high="0.03685967" data-time="5.0220241306" data-time-n="200" data-time-scope="fit-live" data-fit-seconds="71.182933685" data-live-seconds="933.221892435">
-          <h3>Codex</h3>
-          <p>GPT-6 Luna · Medium · Modeling · Native direct, profit-sign (historical)</p>
-          <dl>
-            <div class="primary-stat positive"><dt>Realized P&amp;L</dt><dd>+$16.30</dd></div>
-            <div class="primary-stat positive"><dt>ROI</dt><dd>+50.79%</dd></div>
-            <div><dt>Copies</dt><dd>28 (14.0%)</dd></div>
-            <div><dt>Capital</dt><dd>$32.09</dd></div>
-            <div><dt>Cost/task</dt><dd>0.018¢</dd></div>
-            <div><dt>Time/task</dt><dd>5.02 s</dd></div>
-          </dl>
-          <p class="time-explainer">Fit 71.18 + live 933.22 s, divided by 200.</p>
-          <p class="cost-explainer">Reference API base rates, total fit + live usage per 200 cases.</p>
-          <a href="https://github.com/realTaki/memebench/blob/e090378ad687925c9f8689bd148403ccd318a907/benchmarks/copy_trading_modeling/native-direct-profit-sign-seed42-200.md">View report<span class="sr"> for Codex + historical native direct Modeling</span></a>
-        </article>
-        <article data-task="Modeling" data-protocol="harbor-direct-pnl-v2" data-cases="200" data-arm="simple-agent+GPT-6-Luna-Medium+Modeling-PnL-v2" data-copied="0" data-invested="0.0" data-pnl="0.0" data-roi="" data-currency="USD" data-cost="0.12906272" data-low="0.12906272" data-high="0.12906272" data-time="3.61690987831" data-time-n="200" data-time-scope="fit-live" data-fit-seconds="27.413136725" data-live-seconds="695.968838937">
-          <h3>Simple Agent</h3>
-          <p>GPT-6 Luna · Medium · Modeling · Native direct P&amp;L v2</p>
-          <dl>
-            <div class="primary-stat"><dt>Realized P&amp;L</dt><dd>$0.00</dd></div>
-            <div class="primary-stat"><dt>ROI</dt><dd>N/A (no capital)</dd></div>
-            <div><dt>Copies</dt><dd>0 (0.0%)</dd></div>
-            <div><dt>Capital</dt><dd>$0.00</dd></div>
-            <div><dt>Cost/task</dt><dd>0.065¢</dd></div>
-            <div><dt>Time/task</dt><dd>3.62 s</dd></div>
-          </dl>
-          <p class="time-explainer">Fit 27.41 + live 695.97 s, divided by 200.</p>
-          <p class="cost-explainer">Reference API base rates, total fit + live usage per 200 cases.</p>
-          <a href="https://github.com/realTaki/memebench/blob/a27688ec893dc01785a17d8c75a7b53997fcb6c8/benchmarks/copy_trading_modeling/native-direct-pnl-v2-simple-seed42-200.md">View report<span class="sr"> for Simple Agent + native direct Modeling P&amp;L v2</span></a>
-        </article>
-        <article data-task="Modeling" data-protocol="harbor-direct-pnl-v3-static-t" data-cases="200" data-arm="simple-agent+GPT-6-Luna-Medium+Modeling-PnL-v3-Static-T" data-copied="2" data-invested="2.0" data-pnl="-0.22099208608292892" data-roi="-11.049604304146445" data-currency="USD" data-cost="0.13981532" data-low="0.13981532" data-high="0.13981532" data-time="3.73802809453" data-time-n="200" data-time-scope="fit-live" data-fit-seconds="18.278767791" data-live-seconds="729.326851115">
-          <h3>Simple Agent</h3>
-          <p>GPT-6 Luna · Medium · Modeling · Native direct P&amp;L v3 (fixed T)</p>
-          <dl>
-            <div class="primary-stat negative"><dt>Realized P&amp;L</dt><dd>−$0.22</dd></div>
-            <div class="primary-stat negative"><dt>ROI</dt><dd>−11.05%</dd></div>
-            <div><dt>Copies</dt><dd>2 (1.0%)</dd></div>
-            <div><dt>Capital</dt><dd>$2.00</dd></div>
-            <div><dt>Cost/task</dt><dd>0.070¢</dd></div>
-            <div><dt>Time/task</dt><dd>3.74 s</dd></div>
-          </dl>
-          <p class="time-explainer">Fit 18.28 + live 729.33 s, divided by 200. History remains before the fixed fit cutoff T.</p>
-          <p class="cost-explainer">Reference API base rates, total fit + live usage per 200 cases. Separate from later dynamic-history condition.</p>
-          <a href="https://github.com/realTaki/memebench/blob/6e7231a71f72c96f10cefa7d3706fac6d8455bd0/benchmarks/copy_trading_modeling/native-direct-pnl-v3-static-simple-seed42-200.md">View report<span class="sr"> for Simple Agent + native direct Modeling P&amp;L v3 fixed T</span></a>
         </article>
       </div>
       <section id="baseline-references" aria-label="All-follow references">

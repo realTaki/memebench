@@ -9,3 +9,19 @@ The [task](../../tasks/copy_trading_modeling/README.md) draws a seeded time spli
 | Codex SDK | GPT-6 Luna, medium | [run](codex-sdk+GPT-6-Luna-Medium/run.sh) |
 
 Default `--seed 42 --size 200 --paper-sample` (use `--no-paper-sample` for all eligible post-cutoff cases); use `--dry-run` to validate the private roster without inference. The earlier Codex CLI and Antigravity CLI configurations are not yet qualified on this revised native Modeling protocol. See the [shared Harbor infrastructure](../../tasks/_harbor/README.md) and [Modeling task](../../tasks/copy_trading_modeling/README.md) for data and runtime setup.
+
+
+## Retired fixed-T executions
+
+The owner retired the following completed groups on 2026-12-25. The live-stage history interface remained fixed at the fit cutoff T instead of advancing to each current signal time t; the scores are not valid for the intended Modeling comparison. Their published result files and independent private evidence were removed. Existing Git history was not rewritten. The deterministic all-follow reference remains unaffected.
+
+| Retired condition | Job ID suffix | Execution commit |
+| --- | --- | --- |
+| Relay Simple | `a2a6160f17a0` | `1045f37a` |
+| Native direct profit-sign Simple | `c1eb6c00bb6e` | `fb900058` |
+| Native direct profit-sign Pi | `e98b62b8175b` | `274127ba` |
+| Native direct profit-sign Codex | `3d2df39a411b` | `c3bb2a78` |
+| Native direct P&L v2 Simple | `6fdf1958c944` | `69217e8` |
+| Native direct P&L v3 Simple | `b37fef45ec4b` | `d84f812` |
+
+Previous result-document commits: `e090378`, `a27688e`, `6e7231a`. Do not use these retired results as controls or pool them into subsequent dynamically bounded Modeling runs.

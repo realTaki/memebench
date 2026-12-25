@@ -288,10 +288,7 @@
       const d = entry.dataset;
       const {task, model, harness} = labels(entry);
       const protocol = d.protocol || "v9";
-      const suffix = protocol === "harbor-direct-pnl-v3-static-t" ? " · Modeling P&L v3 fixed T" :
-        protocol === "harbor-direct-pnl-v2" ? " · Modeling P&L v2" :
-        protocol === "harbor-direct-profit-sign" ? " · Modeling old" :
-        protocol === "harbor-relay" ? " · Harbor relay" : model === "GPT-6 Luna" ? " · V9" : "";
+      const suffix = protocol === "harbor-relay" ? " · Harbor relay" : model === "GPT-6 Luna" ? " · V9" : "";
       const name = harness + " · " + model.replace(/^GPT-/, "") + suffix;
       const n = number(d.cases);
       const rate = usdRates.get(d.currency);
@@ -314,10 +311,14 @@
     }
     points = candidates.filter(p => !excluded.task.has(p.task) && !excluded.model.has(p.model) && !excluded.harness.has(p.harness))
       .sort((u, v) => v.b - u.b);
+    const visibleBaselines = baselineEntries
+      .filter(entry => !excluded.task.has(entry.dataset.task))
+      .map(entry => ({entry, task: entry.dataset.task, b: number(entry.dataset[y]), cost: null}))
+      .filter(p => p.b !== null);
     resetFilters.hidden = Object.values(excluded).every(set => set.size === 0);
-    emptySelection.hidden = points.length > 0;
+    emptySelection.hidden = points.length > 0 || visibleBaselines.length > 0;
     emptySelection.textContent = candidates.length ? "No runs match these filters." : "No runs have both selected metrics.";
-    const status = points.length ? "Showing " + points.length + " of " + candidates.length + " plottable runs." : emptySelection.textContent;
+    const status = points.length ? "Showing " + points.length + " of " + candidates.length + " plottable runs." : visibleBaselines.length ? "Reference only; no qualified scored runs in this selection." : emptySelection.textContent;
     if (filterStatus.textContent !== status) filterStatus.textContent = status;
     const omissionNotes = [];
     if (omitted.length) omissionNotes.push("Missing comparable " + metric[x] + " or " + metric[y] + ": " + omitted.join(", ") + ".");
@@ -328,27 +329,23 @@
     if (fx) fx.hidden = x !== "cost" || !points.some(p => p.entry.dataset.currency === "CNY");
     const taskNotes = [];
     if (!excluded.task.has("ZeroShot")) taskNotes.push("Solid: ZeroShot V9. Open: ZeroShot relay (historical).");
-    if (!excluded.task.has("Modeling")) taskNotes.push("Tinted: Modeling profit-sign (historical). Dark outline: Modeling P&L v2.");
+    if (!excluded.task.has("Modeling")) taskNotes.push("Modeling model results retired: live history did not advance to the current signal. All-follow reference only.");
     taskNote.textContent = "Same 200 seed-42 cases. " + taskNotes.join(" ");
-    svg.classList.toggle("empty", !points.length);
+    svg.classList.toggle("empty", !points.length && !visibleBaselines.length);
     figure.querySelector("#frontier-key").hidden = !points.length;
-    if (!points.length) {
+    if (!points.length && !visibleBaselines.length) {
       clearDetails();
       return;
     }
 
-    const visibleBaselines = baselineEntries
-      .filter(entry => !excluded.task.has(entry.dataset.task))
-      .map(entry => ({entry, task: entry.dataset.task, b: number(entry.dataset[y]), cost: null}))
-      .filter(p => p.b !== null);
     const width = svg.clientWidth, height = svg.clientHeight;
     const left = 43, right = width - 18, top = width < 500 ? 36 : 25, bottom = height - 35;
     // Only visible runs (and their full cost intervals) determine both axes.
-    const X = scale(points.flatMap(p => p.range ? [p.low, p.high] : [p.a]), width < 500 ? 4 : 6,
+    const X = points.length ? scale(points.flatMap(p => p.range ? [p.low, p.high] : [p.a]), width < 500 ? 4 : 6,
       left, right, x, (px, label) => {
         shape(svg, "line", {class: "guide", x1: px, x2: px, y1: top, y2: bottom});
         shape(svg, "text", {x: px, y: bottom + 24, "text-anchor": "middle"}, label);
-      });
+      }) : null;
     const Y = scale([...points.map(p => p.b), ...visibleBaselines.map(p => p.b)], 6, bottom, top, y, (py, label, zero) => {
       shape(svg, "line", {class: zero ? "zero" : "guide", x1: left, x2: right, y1: py, y2: py});
       shape(svg, "text", {x: left - 8, y: py + 4, "text-anchor": "end"}, label);
@@ -462,7 +459,7 @@
   if (!plot || !svg || !detail || !closeButton || !taskLegend || !taskNote || !baselineKey || !modelLegend || !harnessLegend ||
       !resetFilters || !filterStatus || !emptySelection || !runs.length) return;
   const series = runs.map(labels);
-  initLegend(taskLegend, series.map(p => p.task), "task");
+  initLegend(taskLegend, [...series.map(p => p.task), ...baselineEntries.map(e => e.dataset.task)], "task");
   initLegend(modelLegend, series.map(p => p.model), "model");
   initLegend(harnessLegend, series.map(p => p.harness), "harness");
   resetFilters.addEventListener("click", () => {
