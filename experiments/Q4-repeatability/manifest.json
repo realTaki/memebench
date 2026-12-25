@@ -38,20 +38,21 @@
         "benchmarks/copy_trading_modeling/pi-agent-session+GPT-6-Luna-Medium/config.json",
         "benchmarks/copy_trading_modeling/codex-sdk+GPT-6-Luna-Medium/config.json"
       ],
-      "task_instruction_template_sha256": "cfd1eef97f8714f7049235d2a2bc7645e96de2787fc2ec0b68226838010bc79d",
-      "task_instruction_sha256": "381d2b69bb3dc2182f1f47f38cb2f8a2d8c0eb1036df48bfb171964be144f484",
+      "task_instruction_template_sha256": "4ead0aa9a2c0d3d9e5c41e567eb7867be1e00bbfb534d69578d1cc3bdb062696",
+      "task_instruction_sha256": "b0fde66298e4ea870af2029ab6ffeff1161f704f0912cade01b8ab89953bdf03",
       "session_log_pattern": "private/session.jsonl",
-      "evaluation_protocol": "local-query-artifact-native-direct-pnl-v5-modeling-dynamic-t",
-      "task_instruction_version": "paper-aligned-copy-pnl-v5-modeling-dynamic-t",
+      "evaluation_protocol": "local-query-artifact-native-direct-pnl-v6-modeling-dynamic-t",
+      "task_instruction_version": "paper-aligned-copy-pnl-v6-modeling-dynamic-t",
       "history_policy": "progressive-asof-current-signal-v1",
-      "minimum_execution_source_commit": "ffda4ebe1a6ada6de3c6d4a626faec8acd984f92"
+      "minimum_execution_source_commit": "01036a36642d590ff367e10468d7e3e0f59a5020",
+      "history_pagination_policy": "asof-time-ordered-keyset-v1"
     }
   },
   "priority": [
     {
       "task": "copy_trading_modeling",
       "harness": "simple-agent",
-      "reason": "Earlier pre-v5 groups are retired and cannot be R1. Measure the current progressive as-of and verified initial metadata condition without retuning."
+      "reason": "Earlier pre-v6 Modeling groups cannot be R1. Measure progressive as-of history with chronological keyset pagination and verified initial metadata, without retuning."
     }
   ],
   "minimum_execution_source_commit": "ffda4ebe1a6ada6de3c6d4a626faec8acd984f92",

@@ -119,6 +119,9 @@ def verify_modeling_history(job, plan, receipt, roster):
     policy = DESIGN["conditions"][task]["history_policy"]
     need(plan.get("history_policy") == receipt.get("history_policy") == policy,
          "Retired fixed-cutoff or different Modeling history condition")
+    pagination = DESIGN["conditions"][task]["history_pagination_policy"]
+    need(plan.get("history_pagination_policy") == receipt.get("history_pagination_policy") == pagination,
+         "Modeling history pagination differs from the frozen v6 condition")
     cases = roster["cases"]
     raw = (job / "private/mcp-evidence/accepted-times.jsonl").read_text()
     timings = [json.loads(line) for line in raw.splitlines()]
@@ -141,7 +144,7 @@ def verify_modeling_history(job, plan, receipt, roster):
         need(service_sha is not None and lane.get("MEME_MCP_SERVICE_SOURCE_SHA256") == service_sha
              and lane.get("MEME_MCP_SERVICE_SOURCE_COMMIT") == mcp_commit,
              "Modeling service overlay source receipt mismatch")
-    return {"history_policy":policy, "mcp_image_source_commit":image_commit,
+    return {"history_policy":policy, "history_pagination_policy":pagination, "mcp_image_source_commit":image_commit,
             "mcp_image_source_sha256":source_signature(image_commit, plan["configuration"]),
             "mcp_service_source_sha256":service_sha}
 
@@ -313,7 +316,7 @@ def main():
                  "ordered_identity_sha256","execution_topology","network_policy",
                  "signal_identity_policy","signal_metadata_proof_sha256")
     if a.task == "copy_trading_modeling":
-        frozen_keys += ("history_policy","mcp_image_source_sha256","mcp_service_source_sha256")
+        frozen_keys += ("history_policy","history_pagination_policy","mcp_image_source_sha256","mcp_service_source_sha256")
     need(all(first[k]==condition[k] for k in frozen_keys),"Run differs from the prelaunch freeze")
     keys=set(first)-{"commit","mcp_source_commit","mcp_image_source_commit","roster_sha256"}
     # Roster document can include a docs-only commit; ordered identity and

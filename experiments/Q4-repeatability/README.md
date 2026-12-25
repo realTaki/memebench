@@ -10,22 +10,25 @@ between models or Harnesses.
 with Simple, Pi and Codex SDK, separately on ZeroShot and Modeling. Each of the
 six model/Harness/task combinations has **three** genuinely independent runs of
 the same seed-42, 200-example paper cohort (the two pinned private V1 datasets).
-Both tasks use the final v5 metadata condition. ZeroShot uses
+Both tasks retain the same verified v5 initial metadata evidence. ZeroShot uses
 `local-query-artifact-native-direct-pnl-v5` and
 `paper-aligned-copy-pnl-v5-zeroshot-initial-metadata`; Modeling uses
-`local-query-artifact-native-direct-pnl-v5-modeling-dynamic-t` and
-`paper-aligned-copy-pnl-v5-modeling-dynamic-t`. Directly available initial
+`local-query-artifact-native-direct-pnl-v6-modeling-dynamic-t` and
+`paper-aligned-copy-pnl-v6-modeling-dynamic-t`. Directly available initial
 metadata follows the common verified earlier launch policy; small derived
 summaries are returned through MCP, while detailed history remains in local
 files. Modeling advances history to each issued signal's time/block after its
-seeded fit cutoff. The manifest pins both prompts/templates (including
+seeded fit cutoff and uses chronological as-of keyset pagination
+(`asof-time-ordered-keyset-v1`) for history pages. The manifest pins both prompts/templates (including
 rendered seed-42/N200 Modeling) and the exact evaluator-only historical
 launch proof pack.
 
-A first **completed matching v5** official run may be reused as repetition 1;
+A first **completed matching task condition** official run may be reused as repetition 1;
 if all six qualify, only 12 extra runs (2,400 decisions) are needed. Otherwise
 run unmatched first repetitions as well. Earlier groups were retired or
-belong to distinct conditions: none can be reused as R1 for v5. No Q4 runs have
+belong to distinct conditions: none can be reused across a protocol change.
+Pre-v6 Modeling runs (including v5 cursor behavior) cannot be R1 for
+v6. Terra Medium is a separate comparator and is not a Q4 repetition. No Q4 runs have
 started here. Launch only after current core and Q1–Q3 finish and the actual
 execution inputs are frozen. Prioritize Modeling + Simple + Luna first;
 never force follows or change prompts based on scores.
@@ -36,10 +39,12 @@ condition and execution topology *before* the new repetitions. The source
 comparison includes runtime source, the participant archive allowlist and
 package locks and the final visible-session logging implementation; a docs-only
 Q4 commit does not by itself change the runtime.
-Use the clean participant archive and native session logger in the qualified
-v5 source `ffda4eb` recorded in the manifest. Both task images passed native
-no-model shared qualification at this revision (runtime and proof pack
-from `5821bf7`, unchanged by its documentation commit). The minimum source is not a claimed
+Use the clean participant archive and native session logger in each task's
+qualified source recorded in the manifest. ZeroShot v5 retains `ffda4eb`
+(runtime and proof pack from `5821bf7`) from the paired native no-model
+qualification. Modeling v6 has its separately qualified pagination source `01036a3` (3/3
+no-model cases using the actual mounted evaluator overlay).
+The minimum source is not a claimed
 live receipt: freeze each combination's actual qualified execution and
 MCP source from its launch receipts, with the same artifact contract for all
 repeats. Freeze the actual signal identity policy and proof-pack SHA-256
@@ -86,7 +91,7 @@ publication. The record contains `configuration` (manifest path),
 `queue_sha256`; Modeling its named ordered digest), `execution_topology`
 (default `single-agent-job` if absent), `network_policy`,
 `signal_identity_policy` and `signal_metadata_proof_sha256`, plus for Modeling
-`history_policy`, `mcp_image_source_sha256` and `mcp_service_source_sha256`
+`history_policy`, `history_pagination_policy`, `mcp_image_source_sha256` and `mcp_service_source_sha256`
 (null if there is no service overlay). Record effective evaluator source and
 actual base image/overlay as distinct provenance; a different overlay or
 image condition is not silently treated as the same run. Then record three
