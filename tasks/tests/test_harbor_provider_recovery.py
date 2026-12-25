@@ -133,5 +133,127 @@ class ProviderRecovery(unittest.TestCase):
                 f.write('{"event":"provider_error","request":"b","error_code":"insufficient_quota"}\n')
             with self.assertRaisesRegex(ValueError,"nontransient"):review(j)
 
+class ReviewedToolTransportTests(unittest.TestCase):
+    """Exact observed native transport class; no provider/model or live MCP."""
+    def fixture(self, root):
+        root=Path(root); (root/"private").mkdir()
+        trial=root/"case-004__fixture";ev=trial/"artifacts/evidence";ev.mkdir(parents=True)
+        ag=trial/"agent";ag.mkdir()
+        tele=root/"private/agent-telemetry/case-004";tele.mkdir(parents=True)
+        nxt=root/"case-005__cancelled";nxt.mkdir()
+        nxt_tele=root/"private/agent-telemetry/case-005";nxt_tele.mkdir()
+        mcp=root/"private/mcp-evidence";mcp.mkdir()
+        plan={"requested_model":"gpt-6.2-sol","harness":"simple-agent","reasoning_effort":"medium",
+              "evaluation_protocol":"local-query-artifact-native-direct-pnl-v5",
+              "task_instruction_version":"v5","task_instruction_sha256":"instruction","roster_sha256":"roster"}
+        result={"id":"fixture-id","agent_execution":{"started_at":"2026-01-01T00:00:00Z","finished_at":"2026-01-01T00:00:07Z"},
+                "exception_info":{"exception_type":"RuntimeError"},"verifier_result":None}
+        record={"item":4,"status":"unanswered","follow":None,"submitted_at":None,"roster_sha256":"roster"}
+        events=[{"event":"http","status":200,"request":"request"},
+                {"event":"response.completed","status":"completed","request":"request","model":"gpt-6.2-sol",
+                 "usage_reported":True,"usage":{"input_tokens":5048,"output_tokens":78,"cached_input_tokens":3072}}]
+        tool=[{"event":"task_instruction","sha256":"instruction","version":"v5","harness":"simple-agent","model":"gpt-6.2-sol","effort":"medium"},
+              {"event":"tool_call","id":"call1","agent":"parent","namespace":"memebench"},
+              {"event":"tool_call","id":"call2","agent":"parent","namespace":"memebench"},{"event":"harness_end","status":"failed"}]
+        detail={"reason":"unclassified_infrastructure","diagnostics":[{"event":"simple_oauth_error","phase":"agent_consume_output",
+                "last_model_role":"parent","tool_failures":[],"leaves":[{"category":"connection_error","exception_kind":"ReadError",
+                "phase":"agent_consume_output","phase_source":"last_checkpoint"}]}]}
+        def resource(cpus,gib):
+            memory=gib*1024**3
+            return {"cpus":cpus,"memory_bytes":memory,"memory_and_swap_bytes":memory,
+                    "kernel_cgroup":{"cpus":cpus,"memory_bytes":memory,"swap_bytes":0,"host_swap_total_bytes":0}}
+        files={root/"batch-plan.json":plan,trial/"result.json":result,ev/"result.json":record,
+               trial/"resources.json":{"main":resource(1,6),"mcp-server":resource(2,8)},
+               ag/"task-instruction.json":{k:plan[k] for k in ("task_instruction_version","task_instruction_sha256")},
+               root/"stopped.json":{"trial":trial.name,"error":"RuntimeError","provider_status":[],"model_mismatch":False},
+               mcp/"active.json":{"item":4,"trial":trial.name},mcp/"activate.json":{"item":4,"trial":trial.name},
+               nxt/"result.json":{"id":"cancelled","agent_execution":None,"exception_info":{"exception_type":"CancelledError"}}}
+        for path,data in files.items():path.write_text(json.dumps(data)+"\n")
+        for path in (ev/"provider.jsonl",tele/"provider.jsonl"):
+            path.write_text("".join(json.dumps(x)+"\n" for x in events))
+        (tele/"session.jsonl").write_text("".join(json.dumps(x)+"\n" for x in tool))
+        (ag/"diagnostic.txt").write_text("traceback\nRuntimeError: Adapter infrastructure: "+json.dumps(detail)+"\n")
+        (ag/"exit-code.txt").write_text("1\n")
+        for path in (ev/"query-events.jsonl",ev/"query-audit.jsonl",tele/"native-tools.jsonl",
+                     nxt_tele/"provider.jsonl",nxt_tele/"native-tools.jsonl",nxt_tele/"session.jsonl"):
+            path.write_text("")
+        return root,trial,result,record
+
+    def test_explicit_read_error_review_preserves_actual_usage(self):
+        from tasks._harbor.provider_recovery import review_tool_transport, REVIEWED_TOOL_TRANSPORT_REASON
+        from tasks.copy_trading_zeroshot.harbor_batch import reviewed_infrastructure
+        from tasks._harbor.meter import summarize
+        with TemporaryDirectory() as temp:
+            job,trial,result,record=self.fixture(temp)
+            self.assertIsNone(reviewed_infrastructure(job,trial,result,record))
+            review=review_tool_transport(job)
+            invalid=reviewed_infrastructure(job,trial,result,record)
+            self.assertEqual((review["item"],invalid["item"],invalid["reason"],invalid["actual_provider_requests"]),(4,4,REVIEWED_TOOL_TRANSPORT_REASON,1))
+            self.assertEqual(invalid["previous_agent_seconds"],7)
+            diagnostic=summarize([Path(invalid["meter_path"])])
+            self.assertEqual((diagnostic["http_requests"],diagnostic["terminal_responses"],diagnostic["input_tokens_reported"],
+                              diagnostic["output_tokens_reported"],diagnostic["cached_input_tokens"]),(1,1,5048,78,3072))
+            with self.assertRaisesRegex(ValueError,"Already reviewed"):
+                review_tool_transport(job)
+            with self.assertRaisesRegex(ValueError,"sealed"):
+                reviewed_infrastructure(job,trial,result,{**record,"status":"submitted","follow":True})
+            # Even semantically identical whitespace changes break the review's exact hash.
+            q=job/"private/agent-telemetry/case-004/session.jsonl"
+            q.write_text("".join(line+" \n" for line in q.read_text().splitlines()))
+            with self.assertRaisesRegex(ValueError,"source evidence changed"):
+                reviewed_infrastructure(job,trial,result,record)
+
+    def test_reject_dispatch_terminal_rejection_and_successor_inference(self):
+        from tasks._harbor.provider_recovery import review_tool_transport
+        for change in ("dispatch","provider_rejection","successor","wrong_model","wrong_instruction","wrong_diagnostic","tool_result","previous_attempt"):
+            with self.subTest(change=change), TemporaryDirectory() as temp:
+                job,trial,result,record=self.fixture(temp)
+                if change=="dispatch":
+                    (trial/"artifacts/evidence/query-events.jsonl").write_text('{"event":"dispatch"}\n')
+                if change=="provider_rejection":
+                    for p in (trial/"artifacts/evidence/provider.jsonl",job/"private/agent-telemetry/case-004/provider.jsonl"):
+                        p.write_text(p.read_text().replace('"status": 200','"status": 429'))
+                if change=="successor":
+                    p=job/"case-005__cancelled/result.json";r=json.loads(p.read_text());r["agent_execution"]={"started_at":"actual"};p.write_text(json.dumps(r))
+                if change=="wrong_model":
+                    p=job/"batch-plan.json";r=json.loads(p.read_text());r["requested_model"]="different";p.write_text(json.dumps(r))
+                if change=="wrong_instruction":
+                    p=trial/"agent/task-instruction.json";r=json.loads(p.read_text());r["task_instruction_sha256"]="different";p.write_text(json.dumps(r))
+                if change=="wrong_diagnostic":
+                    p=trial/"agent/diagnostic.txt";p.write_text(p.read_text().replace("ReadError","ReadTimeout"))
+                if change=="tool_result":
+                    p=job/"private/agent-telemetry/case-004/session.jsonl"
+                    p.write_text(p.read_text().replace('"event": "harness_end"', '"event": "tool_result"'))
+                if change=="previous_attempt":
+                    parent=job/"earlier";meter=parent/"case-004__earlier/artifacts/evidence/provider.jsonl"
+                    meter.parent.mkdir(parents=True);meter.write_text('{"event":"http","request":"old"}\n')
+                    (job/"private/resume.json").write_text(json.dumps({"prior_jobs":[str(parent)]}))
+                with self.assertRaises(ValueError):review_tool_transport(job)
+                self.assertFalse((job/"private/reviewed-infrastructure.json").exists())
+
+    def test_exact_host_receipt_transition_and_changed_core_rejection(self):
+        import subprocess
+        from unittest.mock import patch
+        from tasks._harbor.provider_recovery import reviewed_transport_source_transition, _REVIEWED_TRANSPORT_SOURCE
+        from tasks.copy_trading_zeroshot.evaluation_identity import evaluator_identity, BATCH
+        root=Path(__file__).resolve().parents[2]
+        old="d1e9152fb60a044290f06516937643af13c9cab5"
+        archives={p:subprocess.check_output(["git","show",f"{old}:{p}"],cwd=root) for p in _REVIEWED_TRANSPORT_SOURCE}
+        current={p:(root/p).read_bytes() for p in _REVIEWED_TRANSPORT_SOURCE}
+        def git_show(args,**kwargs):
+            revision,name=args[-1].split(":",1)
+            return (archives if revision=="old" else current)[name]
+        with patch("tasks._harbor.provider_recovery.subprocess.check_output",side_effect=git_show):
+            self.assertTrue(reviewed_transport_source_transition(root,"old","new"))
+            for changed in tuple(current):
+                original=current[changed];current[changed]=original+b"\n# unrelated actual source change"
+                self.assertFalse(reviewed_transport_source_transition(root,"old","new"))
+                current[changed]=original
+        self.assertEqual(evaluator_identity(root=root,commit=old)[BATCH],evaluator_identity(root=root)[BATCH])
+        raw_read=Path.read_bytes
+        with patch.object(Path,"read_bytes",lambda p:raw_read(p)+(b"\n# altered grading core" if p==root/BATCH else b"")):
+            self.assertNotEqual(evaluator_identity(root=root,commit=old)[BATCH],evaluator_identity(root=root)[BATCH])
+
+
 if __name__=="__main__":
     unittest.main()
