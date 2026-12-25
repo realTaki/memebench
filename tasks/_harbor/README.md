@@ -2,7 +2,7 @@
 
 This directory is infrastructure, not a third task. Each task owns its Harbor manifest, MCP adapter and verifier; benchmarks keep only named model/harness entry points and results.
 
-Two containers run while a participant is active: Harbor’s disposable `main` agent and an evaluator-owned `mcp-server` on a private network. ZeroShot shares one MCP container across a single batch; Harbor replaces the Agent and the private role bindings on every trial. Modeling uses one persistent Agent and one evaluator for the whole seeded fit/live session. Only the latter receives read-only mounts of the shared data and examples (and V2’s private roster). Scoring runs in that sidecar **after** Harbor stops the participant. A fresh verifier container then receives only the aggregate result from the sidecar; it never mounts the dataset. Do not expose the sidecar’s port on the host.
+Two containers run while a participant is active: Harbor’s disposable `main` agent and an evaluator-owned `mcp-server` on a private network. ZeroShot shares one MCP container across a single batch; Harbor replaces the Agent and the private role bindings on every trial. Modeling uses one persistent Agent and one evaluator for the whole seeded fit/live session. Only the trusted evaluator receives the read-only shared data and examples. Each fresh logical MCP server receives its task, seed, size and sampling scope at startup and creates its own private roster/evidence receipt; Harbor's Agent gets only its claimed question. Scoring runs in that sidecar **after** Harbor stops the participant. A fresh verifier container then receives only the aggregate result from the sidecar; it never mounts the dataset. Do not expose the sidecar’s port on the host.
 
 ### Fixed local execution resources
 
@@ -23,7 +23,7 @@ Default standalone runs one trial at a time on a specified host. An explicit
 shared-MCP run can overlap one independent ZeroShot Agent and one Modeling
 Agent on the same host. Both native Harbor jobs attach to one 2-vCPU/8-GiB
 MCP container, with the dataset mounted once and separate task-native service
-processes, Docker networks, private roster, evidence and query directories.
+processes, Docker networks, private roster, evidence and query directories. The lanes can select distinct immutable task examples releases and sizes while sharing one physical dataset container.
 Each Agent still has its own 1-vCPU/6-GiB cgroup. The different MCP listener
 addresses/isolated networks prevent the agents from connecting across tasks.
 No model provider requests pass through that container. An authorized Modeling-only live source update may adopt the existing ZeroShot queue using the tracked shared launcher's takeover option. It archives the exact committed Modeling task package within the existing read-only jobs mount and records the service and image Git pins separately; the existing ZeroShot service, dependencies, image and dataset mounts are not changed. A normal new run uses the freshly built evaluator image. This can share the
@@ -106,14 +106,14 @@ On this Linux Docker host the Codex SDK uses the disposable outer container for 
 
 ### Modeling
 
-Supply the original release mounts and the desired seed and size. The trusted runner computes one cutoff in the middle half of elapsed eligible signal time, and samples a private chronological post-cutoff roster. Three Luna Medium configurations connect to their native provider directly within the same persistent fit/live Agent; no per-question restart or manually supplied roster is needed.
+Supply the explicitly versioned release mounts and the desired seed and size. Use `--examples-version 1` or `--examples-version 2` when an entry must reject any other numbered release. Current Modeling uses official task V2 at N=500; previous N=200 experiments retain their recorded V1 source. At startup the trusted MCP service computes one cutoff in the middle half of elapsed eligible signal time, then samples its private chronological post-cutoff roster. The host consumes the server admission receipt and builds only Harbor descriptors; the dataset and question bindings never enter the Agent mount. Three Luna Medium configurations connect to their native provider directly within the same persistent fit/live Agent; no per-question restart or manually supplied roster is needed.
 
 ```sh
 benchmarks/copy_trading_modeling/simple-agent+GPT-6-Luna-Medium/run.sh \
-  --shared /path/to/shared --examples /path/to/examples --seed 42 --size 200
+  --shared /path/to/shared --examples /path/to/examples-v2 --seed 42 --size 500
 ```
 
-The `--paper-sample` / `--no-paper-sample` switch selects the post-cutoff scope without changing the seeded cutoff. The [Modeling task](../copy_trading_modeling/README.md) defines the pre-cutoff history tools, ordering and 30 × N second shared live deadline. Use `--dry-run` to verify this exact roster and the native descriptor without model calls. One disposable Agent keeps its /work state for the entire fit/live run; requested historical data is mapped read-only and the evaluator ledger and usage meter persist outside the containers.
+The `--paper-sample` / `--no-paper-sample` switch selects the post-cutoff scope without changing the seeded cutoff. The [Modeling task](../copy_trading_modeling/README.md) defines the pre-cutoff history tools, ordering and 30 × N second shared live deadline. Use `--dry-run` for an offline descriptor check, or also pass `--qualify-server-roster` to verify the actual MCP service startup and its authoritative roster receipt without a participant or model. One disposable Agent keeps its /work state for the entire fit/live run; requested historical data is mapped read-only and the evaluator ledger and usage meter persist outside the containers.
 
 The launcher builds the local evaluator from tracked source, not the entire working directory. Harbor writes private trial output to `processing/harbor-jobs/` unless `--jobs-dir` is supplied. Inspect `<job>/<trial>/result.json` and its matching sidecar evidence. A ZeroShot job also writes `batch-plan.json`, `resources.json`, private roster/decision receipts, and `batch-result.json`. Only a complete, unique ordered ledger is eligible for aggregate replay; explicit Harbor deadline timeouts are skips, while infrastructure or provider failures prevent a formal score. Modeling receives no aggregate score for an incomplete or late ledger. Keep provider logs, credentials, private roster and per-case data out of published results.
 
@@ -235,9 +235,12 @@ tasks/_harbor/run_shared.sh --jobs-dir processing/harbor-jobs/shared-example \
   --modeling benchmarks/copy_trading_modeling/simple-agent+GPT-6-Luna-Medium \
   --modeling benchmarks/copy_trading_modeling/pi-agent-session+GPT-6-Luna-Medium \
   --modeling benchmarks/copy_trading_modeling/codex-sdk+GPT-6-Luna-Medium \
-  --shared /path/to/shared --examples /path/to/examples \
-  --seed 42 --size 200 --paper-sample
+  --shared /path/to/shared --examples /path/to/examples-v1 \
+  --modeling-examples /path/to/examples-v2 \
+  --seed 42 --zero-size 200 --modeling-size 500 --paper-sample
 ```
+
+Each fresh logical server independently admits its seeded roster before any timed Agent trial. Add `--dry-run --qualify-server-roster` to the shared command (using one canonical profile per lane) to verify actual read-only inputs and server-authored admissions in one physical MCP without a model call.
 
 When Modeling is finished, use `--zero-peer` **instead of** `--modeling`
 to run a second independent ZeroShot queue concurrently on the same MCP.

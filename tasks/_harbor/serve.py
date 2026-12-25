@@ -58,6 +58,11 @@ async def life(app):
     if not all(os.statvfs(path).f_flag & os.ST_RDONLY for path in (SHARED,EXAMPLES)):
         raise ValueError("Evaluator inputs must be read-only")
 
+    if os.getenv("MEME_ROSTER_ORIGIN") == "server":
+        from tasks._harbor.server_roster import bootstrap_roster
+        bootstrap_roster(os.environ, TASK, SHARED, EXAMPLES,
+                         Path(os.getenv("MEME_MCP_ROSTER_DIR", "/input/roster")), EVIDENCE)
+
     if PERSISTENT:
         if TASK != "copy_trading_zeroshot":
             raise ValueError("Persistent service is only for independent ZeroShot trials")

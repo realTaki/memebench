@@ -33,12 +33,16 @@ python3 -m pip install 'kaggle>=2.2.5' pyarrow
 python3 datasets/download_datasets.py --version 1 --dry-run
 python3 datasets/download_datasets.py --version 1
 
-# Task examples: default destination datasets/tasks/copy_trading/
+# Task examples V1 (ZeroShot200; historical Modeling200)
 python3 tasks/download_tasks.py --version 1 --dry-run
 python3 tasks/download_tasks.py --version 1
+
+# Official examples V2 (current Modeling500; keep V1 intact)
+python3 tasks/download_tasks.py --version 2 --dest datasets/tasks/copy_trading_v2 --dry-run
+python3 tasks/download_tasks.py --version 2 --dest datasets/tasks/copy_trading_v2
 ```
 
-The two downloaders are independent: [shared data](datasets/download_datasets.py) reads Kaggle `takiwang/memebench/1` (seven canonical files, optionally two labeling recipes); [task examples](tasks/download_tasks.py) reads `takiwang/memebench-copytrading-task/1` (`examples.parquet`). The latter release is shared by ZeroShot and the Modeling evaluator. Modeling's private temporal roster is generated from seed and size; there is no separately published Modeling task dataset. Task code is in this GitHub checkout.
+The two downloaders are independent: [shared data](datasets/download_datasets.py) reads Kaggle `takiwang/memebench/1` (seven canonical files, optionally two labeling recipes); [task examples](tasks/download_tasks.py) reads the explicitly numbered [task examples V1](https://www.kaggle.com/datasets/takiwang/memebench-copytrading-task/versions/1) or [task examples V2](https://www.kaggle.com/datasets/takiwang/memebench-copytrading-task/versions/2). V2 is the verified immutable `examples.parquet` with point-in-time initial metadata embedded in the table; it preserves all V1 row values and identities. No private metadata pack is required for V2. See [the release verification](docs/kaggle-task-metadata-v2/verification.json). Both tasks use the same canonical dataset format. Each logical MCP service receives the task, seed, size and scope at startup and samples its own authoritative roster from the selected read-only release. Task code is in this GitHub checkout.
 
 Each script accepts its own `--version` and `--dest /path/to/mount` (the task destination is the exact directory containing `examples.parquet`). The default task-data path preserves the existing V1 release layout; no duplicate copy is required. [Configure the Kaggle CLI](https://github.com/Kaggle/kaggle-cli#authentication) if needed. Each dry run checks only its own release metadata without downloading files. Existing matching-size files are reused without overwriting them; run the evaluator's release verification before use.
 
@@ -46,19 +50,28 @@ Use the shared and task directories in the chosen task's trusted MCP launcher; w
 
 ## Reproduce an official native cohort
 
-Use a clean fork checked out at the result's recorded Git revision, your own authorized V1 data access, and your own subscription login for the named model. Install the host prerequisites in the [Harbor setup](tasks/_harbor/README.md). From the repository root, the existing tracked entries run each of the six Luna Medium benchmark configurations (both tasks, three Harnesses):
+Use a clean fork checked out at the result's recorded Git revision, your own authorized access to the exact recorded shared/task dataset versions, and your own subscription login for the named model. Install the host prerequisites in the [Harbor setup](tasks/_harbor/README.md). From the repository root, the existing tracked entries run each of the six Luna Medium benchmark configurations (both tasks, three Harnesses):
 
 ```sh
 for task in copy_trading_zeroshot copy_trading_modeling; do
+  if [ "$task" = copy_trading_modeling ]; then
+    examples="$PWD/datasets/tasks/copy_trading_v2"; n=500
+  else
+    examples="$PWD/datasets/tasks/copy_trading"; n=200
+  fi
   for harness in simple-agent pi-agent-session codex-sdk; do
     "benchmarks/$task/$harness+GPT-6-Luna-Medium/run.sh" \
-      --shared "$PWD/datasets" --examples "$PWD/datasets/tasks/copy_trading" \
-      --seed 42 --size 200 --paper-sample --dry-run
+      --shared "$PWD/datasets" --examples "$examples" \
+      --seed 42 --size "$n" --paper-sample --dry-run
   done
 done
 ```
 
-Remove `--dry-run` for an actual model evaluation. This example runs the six
+This validates the local task descriptors without inference. Add
+`--qualify-server-roster` alongside `--dry-run` to also start the real MCP
+service against its selected read-only release and verify the server-authored
+roster receipt, without starting an Agent. Remove both dry-run flags for an
+actual model evaluation. This example runs the six
 configurations sequentially, one job at a time; use the documented shared-MCP
 launcher for a co-located run with the corresponding recorded topology.
 The generated task manifests, roster, scores and private run logs go under

@@ -64,14 +64,15 @@ def evaluate(data, decisions, meta, *, task_dataset=None, release_commit=None):
     from .release import dataset_identity, ranked, receipt, verify_files
     from .mcp._data._history_layout import dataset_directory
     proof = None
-    if ranked(q["seed"], q["count"], q["paper_only"]):
-        require(meta["dataset"] == dataset_identity(),
-                "This cohort requires the current dataset; rescore archives at their original commit")
+    is_ranked=ranked(q["seed"], q["count"], q["paper_only"])
+    if is_ranked or meta["dataset"]["task"]["ref"]==dataset_identity()["task"]["ref"]:
         try:
-            verify_files(dataset_directory(data), task_dataset)
+            task_version=verify_files(dataset_directory(data), task_dataset)
         except MountError as exc:
             raise ScoreError(str(exc)) from None
-        proof = receipt(release_commit or meta["code_commit"], q["count"])
+        require(meta["dataset"] == dataset_identity(task_version),
+                "This cohort requires its declared dataset; rescore archives at their original commit")
+        if is_ranked:proof = receipt(release_commit or meta["code_commit"], q["count"], task_version)
     ev = Evaluation.from_dataset(data, task_dataset=task_dataset)
     require(ev.x is ev.y and set(FIELDS) <= set(ev.x.schema_arrow.names),
             "Economic scoring requires a canonical replay-ready dataset")

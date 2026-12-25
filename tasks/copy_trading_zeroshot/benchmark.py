@@ -54,6 +54,11 @@ class Evaluation:
             raise ValueError('is_paper_sample must be a Boolean column')
         # Positive allowlist: co-located outcomes and future columns cannot enter agent samples.
         self._sample_columns = list(SAMPLE_COLUMNS)
+        self.examples_version = 2 if (schema.metadata or {}).get(b"copy_trading_release") == b"wallet-coin-min16-roi-v2" else 1
+        if self.examples_version == 2:
+            if "initial_token_metadata" not in schema.names or not pa.types.is_struct(schema.field("initial_token_metadata").type):
+                raise ValueError("Invalid initial example metadata schema")
+
         self.issued = {}
         self.verified = set()
         if timing_train_profile is not None:
@@ -96,11 +101,14 @@ class Evaluation:
                 or not isinstance(sample_id, str)
                 or not re.fullmatch('[0-9a-f]{32}', sample_id)):
             raise ValueError('invalid direct sample coordinates')
-        row = self.x.read_row_group(row_group, columns=self._sample_columns).slice(offset, 1).to_pylist()[0]
+        columns=self._sample_columns + (["initial_token_metadata"] if self.examples_version==2 else [])
+        row = self.x.read_row_group(row_group, columns=columns).slice(offset, 1).to_pylist()[0]
         if row['sample_id'].hex() != sample_id:
             raise ValueError('direct sample identity does not match this dataset release')
         row['sample_id'] = sample_id
         row['first_buy_timestamp'] = row['first_buy_timestamp'].isoformat()
+        if row.get('initial_token_metadata') is not None:
+            row['initial_token_metadata']['launch_timestamp'] = row['initial_token_metadata']['launch_timestamp'].isoformat()
         self.issued[sample_id] = (row_group, offset, {**row, 'first_trade': dict(row['first_trade'])})
         return row
 
@@ -325,11 +333,25 @@ class Evaluation:
         if tool == "token_transfers":
             return self._cached_transfers(id)
         if tool == "token_metadata":
-            return queries.token_metadata(
+            table=queries.token_metadata(
                 self.history_root, row["token_address"], row["first_buy_timestamp"],
                 before_block=row["first_buy_block_id"],
                 trigger_tx=row["first_trade"].get("transaction_id"),
             )
+            if self.examples_version==2 and "initial_token_metadata" in row:
+                from .mcp._data.initial_token_metadata import issued_initial_metadata
+                initial=issued_initial_metadata(self.history_root,row)
+                if initial["launch_tx_id"] is not None:
+                    # The claimed example's original Create proof adds only
+                    # point-in-time identity/lifecycle facts, never later stats.
+                    entries=table.to_pylist() or [{"token_address":row["token_address"]}]
+                    if len(entries)!=1:raise ValueError("Ambiguous metadata evidence")
+                    for key,value in initial.items():
+                        if value is not None and key in table.schema.names and key in ("name","symbol","launch_timestamp","launch_block_id","launch_tx_id","creator_address","pumpfun_pool_address"):
+                            if key=="launch_timestamp":value=datetime.datetime.fromisoformat(value)
+                            entries[0][key]=value
+                    table=pa.Table.from_pylist(entries,schema=table.schema)
+            return table
         if tool == "token_early_buy_signals":
             # If full token swaps are already cached, reuse them; otherwise let
             # token_early_buy_signals use its fast 6-block early-stop scan.

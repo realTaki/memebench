@@ -19,9 +19,8 @@ from .score_run import replay_issued, replay_metrics
 def case_initial_metadata(shared, sample, *, fixture):
     if fixture:
         return None
-    from .mcp._data.initial_token_metadata import initial_token_metadata
-    return initial_token_metadata(shared, sample["token_address"], sample["first_buy_timestamp"],
-                                  before_block=sample["first_buy_block_id"],trigger_tx=sample["first_trade"].get("transaction_id"))
+    from .mcp._data.initial_token_metadata import issued_initial_metadata
+    return issued_initial_metadata(shared,sample)
 
 
 def build_servers(fixture, persist, response, shared_task=None):
@@ -74,8 +73,10 @@ def build_servers(fixture, persist, response, shared_task=None):
     answer = {"item": ordinal, "sample_id": sid, "release": release, "synthetic": fixture,
               "seed": seed, "size": size, "roster_sha256": digest,
               "evidence_projection": projection, "evidence_projection_sha256": projection_digest,
-              "signal_identity_policy": SIGNAL_IDENTITY_POLICY,"signal_metadata_proof_sha256":signal_metadata_proof_sha256(),
+              "signal_identity_policy": SIGNAL_IDENTITY_POLICY,"signal_metadata_proof_sha256":signal_metadata_proof_sha256(getattr(getattr(task,"evaluation",None),"examples_version",1)),
               "status": "unanswered", "follow": None, "submitted_at": None}
+    admission=os.getenv("MEME_SERVER_ROSTER_ADMISSION_SHA256")
+    if admission is not None:answer["server_roster_admission_sha256"]=admission
     atomic_json(answer_path, answer)
 
     @decision.list_tools()

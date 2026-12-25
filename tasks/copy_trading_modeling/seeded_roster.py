@@ -16,7 +16,7 @@ import pyarrow.parquet as pq
 
 from .intake import Binding, ID, TIME, BLOCK, PRIOR, PAPER, require, utc, parse_time
 from tasks.copy_trading_zeroshot.inputs import TASK_FILENAME
-from tasks.copy_trading_zeroshot.release import dataset_identity, verify_files
+from tasks.copy_trading_zeroshot.release import dataset_identity, examples_version, verify_files
 
 SCHEMA = "memebench-copy-trading-modeling-seeded-v1"
 EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
@@ -129,10 +129,10 @@ def select(f, seed, size, paper_sample=True):
 
 
 def roster_doc(shared, examples, seed, size, commit, paper_sample=True):
-    verify_files(Path(shared),Path(examples))
+    task_version=verify_files(Path(shared),Path(examples))
     with pq.ParquetFile(Path(examples)/TASK_FILENAME) as f:
         start,end,cut,total,post,bindings=select(f,seed,size,paper_sample)
-    return {"schema":SCHEMA,"canonical_commit":commit,"dataset":dataset_identity(),
+    return {"schema":SCHEMA,"canonical_commit":commit,"dataset":dataset_identity(task_version),
             "seed":seed,"size":size,"paper_sample":paper_sample,"population_start":start.isoformat(),"population_end":end.isoformat(),
             "cutoff":cut.isoformat(),"eligible_signals":total,"post_cutoff_eligible_signals":post,
             "fit_seconds":FIT_SECONDS,"shared_live_seconds":live_seconds(size),
@@ -157,7 +157,7 @@ def load_seeded_roster(mounts, path, digest):
         raw=file.read()
     require(sha256(raw).hexdigest()==digest,"roster digest mismatch")
     doc=json.loads(raw)
-    require(doc["schema"]==SCHEMA and doc["dataset"]==dataset_identity(),"unexpected roster release")
+    require(doc["schema"]==SCHEMA and doc["dataset"]==dataset_identity(examples_version(mounts.task)),"unexpected roster release")
     seed,size=doc["seed"],doc["size"]
     paper_sample=doc["paper_sample"];require(type(paper_sample)is bool,"invalid paper-sample scope")
     require(doc["fit_seconds"]==FIT_SECONDS and doc["shared_live_seconds"]==live_seconds(size),"incorrect Modeling timing")

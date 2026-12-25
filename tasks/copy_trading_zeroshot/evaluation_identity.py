@@ -18,7 +18,7 @@ CORE_PATHS = tuple(f"{TASK}/{name}" for name in (
     "prediction.py", "results.schema.json", "api_reference_rates.json", "score_run.py",
     "harbor_batch.py", "harbor_service.py", "mcp", "agent/_timing.py",
     "agent/requirements-mcp.txt", "harbor/tests/test.sh", "harbor/instruction.md",
-)) + ("tasks/input_releases.py", "tasks/_harbor/outcome.py", "datasets/launches/launch_identity_supplement.json")
+)) + ("tasks/input_releases.py", "tasks/_harbor/outcome.py", "tasks/_harbor/server_roster.py", "datasets/launches/launch_identity_supplement.json")
 
 # One exact migration boundary for still-running sealed v3 jobs. The old
 # scorer's entire source blob was reviewed: outside check_configuration (now

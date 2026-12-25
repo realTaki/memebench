@@ -99,5 +99,8 @@ def build_servers(synthetic, persist, response):
 
     def grade():
         if run is None:raise ValueError("No Modeling replay")
-        result=run.score();persist(result.pop("metrics"),**result)
+        result=run.score()
+        admission=os.getenv("MEME_SERVER_ROSTER_ADMISSION_SHA256")
+        if admission is not None:result["server_roster_admission_sha256"]=admission
+        persist(result.pop("metrics"),**result)
     return {"/mcp":server},grade

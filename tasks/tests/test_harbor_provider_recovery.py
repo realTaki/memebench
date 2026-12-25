@@ -239,7 +239,10 @@ class ReviewedToolTransportTests(unittest.TestCase):
         root=Path(__file__).resolve().parents[2]
         old="d1e9152fb60a044290f06516937643af13c9cab5"
         archives={p:subprocess.check_output(["git","show",f"{old}:{p}"],cwd=root) for p in _REVIEWED_TRANSPORT_SOURCE}
-        current={p:(root/p).read_bytes() for p in _REVIEWED_TRANSPORT_SOURCE}
+        # This migration recognizes two historical blobs only. Later actual
+        # evaluator changes must not inherit the migration's equivalence.
+        reviewed="b1bb218a5dd1282be6d038b34f1b285af56c926a"
+        current={p:subprocess.check_output(["git","show",f"{reviewed}:{p}"],cwd=root) for p in _REVIEWED_TRANSPORT_SOURCE}
         def git_show(args,**kwargs):
             revision,name=args[-1].split(":",1)
             return (archives if revision=="old" else current)[name]
@@ -249,10 +252,11 @@ class ReviewedToolTransportTests(unittest.TestCase):
                 original=current[changed];current[changed]=original+b"\n# unrelated actual source change"
                 self.assertFalse(reviewed_transport_source_transition(root,"old","new"))
                 current[changed]=original
-        self.assertEqual(evaluator_identity(root=root,commit=old)[BATCH],evaluator_identity(root=root)[BATCH])
-        raw_read=Path.read_bytes
-        with patch.object(Path,"read_bytes",lambda p:raw_read(p)+(b"\n# altered grading core" if p==root/BATCH else b"")):
-            self.assertNotEqual(evaluator_identity(root=root,commit=old)[BATCH],evaluator_identity(root=root)[BATCH])
+        self.assertEqual(evaluator_identity(root=root,commit=old)[BATCH],evaluator_identity(root=root,commit=reviewed)[BATCH])
+        self.assertNotEqual(evaluator_identity(root=root,commit=reviewed)[BATCH],evaluator_identity(root=root)[BATCH])
+        current.update({p:(root/p).read_bytes() for p in _REVIEWED_TRANSPORT_SOURCE})
+        with patch("tasks._harbor.provider_recovery.subprocess.check_output",side_effect=git_show):
+            self.assertFalse(reviewed_transport_source_transition(root,"old","new"))
 
 
 if __name__=="__main__":

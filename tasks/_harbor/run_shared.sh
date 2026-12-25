@@ -9,16 +9,21 @@ Usage: tasks/_harbor/run_shared.sh --jobs-dir NEW_OUTPUT
   --zero benchmarks/copy_trading_zeroshot/MODEL_HARNESS
   [--modeling benchmarks/copy_trading_modeling/MODEL_HARNESS
    | --zero-peer benchmarks/copy_trading_zeroshot/MODEL_HARNESS]
-  --shared SHARED_RELEASE --examples TASK_RELEASE
-  [--seed 42] [--size 200] [--paper-sample|--no-paper-sample] [--dry-run]
+  --shared SHARED_RELEASE --examples TASK_RELEASE [--modeling-examples TASK_RELEASE]
+  [--seed 42] [--zero-size 200] [--modeling-size 500] [--size N]
+  [--paper-sample|--no-paper-sample] [--dry-run [--qualify-server-roster]]
   [--zero-resume EXACT_PRIOR_ZEROSHOT_JOB]
 
 Repeat --zero, --modeling or --zero-peer to queue more configurations
 sequentially in that lane. Modeling and ZeroShot peer are mutually exclusive.
 At least one lane is required; an idle peer can be adopted later.
-The same seeded task parameters apply to both lanes. A registered
-Q1/Q2/Q3 arm directory (experiments/Q.../ARM) is also a valid --zero or
---modeling/--zero-peer entry; it uses its own run.sh --task and fixed paper cohort.
+The optional --modeling-examples selects a separate read-only task release.
+The seed and sampling scope apply to both lanes. ZeroShot defaults to 200
+questions; Modeling defaults to 500. Explicit --size N applies to both;
+the task-specific size options take precedence. Registered Q1/Q2/Q3 arms
+use their own fixed paper cohort and reject conflicting explicit sizes.
+--dry-run --qualify-server-roster admits actual release rosters inside the
+MCP container without starting an Agent (canonical benchmark entries only).
 Repeat the normal benchmark entry for a distinct Q4 repetition.
 The jobs share one dedicated MCP container. For the exact reviewed historical
 ZeroShot rate-limit recovery, a new solo queue may additionally specify its
@@ -35,9 +40,9 @@ EOF
 }
 die(){ printf '%s\n' "$*" >&2; usage >&2; exit 2; }
 zero=() modeling=() zero_peer=() common=()
-jobroot="" shared="" examples="" dry_run=0
+jobroot="" shared="" examples="" modeling_examples="" dry_run=0
 adopt_peer="" adopt_lane="" adopt_name="" adopt_source="" zero_resume=""
-seed=42 size=200 paper=1 experiments=0
+seed=42 size="" zero_size="" modeling_size="" paper=1 experiments=0 qualify=0
 while (($#)); do
     case "$1" in
         --help|-h) usage; exit 0 ;;
@@ -73,13 +78,27 @@ while (($#)); do
             adopt_peer=$2; shift 2 ;;
         --shared-name) (($#>=2)) || die "Missing shared name"; adopt_name=$2; shift 2 ;;
         --shared-image-source) (($#>=2)) || die "Missing original image source"; adopt_source=$2; shift 2 ;;
-        --shared|--examples|--seed|--size)
+        --shared|--seed)
             (($#>=2)) || die "Missing value for $1"
             [[ "$1" == --shared ]] && shared=$2
-            [[ "$1" == --examples ]] && examples=$2
             [[ "$1" == --seed ]] && seed=$2
-            [[ "$1" == --size ]] && size=$2
             common+=("$1" "$2"); shift 2 ;;
+        --examples|--modeling-examples)
+            (($#>=2)) || die "Missing value for $1"
+            [[ "$1" == --examples ]] && examples=$2
+            [[ "$1" == --modeling-examples ]] && modeling_examples=$2
+            shift 2 ;;
+        --size|--zero-size|--modeling-size)
+            (($#>=2)) && [[ "$2" =~ ^[1-9][0-9]*$ ]] || die "Expected positive case count for $1"
+            case "$1" in
+                --size) size=$2 ;;
+                --zero-size) zero_size=$2 ;;
+                --modeling-size) modeling_size=$2 ;;
+            esac
+            shift 2 ;;
+        --qualify-server-roster)
+            qualify=1
+            common+=("$1"); shift ;;
         --paper-sample|--no-paper-sample|--dry-run)
             [[ "$1" == --dry-run ]] && dry_run=1
             [[ "$1" == --paper-sample ]] && paper=1
@@ -98,7 +117,11 @@ if ((${#zero_peer[@]})) || [[ "$adopt_lane" == zero-peer ]]; then
     second_task=copy_trading_zeroshot
 fi
 if ((experiments)); then
-    [[ "$seed" == 42 && "$size" == 200 && "$paper" == 1 ]] || die "Registered experiments use the fixed seed-42 paper 200 cohort"
+    [[ "$seed" == 42 && "$paper" == 1 ]] || die "Registered experiments use their fixed seed-42 paper cohorts"
+fi
+if ((qualify)); then
+    ((dry_run && !experiments)) && [[ -z "$adopt_peer" && -z "$zero_resume" ]] ||
+        die "Server-roster qualification requires --dry-run with fresh canonical benchmark entries"
 fi
 if [[ -n "$zero_resume" ]]; then
     [[ "$adopt_lane" != zero && -f "$zero_resume/batch-plan.json" && "${zero[0]:-}" == "$root/benchmarks/copy_trading_zeroshot/"* ]] ||
@@ -133,6 +156,11 @@ PY_CHECK
     fi
 fi
 [[ -n "$jobroot" && -n "$shared" && -n "$examples" ]] || die "Supply --jobs-dir, --shared and --examples"
+examples=$(realpath "$examples") || die "Task release not found"
+modeling_examples=$(realpath "${modeling_examples:-$examples}") || die "Modeling task release not found"
+[[ -d "$examples" && -d "$modeling_examples" ]] || die "Expected task release directories"
+export MEME_SHARED_MCP_COMMON_EXAMPLES="$examples"
+export MEME_SHARED_MCP_MODELING_EXAMPLES="$modeling_examples"
 umask 077
 mkdir -p "$jobroot"
 jobroot=$(realpath "$jobroot")
@@ -168,8 +196,17 @@ wait_child(){
     done
 }
 run_lane(){
-    local lane=$1 task=$2 n=0 entry child rc logprefix profile benchmark label
+    local lane=$1 task=$2 n=0 entry child rc logprefix profile benchmark label requested_count lane_count lane_examples
     local -a entry_args
+    if [[ "$task" == copy_trading_modeling ]]; then
+        requested_count=${modeling_size:-$size}
+        lane_count=${requested_count:-500}
+        lane_examples=$modeling_examples
+    else
+        requested_count=${zero_size:-$size}
+        lane_count=${requested_count:-200}
+        lane_examples=$examples
+    fi
     logprefix=$lane
     if [[ -n "$adopt_peer" ]]; then logprefix="$lane-adopt-$$"; fi
     shift 2
@@ -180,16 +217,21 @@ run_lane(){
         # Bind the actual registered experiment and its model profile, or the
         # ordinary benchmark profile; all use their existing native entry.
         profile="$entry/config.json"; label=$(basename "$entry")
-        entry_args=("${common[@]}")
+        entry_args=("${common[@]}" --examples "$lane_examples" --size "$lane_count")
         benchmark="$profile"
         if [[ "$entry" == "$root/experiments/"* ]]; then
             [[ "$task" != copy_trading_modeling ]] || profile="$entry/modeling/config.json"
+            if [[ -n "$requested_count" ]] &&
+               [[ "$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["count"])' "$profile")" != "$requested_count" ]]; then
+                log "STOP $lane explicit size conflicts with registered experiment $label"
+                return 1
+            fi
             benchmark=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["benchmark_config"])' "$profile")
             benchmark="$root/$benchmark"
             [[ "$(dirname "$(dirname "$benchmark")")" == "$root/benchmarks/$task" && -f "$benchmark" ]] ||
                 { log "STOP $lane unmatched experiment benchmark"; return 1; }
             label="$(basename "$(dirname "$entry")")/$label"
-            entry_args=(--task "$task" --shared "$shared" --examples "$examples")
+            entry_args=(--task "$task" --shared "$shared" --examples "$lane_examples")
             ((dry_run==0)) || entry_args+=(--dry-run)
         fi
         git diff --quiet "$run_source" -- "${profile#"$root/"}" "${benchmark#"$root/"}" "tasks/$task/harbor/instruction.md" ||
@@ -231,7 +273,7 @@ if [[ "$adopt_lane" == "$second_lane" ]]; then wait_adopted "$second_lane" "$mp"
 else wait_child "$mp" || ms=$?; fi
 # Only the uniquely named MCP/anchor owned by this coordinator, after both
 # native lanes have returned. Never stop or prune another benchmark.
-if (( ! dry_run )); then
+if (( ! dry_run || qualify )); then
     docker rm -f "$MEME_SHARED_MCP_NAME" >/dev/null 2>&1 || :
     docker network rm "$MEME_SHARED_MCP_NAME-anchor" >/dev/null 2>&1 || :
 fi

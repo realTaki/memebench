@@ -38,7 +38,7 @@ def preflight(shared, examples, commit, seed=SEED, size=COUNT, paper_only=True):
     from . import CopyTrading
     from .queue import task_queue
     from .release import verify_files, verify_cohort_data, receipt, ranked, dataset_identity
-    verify_files(shared, examples)
+    task_version=verify_files(shared, examples)
     task = CopyTrading.from_dataset(shared, task_dataset=examples)
     rows = task_queue(task, seed=seed, count=size, paper_only=paper_only)
     official = ranked(seed, size, paper_only)
@@ -50,8 +50,8 @@ def preflight(shared, examples, commit, seed=SEED, size=COUNT, paper_only=True):
         group, offset, _ = task.evaluation.issued[sid]
         cases.append({"item": ordinal, "sample_id": sid, "row_group": group, "offset": offset})
     doc = {"schema": "memebench-zeroshot-roster-v1", "commit": commit,
-           "dataset": dataset_identity(), "seed": seed, "size": size, "paper_only": paper_only,
-           "release": receipt(commit, size) if official else None,
+           "dataset": dataset_identity(task_version), "seed": seed, "size": size, "paper_only": paper_only,
+           "release": receipt(commit, size, task_version) if official else None,
            "queue_sha256": sha256("".join(c["sample_id"] + "\n" for c in cases).encode()).hexdigest(),
            "cases": cases}
     return doc
@@ -75,8 +75,9 @@ def load_case(task, path, digest, ordinal):
     if doc["queue_sha256"] != ordered or (official and ordered != COHORTS[size][1]):
         raise ValueError("Roster order does not match its declared queue")
     release = doc["release"]
-    if (doc["dataset"] != dataset_identity()
-            or release != (receipt(doc["commit"], size) if official else None)):
+    task_version=getattr(task.evaluation,"examples_version",1)
+    if (doc["dataset"] != dataset_identity(task_version)
+            or release != (receipt(doc["commit"], size, task_version) if official else None)):
         raise ValueError("Roster release pins changed")
     row = cases[ordinal-1]
     sample = task.evaluation.issue_direct(row["row_group"], row["offset"], row["sample_id"])
@@ -505,6 +506,8 @@ def check_projection(plan, receipt):
     observed={key:receipt[key] for key in PROJECTION_KEYS if key in receipt}
     if any(plan.get(k)!=receipt.get(k) for k in ("signal_identity_policy","signal_metadata_proof_sha256")):
         raise ValueError("Initial signal metadata policy differs from the native plan")
+    if plan.get("server_roster_admission_sha256")!=receipt.get("server_roster_admission_sha256"):
+        raise ValueError("MCP server roster receipt differs from the native plan")
     if selected!=observed or (selected and len(selected)!=len(PROJECTION_KEYS)):
         raise ValueError("MCP evidence projection differs from the native plan")
     return selected
@@ -513,6 +516,25 @@ def check_projection(plan, receipt):
 def exact_provider_models(rows,requested):
     models={row.get("model") for row in rows}
     return len(models)==1 and all(isinstance(m,str) and (m==requested or m.startswith(requested+"-20")) for m in models)
+
+
+def verified_server_admission(job, roster, plan):
+    """Bind an actual native cohort/recovery to its original server-authored queue."""
+    if plan.get("roster_origin")!="mcp-server":
+        if plan.get("server_roster_admission_sha256") is not None:
+            raise ValueError("Unexpected server admission on legacy roster")
+        return None
+    from tasks._harbor.server_roster import read_admission
+    env={"MEME_ROSTER_ORIGIN":"server","MEME_ROSTER_COMMIT":roster["commit"],
+         "MEME_ROSTER":str(job/"private"),"MEME_JOB_EVIDENCE":str(job/"private/mcp-evidence"),
+         "MEME_SEED":str(roster["seed"]),"MEME_SIZE":str(roster["size"]),
+         "MEME_PAPER_SAMPLE":"1" if roster["paper_only"] else "0",
+         "MEME_ROSTER_SHA256":plan["roster_sha256"]}
+    proof=read_admission(env,"copy_trading_zeroshot")
+    digest=env["MEME_SERVER_ROSTER_ADMISSION_SHA256"]
+    if digest!=plan["server_roster_admission_sha256"] or proof["dataset"]!=roster["dataset"] or plan.get("dataset")!=roster["dataset"]:
+        raise ValueError("Original server roster admission or input release differs")
+    return digest
 
 
 def read_verified_prior(jobs, roster, entry, *, current_commit):
@@ -528,10 +550,13 @@ def read_verified_prior(jobs, roster, entry, *, current_commit):
     expected={c["item"]:{**c,"release":roster["release"]} for c in roster["cases"]}
     rows,details,models,invalidated={},[],set(),[]
     prior_projection=None
+    prior_admission=[]
     for job in jobs:
         if (job/"private/roster.json").read_bytes()!=raw:
             raise ValueError("Prior roster differs byte-for-byte")
         plan=json.loads((job/"batch-plan.json").read_text())
+        prior_admission.append(verified_server_admission(job,roster,plan))
+        if len(set(prior_admission))!=1:raise ValueError("Mixed MCP server roster admissions")
         projection={key:plan[key] for key in PROJECTION_KEYS if key in plan}
         if prior_projection is None:prior_projection=projection
         if projection!=prior_projection:raise ValueError("Mixed evidence projection across resumed jobs")
@@ -624,10 +649,23 @@ def prepare_resume(previous, output, entry, shared, examples, seed, size, curren
     if (roster["seed"],roster["size"],roster["paper_only"])!=(seed,size,paper_only):
         raise ValueError("Resume must retain the original seed, size and sample scope")
     verify_resume_revision(roster["commit"],current_commit,entry)
-    if encoded(preflight(shared,examples,roster["commit"],seed,size,paper_only))+b"\n"!=raw:
+    first_plan=json.loads((jobs[0]/"batch-plan.json").read_text())
+    if first_plan.get("roster_origin")=="mcp-server":
+        from .release import verify_files,dataset_identity
+        from tasks._harbor.server_roster import ADMISSION
+        verified_server_admission(jobs[0],roster,first_plan)
+        if roster["dataset"]!=dataset_identity(verify_files(shared,examples)):
+            raise ValueError("Resume input release changed")
+    elif encoded(preflight(shared,examples,roster["commit"],seed,size,paper_only))+b"\n"!=raw:
         raise ValueError("Preflight no longer reproduces the original exact roster")
     rows,details,models,invalidated=read_verified_prior(jobs,roster,entry,current_commit=current_commit)
     atomic_json(output,roster)
+    if first_plan.get("roster_origin")=="mcp-server":
+        evidence=output.parent/"mcp-evidence";evidence.mkdir(mode=0o700)
+        original=jobs[0]/"private/mcp-evidence"/ADMISSION
+        atomic_json(evidence/ADMISSION,json.loads(original.read_bytes()))
+        if sha256((evidence/ADMISSION).read_bytes()).hexdigest()!=first_plan["server_roster_admission_sha256"]:
+            raise ValueError("Server admission proof changed during continuation")
     resume={"prior_jobs":[str(j) for j in jobs],"retained":sorted(rows),
             "missing":[i for i in range(1,size+1) if i not in rows],
             "models":sorted(models),"execution_lineage":sorted(details,key=lambda r:r["item"]),"invalidated_infrastructure_attempts":invalidated}
@@ -694,6 +732,7 @@ def reconcile_job(job, ordinals, *, roster=None, synthetic=False, entry=None, sh
     if synthetic:
         expected = {i: {"item": i, "sample_id": synthetic_id(seed,size,i)[0], "release": None} for i in ordinals}
     else:
+        verified_server_admission(job,roster,plan)
         seed, size = roster["seed"], roster["size"]
         if ordinals != list(range(1,size+1)):
             raise ValueError("Real aggregation requires the complete requested queue")
@@ -771,7 +810,7 @@ def reconcile_job(job, ordinals, *, roster=None, synthetic=False, entry=None, sh
         configuration = Path(entry["configuration"])
         metadata = {
             "schema_version": "memebench.copy_trading.contribution.v1", "task": "copy_trading",
-            "code_commit": execution_commit, "dataset": dataset_identity(),
+            "code_commit": execution_commit, "dataset": roster["dataset"],
             "queue": {"seed": seed, "count": size, "paper_only": roster["paper_only"]},
             "configuration": {"path": str(configuration), "sha256": sha256((ROOT/configuration).read_bytes()).hexdigest()},
             "protocol": {"prediction": "follow-bool-v1", "scoring": "wallet-coin-replay-gross-buy-v1",
@@ -796,7 +835,7 @@ def reconcile_job(job, ordinals, *, roster=None, synthetic=False, entry=None, sh
                "status_counts": {status: sum(r["status"] == status for r in ledger) for status in ("answered", "timeout", "no_answer")},
                "cases": sorted(details, key=lambda d: d["item"]),
                "ledger_sha256": sha256((private/"decisions.json").read_bytes()).hexdigest()}
-    summary.update({key:plan[key] for key in (*PROJECTION_KEYS,"signal_identity_policy","signal_metadata_proof_sha256") if key in plan})
+    summary.update({key:plan[key] for key in (*PROJECTION_KEYS,"signal_identity_policy","signal_metadata_proof_sha256","server_roster_admission_sha256","roster_origin") if key in plan})
     if plan.get("historical_recovery_review_sha256"):
         summary["historical_recovery_source"]={key:plan[key] for key in (
             "commit","agent_source_commit","agent_source_sha256","agent_image_id",

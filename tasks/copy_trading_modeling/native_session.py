@@ -12,7 +12,7 @@ from .seeded_roster import FIT_SECONDS, live_seconds
 from .session import RunFiles
 from .history import PAGINATION_POLICY
 from .evidence_projection import validate_projection, initial_metadata, market_page, WITHHELD_RECEIPT
-from tasks.copy_trading_zeroshot.mcp._data.initial_token_metadata import initial_token_metadata, SIGNAL_IDENTITY_POLICY, signal_metadata_proof_sha256
+from tasks.copy_trading_zeroshot.mcp._data.initial_token_metadata import issued_initial_metadata, SIGNAL_IDENTITY_POLICY, signal_metadata_proof_sha256
 from tasks.copy_trading_zeroshot.benchmark import AgentView
 from tasks.copy_trading_zeroshot.mcp.query_artifacts import materialize
 
@@ -105,7 +105,7 @@ class NativeModelingSession:
                     # Only the actually issued signal advances visibility, never
                     # the next queued signal or the act of submitting an answer.
                     self.history.advance_bound(binding.time,binding.block)
-                    visible.update(initial_metadata(self.evidence_projection, initial_token_metadata(self.history.root,item["token_address"],binding.time,before_block=binding.block,trigger_tx=trade.get("transaction_id"))))
+                    visible.update(initial_metadata(self.evidence_projection, issued_initial_metadata(self.history.root,item)))
                     now=self._advance();require(self.phase=="live","live deadline reached")
                     self.issued,self.issued_at=visible,now;self._progress()
                 return {"signal":dict(self.issued)}
@@ -146,7 +146,7 @@ class NativeModelingSession:
                     and all(self.live_start<=issue<=durable<self.live_end for issue,durable in self.case_times),"incomplete or late Modeling run")
             metrics,_=replay_issued(self.evaluation,[(d["sample_id"],d["follow"]) for d in self.records])
             return {"metrics":metrics,"decisions":self.size,"seed":self.roster.seed,"paper_sample":self.roster.paper_sample,"cutoff":self.roster.cutoff.isoformat(),
-                    "history_policy":"progressive-asof-current-signal-v1","history_pagination_policy":PAGINATION_POLICY,"signal_identity_policy":SIGNAL_IDENTITY_POLICY,"signal_metadata_proof_sha256":signal_metadata_proof_sha256(),
+                    "history_policy":"progressive-asof-current-signal-v1","history_pagination_policy":PAGINATION_POLICY,"signal_identity_policy":SIGNAL_IDENTITY_POLICY,"signal_metadata_proof_sha256":signal_metadata_proof_sha256(getattr(self.evaluation,"examples_version",1)),
                     "evidence_projection":self.evidence_projection,"evidence_projection_sha256":self.evidence_projection_sha256,
                     "history_final_cutoff":self.history.cutoff.isoformat(),"history_final_before_block":self.history.before_block,
                     "roster_sha256":self.roster.commitment,"fit_transition":self.fit_transition,"fit_elapsed_ns":self.live_start-self.fit_start,
