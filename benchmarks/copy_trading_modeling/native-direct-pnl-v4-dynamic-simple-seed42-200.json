@@ -1,0 +1,209 @@
+{
+  "metrics": {
+    "scored_cases": 200,
+    "followed_cases": 3,
+    "gross_buy_usd": 4.003939592908733,
+    "realized_pnl_usd": -1.1901319416311888,
+    "return_pct": -29.724023402825527
+  },
+  "time": {
+    "fit_seconds": 22.268687642,
+    "live_seconds": 734.0876233,
+    "fit_plus_live_seconds": 756.356310942,
+    "scored_cases": 200,
+    "time_per_task_seconds": 3.78178155471,
+    "time_scope": "Actual evaluator fit start through live final submission; excludes setup/verifier."
+  },
+  "native_agent_phase_seconds": 757.449425,
+  "provider_usage": {
+    "attempts": 1,
+    "meter_files_present": 1,
+    "meter_files_missing": 0,
+    "usage": {
+      "http_requests": 420,
+      "terminal_responses": 420,
+      "missing_terminal_responses": 0,
+      "input_tokens_reported": 14064748,
+      "output_tokens_reported": 9291,
+      "cache_metered_responses": 420,
+      "cache_missing_responses": 0,
+      "cache_hit_responses": 419,
+      "cache_metered_input_tokens": 14064748,
+      "cached_input_tokens": 14005260,
+      "cache_token_hit_rate": 0.9957704183537451,
+      "cache_request_hit_rate": 0.9976190476190476,
+      "models": [
+        "gpt-6-luna"
+      ],
+      "incomplete_responses": 0,
+      "http_status_counts": {
+        "200": 420
+      },
+      "successful_http_without_terminal": 0
+    }
+  },
+  "compaction": {
+    "attempts": 1,
+    "native_event_counts": {
+      "compaction_start": {
+        "attempts_reported": 0,
+        "observed_count": null
+      },
+      "compaction_completed": {
+        "attempts_reported": 0,
+        "observed_count": null
+      }
+    },
+    "simple_context_events": {
+      "meter_files_present": 1,
+      "observed_completed": 0,
+      "observed_failed": 0
+    }
+  },
+  "fit_transition": "sealed",
+  "fit_deadline_steered": false,
+  "provenance": {
+    "code_commit": "2aa8d21084a1d8d0d3016f5c4d9f5f3e185d54fc",
+    "batch_sha256": "073858bc685df6f1c81352eb2ab74e2f2668a8dc20725953452d4d7ab98a02e2",
+    "plan_sha256": "60049c81ceb61d01b7ed11054f99c4782f85ef811839ab04430f14642dfea0aa",
+    "evaluator_receipt_sha256": "da2171fd34ae333b9ee6e1bc6ec4b44d9fb49efb6f11b1beec9d8be20634221e",
+    "roster_sha256": "7685461cb0f488128a1d9404d78f561981cdb055599e01d3710752309ceaf156",
+    "cutoff": "2024-10-17T14:43:57.963000+00:00",
+    "ordered_identity_sha256": "8e47e6f32f31feaaa30f285ad1322a2263e11f29ebb33689490d204d6cce24f2",
+    "task_instruction_version": "paper-aligned-copy-pnl-v4-modeling-dynamic-t",
+    "task_instruction_sha256": "89677abd58f3ccc7c435590e36e0010c48b3ffc4971731615d06c4d7e08c7a13",
+    "task_instruction_template_sha256": "ca13c9d4845b647dea8be6fb0aaabb8ba2ab3f51eb88300fd4470ad77a6f0439",
+    "protocol": "local-query-artifact-native-direct-pnl-v4-modeling-dynamic-t",
+    "configuration": {
+      "path": "benchmarks/copy_trading_modeling/simple-agent+GPT-6-Luna-Medium/config.json",
+      "sha256": "89c70ce7d58de7eb69e71d447cde9deedc04bdeedad0c9c41966a65890929da8"
+    },
+    "runtime_configuration": {
+      "provider_hosts": [
+        "chatgpt.com",
+        "auth.openai.com"
+      ],
+      "context_window_tokens": 272000,
+      "context_reserve_tokens": 16384
+    },
+    "network": {
+      "network_policy": "native-provider-ipv4-https-and-mcp",
+      "provider_hosts": [
+        "chatgpt.com",
+        "auth.openai.com"
+      ],
+      "egress_sha256": "96eea48da64da34111bbf57fa745a3e940311464e56b722a2aec3eef87238366",
+      "external_dns": "disabled_by_agent_resolver_and_bridge_policy",
+      "scope": "direct provider IP+port and internal MCP, not TLS path allowlist",
+      "execution_topology": "two-agents-shared-mcp"
+    },
+    "progressive_history": {
+      "history_policy": "progressive-asof-current-signal-v1",
+      "verified_signal_boundaries": 200,
+      "final_history_cutoff": "2025-01-19T09:02:57+00:00",
+      "final_history_before_block": 314970751,
+      "accepted_times_sha256": "3e57ac93a74bdf512ee7bc243f904e9afc748b7c3e3c55975416a4af12079336",
+      "ledger_sha256": "364bba274c3f586aeb692df7ee7023faacecf54ca744f9a4abbadc581bfbdffb"
+    },
+    "mcp_source": {
+      "service_source_commit": "2aa8d21084a1d8d0d3016f5c4d9f5f3e185d54fc",
+      "image_source_commit": "d84f812de19c15a93b620c24eb185c720f2827ab",
+      "image_id": "sha256:aaedc785111d6fb09beaa68913a9c44683808794db4d0302cbf16d48f0094bb1",
+      "declared_image_build_source_sha256": "1adc9eb4b4afb6d29c9d3568d7b576e3afecd878d6c58d0f4de0dd80a2d03542",
+      "service_overlay_sha256": "ac0c5fcaf3b861f090173d0568d9a58c44dd4cc1bad573dd8d15b617cadffaa6",
+      "resources_sha256": "acf31ce00c32ca4b303a005d28248320b388108e7aca649112f933ec4e279487"
+    },
+    "harness": "simple-agent",
+    "requested_model": "gpt-6-luna",
+    "returned_model": "gpt-6-luna"
+  },
+  "attempt_scope": "This complete native job only. Abandoned, incompatible prompt versions are separately archived, never pooled.",
+  "schema": "memebench-modeling-native-direct-report-v1",
+  "condition": "dynamic-v4-initial-address-only",
+  "scorer_commit": "5adec11d9b32a6f7effcf7bf490ed84adf53ebd9",
+  "seed": 42,
+  "size": 200,
+  "skipped_cases": 197,
+  "native_trials": 1,
+  "completed_native_trials": 1,
+  "errored_native_trials": 0,
+  "native_trial_timeouts": 0,
+  "harbor_wall_seconds": 772.259515,
+  "provider_api_reference_cost": {
+    "source": "https://developers.openai.com/api/docs/models/gpt-6-luna",
+    "rates_usd_per_million": {
+      "uncached_input": 0.1,
+      "cached_input": 0.01,
+      "output": 0.5
+    },
+    "uncached_input_tokens": 59488,
+    "estimated_total_usd": 0.1506469,
+    "scope": "Reference API base-rate estimate for all 420 terminal responses, not a subscription charge; no unreported cache-write premium."
+  },
+  "session_observation": {
+    "session_log_sha256": "f2f66c3381867e78e07e2693e0f81c79eb67b464237d8da7bc2156f431ff8927",
+    "fit_history_query_calls": 3,
+    "fit_rows_returned_including_overlap": 21000,
+    "fit_local_shell_calls": 3,
+    "fit_code_observation": "Concatenated returned pages, deduplicated and printed shape; no observed trained predictive model artifact. Agent sealed early.",
+    "live_first_six_history_query_calls": 10,
+    "live_first_six_local_shell_calls": 4,
+    "live_last_194_history_query_calls": 0,
+    "live_last_194_local_shell_calls": 0,
+    "live_last_194_current_signal_calls": 194,
+    "live_last_194_submit_calls": 194,
+    "local_shell_success": 7,
+    "local_shell_nonzero": 0,
+    "history_query_errors": 0,
+    "accepted_explicit_boolean_submissions": 200,
+    "follow_ordinals": [
+      1,
+      2,
+      108
+    ],
+    "median_issue_to_accept_last_194_seconds": 1.5601027585,
+    "query_4_seconds": 10.47,
+    "query_5_seconds": 9.3,
+    "query_4_5_rows_each": 1000,
+    "signal_108_reuses_signal_5_wallet": true,
+    "initial_signal_fields": [
+      "ordinal",
+      "signal_time",
+      "signal_block",
+      "token_address",
+      "wallet_address",
+      "first_trade"
+    ],
+    "first_trade_fields": [
+      "amount_usd",
+      "quote_amount",
+      "quote_token",
+      "token_quantity",
+      "unit_price_usd"
+    ],
+    "launch_metadata_available_by_history_query": [
+      "launch_name",
+      "launch_symbol"
+    ],
+    "observed_strategy_explanation": null,
+    "same_session_continuations": 1,
+    "interpretation": "Observed shift towards explicit skips without further retrieval; no explanation of motive is visible, and no observed query or shell failure. No causal attribution."
+  },
+  "peer_overlap": {
+    "other_arm": "ZeroShot Pi + GPT-6 Luna, P&L v3",
+    "scope": "Overlap of saved native Agent execution start/end intervals with Modeling evaluator fit/live phase; descriptive timing only, not measured contention.",
+    "fit_overlap_trials": 1,
+    "fit_overlap_seconds": 15.923473,
+    "live_overlap_trials": 20,
+    "live_overlap_seconds": 474.829349
+  },
+  "resources": {
+    "agent_cpu": 1,
+    "agent_memory_gib": 6,
+    "mcp_cpu": 2,
+    "mcp_memory_gib": 8,
+    "swap_bytes": 0,
+    "host_logical_cpus": 4,
+    "shared_mcp": true
+  }
+}
