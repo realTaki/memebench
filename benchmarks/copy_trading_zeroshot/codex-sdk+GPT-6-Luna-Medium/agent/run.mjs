@@ -13,6 +13,7 @@ import {orchestrate,harborFaultReceipt} from './orchestrate.mjs';
 import {makeLauncher} from './launcher.mjs';
 import {selectAuth,publicAuth,safeError,assertSubscription} from './auth.mjs';
 import {openLocalTrace} from './local-trace.mjs';
+import {createSessionLog} from '../../../../tasks/_harbor/session-log.mjs';
 import {createNativeLocalTrace,NATIVE_TRACE_PATH} from '../../../../tasks/copy_trading_zeroshot/agent/native-local-trace.mjs';
 
 const here=dirname(fileURLToPath(import.meta.url)), repo=resolve(here,'../../../..');
@@ -73,8 +74,9 @@ async function main() {
     join(dirname(nativePkg()), 'vendor', target + '-unknown-linux-musl', 'bin', 'codex'));
   const {Codex}=await import('@openai/codex-sdk');
   const root=mkdtempSync(join(tmpdir(),'memebench-sdk-'));
-  let localTrace;
+  let localTrace,sessionLog,logStatus='failed';
   try{
+    if(process.env.MEMEBENCH_HARBOR==='1'){sessionLog=createSessionLog();sessionLog.start(job,job.task_instruction);}
     localTrace=job.local_trace ? openLocalTrace(repo,job) : undefined;
     const work=join(root,'scratch'),home=join(root,'mcp-home');
     mkdirSync(work,{mode:0o700});mkdirSync(home,{mode:0o700});
@@ -97,14 +99,15 @@ async function main() {
       // Harbor enforces the whole-case timeout, including setup and cleanup.
       // Do not shorten the model's window to reserve time for writing usage.
       deadlineMs:budget*1000,
-      preflight:signal=>inventory(canonical,binding,signal),canonical,trace:localTrace?.write,nativeTrace:createNativeLocalTrace(NATIVE_TRACE_PATH),caseTimeoutSeconds:budget,
+      preflight:signal=>inventory(canonical,binding,signal),canonical,trace:localTrace?.write,nativeTrace:createNativeLocalTrace(NATIVE_TRACE_PATH),sessionLog,caseTimeoutSeconds:budget,
       onNative:(_role,type)=>{if(Object.hasOwn(nativeEvents,type))nativeEvents[type]++;},
       launchRole:(role,spec,opts,signal)=>makeLauncher(Codex,{env})(role,spec,opts)});
     // The bound task's Boolean is sealed by the participant as a follow/skip decision.
     localTrace?.write({event:'decision',status:'answered',follow:p.prediction});
+    logStatus='answered';
     process.stdout.write(JSON.stringify({follow:p.prediction,usage:summarize().usage,auth:authMetadata,auth_mode:authMetadata.mode,native_events:nativeEvents,...(p.task_instruction_sha256?{task_instruction_sha256:p.task_instruction_sha256}:{})})+'\n');
     }catch(e){
-      const terminal=summarize();
+      const terminal=summarize();logStatus=terminal.timeout?'timeout':'failed';
       localTrace?.write({event:'decision',status:terminal.timeout?'timeout':'error',follow:terminal.timeout?false:null});
       if(!terminal.timeout){
         // Keep structural fault and usage from the actual native attempt.
@@ -112,6 +115,6 @@ async function main() {
       }
       process.stdout.write(JSON.stringify({status:'timeout',follow:false,usage:terminal.usage,auth:authMetadata,auth_mode:authMetadata.mode})+'\n');
     }
-  }finally{localTrace?.close();rmSync(root,{recursive:true,force:true});}
+  }finally{sessionLog?.close(logStatus);localTrace?.close();rmSync(root,{recursive:true,force:true});}
 }
 main().catch(e=>{console.error('Codex SDK adapter stopped:',safeError(e,process.env));process.exitCode=1;});

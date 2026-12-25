@@ -43,7 +43,7 @@ export function emptyNativeDiscovery(item) {
   const block=r.content[0];
   return block?.type==='text'&&Object.keys(block).length===2&&block.text===JSON.stringify({[key]:[]});
 }
-async function turn(thread,prompt,role,caseSignal,record,onNative,trace,checkDeadline=()=>{},onCompleted=()=>{},outputSchema=undefined,nativeTrace=undefined,cwd=undefined){
+async function turn(thread,prompt,role,caseSignal,record,onNative,trace,checkDeadline=()=>{},onCompleted=()=>{},outputSchema=undefined,nativeTrace=undefined,cwd=undefined,sessionLog=undefined){
   // SDK iteration may close its child before the case-level cleanup runs.
   // Detach a finished turn so a later case abort cannot reach that stale child
   // after the SDK has removed its error listeners. Active turns still receive
@@ -55,6 +55,7 @@ async function turn(thread,prompt,role,caseSignal,record,onNative,trace,checkDea
   try {
   let usage,text,completed=false,terminalResult;
   trace?.({event:"question",role,text:prompt});
+  const sessionAgent=role+':'+(cwd?.split('/').at(-1)??role);sessionLog?.user(prompt,sessionAgent);
   const turnOpts=outputSchema?{signal,outputSchema}:{signal};
   let events;try{({events}=await thread.runStreamed(prompt,turnOpts));}catch{throw new Fault('sdk_turn_init_failed');}
   const finalize=()=>{
@@ -67,7 +68,7 @@ async function turn(thread,prompt,role,caseSignal,record,onNative,trace,checkDea
   };
   record({role,state:'turn_requested'});
   try{for await(const e of events){
-    nativeTrace?.sdk(role,e,cwd);
+    nativeTrace?.sdk(role,e,cwd);sessionLog?.sdk(e,sessionAgent);
     if(e.type==='turn.failed')throw new Fault('sdk_turn_failed');
     if(e.type==='error'){record({role,state:'sdk_diagnostic',reason:'sdk_error_event'});continue;}
     if(e.type==='item.completed'&&e.item.type==='error'){record({role,state:'sdk_diagnostic',reason:'sdk_error_item'});continue;}
@@ -136,7 +137,7 @@ export function parentPrompt(inventory,taskInstruction,taskInstructionSha256,cas
 
 // Launcher consumes an owner's already-reserved case and an isolated launcher factory.
 // Its own journal is exclusive and append-only; the outer scheduler owns recovery.
-export async function orchestrate({inventory,binding,work,socket,receiptJournal,row,treatment,deadlineMs,caseTimeoutSeconds=300,taskInstruction,taskInstructionSha256,launchRole,preflight,canonical,onNative=()=>{},trace,nativeTrace,caseDeadlineNs,onParentCompleted=()=>{},nowNs=()=>process.hrtime.bigint()}){
+export async function orchestrate({inventory,binding,work,socket,receiptJournal,row,treatment,deadlineMs,caseTimeoutSeconds=300,taskInstruction,taskInstructionSha256,launchRole,preflight,canonical,onNative=()=>{},trace,nativeTrace,sessionLog,caseDeadlineNs,onParentCompleted=()=>{},nowNs=()=>process.hrtime.bigint()}){
   assert.ok(Number.isSafeInteger(deadlineMs)&&deadlineMs>0);assert.match(row.sample_id,/^[a-f0-9]{32}$/);
   const started=performance.now(),deadlineAt=caseDeadlineNs?BigInt(caseDeadlineNs):nowNs()+BigInt(deadlineMs)*1000000n;
   const ac=new AbortController();const alarm=setTimeout(()=>ac.abort(Error('case deadline')),Math.max(0,Number(deadlineAt-nowNs())/1e6));
@@ -170,7 +171,7 @@ export async function orchestrate({inventory,binding,work,socket,receiptJournal,
           let thread,roleCwd;
           try{roleCwd=await mkdtemp(join(work,specialist+'-'));thread=await launchRole(specialist,spec,threadOptions(treatment,roleCwd),ac.signal);}
           catch{record({role:specialist,state:'specialist_fault',reason:'specialist_launch_failed'});throw new Fault('specialist_launch_failed');}
-          try{return await turn(thread,specialistPrompt(h,task.prompt),specialist,ac.signal,tally,onNative,trace,checkDeadline,undefined,undefined,nativeTrace,roleCwd);}
+          try{return await turn(thread,specialistPrompt(h,task.prompt),specialist,ac.signal,tally,onNative,trace,checkDeadline,undefined,undefined,nativeTrace,roleCwd,sessionLog);}
           catch(e){record({role:specialist,state:'specialist_fault',reason:codeOf(e,'specialist_turn_invalid')});throw e;}
         }));
       batches.add(batch);
@@ -223,7 +224,7 @@ export async function orchestrate({inventory,binding,work,socket,receiptJournal,
     const result=await turn(parent,prompt,'parent',ac.signal,tally,onNative,trace,checkDeadline,(result,completedNs)=>{
       check(!brokerFailure && batches.size===0 && requested>=1 && metered===requested,'incomplete_parent_dependencies');
       onParentCompleted(result,completedNs);
-    },parentSchema,nativeTrace,join(work,'parent'));
+    },parentSchema,nativeTrace,join(work,'parent'),sessionLog);
     done=true;
     record({state:'answered',prediction:result.prediction,roles:reports.map(({role})=>role),wall_ms:Math.round(performance.now()-started)});
     return {...result,model_calls:requested,meter_complete:true,...(consumedHash?{task_instruction_sha256:consumedHash}:{})};

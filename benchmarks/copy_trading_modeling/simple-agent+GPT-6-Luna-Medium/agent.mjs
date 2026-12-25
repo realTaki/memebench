@@ -46,6 +46,7 @@ export async function shell(command,trace,id,signal,workDir=cwd){
 
 export async function run(job,client,meter,prompt,initial,contextOptions={}){
   const phase=fitTransition(client,initial??await client.status());
+  const log=contextOptions.sessionLog;
   try {
   const catalog=createModels({authContext:{env:async()=>undefined,fileExists:async()=>false}});
   catalog.setProvider(openaiCodexProvider());
@@ -57,7 +58,7 @@ export async function run(job,client,meter,prompt,initial,contextOptions={}){
   const input=[{role:'user',content:[{type:'input_text',text:prompt}]}];
   const sessionId=newSessionId(),trace=createNativeLocalTrace(NATIVE_TRACE_PATH);
   let consumedHash,budget=null,compactions=0;
-  const steer=()=>input.push({role:'user',content:[{type:'input_text',text:FIT_STEER}]});
+  const steer=()=>{log?.user(FIT_STEER);input.push({role:'user',content:[{type:'input_text',text:FIT_STEER}]});};
   const event=contextOptions.record??contextEvent;
   async function request(body,maxTokens){
     const token=await resolveNativeOAuth();
@@ -88,6 +89,7 @@ export async function run(job,client,meter,prompt,initial,contextOptions={}){
     try{
       const checkpoint=await compactContext(body,budget,config,request,contextOptions);
       if(checkpoint.compacted){
+        log?.append('context_compaction',{status:'completed',visible_checkpoint:checkpoint.body.input[1]?.content});
         input.splice(0,input.length,...checkpoint.body.input);
         budget=null;compactions++;
       }
@@ -101,11 +103,13 @@ export async function run(job,client,meter,prompt,initial,contextOptions={}){
     // Retain actual messages, opaque reasoning and tool outputs; only a
     // metered context checkpoint can replace older completed turns.
     budget=contextBudget(turn.usage,input.length+turn.output.length,input.length);
+    for(const item of turn.output)if(item.type==='message'&&item.role==='assistant')log?.assistant(item.content,item.id);
     input.push(...turn.output);
     for(const call of turn.output.filter(o=>o.type==='function_call')){
       let output;
       let args;
       try {args=JSON.parse(call.arguments);} catch {output=JSON.stringify({error:'Invalid JSON arguments.'});}
+      log?.toolCall(call.call_id,call.name,args??{invalid_json:call.arguments},call.name==='local_shell'?'local':'mcp');
       if(output===undefined){
         if(phase.pending)output=JSON.stringify({interrupted:'fit_deadline'});
         else if(call.name==='local_shell')output=await shell(args.command,trace,call.call_id,phase.signal);
@@ -114,13 +118,14 @@ export async function run(job,client,meter,prompt,initial,contextOptions={}){
         }
         else output=JSON.stringify({error:'Unknown Modeling tool.'});
       }
+      log?.toolResult(call.call_id,call.name,output);
       input.push({type:'function_call_output',call_id:call.call_id,output});
     }
     const status=await client.status();phase.observe(status);
     if(complete(job,status))return {...status,task_instruction_sha256:consumedHash,fit_deadline_steered:phase.steered,context_compactions:compactions};
     if(phase.takeSteer()){steer();continue;}
-    if(!turn.output.some(o=>o.type==='function_call'))
-      input.push({role:'user',content:[{type:'input_text',text:continuePrompt(status)}]});
+    if(!turn.output.some(o=>o.type==='function_call')){const next=continuePrompt(status);log?.user(next);
+      input.push({role:'user',content:[{type:'input_text',text:next}]});}
   }
 } finally {phase.close();}
 }

@@ -116,8 +116,25 @@ def run(harness):
             raise ValueError("Adapter first task block digest mismatch")
         if parsed.get("auth_mode")!="subscription_oauth" or not parsed.get("usage",{}).get("metered_requests",0):
             raise ValueError("Subscription inference usage receipt missing")
-        result=asyncio.run(decision("submit_follow",{"follow":parsed["follow"]}))
-        if result!={"accepted":True}:raise ValueError("MCP submission not sealed")
+        from tasks._harbor.session_log import SessionLog
+        session_log=None
+        try:session_log=SessionLog()
+        except (OSError,ValueError):pass
+        harness_ended=session_log is not None and session_log.prior_event=="harness_end"
+        if session_log:session_log.append("tool_call",agent="participant",id="submit_follow",name="submit_follow",args={"follow":parsed["follow"]})
+        try:
+            result=asyncio.run(decision("submit_follow",{"follow":parsed["follow"]}))
+            if result!={"accepted":True}:raise ValueError("MCP submission not sealed")
+        except Exception as error:
+            if session_log:
+                session_log.append("tool_error",agent="participant",id="submit_follow",kind=type(error).__name__)
+                session_log.close("failed",event="session_end")
+            raise
+        if session_log:
+            session_log.append("tool_result",agent="participant",id="submit_follow",name="submit_follow",result=result)
+            session_capture=session_log.close("complete",event="session_end")
+            session_capture["complete"]=session_capture["complete"] and harness_ended
+        else:session_capture={"events":0,"complete":False}
         # No prompt, private case, credentials or provider payload in output.
         counts=parsed.get("native_events",{})
         allowed={"read","bash","write","edit","compaction_start","compaction_completed","command_execution","file_change"}
@@ -127,7 +144,7 @@ def run(harness):
             if type(parsed["usage"].get("context_compactions")) is int:
                 counts["compaction_completed"]=parsed["usage"]["context_compactions"]
         print(json.dumps({"harness":harness,"follow":parsed["follow"],"auth_mode":parsed["auth_mode"],"usage":parsed["usage"],"native_events":counts,
-                         "task_instruction_version":prompt_job["task_instruction_version"],"task_instruction_sha256":parsed["task_instruction_sha256"]}))
+                         "task_instruction_version":prompt_job["task_instruction_version"],"task_instruction_sha256":parsed["task_instruction_sha256"],"session_log":session_capture}))
 
 if __name__=="__main__":
     if sys.argv[1]=="binding":print(binding(sys.argv[2]))

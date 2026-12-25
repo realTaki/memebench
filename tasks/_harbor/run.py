@@ -19,7 +19,7 @@ from image_inputs import participant_sources
 from network import validate_provider_hosts,provider_routes,compose_egress
 
 DIRECT_PROTOCOL="local-query-artifact-native-direct-pnl-v4"
-TASK_PROMPT_VERSION="paper-aligned-copy-pnl-v2"
+TASK_PROMPT_VERSION="paper-aligned-copy-pnl-v3"
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT))
@@ -193,6 +193,20 @@ if real_native and not a.dry_run:
         folder.mkdir(mode=0o700,exist_ok=True)
         for name in ("provider.jsonl","native-tools.jsonl"):
             fd=os.open(folder/name,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600);os.close(fd)
+        session_dir=folder if zero else job/"private"
+        fd=os.open(session_dir/"session.jsonl",os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600);os.close(fd)
+        (session_dir/"session-files").mkdir(mode=0o700)
+    # Retirement is explicitly owner-authorized and group-scoped.
+    (job/"private"/"retention.json").write_text(json.dumps({
+        "schema":"memebench-run-retention-v1","job_group":job.name,
+        "exclusive_job_tree":job.name,
+        "session_log_pattern":"private/agent-telemetry/case-*/session.jsonl" if zero else "private/session.jsonl",
+        "session_files_pattern":"private/agent-telemetry/case-*/session-files" if zero else "private/session-files",
+        "query_retention":"temporary per case; audit and hashes retained" if zero else "private/query-files retained",
+        "retire_only_with_owner_authorization":True,"published_result_paths":[],"site_result_ids":[],
+        "publication_rule":"record exact result paths and site result IDs on export; resolve them before retirement",
+        "preserve_shared":["dataset releases","shared images","other job groups"]
+    },indent=2)+"\n")
 
 mcp_commit=os.environ.get("MEME_SHARED_MCP_SOURCE",commit) if env.get("MEME_SHARED_MCP_NAME") else commit
 if mcp_commit!=commit:
@@ -262,7 +276,7 @@ def build_mcp(args):
 # The participant gets only tracked public executable source; no responses,
 # historical results, datasets, local keys, node_modules, or host directories.
 agent_inputs = tracked_at(commit,[
-    "tasks/copy_trading_zeroshot","tasks/copy_trading_modeling/agent","tasks/_harbor/participant.py","tasks/_harbor/outcome.py","tasks/input_releases.py",
+    "tasks/copy_trading_zeroshot","tasks/copy_trading_modeling/agent","tasks/_harbor/participant.py","tasks/_harbor/outcome.py","tasks/_harbor/session-log.mjs","tasks/_harbor/session_log.py","tasks/input_releases.py",
     "benchmarks/copy_trading_zeroshot/_shared",
     "benchmarks/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium",
     "benchmarks/copy_trading_zeroshot/simple-agent+GPT-6.2-Sol-Medium/config.json",
@@ -419,6 +433,14 @@ else:
       - type: bind
         source: ${MEME_AGENT_TELEMETRY:?}/native-tools.jsonl
         target: /tmp/memebench-native-tools.jsonl
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${MEME_AGENT_TELEMETRY:?}/../session.jsonl
+        target: /tmp/memebench-session.jsonl
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${MEME_AGENT_TELEMETRY:?}/../session-files
+        target: /tmp/memebench-session-files
         bind: {create_host_path: false}
     depends_on:""")
             compose.write_text(yml)

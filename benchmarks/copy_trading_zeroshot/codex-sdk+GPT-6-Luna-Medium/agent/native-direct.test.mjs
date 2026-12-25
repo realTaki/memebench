@@ -5,6 +5,7 @@ import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {makeLauncher,nativeThread} from './launcher.mjs';
 import {Codex} from '@openai/codex-sdk';
+import {createSessionLog} from '../../../../tasks/_harbor/session-log.mjs';
 import {nativeMeter} from './native-meter.mjs';
 
 test('Harbor initializes native SDK with native auth and only the benchmark MCP binding',async ()=>{
@@ -98,6 +99,10 @@ with open(os.environ["ARGV_CAPTURE"], "a") as f:
 if "resume" not in sys.argv:
     print(json.dumps({"type":"thread.started","thread_id":"fixture-thread"}))
 print(json.dumps({"type":"turn.started"}))
+print(json.dumps({"type":"item.completed","item":{"id":"r","type":"reasoning","text":"PRIVATE_REASONING_FIXTURE"}}))
+print(json.dumps({"type":"item.completed","item":{"id":"m","type":"agent_message","text":"Visible actual CLI fixture"}}))
+print(json.dumps({"type":"item.started","item":{"id":"cmd","type":"command_execution","command":"printf hello","aggregated_output":"","status":"in_progress"}}))
+print(json.dumps({"type":"item.completed","item":{"id":"cmd","type":"command_execution","command":"printf hello","aggregated_output":"hello","exit_code":0,"status":"completed"}}))
 print(json.dumps({"type":"turn.completed","usage":{"input_tokens":2,"cached_input_tokens":0,
                    "output_tokens":1,"reasoning_output_tokens":0}}))
 `,{mode:0o700});
@@ -111,17 +116,26 @@ print(json.dumps({"type":"turn.completed","usage":{"input_tokens":2,"cached_inpu
     }
     const env={HOME:home,CODEX_HOME:codexHome,PATH:'/usr/bin:/bin',BENCH_CODEX_BIN:fake,
       ARGV_CAPTURE:capture,MEMEBENCH_HARBOR:'1'};
+    const sessionPath=join(root,'session.jsonl');writeFileSync(sessionPath,'',{mode:0o600});
+    const sessionLog=createSessionLog(sessionPath,root);sessionLog.start({harness:'codex-sdk',model:'gpt-6-luna',effort:'medium'},'offline fixture');
     for(const role of ['parent','coin','modeling']){
       nativeThread(CaptureActualSDK,{env,role,
         spec:{url:'http://mcp-server:8000/'+(role==='modeling'?'mcp':role+'/mcp')},
         opts:{workingDirectory:cwd,model:'gpt-6-luna',modelReasoningEffort:'medium',skipGitRepoCheck:true}});
       for(let i=0;i<(role==='modeling'?2:1);i++){
         let completed=false;
-        for await(const e of (await realThread.runStreamed('offline fixture')).events)
-          if(e.type==='turn.completed')completed=true;
+        for await(const e of (await realThread.runStreamed('offline fixture')).events){
+          sessionLog.sdk(e,role);if(e.type==='turn.completed')completed=true;
+        }
         assert.ok(completed);
       }
     }
+    assert(sessionLog.close('complete').complete);
+    const sessionRaw=readFileSync(sessionPath,'utf8'),seen=sessionRaw.trim().split('\n').map(JSON.parse);
+    assert(!sessionRaw.includes('PRIVATE_REASONING_FIXTURE'));
+    assert.equal(seen.filter(e=>e.event==='assistant_message'&&e.content[0].text==='Visible actual CLI fixture').length,4);
+    assert.equal(seen.filter(e=>e.event==='tool_result'&&e.result.text==='hello').length,4);
+    assert(seen.every((e,i)=>e.seq===i+1));
     const rows=readFileSync(capture,'utf8').trim().split('\n').map(JSON.parse);
     assert.equal(rows.length,4);
     const expectedMcp=['mcp_servers={specialists={url="http://mcp-server:8000/parent/mcp"}}',

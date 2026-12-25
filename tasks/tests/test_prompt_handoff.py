@@ -35,7 +35,7 @@ class Handoff(unittest.TestCase):
                         expected=sha256(text.encode()).hexdigest()
                         # Exercise the actual Harbor agent run() path without a model/environment.
                         a=object.__new__(Agent)
-                        a.logs_dir=Path(tmp);a.harness=h;a.model_name="gpt-6-luna";a.task_instruction_version="paper-aligned-copy-pnl-v2";a.task_instruction_sha256=expected
+                        a.logs_dir=Path(tmp);a.harness=h;a.model_name="gpt-6-luna";a.task_instruction_version="paper-aligned-copy-pnl-v3";a.task_instruction_sha256=expected
                         a.seed=42;a.size=200
                         class Env:
                             async def exec(self,command,cwd=None):

@@ -318,16 +318,22 @@ class TrackedTurn:
     input: list | None = None
 
 
-def _tracked_reply(reply, context):
+def _tracked_reply(reply, context, session_log=None, agent="parent"):
     if isinstance(reply, TrackedTurn):
         if reply.input is not None:
+            if session_log:
+                for item in reply.input:
+                    text=item.get("content")
+                    if item.get("role")=="user" and isinstance(text,str) and text.startswith("Context checkpoint of earlier completed turns"):
+                        session_log.append("context_compaction",agent=agent,visible_checkpoint=text)
+                        break
             context[:] = reply.input
         return reply.output, reply.budget
     return reply, None
 
 
 async def _run_role(*, role, system, user, tools, model, effort, send, delegated=False,
-                    prompt=None, strict=False, trace=None, case_timeout_seconds=300, track_context=False):
+                    prompt=None, strict=False, trace=None, case_timeout_seconds=300, track_context=False, session_log=None):
     specs = local_specs(role_registry(role, tools))
     if delegated:
         # The coordinator authors the subagent prompt (including any time budget).
@@ -340,6 +346,12 @@ async def _run_role(*, role, system, user, tools, model, effort, send, delegated
         )
         instructions = system + "\n" + policy
     context = [{"role": "user", "content": user}]
+    if session_log:
+        from uuid import uuid4
+        agent=role+":"+uuid4().hex
+        session_log.append("role_instruction",agent=agent,role=role,text=instructions)
+        session_log.message("user",user,agent=agent)
+    else:agent=role
     base = {"model": model, "reasoning": {"effort": effort}, "instructions": instructions,
             "tools": wire_tools(specs, strict=strict), "store": False, "stream": True,
             "include": ["reasoning.encrypted_content"], "tool_choice": "auto"}
@@ -353,20 +365,29 @@ async def _run_role(*, role, system, user, tools, model, effort, send, delegated
         payload = dict(base, input=list(context))
         if track_context:
             payload["_simple_context_budget"] = budget
-        output, budget = _tracked_reply(await _invoke_send(send, payload), context)
+        output, budget = _tracked_reply(await _invoke_send(send, payload), context, session_log, agent)
+        if session_log:session_log.output(output,agent=agent)
         output, pending = _turn(output, {NS: specs}, seen)
         if not pending:
             result = analysis_report(role, output) if delegated else transport.final_vote(role, output)
             trace_emit(trace, "role_final", role=role, status="accepted")
             return result
         context.extend(output)
+        async def _visible_read(call):
+            if session_log:session_log.tool_call(call,agent)
+            try:parts=await _read(call,specs,tools,strict,trace,role,requests)
+            except Exception as error:
+                if session_log:session_log.append("tool_error",agent=agent,id=call.get("call_id"),name=call.get("name"),kind=type(error).__name__)
+                raise
+            if session_log:session_log.tool_result(call,parts,agent)
+            return parts
         if len(pending) == 1:
-            parts = await _read(pending[0], specs, tools, strict, trace, role, requests)
+            parts = await _visible_read(pending[0])
             context.append({"type": "function_call_output", "call_id": pending[0]["call_id"], "output": parts})
         else:
             results = [None] * len(pending)
             async def _exec_one(idx, call):
-                results[idx] = await _read(call, specs, tools, strict, trace, role, requests)
+                results[idx] = await _visible_read(call)
             async with anyio.create_task_group() as tg:
                 for idx, call in enumerate(pending):
                     tg.start_soon(_exec_one, idx, call)
@@ -451,7 +472,7 @@ def parent_output_schema(prediction_protocol=BINARY_V1):
 
 async def run_parent(handles, *, model, effort, auth_mode, send, prediction_protocol=BINARY_V1,
                      strict_tool_arguments=False, trace=None, case_timeout_seconds=300,
-                     task_instruction=None, track_context=False):
+                     task_instruction=None, track_context=False, session_log=None):
     """Model-owned delegation loop. send(body) handles provider transport and metering."""
     if not valid_protocol(prediction_protocol):
         raise Stop("Unknown prediction protocol")
@@ -484,6 +505,7 @@ async def run_parent(handles, *, model, effort, auth_mode, send, prediction_prot
     specs = local_specs(delegated_specs(role_registry("coin", source)))
     strict = strict_tool_arguments
     context = [{"role": "user", "content": case_observation(source.observation["user"])}]
+    if session_log:session_log.message("user",context[0]["content"])
     functions = {"ask_" + r: r for r in ROLE_TOOLS}
     text_format = {
         "format": {
@@ -510,7 +532,8 @@ async def run_parent(handles, *, model, effort, auth_mode, send, prediction_prot
         requests += 1
         if track_context:
             base["_simple_context_budget"] = budget
-        output, budget = _tracked_reply(await _invoke_send(send, base), context)
+        output, budget = _tracked_reply(await _invoke_send(send, base), context, session_log)
+        if session_log:session_log.output(output)
         output, calls = _turn(output, {NS: specs, PARENT_NS: functions}, seen)
         if not calls:
             try:
@@ -536,7 +559,7 @@ async def run_parent(handles, *, model, effort, auth_mode, send, prediction_prot
             return decision
         context.extend(output)
 
-        async def _dispatch_parent_call(call):
+        async def _actual_parent_call(call):
             if call["namespace"] == NS:
                 return await _read(call, specs, source, strict, trace, "parent", requests)
             try:
@@ -550,7 +573,7 @@ async def run_parent(handles, *, model, effort, auth_mode, send, prediction_prot
                     role=role, system=handle.observation["system"],
                     user=handle.observation["user"], tools=handle, model=model, effort=effort,
                     send=send, delegated=True, prompt=args["prompt"], strict=strict, trace=trace,
-                    track_context=track_context,
+                    track_context=track_context, session_log=session_log,
                 )
             except Stop as exc:
                 if getattr(exc, "reply_error", None) == "missing_specialist_analysis":
@@ -562,6 +585,15 @@ async def run_parent(handles, *, model, effort, auth_mode, send, prediction_prot
                     }, allow_nan=False)
                 raise
             return json.dumps(report, allow_nan=False)
+
+        async def _dispatch_parent_call(call):
+            if session_log:session_log.tool_call(call,"parent")
+            try:result=await _actual_parent_call(call)
+            except Exception as error:
+                if session_log:session_log.append("tool_error",agent="parent",id=call.get("call_id"),name=call.get("name"),kind=type(error).__name__)
+                raise
+            if session_log:session_log.tool_result(call,result,"parent")
+            return result
 
         if len(calls) == 1:
             result = await _dispatch_parent_call(calls[0])

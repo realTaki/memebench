@@ -7,6 +7,8 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import tempfile
+from tasks._harbor.session_log import SessionLog
 import unittest
 from unittest.mock import patch
 
@@ -105,13 +107,27 @@ class SimplePrompt(unittest.TestCase):
             return subprocess.CompletedProcess(args, 0, stdout, "")
 
         out = io.StringIO()
-        with (patch.dict(os.environ, {"MEMEBENCH_HARBOR": "1" if harbor else "0",
-                                      "MEMEBENCH_SIMPLE_AUTH": "oauth"}, clear=True),
-              patch.object(self.adapter, "with_roles", side_effect=with_roles),
-              patch.object(self.adapter.subprocess, "run", side_effect=native_provider),
-              patch("sys.stdin", io.StringIO(json.dumps(job))),
-              contextlib.redirect_stdout(out)):
-            self.adapter.main()
+        with tempfile.TemporaryDirectory(prefix="simple-session-evidence-") as directory:
+            path=Path(directory)/"session.jsonl";path.touch(mode=0o600)
+            files=Path(directory)/"session-files";files.mkdir(mode=0o700)
+            with (patch.dict(os.environ, {"MEMEBENCH_HARBOR": "1" if harbor else "0",
+                                          "MEMEBENCH_SIMPLE_AUTH": "oauth"}, clear=True),
+                  patch.object(self.adapter,"SessionLog",side_effect=lambda:SessionLog(path,files)),
+                  patch.object(self.adapter, "with_roles", side_effect=with_roles),
+                  patch.object(self.adapter.subprocess, "run", side_effect=native_provider),
+                  patch("sys.stdin", io.StringIO(json.dumps(job))),
+                  contextlib.redirect_stdout(out)):
+                self.adapter.main()
+            if harbor:
+                rows=[json.loads(line) for line in path.read_text().splitlines()]
+                self.assertEqual([r["seq"] for r in rows],list(range(1,len(rows)+1)))
+                self.assertEqual(rows[0]["event"],"task_instruction")
+                self.assertEqual(rows[0]["text"],instruction)
+                self.assertEqual(len([r for r in rows if r["event"]=="task_instruction"]),1)
+                self.assertTrue(any(r["event"]=="tool_call" and r["name"]=="token_metadata" for r in rows))
+                self.assertTrue(any(r["event"]=="tool_result" and "synthetic-token" in json.dumps(r["result"]) for r in rows))
+                self.assertTrue(any(r["event"]=="assistant_message" and '{"prediction":true}' in r["content"][0]["text"] for r in rows))
+                self.assertEqual(rows[-1]["event"],"harness_end")
         receipt = json.loads(out.getvalue())
         self.assertTrue(receipt["follow"])
         self.assertEqual(receipt["usage"]["metered_requests"], 4 if checkpoint else 2)

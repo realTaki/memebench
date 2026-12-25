@@ -8,6 +8,7 @@ import {createHash} from 'node:crypto';
 import {zstdDecompressSync} from 'node:zlib';
 import {fitTransition,FIT_DEADLINE_REASON,FIT_STEER,meter} from '../copy_trading_modeling/agent/common.mjs';
 import {run as simpleRun,shell} from '../../benchmarks/copy_trading_modeling/simple-agent+GPT-6-Luna-Medium/agent.mjs';
+import {createSessionLog} from '../_harbor/session-log.mjs';
 import {nativeMeter} from '../../benchmarks/copy_trading_zeroshot/codex-sdk+GPT-6-Luna-Medium/agent/native-meter.mjs';
 
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -109,8 +110,18 @@ try{
       {headers:{'content-type':'text/event-stream'}});
   };
   const usage=meter();
-  const result=await simpleRun({model:'gpt-6-luna',effort:'medium',size:1,task_instruction_sha256:bodyHash},
-    client,usage,task,{...fit,remaining_seconds:1});
+  const logPath=join(dir,'simple-session.jsonl');await writeFile(logPath,'',{mode:0o600});
+  const sessionLog=createSessionLog(logPath,dir);
+  const job={harness:'simple-agent',model:'gpt-6-luna',effort:'medium',size:1,task_instruction_sha256:bodyHash};
+  sessionLog.start(job,task);
+  const result=await simpleRun(job,client,usage,task,{...fit,remaining_seconds:1},{sessionLog});
+  assert(sessionLog.close('complete').complete);
+  const session=(await readFile(logPath,'utf8')).trim().split('\n').map(JSON.parse);
+  assert.equal(session.filter(e=>e.event==='task_instruction').length,1);
+  assert.equal(session.filter(e=>e.event==='assistant_message').length,2);
+  assert(session.some(e=>e.event==='assistant_message'&&e.content[0].text==='Fitted fixture state.'));
+  assert(session.some(e=>e.event==='user_message'&&e.text===FIT_STEER));
+
   assert.equal(requestBodies.length,3);assert(generationAborted);
   assert.equal(result.submitted,1);assert.equal(result.fit_deadline_steered,true);
   assert.equal(result.task_instruction_sha256,bodyHash);

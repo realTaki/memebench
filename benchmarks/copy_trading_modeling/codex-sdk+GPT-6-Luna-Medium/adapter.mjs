@@ -10,7 +10,7 @@ import {assertSubscription,selectAuth} from '../../copy_trading_zeroshot/codex-s
 import {complete,continuePrompt,cwd,fitTransition,FIT_STEER} from '../../../tasks/copy_trading_modeling/agent/common.mjs';
 import {createNativeLocalTrace,NATIVE_TRACE_PATH} from '../../../tasks/copy_trading_zeroshot/agent/native-local-trace.mjs';
 
-export async function run(job,client,meter,prompt,initial){
+export async function run(job,client,meter,prompt,initial,{sessionLog}={}){
   const phase=fitTransition(client,initial??await client.status());
   try {
   const target={arm64:'aarch64',x64:'x86_64'}[process.arch];
@@ -42,9 +42,10 @@ export async function run(job,client,meter,prompt,initial){
     if(phase.takeSteer())next=next===prompt?prompt+'\n\n'+FIT_STEER:FIT_STEER;
     let terminal=false,turnError;
     try{
+      sessionLog?.user(next);
       const {events}=await thread.runStreamed(next,{signal:phase.signal});
       for await(const event of events){
-        trace.sdk('modeling',event,cwd);
+        trace.sdk('modeling',event,cwd);sessionLog?.sdk(event);
         if(event.type==='item.completed'&&event.item?.type==='mcp_tool_call'&&
            event.item.status==='completed'&&!event.item.error)
           phase.observeTool(event.item.tool,event.item.result);

@@ -1,6 +1,6 @@
 # Copy Trading ZeroShot
 
-The effective [Harbor task instruction](harbor/instruction.md) fixes paper-aligned-copy-pnl-v2: maximize simulated realized copy-trade USD P&L, with one Boolean follow decision. Historical binary profit-sign and relay results remain distinct conditions.
+The effective [Harbor task instruction](harbor/instruction.md) fixes paper-aligned-copy-pnl-v3: maximize simulated realized copy-trade USD P&L, with one Boolean follow decision. Historical binary profit-sign and relay results remain distinct conditions.
 
 [Native Harbor task](harbor/task.toml) · [Benchmark runs](../../benchmarks/copy_trading_zeroshot/) · [Local two-container setup](../_harbor/README.md)
 
@@ -10,7 +10,7 @@ Each question has its own five-minute decision budget. The separate [Copy Tradin
 
 Install the [shared data](../../datasets/download_datasets.py) and [task examples](../download_tasks.py) independently before running against the pinned release. Task code is part of this repository; the downloader retrieves only the separately published example table.
 
-Predict the source wallet’s observed closed-position USD swap-cash-flow category for a token. Positions must satisfy the task’s closed-quantity and pricing requirements. The benchmark target is distinct from a copy/follow decision or the return on a fixed-dollar follower wager.
+The historical source-outcome classification conditions below predict a source wallet’s observed closed-position USD swap-cash-flow category. These are distinct from the current v3 copy/follow decision objective and its fixed-entry replay.
 
 - **Three-class protocol (`source_outcome3_v2`):** predict exactly one of `profit`, `loss`, or `break_even`. The evaluator compares it directly with the stored canonical `outcome` label; it does not recompute or round labels. The canonical label recipe uses `abs(net USD swap cash flow) <= 1e-8 USD` for numerical-zero break-even. Missing evidence is not a fourth category or a synonym for break-even.
 - **Historical protocol (`profit_vs_not_v1`, default for existing callers):** predict a Boolean. Both losses and break-even map to false, as in the frozen historical experiments. Keep these scores separate from v2.
@@ -19,7 +19,7 @@ Predict the source wallet’s observed closed-position USD swap-cash-flow catego
 
 The benchmark reports an evaluator-side trade-by-trade replay on the original Wallet × Coin samples. A follow decision allocates $1 to the first buy, scales later buys by the same ratio to the source wallet’s first buy, and sells the same fraction of the replay position that the source wallet sold. A skip allocates nothing. The primary metrics are cumulative purchase dollars, realized P&L (using weighted-average sold cost basis), and realized P&L divided by cumulative purchases. Peak funding and replay coverage are separate; a zero-investment return is undefined.
 
-This same-price, zero-delay, no-additional-fee simulation is distinct from the source-wallet outcome label and from a live execution model. The Boolean reference runner still produces classification predictions; the economic replay is scored separately. Frozen accuracy results remain historical comparisons. See [the public scoring description](https://realtaki.github.io/memebench/progress/index.html#scoring).
+The v3 instruction clarification (2026-12-25 UTC) leaves this evaluator unchanged. [The replay implementation](score_run.py#L170) computes each followed signal's gross investment and realized P&L by dividing the recorded source-wallet gross buy cost and net sell-minus-buy cash flow by its first-buy USD amount; a skip contributes zero. The $1 entry is not an investment cap, subsequent proportional buys are included, and there is no cross-case capital constraint. This same-price, zero-delay, no-added-slippage-or-fee simulation uses the recorded historical amounts rather than stripping any effects already reflected in those amounts. Token and runtime costs are reported separately, not included in the trading objective. [Native trial reconciliation](harbor_batch.py#L115) and [ledger validation](score_run.py#L130) score genuine timeouts and confirmed no-answers as zero-trade, retaining separate statuses; unresolved infrastructure faults are not valid zero-trade decisions. This is distinct from the source-wallet outcome label and from a live execution model. The Boolean reference runner still produces classification predictions; the economic replay is scored separately. Frozen accuracy results remain historical comparisons. See [the public scoring description](https://realtaki.github.io/memebench/progress/index.html#scoring).
 
 The [Kaggle Community task](../../kaggle-kit/README.md#kaggle-community-benchmark)
 uses the same split V1 data, paper queue and replay P&L but one model call per case, with fixed

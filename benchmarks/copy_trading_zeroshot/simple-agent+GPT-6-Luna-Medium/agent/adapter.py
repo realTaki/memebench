@@ -21,6 +21,7 @@ from tasks.copy_trading_zeroshot.agent.contract import ROLE_TOOLS, EvidenceBound
 from tasks.copy_trading_zeroshot.agent.mcp_client import with_roles, tool_failure_diagnostics
 from tasks.copy_trading_zeroshot.agent.runner import run_parent, TrackedTurn
 from tasks.copy_trading_zeroshot.agent.json_diagnostics import SHAPES
+from tasks._harbor.session_log import SessionLog
 from tasks.copy_trading_zeroshot.agent.local_trace import LocalTrace, emit as trace_emit
 
 # Explicit model and effort allowlist, scoped to this adapter process.
@@ -167,6 +168,8 @@ def main(*, wrap_handles=None):
     if job.get("harness")!="simple-agent" or job.get("model") not in MODELS or job.get("effort")!="medium":
         raise Stop("Expected Simple Luna/Sol/Astra with medium reasoning")
     task_instruction = task_instruction_from_job(job)
+    session_log=SessionLog() if os.environ.get('MEMEBENCH_HARBOR')=='1' else None
+    if session_log:session_log.append('task_instruction',harness=job['harness'],model=job['model'],effort=job['effort'],text=task_instruction,sha256=job['task_instruction_sha256'],version=job.get('task_instruction_version'),query_retention='temporary ZeroShot query files; path and audit hash retained, file may be cleaned')
     mode=os.environ.get("MEMEBENCH_SIMPLE_AUTH", "oauth")
     if mode not in ("oauth", "api-key"):
         raise Stop("Expected MEMEBENCH_SIMPLE_AUTH=oauth or api-key")
@@ -246,15 +249,18 @@ def main(*, wrap_handles=None):
             handles = wrap_handles(handles)
         result=await run_parent(handles,model=job["model"],effort="medium",auth_mode=mode,send=send,
                                 strict_tool_arguments=strict,trace=trace,case_timeout_seconds=case_timeout_seconds,
-                                task_instruction=task_instruction,track_context=True)
+                                task_instruction=task_instruction,track_context=True,session_log=session_log)
         checkpoint["phase"]="mcp_cleanup"
         return result
+    log_status='failed'
     try:
         result=with_roles(Path(job["mcp_config"]),tuple(ROLE_TOOLS),ROLE_TOOLS,decide)
         checkpoint["phase"]="adapter_result"
         trace_emit(trace,"case_final",status="answered",follow=result["prediction"],usage=snapshot(meter))
+        log_status="answered"
         print(json.dumps({"follow":result["prediction"],"usage":snapshot(meter),**protocol_result,**auth_result}))
     except CaseTimeout:
+        log_status='timeout'
         trace_emit(trace,"case_final",status="full_case_timeout",source="adapter",follow=False,usage=snapshot(meter),failure=True)
         print(json.dumps({"status":"timeout","follow":False,"usage":snapshot(meter),**protocol_result,**auth_result}))
     except Exception as exc:
@@ -263,6 +269,7 @@ def main(*, wrap_handles=None):
         print(json.dumps(error_diagnostic(exc,checkpoint),separators=(",",":")),file=sys.stderr)
         print(json.dumps({"status":"error","follow":None,"usage":snapshot(meter),**model_reply_fields(exc),**protocol_result,**auth_result}))
     finally:
+        if session_log:session_log.close(log_status)
         if trace is not None:
             trace.close()
             if trace.failed:

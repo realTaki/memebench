@@ -8,7 +8,7 @@ import {complete,continuePrompt,cwd,toolContent,fitTransition,FIT_STEER} from '.
 import {observePiProvider} from '../../copy_trading_zeroshot/pi-agent-session+GPT-6-Luna-Medium/provider-observation.mjs';
 import {createNativeLocalTrace,NATIVE_TRACE_PATH} from '../../../tasks/copy_trading_zeroshot/agent/native-local-trace.mjs';
 
-export async function run(job,client,meter,prompt,initial){
+export async function run(job,client,meter,prompt,initial,{sessionLog}={}){
   const phase=fitTransition(client,initial??await client.status());
   const agentDir=await mkdtemp(join(tmpdir(),'memebench-modeling-pi-'));
   let session,aborting,abortFailure;
@@ -64,7 +64,7 @@ export async function run(job,client,meter,prompt,initial){
       settingsManager,resourceLoader:loader,sessionManager:SessionManager.inMemory(),
       customTools:tools,tools:['read','bash','write','edit',...tools.map(t=>t.name)]}));
     const trace=createNativeLocalTrace(NATIVE_TRACE_PATH);
-    session.subscribe(e=>trace.pi('modeling',e,cwd));
+    session.subscribe(e=>{trace.pi('modeling',e,cwd);sessionLog?.pi(e);});
     let next=prompt;
     while(true){
       let turnError;

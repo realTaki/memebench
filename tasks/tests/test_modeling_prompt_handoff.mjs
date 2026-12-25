@@ -19,9 +19,12 @@ const rendered=original.replaceAll('{{SEED}}',String(seed)).replaceAll('{{SIZE}}
 const version=read('tasks/_harbor/run.py').match(/^TASK_PROMPT_VERSION="([^"]+)"$/m)?.[1];
 assert.ok(version);assert.ok(!/\{\{[A-Z_]+\}\}/.test(rendered));
 assert.match(rendered,/maximize total realized USD profit/);
-assert.match(rendered,/For seed 42, the evaluator issues 200 live signals chronologically/);
+assert.match(rendered,/For seed 42, I will send you 200 historical signals in chronological order/);
 assert.match(rendered,/shared 6000-second live budget/);
 assert.match(rendered,/within 1800 seconds/);
+assert.match(rendered,/I.ve provided MCP tools/);
+assert.match(rendered,/Don.t look up data online/);
+assert.match(rendered,/missing or late decisions are not filled with skips/);
 const variant=rendered+'\nHarmless fixture mutation: this line exists solely to test exact delivery.\n';
 
 const jobFor=(harness,text)=>verifyJob({harness,model:'gpt-6-luna',effort:'medium',seed,size,

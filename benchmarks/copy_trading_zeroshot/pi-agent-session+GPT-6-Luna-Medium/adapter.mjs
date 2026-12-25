@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {createLocalTrace} from './local-trace.mjs';
 import {observePiProvider} from './provider-observation.mjs';
+import {existsSync} from 'node:fs';
+import {createSessionLog,SESSION_PATH} from '../../../tasks/_harbor/session-log.mjs';
 import {createNativeLocalTrace,NATIVE_TRACE_PATH} from '../../../tasks/copy_trading_zeroshot/agent/native-local-trace.mjs';
 import {toolHint, providerHint, createProviderDiagnostic, failureLayer} from './diagnostics.mjs';
 import {spawn} from 'node:child_process';
@@ -106,6 +108,8 @@ async function main() {
   }
   const harbor=!test;
   const nativeTrace=createNativeLocalTrace(harbor?NATIVE_TRACE_PATH:null);
+  const sessionLog=harbor||existsSync(SESSION_PATH)?createSessionLog():undefined;
+  sessionLog?.start(job,taskInstruction);let logStatus='failed';
   // Native Pi owns OAuth inside the runtime Agent. Harbor supplies the existing
   // login only at container runtime, never in the image. No dummy credentials,
   // proxy endpoint, custom API service, or paid API-key fallback.
@@ -297,11 +301,11 @@ async function main() {
       const names=['read','bash','edit','write',...tools.map(t=>t.name)];
       const {session:s}=await createAgentSession({cwd,agentDir:scratch,modelRuntime,model,thinkingLevel:arm.effort,
         settingsManager,resourceLoader:loader,sessionManager:SessionManager.inMemory(),customTools:tools,tools:names});
-      sessions.push(s);
+      sessions.push(s);const sessionAgent=role+':'+sessions.length;
       for(const name of names)assert.ok(s.getCallableToolNames().includes(name),"Missing configured tool: "+name);
       // Rejected model inputs and missing private notes go back to the
       // session. They are diagnostics, not a permanent veto on its decision.
-      s.subscribe(e=>{nativeTrace.pi(role,e,cwd);if(e.type==='compaction_start'){compacting=true;nativeEvents.compaction_start++;}
+      s.subscribe(e=>{nativeTrace.pi(role,e,cwd);sessionLog?.pi(e,sessionAgent);if(e.type==='compaction_start'){compacting=true;nativeEvents.compaction_start++;}
         if(e.type==='compaction_end'){compacting=false;if(e.result&&!e.aborted)nativeEvents.compaction_completed++;}
         if(e.type==='tool_execution_end'&&['read','bash','write','edit'].includes(e.toolName))nativeEvents[e.toolName]++;
         trace.event(role,e,names);if(e.type==='tool_execution_end'&&e.isError){
@@ -395,9 +399,10 @@ async function main() {
       assert.deepEqual(Object.fromEntries(turns),{main:2,coin:2,wallet:2,timing:2});
       for(const r of roles)assert.equal(reports.get(r).analysis,'Assessment from '+r);
     }
-    trace.finish('decided',out.prediction,usage());
+    logStatus='answered';trace.finish('decided',out.prediction,usage());
     console.log(JSON.stringify(test?{follow:out.prediction,auth_mode:authMode,sessions:sessions.length,consulted_specialists:reports.size,native_tools:4,model_requests:0,...(instructionTest?instructionHandoff:{})}:{status:'decided',auth_mode:authMode,follow:out.prediction,usage:usage(),native_events:nativeEvents,...(hasInstruction?instructionHandoff:{})}));
   } catch(error) {
+    logStatus=timedOut?'timeout':'failed';
     trace.finish(timedOut?'timeout':'error',timedOut?false:null,usage());
     if(!timedOut && relayFailure) {
       console.log(JSON.stringify({status:'error',auth_mode:authMode,follow:null,
@@ -427,6 +432,7 @@ async function main() {
     }
     console.log(JSON.stringify({status:'timeout',auth_mode:authMode,follow:false,usage:usage()}));
   } finally {
+    sessionLog?.close(logStatus);
     trace.close();
     closing=true;clearTimeout(timer);child.stdin.end();await completion;
     for(const s of sessions)s.dispose();

@@ -70,6 +70,14 @@ def prepare(template, destination, ordinals, *, seed=42, size=COUNT, synthetic=F
         source: ${{MEME_AGENT_TELEMETRY:?}}/{name}/native-tools.jsonl
         target: /tmp/memebench-native-tools.jsonl
         bind: {{"create_host_path": false}}
+      - type: bind
+        source: ${{MEME_AGENT_TELEMETRY:?}}/{name}/session.jsonl
+        target: /tmp/memebench-session.jsonl
+        bind: {{"create_host_path": false}}
+      - type: bind
+        source: ${{MEME_AGENT_TELEMETRY:?}}/{name}/session-files
+        target: /tmp/memebench-session-files
+        bind: {{"create_host_path": false}}
 """
             yml+="""networks:
   evidence:
