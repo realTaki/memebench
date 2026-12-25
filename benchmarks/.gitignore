@@ -214,6 +214,8 @@
 # Verified native direct v5 ZeroShot Pi report (aggregate only).
 !/copy_trading_zeroshot/native-direct-pnl-v5-pi-seed42-200.md
 !/copy_trading_zeroshot/native-direct-pnl-v5-pi-seed42-200.json
+!/copy_trading_zeroshot/native-direct-pnl-v5-astra-simple-seed42-200.md
+!/copy_trading_zeroshot/native-direct-pnl-v5-astra-simple-seed42-200.json
 
 # Step-5 direct Responses profiles (runtime key is never tracked).
 !/copy_trading_zeroshot/simple-agent+Step-5-Medium/

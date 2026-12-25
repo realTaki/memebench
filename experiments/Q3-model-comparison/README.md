@@ -55,6 +55,8 @@ to explain whether unusual results are infrastructure faults, valid model
 decisions, or research findings. No model inference was started by the route
 checks.
 
+The [completed Astra full-evidence ZeroShot arm](../../benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-astra-simple-seed42-200.md) is the same native benchmark job `copy_trading_zeroshot-f930d1b754c5` (batch SHA-256 `1f2c4439bfe10998b4e09fb0857de41a8eafd4a0bf6115b7203233154e59f0b2`, 64 original accepted decisions plus 136 resumed). Reuse that exact result as `--job astra`; do not duplicate inference. It returned 87/200 follows, +$24.91 realized P&L, 12.12% ROI. The matched current ZeroShot Luna and Sol full arms are not yet verified complete; no three-model aggregate is reported.
+
 ## Modeling v6 comparison
 
 The same three exact models (Luna, Sol, Astra Medium) use the existing native

@@ -355,6 +355,21 @@
           <p class="cost-explainer">Includes retries after a service error, three handoff errors and four invalid integers. Integer retries used corrected error feedback. Costs cover selected attempts.</p>
           <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/simple-agent+Step-5-Medium/v9-paper-seed42-200/report.md">View report<span class="sr"> for Simple + Step-5</span></a>
         </article>
+        <article data-task="ZeroShot" data-protocol="harbor-direct-pnl-v5" data-cases="200" data-arm="simple-agent+GPT-6.3-Astra-Medium+ZeroShot-PnL-v5-Direct" data-copied="87" data-invested="205.52285682736826" data-pnl="24.907555769451676" data-roi="12.119117140519858" data-currency="USD" data-cost="32.93628" data-time="44.278418224999996" data-time-n="200" data-time-scope="agent-accepted">
+          <h3>Simple Agent</h3>
+          <p>GPT-6.3 Astra · Medium</p>
+          <dl>
+            <div class="primary-stat positive"><dt>Realized P&amp;L</dt><dd>+$24.91</dd></div>
+            <div class="primary-stat positive"><dt>ROI</dt><dd>+12.12%</dd></div>
+            <div><dt>Copies</dt><dd>87 (43.5%)</dd></div>
+            <div><dt>Capital</dt><dd>$205.52</dd></div>
+            <div><dt>Cost/task</dt><dd>16.468¢</dd></div>
+            <div><dt>Time/task</dt><dd>44.28 s</dd></div>
+          </dl>
+          <p class="time-explainer">All 200 answered (64 original + 136 resumed, one score per signal). Time is accepted native Agent phase, including 16 recovered provider rate-limit responses; setup/verifier excluded.</p>
+          <p class="cost-explainer">Base reference API rates for measured terminal tokens, not a subscription bill; rejected-request usage and cache-write TTL fees unobserved.</p>
+          <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-astra-simple-seed42-200.md">View report<span class="sr"> for Simple Agent + GPT-6.3 Astra ZeroShot</span></a>
+        </article>
         <article data-task="Modeling" data-protocol="harbor-direct-pnl-v6-dynamic-t" data-cases="200" data-arm="simple-agent+GPT-6-Luna-Medium+Modeling-PnL-v6-Dynamic-T" data-copied="0" data-invested="0" data-pnl="0" data-roi="" data-currency="USD" data-cost="0.23062758" data-time="3.33100013625" data-total-time-per-task="3.39087223389" data-total-seconds="678.174446778" data-time-n="200" data-time-scope="live-only" data-fit-seconds="11.974419528" data-live-seconds="666.20002725">
           <h3>Simple Agent</h3>
           <p>GPT-6 Luna · Medium</p>
