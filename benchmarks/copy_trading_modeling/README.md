@@ -2,13 +2,14 @@
 
 The [task](../../tasks/copy_trading_modeling/README.md) draws a seeded time split, fits once for up to 30 minutes, then evaluates N chronological signals in a shared 30 × N second live window. One Agent and its local fitted state persist throughout.
 
-| Harness | Model | Entry |
-| --- | --- | --- |
-| Simple Agent | GPT-6 Luna, medium | [run](simple-agent+GPT-6-Luna-Medium/run.sh) |
-| Pi Agent Session | GPT-6 Luna, medium | [run](pi-agent-session+GPT-6-Luna-Medium/run.sh) |
-| Codex SDK | GPT-6 Luna, medium | [run](codex-sdk+GPT-6-Luna-Medium/run.sh) |
+| Model (medium) | Simple Agent | Pi Agent Session | Codex SDK |
+|---|---|---|---|
+| GPT-6-Luna | [run](simple-agent+GPT-6-Luna-Medium/run.sh) | [run](pi-agent-session+GPT-6-Luna-Medium/run.sh) | [run](codex-sdk+GPT-6-Luna-Medium/run.sh) |
+| GPT-6.1-Terra | [run](simple-agent+GPT-6.1-Terra-Medium/run.sh) | [run](pi-agent-session+GPT-6.1-Terra-Medium/run.sh) | [run](codex-sdk+GPT-6.1-Terra-Medium/run.sh) |
+| GPT-6.2-Sol | [run](simple-agent+GPT-6.2-Sol-Medium/run.sh) | [run](pi-agent-session+GPT-6.2-Sol-Medium/run.sh) | [run](codex-sdk+GPT-6.2-Sol-Medium/run.sh) |
+| GPT-6.3-Astra | [run](simple-agent+GPT-6.3-Astra-Medium/run.sh) | [run](pi-agent-session+GPT-6.3-Astra-Medium/run.sh) | [run](codex-sdk+GPT-6.3-Astra-Medium/run.sh) |
 
-Default `--seed 42 --size 200 --paper-sample` (use `--no-paper-sample` for all eligible post-cutoff cases); use `--dry-run` to validate the private roster without inference. The earlier Codex CLI and Antigravity CLI configurations are not yet qualified on this revised native Modeling protocol. See the [shared Harbor infrastructure](../../tasks/_harbor/README.md) and [Modeling task](../../tasks/copy_trading_modeling/README.md) for data and runtime setup.
+Default `--seed 42 --size 200 --paper-sample` (use `--no-paper-sample` for all eligible post-cutoff cases); use `--dry-run` to validate the private roster without inference. Historical non-native launch methods have been removed; the current profiles are the same native Harbor task entry. See the [shared Harbor infrastructure](../../tasks/_harbor/README.md) and [Modeling task](../../tasks/copy_trading_modeling/README.md) for data and runtime setup.
 
 
 ## Completed dynamic v6 runs

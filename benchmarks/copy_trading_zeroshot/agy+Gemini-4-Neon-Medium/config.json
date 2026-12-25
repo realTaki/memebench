@@ -1,6 +1,0 @@
-{
-  "harness": "agy",
-  "model": "gemini-4-neon",
-  "reasoning_effort": "medium",
-  "protocol": "agy-single-local-mcp-v2"
-}

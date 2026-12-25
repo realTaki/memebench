@@ -53,7 +53,7 @@ async function checkLog(pair){
 try{
   const {run:runPi}=await import('../../benchmarks/copy_trading_modeling/pi-agent-session+GPT-6-Luna-Medium/adapter.mjs');
   let piStarted=0,piAborted=0,piDone=false,resolveFit,notify;const piPrompts=[];
-  const model={id:job.model,thinkingLevelMap:{medium:'medium'}};
+  const model={id:job.model,provider:'openai-codex',api:'openai-codex-responses',baseUrl:'https://chatgpt.com/backend-api',reasoning:true,thinkingLevelMap:{medium:'medium'}};
   fixture.runtime={async refresh(){},isUsingOAuth(){return true;},getModel(){return model;},streamSimple(){}};
   fixture.piSession=({modelRuntime})=>{
     ++piStarted;

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import {models} from '../../../../tasks/_harbor/native-profile.mjs';
 import {execFileSync} from 'node:child_process';
 // MEMEBench's single-case integration; the Codex SDK itself is an upstream dependency.
 import assert from 'node:assert/strict';
@@ -51,7 +52,7 @@ function summarizeTurns(entries) {
 
 async function main() {
   const job=JSON.parse(readFileSync(0,'utf8'));
-  assert.equal(job.harness,'codex-sdk');assert.ok(job.model==='gpt-6-luna');assert.equal(job.effort,'medium');
+  assert.equal(job.harness,'codex-sdk');assert.ok(Object.hasOwn(models,job.model));assert.equal(job.effort,'medium');
   const auth=selectAuth(job.model,process.env);
   assert.equal(auth.mode,'oauth','Native Harbor Codex currently requires OAuth');
   const authMetadata=publicAuth(auth);

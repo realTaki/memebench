@@ -17,6 +17,7 @@ from zeroshot_job import prepare
 from job_session import start_mcp
 from image_inputs import participant_sources
 from network import validate_provider_hosts,provider_routes,compose_egress
+from native_profile import native_supported,profile_path,MODELS,HARNESSES,TASKS
 
 DIRECT_PROTOCOL="local-query-artifact-native-direct-pnl-v5"
 TASK_PROMPT_VERSION="paper-aligned-copy-pnl-v5-zeroshot-initial-metadata"
@@ -64,10 +65,9 @@ if size < 1 or (zero and size > 10000):
     p.error("size must be positive and within the eligible pool (ZeroShot maximum 10000)")
 if a.case is not None and (not smoke or not 1 <= a.case <= size):
     p.error("--case is a single synthetic diagnostic within --size")
-real_native = not smoke and effort=="medium" and (
-    a.model=="gpt-6-luna" and a.agent in ("simple-agent","pi-agent-session","codex-sdk")
-    or zero and a.agent=="simple-agent" and a.model in ("gpt-6.2-sol","gpt-6.3-astra")
-    or not zero and a.agent=="simple-agent" and a.model=="gpt-6.1-terra")
+real_native = not smoke and native_supported(a.agent,a.model,effort)
+if real_native and entry != ROOT/profile_path(a.task,a.agent,a.model):
+    p.error("Expected the exact model/Harness profile")
 if a.recover_provider_failed and (not real_native or a.dry_run):
     p.error("Bounded provider recovery belongs to actual native ZeroShot runs")
 if a.resume and (not real_native or a.case is not None):
@@ -80,8 +80,8 @@ if a.resume:
     if any(prior.get(key)!=value for key,value in projection.items()):
         p.error("Cannot resume with a different evidence projection")
 
-if not smoke and not a.dry_run and not real_native:
-    p.error("Expected configured native subscription Luna Medium harness or Simple Sol/Astra Medium")
+if not smoke and not real_native:
+    p.error("Expected a supported native subscription model/Harness profile")
 fixtures = ROOT / "tasks/_harbor/fixture"
 paths = [((a.shared or fixtures/"shared").resolve(strict=True)),
          ((a.examples or fixtures/"examples").resolve(strict=True)),
@@ -300,7 +300,9 @@ agent_inputs = tracked_at(commit,[
     "benchmarks/copy_trading_modeling/simple-agent+GPT-6-Luna-Medium",
     "benchmarks/copy_trading_modeling/simple-agent+GPT-6.1-Terra-Medium/config.json",
     "benchmarks/copy_trading_modeling/pi-agent-session+GPT-6-Luna-Medium",
-    "benchmarks/copy_trading_modeling/codex-sdk+GPT-6-Luna-Medium","package.json","package-lock.json"])
+    "benchmarks/copy_trading_modeling/codex-sdk+GPT-6-Luna-Medium","package.json","package-lock.json",
+    "tasks/_harbor/native_profile.py","tasks/_harbor/native-profile.mjs","tasks/_harbor/native-models.json",
+    *[str(profile_path(task,harness,model)) for task in TASKS for harness in HARNESSES for model in MODELS]])
 agent_inputs = [f for f in agent_inputs if f and "/harbor/" not in f and
     not any(x in f for x in ("/v8-","/v9-","/fixture/","/reports/","/test_preflight.py",".test.mjs")) and (f.endswith((".py",".json",".mjs",".sh",".Dockerfile")) or (f.startswith("tasks/copy_trading_modeling/agent/") and f.endswith((".txt",".md"))))]
 agent_inputs = participant_sources(agent_inputs)

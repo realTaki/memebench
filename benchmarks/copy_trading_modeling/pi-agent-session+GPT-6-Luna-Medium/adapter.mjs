@@ -1,5 +1,6 @@
 // One native Pi coding Agent session; use its normal compaction, retry and tools.
 import {mkdtemp,rm} from 'node:fs/promises';
+import {codexModel} from '../../../tasks/_harbor/native-profile.mjs';
 import {createHash} from 'node:crypto';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -24,8 +25,7 @@ export async function run(job,client,meter,prompt,initial,{sessionLog}={}){
       refreshOnCreate:false,allowModelNetwork:false});
     await runtime.refresh({allowNetwork:false,providers:['openai-codex']});
     if(!runtime.isUsingOAuth('openai-codex'))throw Error('native_pi_oauth_missing');
-    const model=runtime.getModel('openai-codex',job.model);
-    if(!model||model.id!==job.model||model.thinkingLevelMap?.medium!=='medium')throw Error('provider_catalog_missing');
+    const model=codexModel(runtime,job.model);
     const actual=runtime.streamSimple.bind(runtime);
     let consumedHash;
     runtime.streamSimple=(m,ctx,opts={})=>{

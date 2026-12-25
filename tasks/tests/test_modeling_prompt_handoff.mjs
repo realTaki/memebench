@@ -33,10 +33,10 @@ const jobFor=(harness,text,model='gpt-6-luna')=>verifyJob({harness,model,effort:
   task_instruction_version:version,task_instruction_sha256:sha(text),task_instruction:text});
 const F='__memebenchModelingPromptFixture';
 const state=()=>globalThis[F];
-const model=`({id:'gpt-6-luna',thinkingLevelMap:{medium:'medium'}})`;
+const model=`({id:'gpt-6-luna',provider:'openai-codex',api:'openai-codex-responses',baseUrl:'https://chatgpt.com/backend-api',reasoning:true,thinkingLevelMap:{medium:'medium'}})`;
 const moduleData=s=>'data:text/javascript,'+encodeURIComponent(s);
 const external=new Map([
-  ['@earendil-works/pi-ai/models',`export function createModels(){return {setProvider(){},getModel(_provider,id){return {...${model},id,contextWindow:id==='gpt-6.1-terra'?500000:272000}}}}`],
+  ['@earendil-works/pi-ai/models',`export function createModels(){return {setProvider(){},getModel(_provider,id){return {...${model},id,contextWindow:['gpt-6.1-terra','gpt-6.2-sol'].includes(id)?500000:272000}}}}`],
   ['@earendil-works/pi-ai/providers/openai-codex',`export function openaiCodexProvider(){return {}}`],
   ['@earendil-works/pi-ai/api/openai-codex-responses',`
     export function stream(model,ctx,opts){
@@ -46,7 +46,7 @@ const external=new Map([
       return {async result(){opts.onProviderStreamEvent({type:'response.completed',response:{status:'completed',output:[],usage:{input_tokens:5,output_tokens:1,cached_input_tokens:0}}});return {stopReason:'stop'}}};
     }`],
   ['@earendil-works/pi-coding-agent',`
-    export class ModelRuntime {static async create(){return {async refresh(){},isUsingOAuth(){return true},getModel(){return ${model}},
+    export class ModelRuntime {static async create(){return {async refresh(){},isUsingOAuth(){return true},getModel(_provider,id){return {...${model},id}},
       async streamSimple(m,ctx,opts){const u=ctx.messages.find(m=>m.role==='user');
         globalThis.${F}.piProviderContexts.push(u.content.map(x=>x.text).join(''));
         await opts.onPayload({model:m.id,reasoning:{effort:'medium'}},m);
@@ -129,16 +129,18 @@ test('Canonical Harbor Modeling instruction reaches each native harness first me
     }
     assert.equal(state().captures.length,6);assert.deepEqual(state().piProviderContexts,[rendered,variant]);
     assert.equal(state().stubbedAuthChecks,2);
-    const terra=jobFor('simple-agent',rendered,'gpt-6.1-terra');
-    const {run: runSimple}=await import(new URL(modules['simple-agent'],base));
-    const terraFinal=await runSimple(terra,{tools:[],async status(){return {phase:'complete',size,submitted:size}}},meter(),prompt(terra));
-    assert.equal(terraFinal.task_instruction_sha256,terra.task_instruction_sha256);
-    assert.equal(state().captures.at(-1).model,'gpt-6.1-terra');
-    assert.equal(state().captures.at(-1).effort,'medium');
-    assert.equal(state().captures.at(-1).text,rendered);
-    assert.throws(()=>jobFor('pi-agent-session',rendered,'gpt-6.1-terra'));
-    console.log('Terra native Simple exact same task handoff and selected context profile');
-
+    for(const model of ['gpt-6.1-terra','gpt-6.2-sol','gpt-6.3-astra']){
+      for(const [harness,path] of Object.entries(modules)){
+        const {run}=await import(new URL(path,base));
+        const job=jobFor(harness,rendered,model);
+        const result=await run(job,{tools:[],async status(){return {phase:'complete',size,submitted:size}}},meter(),prompt(job));
+        assert.equal(result.task_instruction_sha256,job.task_instruction_sha256);
+        const cap=state().captures.at(-1);
+        assert.equal(cap.model,model);assert.equal(cap.effort,'medium');assert.equal(cap.text,rendered);
+      }
+    }
+    assert.throws(()=>jobFor('pi-agent-session',rendered,'step-5'));
+    console.log('All 12 native Modeling model/Harness handoffs select the exact model and prompt');
     // Independent adapter-side digest guard: a bad first message must not
     // cross any native provider/SDK boundary, even if the handoff ignored
     // common.prompt(). Pi can receive session.prompt but must reject before

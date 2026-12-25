@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import {nativeProfile as readNativeProfile} from '../../../../tasks/_harbor/native-profile.mjs';
 import assert from 'node:assert/strict';
 import {nativeMeter} from './native-meter.mjs';
 const word=k=>/^[A-Za-z0-9_-]+$/.test(k)?k:JSON.stringify(k);
@@ -14,8 +14,7 @@ export function mcpOverride(role,spec){
 export function nativeThread(Codex,{env,role,spec,opts}){
   // Container egress cannot remove provider-hosted web search. This one native
   // SDK option is declared in each model × Harness profile for task isolation.
-  const configUrl=role==='modeling'?new URL('../../../copy_trading_modeling/codex-sdk+GPT-6-Luna-Medium/config.json',import.meta.url):new URL('../config.json',import.meta.url);
-  const nativeProfile=JSON.parse(readFileSync(configUrl,'utf8'));
+  const nativeProfile=readNativeProfile(role==='modeling'?'copy_trading_modeling':'copy_trading_zeroshot','codex-sdk',opts.model);
   assert.equal(nativeProfile.harness,'codex-sdk');
   assert.equal(nativeProfile.model,opts.model);
   assert.equal(nativeProfile.webSearchMode,'disabled');

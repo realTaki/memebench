@@ -157,5 +157,19 @@ print(json.dumps({"type":"turn.completed","usage":{"input_tokens":2,"cached_inpu
     }
     assert.ok(rows.slice(0,3).every(row=>!row.argv.includes('resume')));
     assert.equal(rows[3].argv[rows[3].argv.indexOf('resume')+1],'fixture-thread');
+    for(const model of ['gpt-6.1-terra','gpt-6.2-sol','gpt-6.3-astra']){
+      for(const role of ['parent','modeling']){
+        nativeThread(CaptureActualSDK,{env,role,
+          spec:{url:'http://mcp-server:8000/'+(role==='modeling'?'mcp':'parent/mcp')},
+          opts:{workingDirectory:cwd,model,modelReasoningEffort:'medium',skipGitRepoCheck:true}});
+        for await(const _ of (await realThread.runStreamed('offline fixture')).events){}
+        const argv=JSON.parse(readFileSync(capture,'utf8').trim().split('\n').at(-1)).argv;
+        assert.equal(argv[argv.indexOf('--model')+1],model);
+        const configs=argv.flatMap((v,i)=>v==='--config'?[argv[i+1]]:[]);
+        assert.ok(configs.includes('model_reasoning_effort="medium"'));
+        assert.deepEqual(configs.filter(c=>c.startsWith('web_search=')),['web_search="disabled"']);
+        assert.ok(!configs.some(c=>/model_provider|openai_base_url|responses_websockets/.test(c)));
+      }
+    }
   }finally{rmSync(root,{recursive:true,force:true});}
 });

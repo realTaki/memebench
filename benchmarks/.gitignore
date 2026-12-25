@@ -22,7 +22,6 @@
 !/copy_trading_zeroshot/simple-agent+GPT-6.2-Sol-Medium/run.sh
 !/copy_trading_zeroshot/simple-agent+GPT-6.2-Sol-Medium/config.json
 !/copy_trading_zeroshot/simple-agent+GPT-6.2-Astra-Medium/
-!/copy_trading_zeroshot/simple-agent+GPT-6.2-Astra-Medium/config.json
 !/copy_trading_zeroshot/simple-agent+GPT-6.2-Astra-Medium/README.md
 !/copy_trading_zeroshot/simple-agent+GPT-6.3-Astra-Medium/
 !/copy_trading_zeroshot/simple-agent+GPT-6.3-Astra-Medium/run.sh
@@ -39,11 +38,8 @@
 !/copy_trading_zeroshot/pi-agent-session+GPT-6-Luna-Medium/adapter.mjs
 !/copy_trading_zeroshot/pi-agent-session+GPT-6-Luna-Medium/relay.py
 !/copy_trading_zeroshot/simple-agent+Step-5-Medium/
-!/copy_trading_zeroshot/simple-agent+Step-5-Medium/config.json
 !/copy_trading_zeroshot/pi-agent-session+Step-5-Medium/
-!/copy_trading_zeroshot/pi-agent-session+Step-5-Medium/config.json
 !/copy_trading_zeroshot/codex-sdk+Step-5-Medium/
-!/copy_trading_zeroshot/codex-sdk+Step-5-Medium/config.json
 !/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/agent/
 !/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/agent/adapter.py
 !/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/agent/transport.mjs
@@ -60,7 +56,6 @@
 
 # AGY API participant arm (generated results and logs stay local).
 !/copy_trading_zeroshot/agy+Gemini-4-Neon-Medium/
-!/copy_trading_zeroshot/agy+Gemini-4-Neon-Medium/config.json
 !/copy_trading_zeroshot/agy+Gemini-4-Neon-Medium/README.md
 
 # Shared local Step-5 setup validation and participant instructions.
@@ -123,17 +118,9 @@
 !/copy_trading_modeling/
 !/copy_trading_modeling/README.md
 !/copy_trading_zeroshot/codex+GPT-6.3-Astra-Medium/
-!/copy_trading_zeroshot/codex+GPT-6.3-Astra-Medium/run.sh
-!/copy_trading_zeroshot/codex+GPT-6.3-Astra-Medium/config.json
 !/copy_trading_zeroshot/antigravity-cli+Gemini-4-Neon-Medium/
-!/copy_trading_zeroshot/antigravity-cli+Gemini-4-Neon-Medium/run.sh
-!/copy_trading_zeroshot/antigravity-cli+Gemini-4-Neon-Medium/config.json
 !/copy_trading_modeling/codex+GPT-6.3-Astra-Medium/
-!/copy_trading_modeling/codex+GPT-6.3-Astra-Medium/run.sh
-!/copy_trading_modeling/codex+GPT-6.3-Astra-Medium/config.json
 !/copy_trading_modeling/antigravity-cli+Gemini-4-Neon-Medium/
-!/copy_trading_modeling/antigravity-cli+Gemini-4-Neon-Medium/run.sh
-!/copy_trading_modeling/antigravity-cli+Gemini-4-Neon-Medium/config.json
 
 # Native Modeling Luna configurations; private runs and data remain ignored.
 !/copy_trading_modeling/simple-agent+GPT-6-Luna-Medium/
@@ -176,6 +163,53 @@
 # Reviewed native Modeling v6 Codex aggregate and report.
 !/copy_trading_modeling/native-direct-pnl-v6-dynamic-codex-seed42-200.json
 !/copy_trading_modeling/native-direct-pnl-v6-dynamic-codex-seed42-200.md
+
+# Current native GPT model/Harness entries (only configuration and launch code).
+!/copy_trading_zeroshot/simple-agent+GPT-6.1-Terra-Medium/
+!/copy_trading_zeroshot/simple-agent+GPT-6.1-Terra-Medium/config.json
+!/copy_trading_zeroshot/simple-agent+GPT-6.1-Terra-Medium/run.sh
+!/copy_trading_zeroshot/pi-agent-session+GPT-6.1-Terra-Medium/
+!/copy_trading_zeroshot/pi-agent-session+GPT-6.1-Terra-Medium/config.json
+!/copy_trading_zeroshot/pi-agent-session+GPT-6.1-Terra-Medium/run.sh
+!/copy_trading_zeroshot/codex-sdk+GPT-6.1-Terra-Medium/
+!/copy_trading_zeroshot/codex-sdk+GPT-6.1-Terra-Medium/config.json
+!/copy_trading_zeroshot/codex-sdk+GPT-6.1-Terra-Medium/run.sh
+!/copy_trading_modeling/pi-agent-session+GPT-6.1-Terra-Medium/
+!/copy_trading_modeling/pi-agent-session+GPT-6.1-Terra-Medium/config.json
+!/copy_trading_modeling/pi-agent-session+GPT-6.1-Terra-Medium/run.sh
+!/copy_trading_modeling/codex-sdk+GPT-6.1-Terra-Medium/
+!/copy_trading_modeling/codex-sdk+GPT-6.1-Terra-Medium/config.json
+!/copy_trading_modeling/codex-sdk+GPT-6.1-Terra-Medium/run.sh
+!/copy_trading_zeroshot/pi-agent-session+GPT-6.2-Sol-Medium/
+!/copy_trading_zeroshot/pi-agent-session+GPT-6.2-Sol-Medium/config.json
+!/copy_trading_zeroshot/pi-agent-session+GPT-6.2-Sol-Medium/run.sh
+!/copy_trading_zeroshot/codex-sdk+GPT-6.2-Sol-Medium/
+!/copy_trading_zeroshot/codex-sdk+GPT-6.2-Sol-Medium/config.json
+!/copy_trading_zeroshot/codex-sdk+GPT-6.2-Sol-Medium/run.sh
+!/copy_trading_modeling/simple-agent+GPT-6.2-Sol-Medium/
+!/copy_trading_modeling/simple-agent+GPT-6.2-Sol-Medium/config.json
+!/copy_trading_modeling/simple-agent+GPT-6.2-Sol-Medium/run.sh
+!/copy_trading_modeling/pi-agent-session+GPT-6.2-Sol-Medium/
+!/copy_trading_modeling/pi-agent-session+GPT-6.2-Sol-Medium/config.json
+!/copy_trading_modeling/pi-agent-session+GPT-6.2-Sol-Medium/run.sh
+!/copy_trading_modeling/codex-sdk+GPT-6.2-Sol-Medium/
+!/copy_trading_modeling/codex-sdk+GPT-6.2-Sol-Medium/config.json
+!/copy_trading_modeling/codex-sdk+GPT-6.2-Sol-Medium/run.sh
+!/copy_trading_zeroshot/pi-agent-session+GPT-6.3-Astra-Medium/
+!/copy_trading_zeroshot/pi-agent-session+GPT-6.3-Astra-Medium/config.json
+!/copy_trading_zeroshot/pi-agent-session+GPT-6.3-Astra-Medium/run.sh
+!/copy_trading_zeroshot/codex-sdk+GPT-6.3-Astra-Medium/
+!/copy_trading_zeroshot/codex-sdk+GPT-6.3-Astra-Medium/config.json
+!/copy_trading_zeroshot/codex-sdk+GPT-6.3-Astra-Medium/run.sh
+!/copy_trading_modeling/simple-agent+GPT-6.3-Astra-Medium/
+!/copy_trading_modeling/simple-agent+GPT-6.3-Astra-Medium/config.json
+!/copy_trading_modeling/simple-agent+GPT-6.3-Astra-Medium/run.sh
+!/copy_trading_modeling/pi-agent-session+GPT-6.3-Astra-Medium/
+!/copy_trading_modeling/pi-agent-session+GPT-6.3-Astra-Medium/config.json
+!/copy_trading_modeling/pi-agent-session+GPT-6.3-Astra-Medium/run.sh
+!/copy_trading_modeling/codex-sdk+GPT-6.3-Astra-Medium/
+!/copy_trading_modeling/codex-sdk+GPT-6.3-Astra-Medium/config.json
+!/copy_trading_modeling/codex-sdk+GPT-6.3-Astra-Medium/run.sh
 
 # Verified native direct v5 ZeroShot Pi report (aggregate only).
 !/copy_trading_zeroshot/native-direct-pnl-v5-pi-seed42-200.md

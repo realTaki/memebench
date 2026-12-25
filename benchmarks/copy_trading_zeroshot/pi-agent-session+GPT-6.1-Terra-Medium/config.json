@@ -1,5 +1,12 @@
 {
+  "task": "copy_trading_zeroshot",
+  "orchestrator": "harbor",
   "harness": "pi-agent-session",
   "model": "gpt-6.1-terra",
-  "reasoning_effort": "medium"
+  "reasoning_effort": "medium",
+  "runtime_auth_file": ".pi/agent/auth.json",
+  "provider_hosts": [
+    "chatgpt.com",
+    "auth.openai.com"
+  ]
 }

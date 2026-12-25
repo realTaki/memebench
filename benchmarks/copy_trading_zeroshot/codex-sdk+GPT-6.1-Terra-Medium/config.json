@@ -1,5 +1,13 @@
 {
+  "task": "copy_trading_zeroshot",
+  "orchestrator": "harbor",
   "harness": "codex-sdk",
   "model": "gpt-6.1-terra",
-  "reasoning_effort": "medium"
+  "reasoning_effort": "medium",
+  "runtime_auth_file": ".codex/auth.json",
+  "provider_hosts": [
+    "chatgpt.com",
+    "auth.openai.com"
+  ],
+  "webSearchMode": "disabled"
 }

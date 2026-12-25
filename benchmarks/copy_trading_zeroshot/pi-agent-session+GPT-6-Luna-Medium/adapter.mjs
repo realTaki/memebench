@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import {codexModel} from '../../../tasks/_harbor/native-profile.mjs';
 import {PARENT_OUTPUT_SCHEMA, parseParentDecision} from '../../../tasks/copy_trading_zeroshot/runtime/decision.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -228,14 +229,8 @@ async function main() {
         refreshOnCreate:false,allowModelNetwork:false,...(credentials?{credentials}:{})});
       if(harbor&&!openaiKey)await modelRuntime.refresh({allowNetwork:false,providers:['openai-codex']});
       if(openaiKey)await modelRuntime.setRuntimeApiKey('openai',apiKey);
-      let model=modelRuntime.getModel(provider,arm.model);
+      const model=openaiKey?modelRuntime.getModel(provider,arm.model):codexModel(modelRuntime,arm.model);
       if([ASTRA_63,TERRA_61].includes(arm.model)) {
-        // The pinned Pi catalog predates 6.3. Inherit transport metadata only, never the old model ID.
-        if(!model) {
-          const descriptor=modelRuntime.getModel(provider,arm.model===ASTRA_63?'gpt-6.2-astra':'gpt-6.2-sol');
-          assert.ok(descriptor,'Pi lacks the Astra transport descriptor');
-          model={...descriptor,id:arm.model,name:arm.model};
-        }
         assert.ok(model.id===arm.model && model.provider==='openai-codex' && model.api==='openai-codex-responses' &&
           model.baseUrl==='https://chatgpt.com/backend-api' && model.reasoning && model.thinkingLevelMap?.medium==='medium',
           'Expected the exact Codex Medium transport');

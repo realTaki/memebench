@@ -1,3 +1,4 @@
+import {nativeProfile} from '../../../../tasks/_harbor/native-profile.mjs';
 import { mkdtemp, rm } from "node:fs/promises";
 import { appendFileSync,readFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
@@ -244,10 +245,7 @@ export async function invoke(body,variant,role,token,fetchOnce=globalThis.fetch,
 // the same Agent deadline and stable native session ID/cache key.
 export async function invokeSimpleTurn(body,budget,variant,role,token,fetchOnce=globalThis.fetch,noteStatus=()=>{},deadlineMs=300000,mode="oauth",record,options={}) {
   validateBody(body,variant,role,mode);
-  const profileDir=({'gpt-6-luna':'simple-agent+GPT-6-Luna-Medium','gpt-6.2-sol':'simple-agent+GPT-6.2-Sol-Medium',
-    'gpt-6.3-astra':'simple-agent+GPT-6.3-Astra-Medium'})[body.model];
-  if(!profileDir)throw Error('simple_context_profile_missing');
-  const profile=JSON.parse(readFileSync(new URL(`../../${profileDir}/config.json`,import.meta.url),'utf8'));
+  const profile=nativeProfile('copy_trading_zeroshot','simple-agent',body.model);
   const catalog=createModels({authContext:{env:async()=>undefined,fileExists:async()=>false}});
   catalog.setProvider(mode==='oauth'?openaiCodexProvider():openaiProvider());
   const model=catalog.getModel(mode==='oauth'?'openai-codex':'openai',body.model);

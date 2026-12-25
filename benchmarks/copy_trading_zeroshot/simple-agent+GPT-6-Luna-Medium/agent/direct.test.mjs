@@ -37,6 +37,18 @@ try {
   assert.equal(requests,1);assert.equal(result.auth_mode,'subscription_oauth');assert.equal(result.usage.cached_input,50);
   assert.equal(rows.length,2);assert.equal(rows[0].event,'http');assert.equal(rows[0].quota['x-codex-primary-used-percent'],'17.5');
   assert.equal(rows[0].request,rows[1].request);assert.equal(rows[1].model,'gpt-6-luna');assert.deepEqual(rows[1].usage,{input_tokens:100,output_tokens:8,total_tokens:108,cached_input_tokens:50,reasoning_tokens:3});
+
+  // Actual provider SDK constructs the exact requested model for all native
+  // ZeroShot profiles. Synthetic transport only, including Astra descriptor.
+  for(const model of ['gpt-6.1-terra','gpt-6.2-sol','gpt-6.3-astra']){
+    const result=await invoke({...body,model},'simple_agent','parent',token,async(url,init)=>{
+      assert.equal(String(url),'https://chatgpt.com/backend-api/codex/responses');
+      const payload=JSON.parse(new Headers(init.headers).get('content-encoding')==='zstd'?zstdDecompressSync(init.body).toString():init.body);
+      assert.equal(payload.model,model);assert.equal(payload.reasoning.effort,'medium');
+      return new Response('data: '+JSON.stringify({type:'response.completed',response:{...terminal,model}})+'\n\n',{headers:{'content-type':'text/event-stream'}});
+    },()=>{},5000,'oauth',()=>{});
+    assert.equal(result.auth_mode,'subscription_oauth');
+  }
   assert.ok(!JSON.stringify(rows).includes(token));assert.ok(!JSON.stringify(rows).includes(secret));
   assert.ok(!JSON.stringify(rows).includes('offline fixture'));
   // Incomplete terminal and provider failure remain actual diagnostic evidence.

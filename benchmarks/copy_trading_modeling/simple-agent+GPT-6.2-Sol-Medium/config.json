@@ -1,0 +1,14 @@
+{
+  "task": "copy_trading_modeling",
+  "orchestrator": "harbor",
+  "harness": "simple-agent",
+  "model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "runtime_auth_file": ".pi/agent/auth.json",
+  "provider_hosts": [
+    "chatgpt.com",
+    "auth.openai.com"
+  ],
+  "context_window_tokens": 500000,
+  "context_reserve_tokens": 16384
+}

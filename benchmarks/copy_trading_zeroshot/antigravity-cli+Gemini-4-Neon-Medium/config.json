@@ -1,7 +1,0 @@
-{
-  "task": "copy_trading_zeroshot",
-  "orchestrator": "harbor",
-  "harness": "antigravity-cli",
-  "model": "google/gemini-4-neon",
-  "reasoning_effort": "medium"
-}

@@ -9,6 +9,7 @@ import unittest
 from types import SimpleNamespace
 from harbor.models.task.task import Task
 from tasks._harbor.harbor_agent import LunaHarness,LunaModelingHarness
+from tasks._harbor.native_profile import MODELS,HARNESSES
 
 TASKS=Path(__file__).resolve().parents[1]
 
@@ -28,8 +29,7 @@ class Handoff(unittest.TestCase):
         for mode,Agent in (("copy_trading_zeroshot",LunaHarness),("copy_trading_modeling",LunaModelingHarness)):
             task=Task(TASKS/mode/"harbor")
             original=task.instruction.replace("{{SEED}}","42").replace("{{SIZE}}","200").replace("{{FIT_SECONDS}}","1800").replace("{{LIVE_SECONDS}}","6000")
-            profiles=[(h,"gpt-6-luna") for h in ("simple-agent","pi-agent-session","codex-sdk")]
-            if mode=="copy_trading_modeling":profiles.append(("simple-agent","gpt-6.1-terra"))
+            profiles=[(h,model) for h in HARNESSES for model in MODELS]
             for h,model in profiles:
                 digests=[]
                 for text in (original,original+"\nFixture-only harmless extra line.\n"):

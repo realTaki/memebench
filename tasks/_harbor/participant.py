@@ -13,6 +13,7 @@ from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 from tasks.copy_trading_zeroshot.agent.mcp_client import with_roles
 from tasks.copy_trading_zeroshot.agent.contract import ROLE_TOOLS
+from tasks._harbor.native_profile import native_supported
 
 ROOT=Path(__file__).resolve().parents[2]
 ARMS={
@@ -89,7 +90,7 @@ def run(harness):
         # Observation delivery starts only inside the native Agent phase.
         asyncio.run(decision("get_case",{}))
         model=prompt_job["model"]
-        if prompt_job.get("effort")!="medium" or not (model=="gpt-6-luna" or harness=="simple-agent" and model in ("gpt-6.2-sol","gpt-6.3-astra")):
+        if not native_supported(harness,model,prompt_job.get("effort")):
             raise ValueError("Unexpected native model+Harness")
         job={**prompt_job,"model":model,"effort":"medium","harness":harness,
              "mcp_config":str(cfg),"case_timeout_seconds":300}

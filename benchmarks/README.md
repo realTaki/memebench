@@ -73,7 +73,7 @@ and each run’s `provenance.json`.
 
 
 ## Run a configuration
-Current verified entries use [native Harbor](../tasks/_harbor/README.md) only. The formal Luna Medium combinations are Simple, Pi and Codex SDK, for both ZeroShot and Modeling; Simple Sol and Astra Medium also have native ZeroShot profiles. The benchmark starts the real model/Harness inside the disposable Agent container, using the declared native runtime login. No custom provider proxy or old standalone runner.
+Current verified entries use [native Harbor](../tasks/_harbor/README.md) only. The four GPT Medium model profiles (Luna, Terra, Sol, Astra) each have Simple, Pi and Codex SDK entries for both ZeroShot and Modeling, 24 native configurations. Profiles use the same checked task entry, not copied historical runners. The benchmark starts the real model/Harness inside the disposable Agent container, using the declared native runtime login. No custom provider proxy or old standalone runner.
 
 ```sh
 arm=benchmarks/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium
@@ -81,9 +81,9 @@ arm=benchmarks/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium
 "$arm/run.sh" --shared /path/to/shared --examples /path/to/examples --seed 42 --size 200
 ```
 
-See Harbor documentation for resource, prompt and timing conditions, private run evidence and resume. The dry run makes no model request. Provider login, live quota and actual execution must be checked separately. Native-only CLI profile candidates not yet validated do not represent a runnable comparison.
+See Harbor documentation for resource, prompt and timing conditions, private run evidence and resume. The dry run makes no model request. Provider login, live quota and actual execution must be checked separately. The current native profiles use the existing ChatGPT subscription route. GPT-6.3 Astra is available in the account catalog at 272,000 tokens; the older pinned Pi SDK provides its Codex Responses transport descriptor, but the actual outgoing model ID remains gpt-6.3-astra. Native Pi/Codex defaults are preserved. A no-model dry run does not establish live model access or quota.
 
-Historical Step-5, AGY and other non-Harbor configurations retain their scores and source/provenance pins. The removed legacy executables remain in [Git history at c7d3fc8](https://github.com/realTaki/memebench/tree/c7d3fc899e70eadd0dfff3911b4e5439c02be3d9); use **each result's original pinned execution revision**, not the current native runtime, for exact historical reproduction. No new legacy run or comparison is admitted.
+Historical Step-5, AGY and other non-Harbor configurations retain their scores and source/provenance pins, without obsolete launch code. Step-5 is not a current native entry: Step Plan documents Chat Completions and Messages ([official subscription documentation](https://platform.stepfun.com/docs/zh/step-plan/overview)), while the existing native GPT adapters use Codex Responses. A verified subscription route and compatible native adapter are needed before admitting an arm; no paid API or proxy substitution. The removed legacy executables remain in [Git history at c7d3fc8](https://github.com/realTaki/memebench/tree/c7d3fc899e70eadd0dfff3911b4e5439c02be3d9); use **each result's original pinned execution revision**, not the current native runtime, for exact historical reproduction. No new legacy run or comparison is admitted.
 
 ## Batch01 archive
 

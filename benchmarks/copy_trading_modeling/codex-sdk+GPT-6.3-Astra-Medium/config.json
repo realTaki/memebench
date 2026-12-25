@@ -1,0 +1,13 @@
+{
+  "task": "copy_trading_modeling",
+  "orchestrator": "harbor",
+  "harness": "codex-sdk",
+  "model": "gpt-6.3-astra",
+  "reasoning_effort": "medium",
+  "runtime_auth_file": ".codex/auth.json",
+  "provider_hosts": [
+    "chatgpt.com",
+    "auth.openai.com"
+  ],
+  "webSearchMode": "disabled"
+}

@@ -1,7 +1,8 @@
 // Reference Responses loop: one full run, no per-signal context reset.
 import {spawn} from 'node:child_process';
 import {createHash,randomUUID} from 'node:crypto';
-import {openSync,closeSync,readSync,readFileSync,statSync} from 'node:fs';
+import {openSync,closeSync,readSync,statSync} from 'node:fs';
+import {nativeProfile,codexModel} from '../../../tasks/_harbor/native-profile.mjs';
 import {join} from 'node:path';
 import {createModels} from '@earendil-works/pi-ai/models';
 import {openaiCodexProvider} from '@earendil-works/pi-ai/providers/openai-codex';
@@ -107,10 +108,8 @@ export async function run(job,client,meter,prompt,initial,contextOptions={}){
   try {
   const catalog=createModels({authContext:{env:async()=>undefined,fileExists:async()=>false}});
   catalog.setProvider(openaiCodexProvider());
-  const model=catalog.getModel('openai-codex',job.model);
-  if(!model||model.id!==job.model||model.thinkingLevelMap?.medium!=='medium')throw Error('provider_catalog_missing');
-  const configPath=job.model==='gpt-6.1-terra'?'../simple-agent+GPT-6.1-Terra-Medium/config.json':'./config.json';
-  const profile=JSON.parse(readFileSync(new URL(configPath,import.meta.url),'utf8'));
+  const model=codexModel(catalog,job.model);
+  const profile=nativeProfile('copy_trading_modeling','simple-agent',job.model);
   const config=contextConfig(profile,model);
   const tools=[...client.tools.map(t=>({type:'function',name:t.name,description:t.description,parameters:t.inputSchema,strict:false})),localTool];
   const input=[{role:'user',content:[{type:'input_text',text:prompt}]}];
