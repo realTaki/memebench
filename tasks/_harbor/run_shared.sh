@@ -7,16 +7,18 @@ usage(){
     cat <<'EOF'
 Usage: tasks/_harbor/run_shared.sh --jobs-dir NEW_OUTPUT
   --zero benchmarks/copy_trading_zeroshot/MODEL_HARNESS
-  --modeling benchmarks/copy_trading_modeling/MODEL_HARNESS
+  [--modeling benchmarks/copy_trading_modeling/MODEL_HARNESS
+   | --zero-peer benchmarks/copy_trading_zeroshot/MODEL_HARNESS]
   --shared SHARED_RELEASE --examples TASK_RELEASE
   [--seed 42] [--size 200] [--paper-sample|--no-paper-sample] [--dry-run]
   [--zero-resume EXACT_PRIOR_ZEROSHOT_JOB]
 
-Repeat --zero or --modeling to queue more configurations sequentially in
-that lane. At least one lane is required; an idle peer can be adopted later.
+Repeat --zero, --modeling or --zero-peer to queue more configurations
+sequentially in that lane. Modeling and ZeroShot peer are mutually exclusive.
+At least one lane is required; an idle peer can be adopted later.
 The same seeded task parameters apply to both lanes. A registered
 Q1/Q2/Q3 arm directory (experiments/Q.../ARM) is also a valid --zero or
---modeling entry; it uses its own run.sh --task and fixed paper cohort.
+--modeling/--zero-peer entry; it uses its own run.sh --task and fixed paper cohort.
 Repeat the normal benchmark entry for a distinct Q4 repetition.
 The jobs share one dedicated MCP container. For the exact reviewed historical
 ZeroShot rate-limit recovery, a new solo queue may additionally specify its
@@ -24,21 +26,22 @@ qualified --shared-image-source while the peer is unavailable.
 
 After an authorized handoff at an idle lane's arm boundary, retire the old
 coordinator and adopt the still-running peer with either
---adopt-zero-pid PID or --adopt-modeling-pid PID, plus
+--adopt-zero-pid PID, --adopt-modeling-pid PID or
+--adopt-zero-peer-pid PID, plus
 --shared-name NAME --shared-image-source COMMIT. Omit entries for the adopted
 lane; use the same job root and release. The peer and shared container stay
 alive; the replacement coordinator owns eventual cleanup.
 EOF
 }
 die(){ printf '%s\n' "$*" >&2; usage >&2; exit 2; }
-zero=() modeling=() common=()
+zero=() modeling=() zero_peer=() common=()
 jobroot="" shared="" examples="" dry_run=0
 adopt_peer="" adopt_lane="" adopt_name="" adopt_source="" zero_resume=""
 seed=42 size=200 paper=1 experiments=0
 while (($#)); do
     case "$1" in
         --help|-h) usage; exit 0 ;;
-        --zero|--modeling)
+        --zero|--modeling|--zero-peer)
             (($#>=2)) || die "Missing entry for $1"
             task=copy_trading_zeroshot
             [[ "$1" == --modeling ]] && task=copy_trading_modeling
@@ -56,13 +59,17 @@ while (($#)); do
                 [[ -f "$profile" ]] || die "Registered experiment has no profile for $task"
                 experiments=1
             fi
-            if [[ "$1" == --zero ]]; then zero+=("$entry"); else modeling+=("$entry"); fi
+            case "$1" in
+                --zero) zero+=("$entry") ;;
+                --modeling) modeling+=("$entry") ;;
+                --zero-peer) zero_peer+=("$entry") ;;
+            esac
             shift 2 ;;
         --jobs-dir) (($#>=2)) || die "Missing output directory"; jobroot=$2; shift 2 ;;
         --zero-resume) (($#>=2)) || die "Missing existing ZeroShot job"; zero_resume=$(realpath "$2") || die "Prior job not found"; shift 2 ;;
-        --adopt-zero-pid|--adopt-modeling-pid)
+        --adopt-zero-pid|--adopt-modeling-pid|--adopt-zero-peer-pid)
             (($#>=2)) && [[ -z "$adopt_peer" ]] || die "Specify one existing peer process"
-            adopt_lane=zero; [[ "$1" != --adopt-modeling-pid ]] || adopt_lane=modeling
+            adopt_lane=${1#--adopt-}; adopt_lane=${adopt_lane%-pid}
             adopt_peer=$2; shift 2 ;;
         --shared-name) (($#>=2)) || die "Missing shared name"; adopt_name=$2; shift 2 ;;
         --shared-image-source) (($#>=2)) || die "Missing original image source"; adopt_source=$2; shift 2 ;;
@@ -81,6 +88,15 @@ while (($#)); do
         *) die "Unknown option: $1" ;;
     esac
 done
+if ((${#modeling[@]})) || [[ "$adopt_lane" == modeling ]]; then
+    [[ ${#zero_peer[@]} == 0 && "$adopt_lane" != zero-peer ]] || die "Choose Modeling or ZeroShot peer, not both"
+fi
+second_lane=modeling
+second_task=copy_trading_modeling
+if ((${#zero_peer[@]})) || [[ "$adopt_lane" == zero-peer ]]; then
+    second_lane=zero-peer
+    second_task=copy_trading_zeroshot
+fi
 if ((experiments)); then
     [[ "$seed" == 42 && "$size" == 200 && "$paper" == 1 ]] || die "Registered experiments use the fixed seed-42 paper 200 cohort"
 fi
@@ -91,16 +107,16 @@ fi
 if [[ -n "$adopt_peer" ]]; then
     ((!dry_run)) || die "Adoption requires a live peer"
     if [[ "$adopt_lane" == zero ]]; then
-        (( ! ${#zero[@]} && ${#modeling[@]} )) || die "Adopt ZeroShot and start Modeling entries"
+        (( ! ${#zero[@]} && (${#modeling[@]} + ${#zero_peer[@]}) )) || die "Adopt ZeroShot and start second-lane entries"
     else
-        (( ${#zero[@]} && ! ${#modeling[@]} )) || die "Adopt Modeling and start ZeroShot entries"
+        (( ${#zero[@]} && ! ${#modeling[@]} && ! ${#zero_peer[@]} )) || die "Adopt second lane and start ZeroShot entries"
     fi
     [[ "$adopt_peer" =~ ^[0-9]+$ && "$adopt_name" =~ ^memebench-[a-z0-9-]+-mcp$ && "$adopt_source" =~ ^[a-f0-9]{40}$ ]] || die "Specify verified existing peer, MCP name and immutable image commit"
 else
-    ((${#zero[@]} + ${#modeling[@]})) || die "Choose at least one entry across the two lanes"
+    ((${#zero[@]} + ${#modeling[@]} + ${#zero_peer[@]})) || die "Choose at least one entry across the two lanes"
     [[ -z "$adopt_name" ]] || die "Adoption name requires a peer PID"
     if [[ -n "$adopt_source" ]]; then
-        [[ -n "$zero_resume" && ${#zero[@]} == 1 && ${#modeling[@]} == 0 ]] ||
+        [[ -n "$zero_resume" && ${#zero[@]} == 1 && ${#modeling[@]} == 0 && ${#zero_peer[@]} == 0 ]] ||
             die "Pinned new shared image is only for the exact historical solo recovery"
         python3 - "$zero_resume" "$adopt_source" "${zero[0]#"$root/"}" <<'PY_CHECK'
 from pathlib import Path
@@ -193,13 +209,15 @@ if [[ "$adopt_lane" == zero ]]; then
 else
     run_lane zero copy_trading_zeroshot "${zero[@]}" & zp=$!
 fi
-if [[ "$adopt_lane" == modeling ]]; then
+if [[ "$adopt_lane" == "$second_lane" ]]; then
     mp=$adopt_peer
+elif [[ "$second_lane" == zero-peer ]]; then
+    run_lane "$second_lane" "$second_task" "${zero_peer[@]}" & mp=$!
 else
-    run_lane modeling copy_trading_modeling "${modeling[@]}" & mp=$!
+    run_lane "$second_lane" "$second_task" "${modeling[@]}" & mp=$!
 fi
 printf '%s\n' "$zp" > "$jobroot/zero.queue.pid"
-printf '%s\n' "$mp" > "$jobroot/modeling.queue.pid"
+printf '%s\n' "$mp" > "$jobroot/$second_lane.queue.pid"
 wait_adopted(){
     local lane=$1 pid=$2
     # Previous ownership was retired. Never signal the adopted peer.
@@ -209,7 +227,7 @@ wait_adopted(){
 zs=0; ms=0
 if [[ "$adopt_lane" == zero ]]; then wait_adopted zero "$zp" || zs=$?
 else wait_child "$zp" || zs=$?; fi
-if [[ "$adopt_lane" == modeling ]]; then wait_adopted modeling "$mp" || ms=$?
+if [[ "$adopt_lane" == "$second_lane" ]]; then wait_adopted "$second_lane" "$mp" || ms=$?
 else wait_child "$mp" || ms=$?; fi
 # Only the uniquely named MCP/anchor owned by this coordinator, after both
 # native lanes have returned. Never stop or prune another benchmark.
@@ -217,5 +235,5 @@ if (( ! dry_run )); then
     docker rm -f "$MEME_SHARED_MCP_NAME" >/dev/null 2>&1 || :
     docker network rm "$MEME_SHARED_MCP_NAME-anchor" >/dev/null 2>&1 || :
 fi
-log "END zero=$zs modeling=$ms"
+log "END zero=$zs $second_lane=$ms"
 ((zs==0 && ms==0))

@@ -14,6 +14,15 @@ SOURCE = Path(__file__).resolve().parents[1] / "_harbor/run_shared.sh"
 
 class SharedLauncher(unittest.TestCase):
     def test_single_lane_then_adopt_peer(self):
+        self.check_adoption("modeling", "zero")
+
+    def test_adopt_primary_zero_then_zero_peer(self):
+        self.check_adoption("zero", "zero-peer")
+
+    def test_adopt_zero_peer_then_primary_zero(self):
+        self.check_adoption("zero-peer", "zero")
+
+    def check_adoption(self, old_lane, new_lane):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
             launch = root / "tasks/_harbor/run_shared.sh"
@@ -32,10 +41,11 @@ class SharedLauncher(unittest.TestCase):
                 script = entry / "run.sh"
                 script.write_text(
                     "#!/bin/bash\nset -eu\n"
-                    f'printf "%s\\n" "{lane}" >> "$MOCK_LOG"\n'
-                    + ('while [[ ! -e "$MOCK_RELEASE" ]]; do sleep .05; done\n'
-                       if lane == "modeling" else "exit 0\n"))
+                    'while (($#)); do if [[ "$1" == --jobs-dir ]]; then lane=$(basename "$2"); break; fi; shift; done\n'
+                    'printf "%s\\n" "$lane:$MEME_SHARED_MCP_NAME" >> "$MOCK_LOG"\n'
+                    'if [[ "$lane" == "$MOCK_HOLD_LANE" ]]; then while [[ ! -e "$MOCK_RELEASE" ]]; do sleep .05; done; fi\n')
                 script.chmod(0o755)
+            entries["zero-peer"] = entries["zero"]
             subprocess.run(["git", "init", "-q", str(root)], check=True)
             subprocess.run(["git", "-C", str(root), "add", "."], check=True)
             subprocess.run(["git", "-C", str(root), "-c", "user.name=fixture",
@@ -54,7 +64,7 @@ class SharedLauncher(unittest.TestCase):
             release = root / "release"
             env = dict(os.environ, PATH=str(mock) + ":" + os.environ["PATH"],
                        MOCK_JOB_ROOT=str(job), MOCK_LOG=str(log), MOCK_DOCKER_LOG=str(docker_log),
-                       MOCK_RELEASE=str(release))
+                       MOCK_RELEASE=str(release), MOCK_HOLD_LANE=old_lane)
             common = ["--jobs-dir", str(job), "--shared", str(root), "--examples", str(root)]
             self.assertNotEqual(subprocess.run([str(launch), *common], env=env,
                                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode, 0)
@@ -63,37 +73,58 @@ class SharedLauncher(unittest.TestCase):
             self.assertNotEqual(subprocess.run([str(launch), *common, "--zero", str(entries["zero"]),
                                                "--shared-image-source", source], env=env,
                                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode, 0)
-            old = subprocess.Popen([str(launch), *common, "--modeling", str(entries["modeling"])],
+            for conflicting in (["--modeling", str(entries["modeling"]), "--zero-peer", str(entries["zero"])],
+                                ["--zero-peer", str(entries["zero"]), "--shared-image-source", source]):
+                self.assertNotEqual(subprocess.run([str(launch), *common, *conflicting], env=env,
+                                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode, 0)
+            # A fresh two-ZeroShot queue uses distinct output roots even when
+            # both lanes run the exact same registered entry.
+            if old_lane == "zero":
+                fresh = root / "fresh"
+                fresh_env = dict(env, MOCK_HOLD_LANE="")
+                self.assertEqual(subprocess.run([str(launch), "--jobs-dir", str(fresh),
+                                                 "--shared", str(root), "--examples", str(root),
+                                                 "--zero", str(entries["zero"]), "--zero-peer", str(entries["zero"]),
+                                                 "--dry-run"], env=fresh_env, timeout=10).returncode, 0)
+                self.assertEqual(sorted(row.split(":")[0] for row in log.read_text().splitlines()),
+                                 ["zero", "zero-peer"])
+                self.assertEqual(len({row.split(":")[1] for row in log.read_text().splitlines()}), 1)
+                self.assertTrue((fresh / "zero.queue.pid").is_file())
+                self.assertTrue((fresh / "zero-peer.queue.pid").is_file())
+                self.assertIn("END zero=0 zero-peer=0", (fresh / "status.log").read_text())
+                self.assertFalse(docker_log.exists())
+                log.unlink()
+            old = subprocess.Popen([str(launch), *common, "--"+old_lane, str(entries[old_lane])],
                                    env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             new = None
             try:
                 end = time.monotonic() + 5
                 while time.monotonic() < end:
-                    if (job / "modeling.active.pid").is_file() and log.is_file():
+                    if (job / f"{old_lane}.active.pid").is_file() and log.is_file():
                         break
                     time.sleep(.02)
-                active = int((job / "modeling.active.pid").read_text())
-                peer = int((job / "modeling.queue.pid").read_text())
-                self.assertEqual(log.read_text().splitlines(), ["modeling"])
-                self.assertFalse((job / "zero.active.pid").exists())
+                active = int((job / f"{old_lane}.active.pid").read_text())
+                peer = int((job / f"{old_lane}.queue.pid").read_text())
                 shared = (job / "status.log").read_text().split("shared=", 1)[1].split()[0]
+                self.assertEqual(log.read_text().splitlines(), [f"{old_lane}:{shared}"])
+                self.assertFalse((job / f"{new_lane}.active.pid").exists())
                 # Retire only the idle owner; the actual existing peer and its
                 # child continue exactly as in a production lane handoff.
                 old.kill(); old.wait(5)
-                new = subprocess.Popen([str(launch), *common, "--adopt-modeling-pid", str(peer),
+                new = subprocess.Popen([str(launch), *common, "--adopt-"+old_lane+"-pid", str(peer),
                                         "--shared-name", shared, "--shared-image-source", source,
-                                        "--zero", str(entries["zero"])], env=env,
+                                        "--"+new_lane, str(entries[new_lane])], env=env,
                                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 end = time.monotonic() + 5
-                while time.monotonic() < end and log.read_text().splitlines() != ["modeling", "zero"]:
+                while time.monotonic() < end and log.read_text().splitlines() != [f"{old_lane}:{shared}", f"{new_lane}:{shared}"]:
                     time.sleep(.02)
-                self.assertEqual(log.read_text().splitlines(), ["modeling", "zero"])
-                self.assertEqual(int((job / "modeling.active.pid").read_text()), active)
+                self.assertEqual(log.read_text().splitlines(), [f"{old_lane}:{shared}", f"{new_lane}:{shared}"])
+                self.assertEqual(int((job / f"{old_lane}.active.pid").read_text()), active)
                 self.assertFalse(docker_log.exists())
                 release.touch()
                 self.assertEqual(new.wait(12), 0)
                 self.assertEqual(docker_log.read_text().splitlines(), [f"rm -f {shared}", f"network rm {shared}-anchor"])
-                self.assertIn("END zero=0 modeling=0", (job / "status.log").read_text())
+                self.assertIn("END zero=0 " + ("modeling" if old_lane == "modeling" else "zero-peer") + "=0", (job / "status.log").read_text())
             finally:
                 release.touch()
                 for process in (old, new):

@@ -239,6 +239,12 @@ tasks/_harbor/run_shared.sh --jobs-dir processing/harbor-jobs/shared-example \
   --seed 42 --size 200 --paper-sample
 ```
 
+When Modeling is finished, use `--zero-peer` **instead of** `--modeling`
+to run a second independent ZeroShot queue concurrently on the same MCP.
+Its output and PID receipts are under `zero-peer/` and `zero-peer.*.pid`.
+Both queues use the normal ZeroShot entry and separate job IDs, rosters,
+network attachments and service state; neither shares an Agent session.
+
 Repeat the lane options for any desired supported profiles. Registered
 Q1–Q3 arm directories (such as `experiments/Q1-mcp-ablation/no-comments`)
 also work for either lane using their task-specific existing `run.sh` and
@@ -251,11 +257,12 @@ output root, records its source and status, and cleans up its own shared MCP
 container and anchor after both lanes return. No external orchestration
 script, custom API proxy or private patch is required. At an authorized natural
 arm boundary, after retiring the previous coordinator, a still-running peer
-can be adopted with `--adopt-zero-pid` or `--adopt-modeling-pid` and the
+can be adopted with `--adopt-zero-pid`, `--adopt-modeling-pid`, or
+`--adopt-zero-peer-pid` and the
 existing shared name/image commit and job root. Only the other lane gets
 new entries; the active peer and physical MCP are unchanged. To recover
 independent unanswered ZeroShot cases, `--zero-resume` gives only the first
-ZeroShot benchmark entry the exact prior native job.
+primary ZeroShot benchmark entry the exact prior native job.
 
 Each job starts/stops only its own native MCP process
 and private network. The shared container stays attached to a dedicated inert
@@ -264,4 +271,5 @@ networks after an earlier job is removed. No Agent joins this anchor. The outer
 owner stops the shared container and removes its anchor only after both queues end. The source tree and common shared/examples mount must remain
 the same for the entire shared run. Individual ZeroShot case containers still
 rotate independently, while Modeling keeps one session. The isolated
-synthetic qualification `tasks/_harbor/tests/run_shared.sh` uses no models; the [checked receipt](tests/shared-qualification.json) records the actual two-lane resource and verifier results.
+synthetic qualification `tasks/_harbor/tests/run_shared.sh OUTPUT` uses no models;
+pass `--zero-peer` as its second argument to qualify two ZeroShot lanes instead. The [checked mixed-mode receipt](tests/shared-qualification.json) records the actual two-lane resource and verifier results.
