@@ -1,0 +1,67 @@
+{
+  "dataset": "takiwang/memebench/versions/2",
+  "files": {
+    "DATA_SOURCES.md": {
+      "size": 3043,
+      "sha256": "5e35463653e2499033593c8c43800b3b4520e3e5ee8cfeed775ce1db5de5118a",
+      "unchanged_from_v1": false
+    },
+    "LICENSE": {
+      "size": 12775,
+      "sha256": "6013fbc1bc1c252794cd031c8dedfd514d27d3beb8aeca974e7143f537887323",
+      "unchanged_from_v1": false
+    },
+    "README.md": {
+      "size": 3121,
+      "sha256": "b8db949b420bcc929a66fbe9f88e2852ea6c7696d817dfda11891804bd7f7fc7",
+      "unchanged_from_v1": false
+    },
+    "launches/launches.parquet": {
+      "size": 5989699,
+      "sha256": "f27e2a6f405929d390fc024f09dbe5fca19b36c101b2ba1d0e91e0f99750ef0f",
+      "unchanged_from_v1": true
+    },
+    "replies/replies.parquet": {
+      "size": 54616373,
+      "sha256": "ec59dc6084baff2de7cc96a9a92389f7495c68f81b15ae81708856c42bc7f603",
+      "unchanged_from_v1": true
+    },
+    "replies/repro_decisions.py": {
+      "size": 12739,
+      "sha256": "f0d6c10b430a52719cf79fbb10cdbb6072634f1826afbe585e49412643b676fb",
+      "unchanged_from_v1": true
+    },
+    "replies/repro_responses.py": {
+      "size": 12226,
+      "sha256": "0473ce84e54822ab806ef1d708eef7b1f28453c161f88c7e2a8f61283fed44a1",
+      "unchanged_from_v1": true
+    },
+    "tokens/tokens.parquet": {
+      "size": 5198363,
+      "sha256": "6b18496664b46b5d6f3447eec392b78d78155b92ef5d4d207dd24ff8d64fc07c",
+      "unchanged_from_v1": true
+    },
+    "trading/coin.index": {
+      "size": 4723174416,
+      "sha256": "16d66d232bed9677c0278f8f7c8fa54c661facbffecddef2810943b8679d6b32",
+      "unchanged_from_v1": true
+    },
+    "trading/trader.index": {
+      "size": 3329954908,
+      "sha256": "68c3db8d495c4af0930b34f82a225ed85a7226afaab2d56ade70d292fd8db8f7",
+      "unchanged_from_v1": true
+    },
+    "trading/trading.parquet": {
+      "size": 63432380027,
+      "sha256": "448ed91fd8e3eae11a47962ac244e14d7d52c10c2b743acefaa80a4c06facdc9",
+      "unchanged_from_v1": true
+    },
+    "transfers/transfers.parquet": {
+      "size": 2363990086,
+      "sha256": "4abf93dd8fccce1121af02a66fd26cc0a73aaec31b5e0329c52f945e8245a97b",
+      "unchanged_from_v1": true
+    }
+  },
+  "inventory_verified": true,
+  "unchanged_from_v1": 9
+}
