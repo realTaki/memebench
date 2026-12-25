@@ -21,6 +21,7 @@ Native Harbor, one persistent Simple Agent, direct subscription OAuth route, req
 | Fit | 11.974 s |
 | Live | 666.200 s |
 | Fit + live | 678.174 s |
+| Live per signal (answer-time metric) | 3.331 s |
 | Fit + live per signal | 3.391 s |
 | Native Agent phase | 679.450 s |
 | HTTP 200 / terminal responses | 413 / 413 |

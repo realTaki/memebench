@@ -13,12 +13,12 @@
   const runs = [...section.querySelectorAll("#runs article")];
   const baselineEntries = [...section.querySelectorAll("#baseline-references article")];
   const baselineKey = figure.querySelector("#baseline-key");
-  const metric = {copied: "Copies", invested: "Capital", cost: "estimated cost per task (US cents)", time: "Agent time per task (seconds)", pnl: "P&L", roi: "ROI"};
+  const metric = {copied: "Copies", invested: "Capital", cost: "estimated cost per task (US cents)", time: "Answer time per task (seconds)", pnl: "P&L", roi: "ROI"};
   const captions = {
     copied: "Copies count the buys the agent chose to follow out of 200.",
     invested: "Capital includes the first $1 and every additional buy in the replay.",
     cost: "Cost/task is an API estimate in US cents, not an invoice. The frontier uses base estimates.",
-    time: "Seconds of Agent work per question, including Modeling fit. Historical ZeroShot uses accepted-answer timing; setup and verification are excluded."
+    time: "Seconds per answer: ZeroShot Agent time; Modeling live time only (fit excluded). Setup and verification are excluded."
   };
   // Bank of Canada, 11 Dec 2026: CAD per CNY / CAD per USD.
   // Freeze the cross-rate so the chart can be reproduced offline.

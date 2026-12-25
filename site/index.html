@@ -8,7 +8,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Copy trading leaderboard · MEMEBench</title>
   <link rel="stylesheet" href="assets/site.css?v=ed80fea30461">
-  <script src="assets/leaderboard.js?v=fb9db6b0fb89" defer></script>
+  <script src="assets/leaderboard.js?v=1b39fcebf258" defer></script>
 </head>
 <body class="leaderboard">
   <a class="skip" href="#main">Skip to content</a>
@@ -355,7 +355,7 @@
           <p class="cost-explainer">Includes retries after a service error, three handoff errors and four invalid integers. Integer retries used corrected error feedback. Costs cover selected attempts.</p>
           <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/simple-agent+Step-5-Medium/v9-paper-seed42-200/report.md">View report<span class="sr"> for Simple + Step-5</span></a>
         </article>
-        <article data-task="Modeling" data-protocol="harbor-direct-pnl-v6-dynamic-t" data-cases="200" data-arm="simple-agent+GPT-6-Luna-Medium+Modeling-PnL-v6-Dynamic-T" data-copied="0" data-invested="0" data-pnl="0" data-roi="" data-currency="USD" data-cost="0.23062758" data-time="3.39087223389" data-time-n="200" data-time-scope="fit-live" data-fit-seconds="11.974419528" data-live-seconds="666.20002725">
+        <article data-task="Modeling" data-protocol="harbor-direct-pnl-v6-dynamic-t" data-cases="200" data-arm="simple-agent+GPT-6-Luna-Medium+Modeling-PnL-v6-Dynamic-T" data-copied="0" data-invested="0" data-pnl="0" data-roi="" data-currency="USD" data-cost="0.23062758" data-time="3.33100013625" data-total-time-per-task="3.39087223389" data-total-seconds="678.174446778" data-time-n="200" data-time-scope="live-only" data-fit-seconds="11.974419528" data-live-seconds="666.20002725">
           <h3>Simple Agent</h3>
           <p>GPT-6 Luna · Medium</p>
           <dl>
@@ -364,13 +364,13 @@
             <div><dt>Copies</dt><dd>0 (0%)</dd></div>
             <div><dt>Capital</dt><dd>$0.00</dd></div>
             <div><dt>Cost/task</dt><dd>0.115¢</dd></div>
-            <div><dt>Time/task</dt><dd>3.39 s</dd></div>
+            <div><dt>Time/task</dt><dd>3.33 s</dd></div>
           </dl>
-          <p class="time-explainer">All 200 answered explicitly no-follow. Fit 11.97 + live 666.20 s, divided by 200. Current native direct Modeling protocol v6: progressive as-of history with chronological keyset paging.</p>
+          <p class="time-explainer">All 200 answered explicitly no-follow. Live 666.20 s / 200; fit 11.97 s; total 678.17 s (3.39 s/task incl. fit). Current native direct Modeling protocol v6: progressive as-of history with chronological keyset paging.</p>
           <p class="cost-explainer">Reference API base rates for total fit + live tokens, not a subscription bill. ROI is undefined when no capital is invested.</p>
           <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-simple-seed42-200.md">View report<span class="sr"> for Simple Agent + native direct Modeling v6</span></a>
         </article>
-        <article data-task="Modeling" data-protocol="harbor-direct-pnl-v6-dynamic-t" data-cases="200" data-arm="pi-agent-session+GPT-6-Luna-Medium+Modeling-PnL-v6-Dynamic-T" data-copied="15" data-invested="23.402450667045922" data-pnl="-1.8908181908664496" data-roi="-8.079573450523275" data-currency="USD" data-cost="0.27140513" data-time="3.683561660455" data-time-n="200" data-time-scope="fit-live" data-fit-seconds="20.202216181" data-live-seconds="716.510115910">
+        <article data-task="Modeling" data-protocol="harbor-direct-pnl-v6-dynamic-t" data-cases="200" data-arm="pi-agent-session+GPT-6-Luna-Medium+Modeling-PnL-v6-Dynamic-T" data-copied="15" data-invested="23.402450667045922" data-pnl="-1.8908181908664496" data-roi="-8.079573450523275" data-currency="USD" data-cost="0.27140513" data-time="3.58255057955" data-total-time-per-task="3.683561660455" data-total-seconds="736.712332091" data-time-n="200" data-time-scope="live-only" data-fit-seconds="20.202216181" data-live-seconds="716.510115910">
           <h3>Pi</h3>
           <p>GPT-6 Luna · Medium</p>
           <dl>
@@ -379,13 +379,13 @@
             <div><dt>Copies</dt><dd>15 (7.5%)</dd></div>
             <div><dt>Capital</dt><dd>$23.40</dd></div>
             <div><dt>Cost/task</dt><dd>0.136¢</dd></div>
-            <div><dt>Time/task</dt><dd>3.68 s</dd></div>
+            <div><dt>Time/task</dt><dd>3.58 s</dd></div>
           </dl>
-          <p class="time-explainer">All 200 answered; 181 consecutive explicit skips after case 19. Fit 20.20 + live 716.51 s, divided by 200. Current native direct Modeling protocol v6: progressive as-of history with chronological keyset paging.</p>
+          <p class="time-explainer">All 200 answered; 181 consecutive explicit skips after case 19. Live 716.51 s / 200; fit 20.20 s; total 736.71 s (3.68 s/task incl. fit). Current native direct Modeling protocol v6: progressive as-of history with chronological keyset paging.</p>
           <p class="cost-explainer">Reference API base rates for total fit + live tokens, not a subscription bill.</p>
           <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-pi-seed42-200.md">View report<span class="sr"> for Pi + native direct Modeling v6</span></a>
         </article>
-        <article data-task="Modeling" data-protocol="harbor-direct-pnl-v6-dynamic-t" data-cases="200" data-arm="codex-sdk+GPT-6-Luna-Medium+Modeling-PnL-v6-Dynamic-T" data-copied="5" data-invested="5" data-pnl="2.0452498116816655" data-roi="40.90499623363331" data-currency="USD" data-cost="0.01223791" data-time="1.657570130945" data-time-n="200" data-time-scope="fit-live" data-fit-seconds="28.260877816" data-live-seconds="303.253148373">
+        <article data-task="Modeling" data-protocol="harbor-direct-pnl-v6-dynamic-t" data-cases="200" data-arm="codex-sdk+GPT-6-Luna-Medium+Modeling-PnL-v6-Dynamic-T" data-copied="5" data-invested="5" data-pnl="2.0452498116816655" data-roi="40.90499623363331" data-currency="USD" data-cost="0.01223791" data-time="1.516265741865" data-total-time-per-task="1.657570130945" data-total-seconds="331.514026189" data-time-n="200" data-time-scope="live-only" data-fit-seconds="28.260877816" data-live-seconds="303.253148373">
           <h3>Codex</h3>
           <p>GPT-6 Luna · Medium</p>
           <dl>
@@ -394,9 +394,9 @@
             <div><dt>Copies</dt><dd>5 (2.5%)</dd></div>
             <div><dt>Capital</dt><dd>$5.00</dd></div>
             <div><dt>Cost/task</dt><dd>0.00612¢</dd></div>
-            <div><dt>Time/task</dt><dd>1.66 s</dd></div>
+            <div><dt>Time/task</dt><dd>1.52 s</dd></div>
           </dl>
-          <p class="time-explainer">All 200 answered. Fit 28.26 + live 303.25 s, divided by 200. Current native direct Modeling protocol v6: progressive as-of history with chronological keyset paging.</p>
+          <p class="time-explainer">All 200 answered. Live 303.25 s / 200; fit 28.26 s; total 331.51 s (1.66 s/task incl. fit). Current native direct Modeling protocol v6: progressive as-of history with chronological keyset paging.</p>
           <p class="cost-explainer">Short-context base API-equivalent estimate for the aggregate native SDK turn. Per-request context lengths are unobserved; not a subscription bill.</p>
           <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-codex-seed42-200.md">View report<span class="sr"> for Codex + native direct Modeling v6</span></a>
         </article>

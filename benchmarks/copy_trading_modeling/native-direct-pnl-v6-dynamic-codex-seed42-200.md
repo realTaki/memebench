@@ -21,6 +21,7 @@ Native Harbor, one persistent Codex SDK thread, direct subscription OAuth, reque
 | Fit | 28.261 s |
 | Live | 303.253 s |
 | Fit + live | 331.514 s |
+| Live per signal (answer-time metric) | 1.516 s |
 | Fit + live per signal | 1.658 s |
 | Native Agent phase | 335.790 s |
 | Completed native SDK turns | 1 |

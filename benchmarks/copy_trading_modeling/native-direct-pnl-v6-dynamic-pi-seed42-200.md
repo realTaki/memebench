@@ -21,6 +21,7 @@ Native Harbor, one persistent Pi Agent Session, direct subscription OAuth route,
 | Fit | 20.202 s |
 | Live | 716.510 s |
 | Fit + live | 736.712 s |
+| Live per signal (answer-time metric) | 3.583 s |
 | Fit + live per signal | 3.684 s |
 | Native Agent phase | 740.968 s |
 | Completed provider terminal observations | 431 |
