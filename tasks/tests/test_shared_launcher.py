@@ -58,6 +58,11 @@ class SharedLauncher(unittest.TestCase):
             common = ["--jobs-dir", str(job), "--shared", str(root), "--examples", str(root)]
             self.assertNotEqual(subprocess.run([str(launch), *common], env=env,
                                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode, 0)
+            # A fresh arbitrary image-source override is not a general
+            # recovery mechanism: only the exact operator-reviewed solo job.
+            self.assertNotEqual(subprocess.run([str(launch), *common, "--zero", str(entries["zero"]),
+                                               "--shared-image-source", source], env=env,
+                                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode, 0)
             old = subprocess.Popen([str(launch), *common, "--modeling", str(entries["modeling"])],
                                    env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             new = None

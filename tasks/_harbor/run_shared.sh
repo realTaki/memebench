@@ -18,7 +18,9 @@ The same seeded task parameters apply to both lanes. A registered
 Q1/Q2/Q3 arm directory (experiments/Q.../ARM) is also a valid --zero or
 --modeling entry; it uses its own run.sh --task and fixed paper cohort.
 Repeat the normal benchmark entry for a distinct Q4 repetition.
-The jobs share one dedicated MCP container.
+The jobs share one dedicated MCP container. For the exact reviewed historical
+ZeroShot rate-limit recovery, a new solo queue may additionally specify its
+qualified --shared-image-source while the peer is unavailable.
 
 After an authorized handoff at an idle lane's arm boundary, retire the old
 coordinator and adopt the still-running peer with either
@@ -96,7 +98,23 @@ if [[ -n "$adopt_peer" ]]; then
     [[ "$adopt_peer" =~ ^[0-9]+$ && "$adopt_name" =~ ^memebench-[a-z0-9-]+-mcp$ && "$adopt_source" =~ ^[a-f0-9]{40}$ ]] || die "Specify verified existing peer, MCP name and immutable image commit"
 else
     ((${#zero[@]} + ${#modeling[@]})) || die "Choose at least one entry across the two lanes"
-    [[ -z "$adopt_name$adopt_source" ]] || die "Adoption options require a peer PID"
+    [[ -z "$adopt_name" ]] || die "Adoption name requires a peer PID"
+    if [[ -n "$adopt_source" ]]; then
+        [[ -n "$zero_resume" && ${#zero[@]} == 1 && ${#modeling[@]} == 0 ]] ||
+            die "Pinned new shared image is only for the exact historical solo recovery"
+        python3 - "$zero_resume" "$adopt_source" "${zero[0]#"$root/"}" <<'PY_CHECK'
+from pathlib import Path
+import json,subprocess,sys
+from tasks._harbor.rate_limit_recovery import exact_original, source_equivalence, ORIGINAL_SOURCE, CLEAN_MCP_SOURCE, REASON
+job=Path(sys.argv[1])
+exact_original(job)
+source=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
+review=json.loads((job/"private/provider-infrastructure-review.json").read_text())
+if (sys.argv[2]!=CLEAN_MCP_SOURCE or review.get("reason")!=REASON
+    or not source_equivalence(ORIGINAL_SOURCE,source,sys.argv[3]+"/config.json")):
+    raise SystemExit("Exact reviewed historical solo recovery image proof missing")
+PY_CHECK
+    fi
 fi
 [[ -n "$jobroot" && -n "$shared" && -n "$examples" ]] || die "Supply --jobs-dir, --shared and --examples"
 umask 077
@@ -114,7 +132,7 @@ if [[ -n "$adopt_peer" ]]; then
 else
     [[ -z "$(ls -A "$jobroot")" ]] || die "Use a new or empty output directory"
     export MEME_SHARED_MCP_NAME="memebench-shared-$(date -u +%Y%m%dt%H%M%S)-$$-mcp"
-    export MEME_SHARED_MCP_SOURCE="$run_source"
+    export MEME_SHARED_MCP_SOURCE="${adopt_source:-$run_source}"
 fi
 export PYTHONDONTWRITEBYTECODE=1
 unset MEME_SHARED_MCP_COMMON_SHARED

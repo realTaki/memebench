@@ -6,9 +6,11 @@
     "tasks/_harbor/provider_recovery.py": "bcedf6db23f4539a9afabad86c2b7f48ec58575bcc3b7092a89def71167fb2b8",
     "tasks/_harbor/rate_limit_recovery.py": "9a9dd89f41e25538ba60b19b50c1ccfaac3dbd24f24c6f377ac1dbf28419c60d",
     "tasks/_harbor/run.py": "75dcb26791927458d86b3c71132ca485ba861222106ab65c0b53e3b87e5a8ee4",
+    "tasks/_harbor/run_shared.sh": "3ae03df639622d5148e4a88016fd71d4cf637f71de7de303cc666416e437b158",
     "tasks/copy_trading_zeroshot/harbor_batch.py": "fd927bfd4981a3e3e9e32736333551d75d6164bb07a27503881bb509acbdf953",
     "tasks/copy_trading_zeroshot/score_run.py": "c7afab3e776e75832cf24ff20c4545ff11c657227b3efa8f74e44ec87f1b6df2",
-    "tasks/tests/test_rate_limit_recovery.py": "b25d26c1b2b03d98e6dd1759bebeb1483d46ba8422eea6897fb8d05c93e51b1a"
+    "tasks/tests/test_rate_limit_recovery.py": "b25d26c1b2b03d98e6dd1759bebeb1483d46ba8422eea6897fb8d05c93e51b1a",
+    "tasks/tests/test_shared_launcher.py": "903f3cfca56f63c1d89165c1042a93c680f693a97123ac6500cf4391b745261e"
   },
   "original_evaluator_identity": {
     "datasets/launches/launch_identity_supplement.json": "4970d914091f5c98440f15f846e1f11414a90fcf9ef2821798d373e3a161f891",
