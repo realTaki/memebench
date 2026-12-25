@@ -238,3 +238,5 @@
 # Verified native Terra Modeling result.
 !/copy_trading_modeling/native-direct-pnl-v6-dynamic-terra-simple-seed42-200.json
 !/copy_trading_modeling/native-direct-pnl-v6-dynamic-terra-simple-seed42-200.md
+!/copy_trading_modeling/native-direct-pnl-v6-dynamic-terra-pi-seed42-200.json
+!/copy_trading_modeling/native-direct-pnl-v6-dynamic-terra-pi-seed42-200.md
