@@ -8,6 +8,7 @@ The [task](../../tasks/copy_trading_modeling/README.md) draws a seeded time spli
 | GPT-6.1-Terra | [run](simple-agent+GPT-6.1-Terra-Medium/run.sh) | [run](pi-agent-session+GPT-6.1-Terra-Medium/run.sh) | [run](codex-sdk+GPT-6.1-Terra-Medium/run.sh) |
 | GPT-6.2-Sol | [run](simple-agent+GPT-6.2-Sol-Medium/run.sh) | [run](pi-agent-session+GPT-6.2-Sol-Medium/run.sh) | [run](codex-sdk+GPT-6.2-Sol-Medium/run.sh) |
 | GPT-6.3-Astra | [run](simple-agent+GPT-6.3-Astra-Medium/run.sh) | [run](pi-agent-session+GPT-6.3-Astra-Medium/run.sh) | [run](codex-sdk+GPT-6.3-Astra-Medium/run.sh) |
+| Step-5 (offline only) | [run](simple-agent+Step-5-Medium/run.sh) | [run](pi-agent-session+Step-5-Medium/run.sh) | [run](codex-sdk+Step-5-Medium/run.sh) |
 
 Default `--seed 42 --size 200 --paper-sample` (use `--no-paper-sample` for all eligible post-cutoff cases); use `--dry-run` to validate the private roster without inference. Historical non-native launch methods have been removed; the current profiles are the same native Harbor task entry. See the [shared Harbor infrastructure](../../tasks/_harbor/README.md) and [Modeling task](../../tasks/copy_trading_modeling/README.md) for data and runtime setup.
 

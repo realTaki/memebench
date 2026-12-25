@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import {codexModel} from '../../../tasks/_harbor/native-profile.mjs';
+import {STEP5_PROVIDER, step5Profile, readStep5Key, registerStep5} from '../../../tasks/_harbor/step5-provider.mjs';
 import {PARENT_OUTPUT_SCHEMA, parseParentDecision} from '../../../tasks/copy_trading_zeroshot/runtime/decision.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -47,7 +48,7 @@ async function main() {
   const caseStarted=performance.now();
   let inputText=''; for await(const chunk of process.stdin){inputText+=chunk;assert.ok(inputText.length<=32768);}
   const job=JSON.parse(inputText);
-  if(['gpt-6.2-sol',ASTRA_63,TERRA_61].includes(job.model))arm.model=job.model;
+  if(['gpt-6.2-sol',ASTRA_63,TERRA_61,'step-5'].includes(job.model))arm.model=job.model;
   for(const [k,v] of Object.entries(arm))assert.equal(job[k],v,'unexpected arm '+k);
   assert.ok(typeof job.mcp_config==='string'&&path.isAbsolute(job.mcp_config));
   const taskInstruction=job.task_instruction;
@@ -63,12 +64,16 @@ async function main() {
   assert.ok(Number.isSafeInteger(caseSeconds) && caseSeconds>0 && caseSeconds*1000<=2147483647,'Invalid case deadline');
   const trace=createLocalTrace(job.local_trace);
   // An installed API key alone never changes a subscription run into a paid API run.
+  const step5=arm.model==='step-5';
   const authChoice=(process.env.MEMEBENCH_PI_AUTH_MODE??'oauth');
   assert.ok(['oauth','api-key'].includes(authChoice),'MEMEBENCH_PI_AUTH_MODE must be oauth or api-key');
+  if(step5)assert.equal(authChoice,'api-key','Step-5 requires its explicit runtime API-key profile');
   if([ASTRA_63,TERRA_61].includes(arm.model))assert.equal(authChoice,'oauth','This model requires Pi Codex OAuth');
-  const openaiKey=authChoice==='api-key';
+  const stepProfile=step5?step5Profile('copy_trading_zeroshot','pi-agent-session'):undefined;
+  const stepKey=step5?readStep5Key(stepProfile):undefined;
+  const openaiKey=!step5&&authChoice==='api-key';
   const authMode=authChoice==='api-key'?'api_key':'subscription_oauth';
-  const provider=openaiKey?'openai':'openai-codex';
+  const provider=step5?STEP5_PROVIDER:openaiKey?'openai':'openai-codex';
   const apiKey=openaiKey?process.env.OPENAI_API_KEY:undefined;
   if(openaiKey)assert.ok(typeof apiKey==='string' && apiKey.trim().length>0 && !/[\r\n]/.test(apiKey),'Set OPENAI_API_KEY for explicit api-key mode');
   // Retain the key only in the trusted provider closure, not subprocess environments.
@@ -89,7 +94,7 @@ async function main() {
   // Native Pi owns OAuth inside the runtime Agent. Harbor supplies the existing
   // login only at container runtime, never in the image. No dummy credentials,
   // proxy endpoint, custom API service, or paid API-key fallback.
-  const credentials=openaiKey?new InMemoryCredentialStore():undefined;
+  const credentials=step5||openaiKey?new InMemoryCredentialStore():undefined;
   const scratch = await mkdtemp(path.join(tmpdir(),'memebench-pi-'));
   const sessions=[];
   const nativeEvents={read:0,bash:0,write:0,edit:0,compaction_start:0,compaction_completed:0};
@@ -164,7 +169,7 @@ async function main() {
     return result;
   }
   let phase="inventory";
-  let timedOut=false, started=0, metered=0, input=0, cached=0, output=0;
+  let timedOut=false, started=0, metered=0, input=0, cached=0, output=0, cacheComplete=true;
   // Keep optional totals only if every metered request reported that counter.
   const details={};
   function recordDetails(u,c) {
@@ -173,9 +178,9 @@ async function main() {
       if(ok&&(metered===1||Object.hasOwn(details,key))) details[key]=(details[key]??0)+value;
       else delete details[key];
     };
-    const d=u.input_tokens_details, w=d.cache_write_tokens, ttl=d.cache_write_tokens_details;
+    const d=u.input_tokens_details??{}, w=d.cache_write_tokens, ttl=d.cache_write_tokens_details;
     const a=ttl?.ttl_30m_tokens, b=ttl?.ttl_12h_tokens;
-    const known=valid(w)&&w<=u.input_tokens-c;
+    const known=valid(c)&&valid(w)&&w<=u.input_tokens-c;
     const split=known&&valid(a)&&valid(b)&&a+b===w;
     add('cache_write_tokens',w,known);
     add('cache_write_30m_tokens',a,split);
@@ -186,7 +191,7 @@ async function main() {
   }
   const usage=()=>({requests:started,metered_requests:metered,input_tokens:metered?input:null,
     ...(started===metered?details:{}),
-    cached_input_tokens:metered?cached:null,output_tokens:metered?output:null,total_tokens:metered?input+output:null});
+    cached_input_tokens:metered&&cacheComplete?cached:null,output_tokens:metered?output:null,total_tokens:metered?input+output:null});
   const timer=setTimeout(()=>{
     timedOut=true;child.kill();for(const s of sessions)void s.abort().catch(()=>{});
   },Math.max(0,caseSeconds*1000-(performance.now()-caseStarted)));
@@ -202,9 +207,10 @@ async function main() {
       state.unmetered=0;
       const modelRuntime=await ModelRuntime.create({modelsPath:null,modelsStorePath:path.join(scratch,'catalog'),
         refreshOnCreate:false,allowModelNetwork:false,...(credentials?{credentials}:{})});
-      if(!openaiKey)await modelRuntime.refresh({allowNetwork:false,providers:['openai-codex']});
+      if(!step5&&!openaiKey)await modelRuntime.refresh({allowNetwork:false,providers:['openai-codex']});
       if(openaiKey)await modelRuntime.setRuntimeApiKey('openai',apiKey);
-      const model=openaiKey?modelRuntime.getModel(provider,arm.model):codexModel(modelRuntime,arm.model);
+      const model=step5?await registerStep5(modelRuntime,stepProfile,stepKey):
+        openaiKey?modelRuntime.getModel(provider,arm.model):codexModel(modelRuntime,arm.model);
       if([ASTRA_63,TERRA_61].includes(arm.model)) {
         assert.ok(model.id===arm.model && model.provider==='openai-codex' && model.api==='openai-codex-responses' &&
           model.baseUrl==='https://chatgpt.com/backend-api' && model.reasoning && model.thinkingLevelMap?.medium==='medium',
@@ -212,7 +218,7 @@ async function main() {
         assert.ok(modelRuntime.isUsingOAuth(provider),'Pi requires an openai-codex OAuth login');
       }
       assert.ok(model,'Pi catalog lacks '+provider+'/'+arm.model+'; use an entitled catalog/account');
-      if(!openaiKey)assert.ok(modelRuntime.isUsingOAuth('openai-codex'),'Pi requires the runtime native OAuth login');
+      if(!step5&&!openaiKey)assert.ok(modelRuntime.isUsingOAuth('openai-codex'),'Pi requires the runtime native OAuth login');
       let compacting=false;
       const actual=modelRuntime.streamSimple.bind(modelRuntime);
       modelRuntime.streamSimple=(m,ctx,opts={})=>{
@@ -247,13 +253,17 @@ async function main() {
             await opts.onProviderStreamEvent?.(event,...rest);
             if(counted||!['response.completed','response.done','response.incomplete'].includes(event?.type))return;
             const u=event.response?.usage; const c=u?.input_tokens_details?.cached_tokens;
-            if(![u?.input_tokens,u?.output_tokens,c].every(v=>Number.isSafeInteger(v)&&v>=0))return;
-            if(c>u.input_tokens)return;
-            counted=true;--state.unmetered;++metered;input+=u.input_tokens;cached+=c;output+=u.output_tokens;recordDetails(u,c);trace.usage(role,usage());},
+            if(![u?.input_tokens,u?.output_tokens].every(v=>Number.isSafeInteger(v)&&v>=0))return;
+            const validCache=Number.isSafeInteger(c)&&c>=0&&c<=u.input_tokens;
+            if(!validCache&&(!step5||c!=null))return;
+            counted=true;--state.unmetered;++metered;input+=u.input_tokens;output+=u.output_tokens;
+            if(validCache)cached+=c;else cacheComplete=false;
+            recordDetails(u,c);trace.usage(role,usage());},
 
           onPayload:async(p,model)=>{phase='payload';const body=await opts.onPayload?.(p,model)??p;
             assert.equal(body.model,arm.model);assert.equal(body.reasoning?.effort,arm.effort);
             assert.equal(body.store,false);
+            if(step5)assert.ok(!Object.hasOwn(body,'max_output_tokens'),'Unexpected Step-5 output cap');
             if(role==='main' && !compacting){
               body.text={...(body.text&&typeof body.text==='object'?body.text:{}),
                 format:{type:'json_schema',name:'memebench_decision',strict:true,schema:PARENT_OUTPUT_SCHEMA}};

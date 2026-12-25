@@ -3,6 +3,9 @@ import {spawnSync} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
 
 export function selectAuth(model, source) {
+  // Step-5 has its own explicit sponsor Responses provider and runtime file;
+  // an ambient OAuth/API-key switch cannot silently reroute this model.
+  if(model==='step-5')return {mode:'api-key',provider:'stepfun:external-responses'};
   const mode=source.MEMEBENCH_CODEX_AUTH || 'oauth';
   if (!['oauth','api-key'].includes(mode)) throw Error('MEMEBENCH_CODEX_AUTH must be oauth or api-key');
   if (mode==='api-key' && !(typeof source.CODEX_API_KEY==='string' && source.CODEX_API_KEY.trim()))

@@ -4,7 +4,7 @@ from hashlib import sha256
 import shlex
 from pathlib import Path
 from harbor.agents.base import BaseAgent
-from tasks._harbor.native_profile import native_supported
+from tasks._harbor.native_profile import native_supported,expected_auth_mode
 
 class LunaHarness(BaseAgent):
     def __init__(self,*args,harness,runtime_auth_file,task_instruction_version,task_instruction_sha256,**kwargs):
@@ -88,6 +88,8 @@ class LunaModelingHarness(LunaHarness):
             (self.logs_dir/"diagnostic.txt").write_text((result.stderr or "")[-2000:]+"\n"+json.dumps({k:receipt[k] for k in ("status","reason","fault","usage") if k in receipt})[-2000:])
             raise RuntimeError("Modeling harness stopped; see private diagnostic and evaluator ledger")
         self.verify_consumed_instruction(receipt)
+        if receipt.get("auth_mode")!=expected_auth_mode(self.model_name):
+            raise ValueError("Native Modeling authentication receipt differs from the model profile")
         (self.logs_dir/"inference.json").write_text(json.dumps(receipt))
         usage=receipt.get("usage") or {}
         context.n_input_tokens=usage.get("input_tokens")

@@ -5,6 +5,7 @@ import {homedir} from 'node:os';
 import {dirname,join} from 'node:path';
 import {createRequire} from 'node:module';
 import {Codex} from '@openai/codex-sdk';
+import {step5Profile,readStep5Key} from '../../../tasks/_harbor/step5-provider.mjs';
 import {nativeThread} from '../../copy_trading_zeroshot/codex-sdk+GPT-6-Luna-Medium/agent/launcher.mjs';
 import {assertSubscription,selectAuth} from '../../copy_trading_zeroshot/codex-sdk+GPT-6-Luna-Medium/agent/auth.mjs';
 import {complete,continuePrompt,cwd,fitTransition,FIT_STEER} from '../../../tasks/copy_trading_modeling/agent/common.mjs';
@@ -20,11 +21,13 @@ export async function run(job,client,meter,prompt,initial,{sessionLog}={}){
   // Runtime-only native Codex auth mapping is writable in the disposable
   // Agent home; host credential source is never modified or sent to MCP.
   const auth=selectAuth(job.model,process.env);
-  if(auth.mode!=='oauth')throw Error('Expected subscription OAuth');
+  if(auth.mode!==(job.model==='step-5'?'api-key':'oauth'))throw Error('Wrong native Codex authentication route');
   const env={PATH:'/usr/local/bin:/usr/bin:/bin',HOME:homedir(),
     CODEX_HOME:process.env.CODEX_HOME||join(homedir(),'.codex'),BENCH_CODEX_BIN:bin,MEMEBENCH_HARBOR:'1',
     ...(process.env.XDG_RUNTIME_DIR?{XDG_RUNTIME_DIR:process.env.XDG_RUNTIME_DIR}:{})};
-  assertSubscription(env,cwd);
+  if(job.model==='step-5'){
+    env.STEP5_API_KEY=readStep5Key(step5Profile('copy_trading_modeling','codex-sdk'));
+  }else assertSubscription(env,cwd);
   const trace=createNativeLocalTrace(NATIVE_TRACE_PATH);
   // One persistent SDK thread; the normal CLI owns authentication, model
   // requests, context compaction, and native tools across fit and live turns.

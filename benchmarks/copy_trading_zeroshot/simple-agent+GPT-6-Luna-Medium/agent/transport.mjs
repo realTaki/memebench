@@ -1,4 +1,5 @@
 import {nativeProfile} from '../../../../tasks/_harbor/native-profile.mjs';
+import {step5Profile,step5Model,readStep5Key,step5Wire,step5RestoreOutput,STEP5_PROVIDER} from '../../../../tasks/_harbor/step5-provider.mjs';
 import { mkdtemp, rm } from "node:fs/promises";
 import { appendFileSync,readFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
@@ -27,7 +28,7 @@ export function apiKey(env=process.env) {
 
 const ASTRA_63 = "gpt-6.3-astra";
 const TERRA_61 = "gpt-6.1-terra";
-const SIMPLE_MODELS = ["gpt-6-luna",TERRA_61,"gpt-6.2-sol","gpt-6.2-astra",ASTRA_63];
+const SIMPLE_MODELS = ["gpt-6-luna",TERRA_61,"gpt-6.2-sol","gpt-6.2-astra",ASTRA_63,"step-5"];
 
 import topics from "../../../../tasks/copy_trading_zeroshot/agent/topics.json" with {type:"json"};
 const tools=Object.freeze(Object.values(topics).flat());
@@ -37,7 +38,7 @@ export function validateBody(body, variant, role, mode="oauth") {
   if (variant!=="simple_agent" || typeof role!=="string" || !Object.hasOwn(menus,role)) throw Error("Role not authorized");
   const keys = ["model","reasoning","instructions","stream","store","include","text","tool_choice","tools","input"];
   if (!body || typeof body!=="object" || Object.keys(body).some(k=>!keys.includes(k)) ||
-    !SIMPLE_MODELS.includes(body.model) || ([ASTRA_63,TERRA_61].includes(body.model) && mode!=="oauth") || body.reasoning?.effort!=="medium" || Object.keys(body.reasoning).length!==1 ||
+    !SIMPLE_MODELS.includes(body.model) || (body.model==="step-5"&&mode!=="api-key") || ([ASTRA_63,TERRA_61].includes(body.model) && mode!=="oauth") || body.reasoning?.effort!=="medium" || Object.keys(body.reasoning).length!==1 ||
     body.store!==false || body.stream!==true || typeof body.instructions!=="string" ||
     !Array.isArray(body.input) || body.input.length<1 ||
     !Array.isArray(body.include) || body.include.length!==1 || body.include[0]!=="reasoning.encrypted_content" ||
@@ -131,9 +132,9 @@ const ERROR_CODES = new Set(["server_error","internal_server_error","rate_limit_
 const TERMINAL_EVENTS = new Set(["response.completed","response.done","response.incomplete","response.failed"]);
 const recordError = e => enumValue(e?.response?.error?.code ?? e?.error?.code ?? e?.code,ERROR_CODES);
 
-export function directReceipt({mode="oauth",fetchOnce=globalThis.fetch,record=process.env.MEMEBENCH_HARBOR==="1"
+export function directReceipt({mode="oauth",step5,fetchOnce=globalThis.fetch,record=process.env.MEMEBENCH_HARBOR==="1"
   ? row=>appendFileSync(PROVIDER_METER_PATH,JSON.stringify(row)+"\n",{mode:0o600}) : ()=>{}}={}) {
-  const endpoint=mode==="oauth"?"https://chatgpt.com/backend-api/codex/responses":"https://api.openai.com/v1/responses";
+  const endpoint=step5?step5.provider_base_url+"/responses":mode==="oauth"?"https://chatgpt.com/backend-api/codex/responses":"https://api.openai.com/v1/responses";
   let request=null, terminalRecorded=false;
   return {
     fetch:async(url,init)=>{
@@ -155,7 +156,7 @@ export function directReceipt({mode="oauth",fetchOnce=globalThis.fetch,record=pr
       terminalRecorded=true;
       const r=e.response??{},u=measuredUsage(r.usage);
       record({event:e.type,request,
-        model:typeof r.model==="string"&&/^gpt-[a-z0-9.-]+$/.test(r.model)?r.model:null,
+        model:typeof r.model==="string"&&/^(gpt-[a-z0-9.-]+|step-5(?:-20[a-z0-9.-]+)?)$/.test(r.model)?r.model:null,
         status:enumValue(r.status,PROVIDER_STATUSES),incomplete_reason:enumValue(r.incomplete_details?.reason,INCOMPLETE_REASONS),
         ...(e.type==="response.failed"?{error_code:recordError(e)}:{}),
         usage:Object.fromEntries([["input_tokens",u.input],["output_tokens",u.output],["total_tokens",u.total],
@@ -175,12 +176,13 @@ export class ProviderResponseError extends Error {
 export async function invoke(body,variant,role,token,fetchOnce=globalThis.fetch,noteStatus=()=>{}, deadlineMs=300000, mode="oauth", record, maxTokens) {
   if(!Number.isSafeInteger(deadlineMs)||deadlineMs<1||deadlineMs>2147483647)throw Error("case deadline missing");
   validateBody(body,variant,role,mode);
-  if (mode==="api-key") apiKey({OPENAI_API_KEY:token});
-  const provider = mode==="oauth"?"openai-codex":"openai";
+  const step5=body.model==="step-5"?step5Profile("copy_trading_zeroshot","simple-agent"):null;
+  if(mode==="api-key"&&!step5)apiKey({OPENAI_API_KEY:token});
+  const provider=step5?STEP5_PROVIDER:mode==="oauth"?"openai-codex":"openai";
   const started=performance.now();
   const models = createModels({authContext:{env:async()=>undefined,fileExists:async()=>false}});
   models.setProvider(mode==="oauth"?openaiCodexProvider():openaiProvider());
-  let model = models.getModel(provider,body.model);
+  let model=step5?step5Model(step5):models.getModel(provider,body.model);
   if (!model && mode==="oauth" && body.model===ASTRA_63) {
     // pi-ai 1.8.0 predates this catalog entry. Reuse the Codex Responses
     // transport descriptor only; the request goes out as the exact 6.3 slug.
@@ -190,7 +192,7 @@ export async function invoke(body,variant,role,token,fetchOnce=globalThis.fetch,
     }
   }
   if (!model || model.id!==body.model || model.provider!==provider || model.thinkingLevelMap?.medium!=="medium" ||
-      (mode==="api-key" && (model.api!=="openai-responses" || model.baseUrl!=="https://api.openai.com/v1"))) throw Error("Exact model/medium unavailable in local provider catalog");
+      (mode==="api-key" && (model.api!=="openai-responses" || model.baseUrl!==(step5?step5.provider_base_url:"https://api.openai.com/v1")))) throw Error("Exact model/medium unavailable in local provider catalog");
 
   let terminal, attempts=0;
   let httpStatus=null, eventType="absent", responseStatus="absent", incompleteReason="absent", stopReason="absent";
@@ -202,14 +204,14 @@ export async function invoke(body,variant,role,token,fetchOnce=globalThis.fetch,
     terminal_output_array:Array.isArray(terminal?.output),
   });
   const selectedStream=mode==="oauth"?codexStream:apiStream;
-  const receipt=directReceipt({mode,fetchOnce,record});
+  const receipt=directReceipt({mode,step5,fetchOnce,record});
   try {
     const answer = await selectedStream(model,{messages:[]},{
       apiKey:token,reasoningEffort:"medium",transport:"sse",
       timeoutMs:deadlineMs,signal:AbortSignal.timeout(deadlineMs),
       ...(maxTokens?{maxTokens}:{}),
       ...(process.env.MEMEBENCH_SESSION_ID?{sessionId:process.env.MEMEBENCH_SESSION_ID}:{}),
-      onPayload:p=>({...p,...body}),
+      onPayload:p=>step5?step5Wire({...p,...body}):({...p,...body}),
       onProviderStreamEvent:(e)=>{
         receipt.event(e);
         if (PROVIDER_EVENTS.has(e?.type)) {
@@ -233,7 +235,7 @@ export async function invoke(body,variant,role,token,fetchOnce=globalThis.fetch,
         terminal?.status!=="completed" || !Array.isArray(terminal.output)) throw new ProviderResponseError(diagnostic("incomplete_response"));
     // The SDK initializes some counters to 0 when usage is absent. Preserve
     // missing vs zero from the provider's terminal event instead of guessing.
-    return {output:terminal.output,usage:measuredUsage(terminal.usage),wall_ms:Math.round(performance.now()-started),auth_mode:mode==="oauth"?"subscription_oauth":"api_key"};
+    return {output:step5?step5RestoreOutput(body,terminal.output):terminal.output,usage:measuredUsage(terminal.usage),wall_ms:Math.round(performance.now()-started),auth_mode:mode==="oauth"?"subscription_oauth":"api_key"};
   } catch (error) {
     if (error instanceof ProviderResponseError) throw error;
     // Deliberately omit cause: dependency exceptions may contain sensitive text.
@@ -248,7 +250,7 @@ export async function invokeSimpleTurn(body,budget,variant,role,token,fetchOnce=
   const profile=nativeProfile('copy_trading_zeroshot','simple-agent',body.model);
   const catalog=createModels({authContext:{env:async()=>undefined,fileExists:async()=>false}});
   catalog.setProvider(mode==='oauth'?openaiCodexProvider():openaiProvider());
-  const model=catalog.getModel(mode==='oauth'?'openai-codex':'openai',body.model);
+  const model=body.model==='step-5'?step5Model(step5Profile('copy_trading_zeroshot','simple-agent')):catalog.getModel(mode==='oauth'?'openai-codex':'openai',body.model);
   // Astra 6.3 has no exact pinned SDK catalog entry; its native verified
   // provider window lives in its own profile, not the transport fallback.
   if(!model&&body.model!==ASTRA_63)throw Error("simple_context_model_missing");
@@ -277,7 +279,7 @@ if (import.meta.url===pathToFileURL(process.argv[1]??"").href) {
     const body=incoming.body;
     const mode=authMode();
     validateBody(body,variant,role,mode); // reject invalid body before touching credentials
-    const token=mode==="oauth"?await resolveNativeOAuth():apiKey();
+    const token=body.model==="step-5"?readStep5Key(step5Profile("copy_trading_zeroshot","simple-agent")):mode==="oauth"?await resolveNativeOAuth():apiKey();
     const request=invokeSimpleTurn.bind(null,body,incoming.budget);
     const result=await request(variant,role,token,globalThis.fetch,(s)=>{status=s;}, Number(process.env.MEMEBENCH_CASE_REMAINING_MS),mode);
     const encoded=JSON.stringify(result);

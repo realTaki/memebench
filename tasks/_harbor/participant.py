@@ -13,7 +13,7 @@ from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 from tasks.copy_trading_zeroshot.agent.mcp_client import with_roles
 from tasks.copy_trading_zeroshot.agent.contract import ROLE_TOOLS
-from tasks._harbor.native_profile import native_supported
+from tasks._harbor.native_profile import native_supported,expected_auth_mode
 
 ROOT=Path(__file__).resolve().parents[2]
 ARMS={
@@ -95,7 +95,8 @@ def run(harness):
         job={**prompt_job,"model":model,"effort":"medium","harness":harness,
              "mcp_config":str(cfg),"case_timeout_seconds":300}
         env={k:v for k,v in os.environ.items() if k not in ("OPENAI_API_KEY","CODEX_API_KEY","STEP5_API_KEY","ANTHROPIC_API_KEY")}
-        env.update(MEMEBENCH_HARBOR="1",MEMEBENCH_SIMPLE_AUTH="oauth",MEMEBENCH_PI_AUTH_MODE="oauth",MEMEBENCH_CODEX_AUTH="oauth")
+        mode="api-key" if model=="step-5" else "oauth"
+        env.update(MEMEBENCH_HARBOR="1",MEMEBENCH_SIMPLE_AUTH=mode,MEMEBENCH_PI_AUTH_MODE=mode,MEMEBENCH_CODEX_AUTH=mode)
         binary=arm/ARMS[harness][0]
         proc=subprocess.run([str(binary)],cwd=ROOT,input=json.dumps(job),text=True,capture_output=True,env=env)
         # Existing harness diagnostics are already redacted; retain only bounded
@@ -105,7 +106,7 @@ def run(harness):
         if not isinstance(parsed,dict):parsed={}
         if proc.returncode!=0 or parsed.get("status","answered") not in ("answered","decided") or type(parsed.get("follow")) is not bool:
             from tasks._harbor.outcome import classify
-            disposition,reason,details=classify(parsed,proc.stderr,proc.returncode)
+            disposition,reason,details=classify(parsed,proc.stderr,proc.returncode,expected_auth_mode(model)) if model=="step-5" else classify(parsed,proc.stderr,proc.returncode)
             if disposition=="infrastructure":
                 raise RuntimeError("Adapter infrastructure: "+json.dumps({"reason":reason,"diagnostics":details}))
             # This is NOT a submitted false Boolean. The evaluator scores a
@@ -115,8 +116,8 @@ def run(harness):
             return
         if parsed.get("task_instruction_sha256")!=prompt_job["task_instruction_sha256"]:
             raise ValueError("Adapter first task block digest mismatch")
-        if parsed.get("auth_mode")!="subscription_oauth" or not parsed.get("usage",{}).get("metered_requests",0):
-            raise ValueError("Subscription inference usage receipt missing")
+        if parsed.get("auth_mode")!=expected_auth_mode(model) or not parsed.get("usage",{}).get("metered_requests",0):
+            raise ValueError("Native inference authentication or usage receipt missing")
         from tasks._harbor.session_log import SessionLog
         session_log=None
         try:session_log=SessionLog()

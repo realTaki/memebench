@@ -1,11 +1,11 @@
 // Offline SDK test. All credentials and SSE data below are synthetic fixtures.
 import assert from 'node:assert/strict';
-import {mkdtemp,rm,writeFile} from 'node:fs/promises';
+import {mkdtemp,rm,writeFile,mkdir} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {zstdDecompressSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
-import {invoke,resolveNativeOAuth,authMode,directReceipt} from './transport.mjs';
+import {invoke,invokeSimpleTurn,resolveNativeOAuth,authMode,directReceipt} from './transport.mjs';
 import {run as runModeling} from '../../../copy_trading_modeling/simple-agent+GPT-6-Luna-Medium/agent.mjs';
 import topics from '../../../../tasks/copy_trading_zeroshot/agent/topics.json' with {type:'json'};
 process.env.MEMEBENCH_HARBOR='1';
@@ -82,5 +82,42 @@ try {
   const final=await runModeling({model:'gpt-6-luna',effort:'medium',size:2,task_instruction_sha256:createHash('sha256').update('offline modeling fixture').digest('hex')},{tools:[],async status(){++statuses;return {phase:'live',size:2,submitted:statuses};}},
     {request(){},observe(){++observed;}},'offline modeling fixture',{phase:'live',fit_transition:'sealed',size:2,submitted:0});
   assert.equal(final.submitted,2);assert.equal(modelRequests,2);assert.equal(observed,2);
+  // Actual standard Responses SDK, synthetic endpoint callback only. Verify
+  // the sponsor gateway wire format in both current native Simple modes.
+  const stepKey='SYNTHETIC_STEP5_TEST_KEY';
+  const endpoint='https://co.air-outer.com/v1/responses';
+  const stepRows=[];let stepRequests=0;
+  const stepBody={...body,model:'step-5'};
+  const stepAnswer=await invokeSimpleTurn(stepBody,null,'simple_agent','parent',stepKey,async(url,init)=>{
+    stepRequests++;assert.equal(String(url),endpoint);
+    assert.equal(new Headers(init.headers).get('authorization'),'Bearer '+stepKey);
+    const payload=JSON.parse(init.body);
+    assert.equal(payload.model,'step-5');assert.equal(payload.reasoning.effort,'medium');
+    assert.ok(payload.tools.every(t=>t.type==='function'));
+    assert.equal(payload.tools.length,stepBody.tools.flatMap(t=>t.tools).length);
+    assert.deepEqual(payload.input,stepBody.input);assert.equal(payload.instructions,stepBody.instructions);
+    const terminalOutput=[{type:'function_call',name:'ask_coin',call_id:'call_fixture',arguments:'{"prompt":"check"}',id:'fc_fixture',status:'completed'}];
+    return new Response('data: '+JSON.stringify({type:'response.completed',response:{...terminal,model:'step-5',output:terminalOutput}})+'\n\n',{headers:{'content-type':'text/event-stream'}});
+  },()=>{},5000,'api-key',r=>stepRows.push(r));
+  assert.equal(stepRequests,1);assert.equal(stepAnswer.auth_mode,'api_key');
+  assert.equal(stepAnswer.output[0].namespace,'specialists');assert.equal(stepRows[1].model,'step-5');
+  assert(!JSON.stringify(stepRows).includes(stepKey));
+  const home=join(dir,'synthetic-home');await mkdir(join(home,'.config','memebench'),{recursive:true,mode:0o700});
+  await writeFile(join(home,'.config','memebench','step5.json'),JSON.stringify({api_key:stepKey}),{mode:0o600});
+  const oldHome=process.env.HOME;process.env.HOME=home;
+  try{
+    let requests=0,statuses=0,observed=0;
+    globalThis.fetch=async(url,init)=>{
+      assert.equal(String(url),endpoint);assert.equal(new Headers(init.headers).get('authorization'),'Bearer '+stepKey);
+      const payload=JSON.parse(init.body);assert.equal(payload.model,'step-5');assert.equal(payload.reasoning.effort,'medium');
+      requests++;assert.equal(payload.input.length,requests===1?1:3);
+      if(requests===1)assert.equal(payload.input[0].content[0].text,'offline modeling fixture');
+      return new Response('data: '+JSON.stringify({type:'response.completed',response:{...terminal,model:'step-5'}})+'\n\n',{headers:{'content-type':'text/event-stream'}});
+    };
+    const final=await runModeling({model:'step-5',effort:'medium',size:2,task_instruction_sha256:createHash('sha256').update('offline modeling fixture').digest('hex')},{tools:[],async status(){++statuses;return {phase:'live',size:2,submitted:statuses};}},
+      {request(){},observe(){++observed;}},'offline modeling fixture',{phase:'live',fit_transition:'sealed',size:2,submitted:0});
+    assert.equal(final.submitted,2);assert.equal(requests,2);assert.equal(observed,2);
+  }finally{process.env.HOME=oldHome;}
+  console.log('Step-5 Simple actual SDK fake transport: ZeroShot flat function + restored namespace, Modeling same two-turn context, exact API-key route and model, no network.');
   console.log('PASS synthetic native OAuth resolution, exact direct SDK request, actual meter, provider rejection, no relay route, explicit API mode, Modeling persisted two-turn context; live network calls 0');
 } finally {await rm(dir,{recursive:true,force:true});}

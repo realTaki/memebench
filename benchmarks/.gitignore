@@ -214,3 +214,23 @@
 # Verified native direct v5 ZeroShot Pi report (aggregate only).
 !/copy_trading_zeroshot/native-direct-pnl-v5-pi-seed42-200.md
 !/copy_trading_zeroshot/native-direct-pnl-v5-pi-seed42-200.json
+
+# Step-5 direct Responses profiles (runtime key is never tracked).
+!/copy_trading_zeroshot/simple-agent+Step-5-Medium/
+!/copy_trading_zeroshot/simple-agent+Step-5-Medium/config.json
+!/copy_trading_zeroshot/simple-agent+Step-5-Medium/run.sh
+!/copy_trading_zeroshot/pi-agent-session+Step-5-Medium/
+!/copy_trading_zeroshot/pi-agent-session+Step-5-Medium/config.json
+!/copy_trading_zeroshot/pi-agent-session+Step-5-Medium/run.sh
+!/copy_trading_zeroshot/codex-sdk+Step-5-Medium/
+!/copy_trading_zeroshot/codex-sdk+Step-5-Medium/config.json
+!/copy_trading_zeroshot/codex-sdk+Step-5-Medium/run.sh
+!/copy_trading_modeling/simple-agent+Step-5-Medium/
+!/copy_trading_modeling/simple-agent+Step-5-Medium/config.json
+!/copy_trading_modeling/simple-agent+Step-5-Medium/run.sh
+!/copy_trading_modeling/pi-agent-session+Step-5-Medium/
+!/copy_trading_modeling/pi-agent-session+Step-5-Medium/config.json
+!/copy_trading_modeling/pi-agent-session+Step-5-Medium/run.sh
+!/copy_trading_modeling/codex-sdk+Step-5-Medium/
+!/copy_trading_modeling/codex-sdk+Step-5-Medium/config.json
+!/copy_trading_modeling/codex-sdk+Step-5-Medium/run.sh

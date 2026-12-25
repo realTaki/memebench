@@ -4,6 +4,9 @@ import {mkdtempSync,readFileSync,rmSync,writeFileSync,mkdirSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {makeLauncher,nativeThread} from './launcher.mjs';
+import {selectAuth,publicAuth} from './auth.mjs';
+import {createHash} from 'node:crypto';
+import {registerHooks} from 'node:module';
 import {Codex} from '@openai/codex-sdk';
 import {createSessionLog} from '../../../../tasks/_harbor/session-log.mjs';
 import {nativeMeter} from './native-meter.mjs';
@@ -92,10 +95,12 @@ test('pinned real SDK forwards native auth/MCP/web-search disable for both task 
     // It captures what the actual installed SDK passes to codex exec.
     writeFileSync(fake,String.raw`#!/usr/bin/python3
 import json, os, sys
-sys.stdin.read()
+prompt=sys.stdin.read()
 with open(os.environ["ARGV_CAPTURE"], "a") as f:
     f.write(json.dumps({"argv": sys.argv[1:], "codex_home": os.environ.get("CODEX_HOME"),
-                        "has_key": "CODEX_API_KEY" in os.environ}) + "\n")
+                        "has_key": "CODEX_API_KEY" in os.environ,
+                        "has_step5_key": os.environ.get("STEP5_API_KEY") == "synthetic-fixture-not-an-account",
+                        "prompt": prompt}) + "\n")
 if "resume" not in sys.argv:
     print(json.dumps({"type":"thread.started","thread_id":"fixture-thread"}))
 print(json.dumps({"type":"turn.started"}))
@@ -171,5 +176,125 @@ print(json.dumps({"type":"turn.completed","usage":{"input_tokens":2,"cached_inpu
         assert.ok(!configs.some(c=>/model_provider|openai_base_url|responses_websockets/.test(c)));
       }
     }
+    // The Step-5 route uses the same actual SDK and native CLI config API,
+    // neither OpenAI's SDK apiKey/baseURL fallback nor a local relay.
+    // The fake process has no network and receives only a synthetic key.
+    const stepEnv={...env,STEP5_API_KEY:'synthetic-fixture-not-an-account'};
+    assert.deepEqual(publicAuth(selectAuth('step-5',{MEMEBENCH_CODEX_AUTH:'oauth'})),
+      {mode:'api_key',provider:'stepfun:external-responses'});
+    for(const role of ['parent','coin','modeling']){
+      const task=role==='modeling'?'copy_trading_modeling':'copy_trading_zeroshot';
+      const instruction=readFileSync(new URL('../../../../tasks/'+task+'/harbor/instruction.md',import.meta.url),'utf8')
+        .replaceAll('{{SEED}}','42').replaceAll('{{SIZE}}','200')
+        .replaceAll('{{FIT_SECONDS}}','1800').replaceAll('{{LIVE_SECONDS}}','6000');
+      const opts={workingDirectory:cwd,model:'step-5',modelReasoningEffort:'medium',skipGitRepoCheck:true};
+      const spec={url:'http://mcp-server:8000/'+(role==='modeling'?'mcp':role+'/mcp')};
+      assert.throws(()=>nativeThread(CaptureActualSDK,{env,role,spec,opts}),/step5_runtime_key_missing/);
+      nativeThread(CaptureActualSDK,{env:stepEnv,role,spec,opts});
+      const prompts=role==='modeling'?[instruction,'Fixture live turn']: [instruction];
+      for(const [i,prompt] of prompts.entries()){
+        for await(const _ of (await realThread.runStreamed(prompt)).events){}
+        const row=JSON.parse(readFileSync(capture,'utf8').trim().split('\n').at(-1));
+        const {argv}=row;
+        const configs=argv.flatMap((v,j)=>v==='--config'?[argv[j+1]]:[]);
+        assert.equal(argv[argv.indexOf('--model')+1],'step-5');
+        assert.ok(configs.includes('model_provider="memebench_step5"'));
+        assert.ok(configs.includes('model_providers.memebench_step5={name="MEMEBench Step 5",base_url="https://co.air-outer.com/v1",env_key="STEP5_API_KEY",wire_api="responses"}'));
+        assert.ok(configs.includes('model_context_window=256000'));
+        assert.ok(configs.includes('shell_environment_policy.exclude=["STEP5_API_KEY"]'));
+        assert.ok(configs.includes('model_reasoning_effort="medium"'));
+        assert.deepEqual(configs.filter(c=>c.startsWith('web_search=')),['web_search="disabled"']);
+        assert.equal(row.has_key,false);assert.equal(row.has_step5_key,true);
+        assert.ok(!JSON.stringify(argv).includes(stepEnv.STEP5_API_KEY));
+        assert.equal(createHash('sha256').update(row.prompt).digest('hex'),createHash('sha256').update(prompt).digest('hex'));
+        assert.equal(argv.includes('resume'),i>0);
+        if(i>0)assert.equal(argv[argv.indexOf('resume')+1],'fixture-thread');
+      }
+    }
   }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test('Step-5 native SDK meter records configured route without inventing provider-returned model',async ()=>{
+  const root=mkdtempSync(join(tmpdir(),'codex-step5-meter-'));
+  try {
+    const path=join(root,'meter.jsonl');
+    const thread=nativeMeter({async runStreamed(){return {events:(async function*(){
+      yield {type:'turn.completed',usage:{input_tokens:4,cached_input_tokens:1,output_tokens:2}};
+    })()};}},{model:'step-5',role:'modeling',configuredProvider:'stepfun:external-responses',path});
+    for await(const _ of (await thread.runStreamed('offline fixture')).events){}
+    const rows=readFileSync(path,'utf8').trim().split('\n').map(JSON.parse);
+    assert.deepEqual(rows.map(r=>r.event),['native.turn.requested','native.turn.completed']);
+    assert.ok(rows.every(r=>r.requested_model==='step-5'&&r.configured_provider==='stepfun:external-responses'&&!('model' in r)&&!('returned_model' in r)));
+  } finally {rmSync(root,{recursive:true,force:true});}
+});
+
+
+test('actual Modeling adapter loads only its synthetic runtime file and hands the exact prompt into one native Step-5 session',async ()=>{
+  const root=mkdtempSync(join(tmpdir(),'codex-modeling-step5-'));
+  const home=join(root,'home'),capture=join(root,'capture.jsonl'),fake=join(root,'codex');
+  const saved=Object.fromEntries(['HOME','CODEX_HOME','MEMEBENCH_CODEX_BIN','STEP5_API_KEY'].map(k=>[k,process.env[k]]));
+  const authFile=join(home,'.config/memebench/step5.json');
+  const key='synthetic-fixture-not-an-account';
+  // Do not consult any actual account home. Test runtime is a disposable
+  // fixture directory and the CLI can only emit its synthetic protocol.
+  mkdirSync(join(home,'.config/memebench'),{recursive:true,mode:0o700});
+  mkdirSync(join(home,'.codex'),{mode:0o700});
+  writeFileSync(authFile,JSON.stringify({api_key:key}),{mode:0o600});
+  writeFileSync(fake,String.raw`#!/usr/bin/python3
+import json, os, sys
+with open(${JSON.stringify(capture)}, "a") as f:
+    f.write(json.dumps({"prompt":sys.stdin.read(),"argv":sys.argv[1:],
+      "key_matched":os.environ.get("STEP5_API_KEY")=="synthetic-fixture-not-an-account"})+"\n")
+if "resume" not in sys.argv:
+    print(json.dumps({"type":"thread.started","thread_id":"native-modeling-fixture"}))
+print(json.dumps({"type":"turn.started"}))
+print(json.dumps({"type":"turn.completed","usage":{"input_tokens":3,"cached_input_tokens":1,"output_tokens":2}}))
+`,{mode:0o700});
+  const receiptPath=join(root,'meter.jsonl');
+  const bridge='__codexStep5ModelingFixture';
+  globalThis[bridge]={Codex,launch(config,opts){
+    const actual=new Codex(config).startThread(opts);
+    return nativeMeter(actual,{model:opts.model,role:'modeling',configuredProvider:'stepfun:external-responses',path:receiptPath});
+  }};
+  const data=s=>({url:'data:text/javascript,'+encodeURIComponent(s),shortCircuit:true});
+  // Adapter itself, auth selection and runtime key read use real source.
+  // Route its SDK dependency to the same actual pinned package already
+  // installed in this test's ZeroShot directory. Redirect meter output to
+  // fixture storage; no production session/log or local provider is touched.
+  const hook=registerHooks({resolve(spec,ctx,next){
+    if(ctx.parentURL?.includes('/copy_trading_modeling/codex-sdk+GPT-6-Luna-Medium/adapter.mjs')){
+      if(spec==='@openai/codex-sdk')return data(`export const Codex=globalThis.${bridge}.Codex`);
+      if(spec.endsWith('/agent/launcher.mjs'))return data(`export function nativeThread(Codex,{env,role,spec,opts}){
+        if(role!=='modeling'||spec.url!=='http://mcp-server:8000/mcp')throw Error('invalid fixture MCP');
+        return globalThis.${bridge}.launch({codexPathOverride:env.BENCH_CODEX_BIN,env},opts)
+      }`);
+    }
+    return next(spec,ctx);
+  }});
+  try{
+    Object.assign(process.env,{HOME:home,CODEX_HOME:join(home,'.codex'),MEMEBENCH_CODEX_BIN:fake,STEP5_API_KEY:'wrong-ambient-fixture'});
+    const {run}=await import('../../../copy_trading_modeling/codex-sdk+GPT-6-Luna-Medium/adapter.mjs');
+    const {meter}=await import('../../../../tasks/copy_trading_modeling/agent/common.mjs');
+    const prompt=readFileSync(new URL('../../../../tasks/copy_trading_modeling/harbor/instruction.md',import.meta.url),'utf8')
+      .replaceAll('{{SEED}}','42').replaceAll('{{SIZE}}','200')
+      .replaceAll('{{FIT_SECONDS}}','1800').replaceAll('{{LIVE_SECONDS}}','6000');
+    const hash=createHash('sha256').update(prompt).digest('hex');
+    const job={model:'step-5',effort:'medium',size:200,task_instruction_sha256:hash,mcp_url:'http://mcp-server:8000/mcp'};
+    let calls=0;
+    const client={async status(){return ++calls===1?{phase:'live',size:200,submitted:1}:{phase:'complete',size:200,submitted:200}}};
+    const result=await run(job,client,meter(),prompt,{phase:'live',size:200,submitted:0});
+    assert.equal(result.task_instruction_sha256,hash);
+    assert.equal(result.submitted,200);
+    const rows=readFileSync(capture,'utf8').trim().split('\n').map(JSON.parse);
+    assert.equal(rows.length,2);
+    assert.equal(rows[0].prompt,prompt);
+    assert.ok(rows[1].prompt.includes('submitted=1/200'));
+    assert.ok(rows.every(row=>row.key_matched&&row.argv[row.argv.indexOf('--model')+1]==='step-5'));
+    assert.equal(rows[1].argv[rows[1].argv.indexOf('resume')+1],'native-modeling-fixture');
+    assert.ok(!readFileSync(receiptPath,'utf8').includes(key));
+  }finally{
+    hook.deregister();delete globalThis[bridge];
+    for(const [k,v] of Object.entries(saved)){if(v===undefined)delete process.env[k];else process.env[k]=v;}
+    rmSync(root,{recursive:true,force:true});
+  }
 });

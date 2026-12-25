@@ -5,6 +5,7 @@ import {verifyJob,bridge,meter,complete,prompt} from './common.mjs';
 import {createSessionLog} from '../../_harbor/session-log.mjs';
 
 const job=verifyJob(JSON.parse(readFileSync(0,'utf8')));
+const authMode=job.model==='step-5'?'api_key':'subscription_oauth';
 const usage=meter();
 let client,sessionLog,logReceipt;
 try {
@@ -29,7 +30,7 @@ try {
   if(final.task_instruction_sha256!==job.task_instruction_sha256)throw Error('invalid_task_instruction');
   logReceipt=sessionLog.close('complete');
   process.stdout.write(JSON.stringify({harness:job.harness,status:'complete',submitted:final.submitted,session_log:logReceipt,
-    auth_mode:'subscription_oauth',usage:usage.summary(),task_instruction_version:job.task_instruction_version,
+    auth_mode:authMode,usage:usage.summary(),task_instruction_version:job.task_instruction_version,
     task_instruction_sha256:final.task_instruction_sha256,fit_transition:final.fit_transition,
     fit_deadline_steered:final.fit_deadline_steered===true,
     ...(Number.isSafeInteger(final.context_compactions)?{context_compactions:final.context_compactions}:{})})+'\n');
@@ -42,7 +43,7 @@ try {
   process.stderr.write(JSON.stringify({event:'modeling_native_error',harness:job.harness,reason})+'\n');
   logReceipt=sessionLog?.close('failed');
   process.stdout.write(JSON.stringify({harness:job.harness,status:'failed',reason,session_log:logReceipt??null,
-    auth_mode:'subscription_oauth',usage:usage.summary()})+'\n');
+    auth_mode:authMode,usage:usage.summary()})+'\n');
   process.exitCode=1;
 } finally {
   if(client)await client.close();

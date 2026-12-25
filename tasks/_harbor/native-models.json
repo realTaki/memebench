@@ -1,6 +1,22 @@
 {
-  "gpt-6-luna": {"label": "GPT-6-Luna", "context_window_tokens": 272000},
-  "gpt-6.1-terra": {"label": "GPT-6.1-Terra", "context_window_tokens": 500000},
-  "gpt-6.2-sol": {"label": "GPT-6.2-Sol", "context_window_tokens": 500000},
-  "gpt-6.3-astra": {"label": "GPT-6.3-Astra", "context_window_tokens": 272000}
+  "gpt-6-luna": {
+    "label": "GPT-6-Luna",
+    "context_window_tokens": 272000
+  },
+  "gpt-6.1-terra": {
+    "label": "GPT-6.1-Terra",
+    "context_window_tokens": 500000
+  },
+  "gpt-6.2-sol": {
+    "label": "GPT-6.2-Sol",
+    "context_window_tokens": 500000
+  },
+  "gpt-6.3-astra": {
+    "label": "GPT-6.3-Astra",
+    "context_window_tokens": 272000
+  },
+  "step-5": {
+    "label": "Step-5",
+    "context_window_tokens": 256000
+  }
 }

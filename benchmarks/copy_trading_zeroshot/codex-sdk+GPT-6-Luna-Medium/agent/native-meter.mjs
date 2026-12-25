@@ -3,10 +3,11 @@ import {appendFileSync} from 'node:fs';
 import {randomUUID} from 'node:crypto';
 export const NATIVE_METER_PATH='/tmp/memebench-provider.jsonl';
 
-export function nativeMeter(thread,{model,role,webSearchMode,path=NATIVE_METER_PATH}){
+export function nativeMeter(thread,{model,role,webSearchMode,configuredProvider,path=NATIVE_METER_PATH}){
   async function runStreamed(...args){
     const request=randomUUID();
-    const base={request,requested_model:model,source:'codex-sdk-turn',role,...(webSearchMode?{web_search_mode:webSearchMode}:{})};
+    const base={request,requested_model:model,source:'codex-sdk-turn',role,...(webSearchMode?{web_search_mode:webSearchMode}:{}),
+      ...(configuredProvider?{configured_provider:configuredProvider}:{})};
     let webSearchObserved=false;
     const record=(event,extra={})=>appendFileSync(path,JSON.stringify({...base,event,...extra})+'\n',{mode:0o600});
     record('native.turn.requested');

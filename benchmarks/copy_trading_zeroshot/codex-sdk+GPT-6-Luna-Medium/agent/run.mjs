@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import {models} from '../../../../tasks/_harbor/native-profile.mjs';
+import {step5Profile,readStep5Key} from '../../../../tasks/_harbor/step5-provider.mjs';
 import {execFileSync} from 'node:child_process';
 // MEMEBench's single-case integration; the Codex SDK itself is an upstream dependency.
 import assert from 'node:assert/strict';
@@ -54,7 +55,7 @@ async function main() {
   const job=JSON.parse(readFileSync(0,'utf8'));
   assert.equal(job.harness,'codex-sdk');assert.ok(Object.hasOwn(models,job.model));assert.equal(job.effort,'medium');
   const auth=selectAuth(job.model,process.env);
-  assert.equal(auth.mode,'oauth','Native Harbor Codex currently requires OAuth');
+  assert.equal(auth.mode,job.model==='step-5'?'api-key':'oauth','Wrong native Codex authentication route');
   const authMetadata=publicAuth(auth);
   const rolesConfig=realpathSync(job.mcp_config);
   const specs=JSON.parse(readFileSync(rolesConfig,'utf8')).roles;
@@ -83,7 +84,9 @@ async function main() {
     mkdirSync(work,{mode:0o700});mkdirSync(home,{mode:0o700});
     const env={PATH:'/usr/local/bin:/usr/bin:/bin',HOME:homedir(),CODEX_HOME:resolve(process.env.CODEX_HOME||join(homedir(),'.codex')),
       ...(process.env.XDG_RUNTIME_DIR?{XDG_RUNTIME_DIR:process.env.XDG_RUNTIME_DIR}:{}),BENCH_CODEX_BIN:bin};
-    assertSubscription(env,root);
+    if(job.model==='step-5'){
+      env.STEP5_API_KEY=readStep5Key(step5Profile('copy_trading_zeroshot','codex-sdk'));
+    }else assertSubscription(env,root);
     localTrace?.write({event:'authentication',auth:authMetadata,auth_mode:authMetadata.mode});
     const canonical={python,pyPath:repo,rolesConfig,home};
     const journal=join(root,'meter.jsonl');

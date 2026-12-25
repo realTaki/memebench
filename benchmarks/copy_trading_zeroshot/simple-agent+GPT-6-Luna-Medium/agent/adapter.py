@@ -25,7 +25,7 @@ from tasks._harbor.session_log import SessionLog
 from tasks.copy_trading_zeroshot.agent.local_trace import LocalTrace, emit as trace_emit
 
 # Explicit model and effort allowlist, scoped to this adapter process.
-MODELS=("gpt-6-luna","gpt-6.1-terra","gpt-6.2-sol","gpt-6.2-astra","gpt-6.3-astra")
+MODELS=("gpt-6-luna","gpt-6.1-terra","gpt-6.2-sol","gpt-6.2-astra","gpt-6.3-astra","step-5")
 
 class CaseTimeout(Stop):
     """Keep case deadlines identifiable through MCP context cleanup."""
@@ -115,17 +115,26 @@ def body_role(body):
         if names==set(tools) and (body["instructions"]==MODERN_SYSTEM[role] or body["instructions"].startswith(MODERN_SYSTEM[role]+"\n")):return role
     raise Stop("Unrecognized canonical role tool set")
 
-def record_usage(meter, usage):
+def record_usage(meter, usage, *, allow_missing_cache=False):
     """Accumulate only fully observed optional counters, including explicit zeroes."""
     counts = {"input_tokens": usage.get("input"), "output_tokens": usage.get("output"),
               "cached_input_tokens": usage.get("cached_input")}
     def valid(n):
         return type(n) is int and n >= 0
-    if not all(map(valid, counts.values())) or counts["cached_input_tokens"] > counts["input_tokens"]:
+    cached=counts["cached_input_tokens"]
+    if not valid(counts["input_tokens"]) or not valid(counts["output_tokens"]):
+        return
+    if cached is None and allow_missing_cache:
+        pass
+    elif not valid(cached) or cached>counts["input_tokens"]:
         return
     meter["metered_requests"] += 1
-    for name, value in counts.items():
-        meter[name] = meter.get(name, 0) + value
+    for name in ("input_tokens","output_tokens"):
+        meter[name]=meter.get(name,0)+counts[name]
+    if valid(cached) and (meter["metered_requests"]==1 or "cached_input_tokens" in meter):
+        meter["cached_input_tokens"]=meter.get("cached_input_tokens",0)+cached
+    else:
+        meter.pop("cached_input_tokens",None)
     meter["total_tokens"] = meter["input_tokens"] + meter["output_tokens"]
     peak = "max_input_tokens_per_metered_unit"
     meter[peak] = max(meter.get(peak, 0), counts["input_tokens"])
@@ -140,7 +149,7 @@ def record_usage(meter, usage):
     optional("reasoning_tokens", reasoning, valid(reasoning) and reasoning <= counts["output_tokens"])
     written = usage.get("cache_write_tokens")
     w30, w12 = usage.get("cache_write_30m_tokens"), usage.get("cache_write_12h_tokens")
-    known = valid(written) and written <= counts["input_tokens"] - counts["cached_input_tokens"]
+    known = valid(cached) and valid(written) and written <= counts["input_tokens"] - cached
     split = known and valid(w30) and valid(w12) and w30 + w12 == written
     optional("cache_write_tokens", written, known)
     optional("cache_write_30m_tokens", w30, split)
@@ -173,8 +182,10 @@ def main(*, wrap_handles=None):
     mode=os.environ.get("MEMEBENCH_SIMPLE_AUTH", "oauth")
     if mode not in ("oauth", "api-key"):
         raise Stop("Expected MEMEBENCH_SIMPLE_AUTH=oauth or api-key")
-    key=os.environ.get("OPENAI_API_KEY") if mode == "api-key" else None
-    if mode == "api-key" and (not key or not key.startswith("sk-") or len(key)<=3 or any(c.isspace() for c in key)):
+    step5=job["model"]=="step-5"
+    if step5 and mode!="api-key":raise Stop("Step-5 requires its configured API-key route")
+    key=os.environ.get("OPENAI_API_KEY") if mode == "api-key" and not step5 else None
+    if mode == "api-key" and not step5 and (not key or not key.startswith("sk-") or len(key)<=3 or any(c.isspace() for c in key)):
         raise Stop("API-key mode requires OPENAI_API_KEY")
     if job["model"] in ("gpt-6.3-astra","gpt-6.1-terra") and mode!="oauth":
         raise Stop("This model requires Codex subscription OAuth")
@@ -236,8 +247,8 @@ def main(*, wrap_handles=None):
             if "summary_usage" in result:
                 meter["requests"]+=1
                 meter["context_compactions"]+=1
-                record_usage(meter,result["summary_usage"])
-            record_usage(meter,result["usage"])
+                record_usage(meter,result["summary_usage"],allow_missing_cache=step5)
+            record_usage(meter,result["usage"],allow_missing_cache=step5)
             trace_emit(trace,"provider_usage",role=role,usage=snapshot(meter))
             checkpoint["phase"]="provider_output"
             output=result["output"]

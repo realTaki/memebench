@@ -9,7 +9,7 @@ import unittest
 from types import SimpleNamespace
 from harbor.models.task.task import Task
 from tasks._harbor.harbor_agent import LunaHarness,LunaModelingHarness
-from tasks._harbor.native_profile import MODELS,HARNESSES
+from tasks._harbor.native_profile import MODELS,HARNESSES,expected_auth_mode
 
 TASKS=Path(__file__).resolve().parents[1]
 
@@ -46,7 +46,7 @@ class Handoff(unittest.TestCase):
                                 self_outer.assertEqual(delivered["model"],model)
                                 self_outer.assertEqual(delivered["task_instruction_sha256"],expected)
                                 digests.append(sha256(delivered["task_instruction"].encode()).hexdigest())
-                                receipt={"status":"complete" if mode=="copy_trading_modeling" else "answered","auth_mode":"subscription_oauth","usage":{},"task_instruction_sha256":expected}
+                                receipt={"status":"complete" if mode=="copy_trading_modeling" else "answered","auth_mode":expected_auth_mode(model),"usage":{},"task_instruction_sha256":expected}
                                 return SimpleNamespace(return_code=0,stdout=json.dumps(receipt),stderr="")
                         self_outer=self
                         asyncio.run(a.run(text,Env(),SimpleNamespace()))

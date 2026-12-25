@@ -81,10 +81,9 @@ arm=benchmarks/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium
 "$arm/run.sh" --shared /path/to/shared --examples /path/to/examples --seed 42 --size 200
 ```
 
-See Harbor documentation for resource, prompt and timing conditions, private run evidence and resume. The dry run makes no model request. Provider login, live quota and actual execution must be checked separately. The current native profiles use the existing ChatGPT subscription route. GPT-6.3 Astra is available in the account catalog at 272,000 tokens; the older pinned Pi SDK provides its Codex Responses transport descriptor, but the actual outgoing model ID remains gpt-6.3-astra. Native Pi/Codex defaults are preserved. A no-model dry run does not establish live model access or quota.
+See Harbor documentation for resource, prompt and timing conditions, private run evidence and resume. The dry run makes no model request. Provider login, live quota and actual execution must be checked separately. The current GPT native profiles use the existing ChatGPT subscription route. GPT-6.3 Astra is available in the account catalog at 272,000 tokens; the older pinned Pi SDK provides its Codex Responses transport descriptor, but the actual outgoing model ID remains gpt-6.3-astra. Native Pi/Codex defaults are preserved. A no-model dry run does not establish live model access or quota.
 
-Historical Step-5, AGY and other non-Harbor configurations retain their scores and source/provenance pins, without obsolete launch code. Step-5 is not a current native entry: Step Plan documents Chat Completions and Messages ([official subscription documentation](https://platform.stepfun.com/docs/zh/step-plan/overview)), while the existing native GPT adapters use Codex Responses. A verified subscription route and compatible native adapter are needed before admitting an arm; no paid API or proxy substitution. The removed legacy executables remain in [Git history at c7d3fc8](https://github.com/realTaki/memebench/tree/c7d3fc899e70eadd0dfff3911b4e5439c02be3d9); use **each result's original pinned execution revision**, not the current native runtime, for exact historical reproduction. No new legacy run or comparison is admitted.
-
+Historical Step-5, AGY and other non-Harbor results retain their original source/provenance pins. The removed legacy executables remain in [Git history at c7d3fc8](https://github.com/realTaki/memebench/tree/c7d3fc899e70eadd0dfff3911b4e5439c02be3d9); use **each result's original pinned execution revision**, not the current native runtime, for exact historical reproduction. No new legacy run or comparison is admitted.
 
 ### Current native entry qualification
 
@@ -99,15 +98,19 @@ The full matrix was preflighted at [6fc94c6](https://github.com/realTaki/memeben
 
 All 24 selected the exact model and Harness in Harbor JobConfig, with 4,800 roster positions in total (2,400 independent ZeroShot trial descriptors and 12 Modeling jobs each with 200 signals). The two common roster fingerprints are ZeroShot `8a0d4213a4d455ad7e883f902b3101816e953be36357193aa5abe0f64161cf51` and Modeling `8e47e6f32f31feaaa30f285ad1322a2263e11f29ebb33689490d204d6cce24f2`. All use the same proven initial-metadata pack, `4970d914091f5c98440f15f846e1f11414a90fcf9ef2821798d373e3a161f891`; Modeling uses `asof-time-ordered-keyset-v1`. These were **no-inference** dry runs, not fresh scored comparisons. Local native SDK synthetic checks also verified the exact four model IDs and Medium routing including the pinned Codex SDK command arguments, Pi native session and Simple provider payload. No new model request was made.
 
-Step-5 native Harbor readiness remains separate:
+### Step-5 Medium native Harbor profiles (offline only)
 
-| Step-5 Medium | ZeroShot | Modeling | Missing |
+| Harness | ZeroShot | Modeling | Native transport |
 |---|---|---|---|
-| Simple | Not admitted | Not admitted | Verified Step Plan access and native Chat Completions/Messages adapter |
-| Pi | Not admitted | Not admitted | Verified Step Plan access and exact supported native model/provider descriptor |
-| Codex SDK | Not admitted | Not admitted | Step Plan does not document the native Responses route used by this SDK; no compatible subscription endpoint has been verified |
+| Simple | [profile](copy_trading_zeroshot/simple-agent+Step-5-Medium/config.json) | [profile](copy_trading_modeling/simple-agent+Step-5-Medium/config.json) | Native Responses SDK |
+| Pi | [profile](copy_trading_zeroshot/pi-agent-session+Step-5-Medium/config.json) | [profile](copy_trading_modeling/pi-agent-session+Step-5-Medium/config.json) | Native Responses model registration |
+| Codex SDK | [profile](copy_trading_zeroshot/codex-sdk+Step-5-Medium/config.json) | [profile](copy_trading_modeling/codex-sdk+Step-5-Medium/config.json) | Native Codex custom Responses provider |
 
-Historical Step-5 results remain available, but do not establish current native Harbor readiness. The ordinary paid API is not a subscription fallback.
+The current configurations use the previously designated sponsor's direct Responses-compatible gateway, `https://co.air-outer.com/v1`, not a locally hosted forwarding API. All request exact `step-5`, Medium, and explicit `api_key` authentication. The configured 256,000-token context is carried forward from the earlier tested Pi configuration, not a claim of a verified new gateway context size. Historical runs through this gateway each produced 200 scored cases with their recorded source, but earlier results are not current Harbor qualification.
+
+No current key is available and **no real request has been made**. The owner will decide whether to obtain a replacement key later. For a future explicitly authorized run, the trusted operator places the replacement key in `~/.config/memebench/step5.json` as a private mode-0600 JSON file with `api_key` field; do not set the key in a profile, dataset, image build or result. The existing runtime credential mount supplies it to the native Agent. The gateway can be configured in the individual profile with the matching declared HTTPS host; no automatic provider substitution is used. Actual startup is blocked until the upcoming shared evaluator migration admits and verifies API-key receipts. The provider's actual returned model identity, tool/wire compatibility, remaining quota and context must be verified when run authorization and a valid key exist. If a real provider does not report model identity for Simple/Pi, that run cannot be misrepresented as having verified it. For Codex, the native requested-model evidence is retained independently of any provider-reported model.
+
+These configurations do not assume StepFun's separate Step Plan or ordinary paid API entitlements, and never fall back to another provider or model.
 
 ## Batch01 archive
 

@@ -2,6 +2,8 @@
 import {spawn} from 'node:child_process';
 import {createHash,randomUUID} from 'node:crypto';
 import {openSync,closeSync,readSync,statSync} from 'node:fs';
+import {step5Profile,step5Model,readStep5Key,step5Wire} from '../../../tasks/_harbor/step5-provider.mjs';
+import {stream as apiStream} from '@earendil-works/pi-ai/api/openai-responses';
 import {nativeProfile,codexModel} from '../../../tasks/_harbor/native-profile.mjs';
 import {join} from 'node:path';
 import {createModels} from '@earendil-works/pi-ai/models';
@@ -108,8 +110,9 @@ export async function run(job,client,meter,prompt,initial,contextOptions={}){
   try {
   const catalog=createModels({authContext:{env:async()=>undefined,fileExists:async()=>false}});
   catalog.setProvider(openaiCodexProvider());
-  const model=codexModel(catalog,job.model);
-  const profile=nativeProfile('copy_trading_modeling','simple-agent',job.model);
+  const step5=job.model==='step-5'?step5Profile('copy_trading_modeling','simple-agent'):null;
+  const model=step5?step5Model(step5):codexModel(catalog,job.model);
+  const profile=step5??nativeProfile('copy_trading_modeling','simple-agent',job.model);
   const config=contextConfig(profile,model);
   const tools=[...client.tools.map(t=>({type:'function',name:t.name,description:t.description,parameters:t.inputSchema,strict:false})),localTool];
   const input=[{role:'user',content:[{type:'input_text',text:prompt}]}];
@@ -163,20 +166,20 @@ export async function run(job,client,meter,prompt,initial,contextOptions={}){
   async function request(body,maxTokens){
     while(true){
       if(outage)await awaitRetry();
-      const token=await resolveNativeOAuth();
+      const token=step5?readStep5Key(step5):await resolveNativeOAuth();
       if(outage)await recoveryStatus();
       if(phase.pending)throw Error(FIT_DEADLINE_REASON);
       meter.request();
       let terminal,failure;
-      const receipt=directReceipt(maxTokens?{record:row=>contextEvent({...row,purpose:'context_compaction'})}:{});
-      const answer=await codexStream(model,{messages:[]},{
+      const receipt=directReceipt({...(step5?{mode:'api-key',step5}:{}),...(maxTokens?{record:row=>contextEvent({...row,purpose:'context_compaction'})}:{})});
+      const answer=await (step5?apiStream:codexStream)(model,{messages:[]},{
         apiKey:token,reasoningEffort:job.effort,transport:'sse',sessionId,signal:phase.signal,maxRetries:0,
         ...(maxTokens?{maxTokens}:{}),
         onPayload:p=>{
           const payload={...p,...body};
           if(!maxTokens&&!consumedHash){consumedHash=createHash('sha256').update(payload.input[0].content[0].text,'utf8').digest('hex');
             if(consumedHash!==job.task_instruction_sha256)throw Error('invalid_task_instruction');}
-          return payload;
+          return step5?step5Wire(payload):payload;
         },fetch:async(url,init)=>{
           try{
             const response=await receipt.fetch(url,init);

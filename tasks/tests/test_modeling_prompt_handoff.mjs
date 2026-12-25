@@ -139,7 +139,7 @@ test('Canonical Harbor Modeling instruction reaches each native harness first me
         assert.equal(cap.model,model);assert.equal(cap.effort,'medium');assert.equal(cap.text,rendered);
       }
     }
-    assert.throws(()=>jobFor('pi-agent-session',rendered,'step-5'));
+    assert.throws(()=>jobFor('pi-agent-session',rendered,'unsupported-model'));
     console.log('All 12 native Modeling model/Harness handoffs select the exact model and prompt');
     // Independent adapter-side digest guard: a bad first message must not
     // cross any native provider/SDK boundary, even if the handoff ignored

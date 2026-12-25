@@ -1,10 +1,12 @@
 // One native Pi coding Agent session; use its normal compaction, retry and tools.
 import {mkdtemp,rm} from 'node:fs/promises';
 import {codexModel} from '../../../tasks/_harbor/native-profile.mjs';
+import {step5Profile,readStep5Key,registerStep5} from '../../../tasks/_harbor/step5-provider.mjs';
 import {createHash} from 'node:crypto';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createAgentSession, DefaultResourceLoader, ModelRuntime, SessionManager, SettingsManager} from '@earendil-works/pi-coding-agent';
+import {InMemoryCredentialStore} from '@earendil-works/pi-ai';
 import {complete,continuePrompt,cwd,toolContent,fitTransition,FIT_STEER} from '../../../tasks/copy_trading_modeling/agent/common.mjs';
 import {observePiProvider} from '../../copy_trading_zeroshot/pi-agent-session+GPT-6-Luna-Medium/provider-observation.mjs';
 import {createNativeLocalTrace,NATIVE_TRACE_PATH} from '../../../tasks/copy_trading_zeroshot/agent/native-local-trace.mjs';
@@ -20,12 +22,20 @@ export async function run(job,client,meter,prompt,initial,{sessionLog}={}){
   };
   phase.abortSignal.addEventListener('abort',interrupt,{once:true});
   try {
-    // The native SDK loads the runtime-only Pi OAuth credential store.
+    // Keep Step-5's explicitly selected runtime key in the native SDK;
+    // the ordinary GPT profile still uses native Pi OAuth and its defaults.
+    const step5=job.model==='step-5';
     const runtime=await ModelRuntime.create({modelsPath:null,modelsStorePath:join(agentDir,'catalog'),
-      refreshOnCreate:false,allowModelNetwork:false});
-    await runtime.refresh({allowNetwork:false,providers:['openai-codex']});
-    if(!runtime.isUsingOAuth('openai-codex'))throw Error('native_pi_oauth_missing');
-    const model=codexModel(runtime,job.model);
+      refreshOnCreate:false,allowModelNetwork:false,...(step5?{credentials:new InMemoryCredentialStore()}:{})});
+    let model;
+    if(step5){
+      const profile=step5Profile('copy_trading_modeling','pi-agent-session');
+      model=await registerStep5(runtime,profile,readStep5Key(profile));
+    }else{
+      await runtime.refresh({allowNetwork:false,providers:['openai-codex']});
+      if(!runtime.isUsingOAuth('openai-codex'))throw Error('native_pi_oauth_missing');
+      model=codexModel(runtime,job.model);
+    }
     const actual=runtime.streamSimple.bind(runtime);
     let consumedHash;
     runtime.streamSimple=(m,ctx,opts={})=>{
@@ -46,7 +56,8 @@ export async function run(job,client,meter,prompt,initial,{sessionLog}={}){
         },
         onPayload:async(p,m)=>{
           const body=await opts.onPayload?.(p,m)??p;
-          if(body.model!==job.model||body.reasoning?.effort!==job.effort)throw Error('invalid_job');
+          if(body.model!==job.model||body.reasoning?.effort!==job.effort||
+             (step5&&Object.hasOwn(body,'max_output_tokens')))throw Error('invalid_job');
           return body;
         }});
     };

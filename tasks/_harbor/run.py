@@ -17,7 +17,7 @@ from zeroshot_job import prepare
 from job_session import start_mcp
 from image_inputs import participant_sources
 from network import validate_provider_hosts,provider_routes,compose_egress
-from native_profile import native_supported,profile_path,MODELS,HARNESSES,TASKS
+from native_profile import native_supported,profile_path,MODELS,HARNESSES,TASKS,validate_native_auth
 
 DIRECT_PROTOCOL="local-query-artifact-native-direct-pnl-v5"
 TASK_PROMPT_VERSION="paper-aligned-copy-pnl-v5-zeroshot-initial-metadata"
@@ -115,14 +115,19 @@ env.update(MEME_EVIDENCE_PROJECTION=projection["evidence_projection"],
            MEME_EVIDENCE_PROJECTION_SHA256=projection["evidence_projection_sha256"])
 if real_native:
     env["MEME_REQUESTED_MODEL"]=a.model
+    selected_auth=validate_native_auth(profile)
     hosts=validate_provider_hosts(profile["provider_hosts"])
     auth_rel=profile["runtime_auth_file"]
     if Path(auth_rel).is_absolute() or ".." in Path(auth_rel).parts:
         p.error("runtime_auth_file must be relative to the owner home")
 if real_native and not a.dry_run:
+    if a.model=="step-5":
+        import outcome
+        if selected_auth not in getattr(outcome,"SUPPORTED_RECEIPT_AUTH_MODES",()):
+            p.error("Step-5 API-key receipt qualification is pending the next shared evaluator rebuild")
     auth=Path.home()/auth_rel
     if not auth.is_file() or auth.stat().st_mode & 0o077:
-        p.error("Existing private subscription login file required")
+        p.error("Existing private native authentication file required")
     routes=provider_routes(hosts)
     env.update(MEME_PROVIDER_ROUTES=json.dumps(routes),MEME_AUTH_FILE=str(auth),
                MEME_QUERY_ARTIFACTS="1",MEME_QUERY_ROOT=str(job/"private"/"query-files"),
@@ -301,7 +306,7 @@ agent_inputs = tracked_at(commit,[
     "benchmarks/copy_trading_modeling/simple-agent+GPT-6.1-Terra-Medium/config.json",
     "benchmarks/copy_trading_modeling/pi-agent-session+GPT-6-Luna-Medium",
     "benchmarks/copy_trading_modeling/codex-sdk+GPT-6-Luna-Medium","package.json","package-lock.json",
-    "tasks/_harbor/native_profile.py","tasks/_harbor/native-profile.mjs","tasks/_harbor/native-models.json",
+    "tasks/_harbor/native_profile.py","tasks/_harbor/native-profile.mjs","tasks/_harbor/native-models.json","tasks/_harbor/step5-provider.mjs",
     *[str(profile_path(task,harness,model)) for task in TASKS for harness in HARNESSES for model in MODELS]])
 agent_inputs = [f for f in agent_inputs if f and "/harbor/" not in f and
     not any(x in f for x in ("/v8-","/v9-","/fixture/","/reports/","/test_preflight.py",".test.mjs")) and (f.endswith((".py",".json",".mjs",".sh",".Dockerfile")) or (f.startswith("tasks/copy_trading_modeling/agent/") and f.endswith((".txt",".md"))))]
@@ -355,6 +360,7 @@ if zero:
                         official_cohort=data["release"] is not None)
         if real_native:
             plan["network_policy"]="native-provider-ipv4-https-and-mcp"
+            if a.model=="step-5":plan.update(auth_mode=selected_auth,provider=profile["provider"],provider_base_url=profile["provider_base_url"])
         if env.get("MEME_SHARED_MCP_NAME"):
             plan["execution_topology"]="two-agents-shared-mcp"
             plan["mcp_source_commit"]=mcp_commit
@@ -403,10 +409,10 @@ if zero:
                     measured=summarize(meter_paths)
                     identity=identity_evidence(measured,a.agent,a.model)
                     metadata={"configuration":str(entry.relative_to(ROOT)),"system":{
-                        "provider":"openai-codex","requested_model":a.model,"returned_model":identity,
+                        "provider":profile.get("provider","openai-codex"),"requested_model":a.model,"returned_model":identity,
                         "server_revision":None,"harness":a.agent,"harness_version":
                         "0.174.0" if a.agent=="codex-sdk" else "1.8.0",
-                        "reasoning_effort":effort,"auth_mode":"subscription_oauth","evaluation_protocol":DIRECT_PROTOCOL,
+                        "reasoning_effort":effort,"auth_mode":selected_auth,"evaluation_protocol":DIRECT_PROTOCOL,
                         "task_instruction_version":TASK_PROMPT_VERSION,"task_instruction_sha256":digest,"signal_identity_policy":SIGNAL_IDENTITY_POLICY,"signal_metadata_proof_sha256":signal_proof_sha256,**projection}}
                     metadata_path=job/"system.json"
                     metadata_path.write_text(json.dumps(metadata))
@@ -484,6 +490,7 @@ else:
             doc=json.loads(roster.read_text());plan.update(cutoff=doc["cutoff"],ordered_identity_sha256=doc["ordered_identity_sha256"],evaluation_protocol=modeling_protocol,task_instruction_version=modeling_prompt_version,task_instruction_sha256=digest)
         if real_native:
             plan["network_policy"]="native-provider-ipv4-https-and-mcp"
+            if a.model=="step-5":plan.update(auth_mode=selected_auth,provider=profile["provider"],provider_base_url=profile["provider_base_url"])
         if env.get("MEME_SHARED_MCP_NAME"):
             plan["execution_topology"]="two-agents-shared-mcp"
             plan["mcp_source_commit"]=env.get("MEME_MCP_LANE_SOURCE_COMMIT",mcp_commit)

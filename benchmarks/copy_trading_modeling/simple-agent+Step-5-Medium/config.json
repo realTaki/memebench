@@ -1,0 +1,16 @@
+{
+  "task": "copy_trading_modeling",
+  "orchestrator": "harbor",
+  "harness": "simple-agent",
+  "model": "step-5",
+  "reasoning_effort": "medium",
+  "auth_mode": "api_key",
+  "provider": "stepfun:external-responses",
+  "provider_base_url": "https://co.air-outer.com/v1",
+  "provider_hosts": [
+    "co.air-outer.com"
+  ],
+  "runtime_auth_file": ".config/memebench/step5.json",
+  "context_window_tokens": 256000,
+  "context_reserve_tokens": 16384
+}
