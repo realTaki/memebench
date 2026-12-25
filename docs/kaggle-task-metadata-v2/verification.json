@@ -1,0 +1,76 @@
+{
+  "build_manifest": {
+    "builder_sha256": "662a32988dda59dbff34aacd15ce8c1c6ed2a3ffbddf6e51f37c6924a71f03c4",
+    "coverage": {
+      "launch": 15494770,
+      "pair": 683710,
+      "paper": 1324370,
+      "paper_launch": 1322074,
+      "paper_pair": 683710,
+      "rows": 15506158
+    },
+    "identity_policy": "examples-verified-initial-creation-v2",
+    "launches_sha256": "f27e2a6f405929d390fc024f09dbe5fca19b36c101b2ba1d0e91e0f99750ef0f",
+    "original_examples_sha256": "7a8e02596c09e2989d666a118278f108ce6057524d03fd4ae38c126fa217ef2e",
+    "original_values_verified": true,
+    "output_bytes": 3024516894,
+    "output_sha256": "4f367588460616b7f276da68ecbbdaa1fe8e46c8b282a2bd050093b1d97d7699",
+    "prior_attestations_sha256": "4970d914091f5c98440f15f846e1f11414a90fcf9ef2821798d373e3a161f891",
+    "pump_idl_commit": "e244b35ba70864c029411e81ed1bbd4dee4d2926",
+    "pump_idl_sha256": "a6c28543705f154d55215f6b12ecebdd1208bde6b68ea3b0dd30021b522a09c7",
+    "recovered_collection_sha256": "57df837ee61543a824e304a009e6189a24126be84143646de63700149073f08b",
+    "recovered_receipt_set_sha256": "03aa4e8210751fe8c0b4edd862f1b38b9df1a51a48db998e6753c70e39f53e8e",
+    "row_groups": 519,
+    "tokens_sha256": "6b18496664b46b5d6f3447eec392b78d78155b92ef5d4d207dd24ff8d64fc07c",
+    "verified_unique": 676
+  },
+  "build_manifest_sha256": "5a78a4ad5904cbd1e6980340bb32b30f54f8c00652ae08b580306e1870e6bb45",
+  "canonical_footer_fingerprint": "dc7c59ebfd42f081022abb6137e428344c7740b4e3adc48d0e678f77d7d270ef",
+  "canonical_footer_fingerprint_definition": "SHA256(decimal file size + colon + serialized Parquet footer + 8-byte trailer)",
+  "dataset": "takiwang/memebench-copytrading-task",
+  "dataset_id": 14447510,
+  "files": [
+    {
+      "creation_date_utc": "2026-12-25T22:02:42.103000Z",
+      "name": "examples.parquet",
+      "row_groups": 519,
+      "rows": 15506158,
+      "schema_equal_to_verified_local_candidate": true,
+      "sha256_full_download": "4f367588460616b7f276da68ecbbdaa1fe8e46c8b282a2bd050093b1d97d7699",
+      "size_bytes": 3024516894
+    }
+  ],
+  "footer_sha256_bytes_only": "5618f6e99b84278c4e4cb18b5c09267ff9fa5e4da574d439e9d18cb265451ba5",
+  "independent_metadata_legality": {
+    "bad_identity": 0,
+    "bad_launch": 0,
+    "bad_order_proof": 0,
+    "bad_same_block": 0,
+    "launch": 15494770,
+    "orphan_identity_receipt": 0,
+    "orphan_launch_fields": 0,
+    "pair": 683710,
+    "paper": 1324370,
+    "paper_launch": 1322074,
+    "paper_pair": 683710,
+    "rows": 15506158,
+    "same_block": 3,
+    "same_block_ok": 3,
+    "uri": 683710
+  },
+  "license": "CC BY 4.0 applies to MEMEBench original contribution only",
+  "prior_local_verified_sha256": "7a8e02596c09e2989d666a118278f108ce6057524d03fd4ae38c126fa217ef2e",
+  "prior_version_inventory_readback": [
+    {
+      "creation_date_utc": "2026-12-16T03:43:40.423000Z",
+      "name": "examples.parquet",
+      "size_bytes": 2917203420,
+      "version": 1
+    }
+  ],
+  "status": "ready",
+  "verified_utc": "2026-12-25T22:04:36.287599+00:00",
+  "version": 2,
+  "version_url": "https://www.kaggle.com/datasets/takiwang/memebench-copytrading-task/versions/2",
+  "visibility": "private"
+}
