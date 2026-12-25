@@ -25,3 +25,13 @@ The owner retired the following completed groups on 2026-12-25. The live-stage h
 | Native direct P&L v3 Simple | `b37fef45ec4b` | `d84f812` |
 
 Previous result-document commits: `e090378`, `a27688e`, `6e7231a`. Do not use these retired results as controls or pool them into subsequent dynamically bounded Modeling runs.
+
+## Retired progressive-history v4 execution
+
+The owner retired the completed Simple Agent dynamic v4 group on 2026-12-25
+because the initial signal was missing direct token name/symbol metadata and
+MCP was to be revised under the updated data standard before repeating the
+experiment. Its job identifier was `2c182491977c` and execution source
+`2aa8d21084a1d8d0d3016f5c4d9f5f3e185d54fc`. The published report and point,
+and this group's independent private artifacts, were removed. Git history
+was not rewritten; do not use this retired condition as a scored control.

@@ -161,7 +161,3 @@
 !/copy_trading_zeroshot/pi-agent-session+GPT-6.1-Terra-Medium/README.md
 !/copy_trading_zeroshot/pi-agent-session+Step-5-Medium/README.md
 !/copy_trading_zeroshot/simple-agent+GPT-6.1-Terra-Medium/README.md
-
-# Verified progressive-history Modeling aggregate only.
-!/copy_trading_modeling/native-direct-pnl-v4-dynamic-simple-seed42-200.md
-!/copy_trading_modeling/native-direct-pnl-v4-dynamic-simple-seed42-200.json

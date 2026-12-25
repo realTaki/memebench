@@ -288,8 +288,7 @@
       const d = entry.dataset;
       const {task, model, harness} = labels(entry);
       const protocol = d.protocol || "v9";
-      const suffix = protocol === "harbor-direct-pnl-v4-dynamic-t" ? " · Modeling dynamic v4" :
-        protocol === "harbor-relay" ? " · Harbor relay" : model === "GPT-6 Luna" ? " · V9" : "";
+      const suffix = protocol === "harbor-relay" ? " · Harbor relay" : model === "GPT-6 Luna" ? " · V9" : "";
       const name = harness + " · " + model.replace(/^GPT-/, "") + suffix;
       const n = number(d.cases);
       const rate = usdRates.get(d.currency);
@@ -330,8 +329,8 @@
     if (fx) fx.hidden = x !== "cost" || !points.some(p => p.entry.dataset.currency === "CNY");
     const taskNotes = [];
     if (!excluded.task.has("ZeroShot")) taskNotes.push("Solid: ZeroShot V9. Open: ZeroShot relay (historical).");
-    if (!excluded.task.has("Modeling")) taskNotes.push("Modeling dynamic v4: progressive history; token name/symbol queried rather than supplied on the signal. Fixed-T model results were retired.");
-    taskNote.textContent = "200 seed-42 cases per task; different task rosters. " + taskNotes.join(" ");
+    if (!excluded.task.has("Modeling")) taskNotes.push("Modeling model results retired: live history did not advance to the current signal. All-follow reference only.");
+    taskNote.textContent = "Same 200 seed-42 cases. " + taskNotes.join(" ");
     svg.classList.toggle("empty", !points.length && !visibleBaselines.length);
     figure.querySelector("#frontier-key").hidden = !points.length;
     if (!points.length && !visibleBaselines.length) {

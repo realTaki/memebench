@@ -62,7 +62,7 @@
           </aside>
         </div>
         <figcaption>
-          <span id="task-note">200 seed-42 cases per task; different task rosters. Solid: V9. Open: Harbor relay (historical).</span>
+          <span id="task-note">Same 200 seed-42 cases. Solid: V9. Open: Harbor relay (historical).</span>
           <span id="measure"></span>
           <span id="fx-note" hidden>Step-5 uses a fixed conversion of 1 CNY ≈ US$0.149676 (<a href="https://www.bankofcanada.ca/rates/exchange/daily-exchange-rates/">Bank of Canada, 11 Dec 2026</a>, 0.2151 ÷ 1.4371). Reports retain CNY.</span>
           <span id="omitted" role="status"></span>
@@ -339,21 +339,6 @@
           <p class="time-explainer">Decision mean: 200 selected answers.</p>
           <p class="cost-explainer">Includes retries after a service error, three handoff errors and four invalid integers. Integer retries used corrected error feedback. Costs cover selected attempts.</p>
           <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/simple-agent+Step-5-Medium/v9-paper-seed42-200/report.md">View report<span class="sr"> for Simple + Step-5</span></a>
-        </article>
-        <article data-task="Modeling" data-protocol="harbor-direct-pnl-v4-dynamic-t" data-cases="200" data-arm="simple-agent+GPT-6-Luna-Medium+Modeling-PnL-v4-Dynamic-T" data-copied="3" data-invested="4.003939592908733" data-pnl="-1.1901319416311888" data-roi="-29.724023402825527" data-currency="USD" data-cost="0.1506469" data-low="0.1506469" data-high="0.1506469" data-time="3.78178155471" data-time-n="200" data-time-scope="fit-live" data-fit-seconds="22.268687642" data-live-seconds="734.0876233">
-          <h3>Simple Agent</h3>
-          <p>GPT-6 Luna · Medium · Modeling · Native direct P&amp;L v4 (dynamic t)</p>
-          <dl>
-            <div class="primary-stat negative"><dt>Realized P&amp;L</dt><dd>−$1.19</dd></div>
-            <div class="primary-stat negative"><dt>ROI</dt><dd>−29.72%</dd></div>
-            <div><dt>Copies</dt><dd>3 (1.5%)</dd></div>
-            <div><dt>Capital</dt><dd>$4.00</dd></div>
-            <div><dt>Cost/task</dt><dd>0.075¢</dd></div>
-            <div><dt>Time/task</dt><dd>3.78 s</dd></div>
-          </dl>
-          <p class="time-explainer">Fit 22.27 + live 734.09 s, divided by 200. History advances before each signal; token name/symbol require a query in this version.</p>
-          <p class="cost-explainer">Reference API base rates, total fit + live usage per 200 cases. Distinct historical dynamic v4 condition.</p>
-          <a href="https://github.com/realTaki/memebench/blob/b4784a3df53fd86ee1ef796d15e392f797732624/benchmarks/copy_trading_modeling/native-direct-pnl-v4-dynamic-simple-seed42-200.md">View report<span class="sr"> for Simple Agent + native direct Modeling dynamic v4</span></a>
         </article>
       </div>
       <section id="baseline-references" aria-label="All-follow references">
