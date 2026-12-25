@@ -13,7 +13,7 @@
   "web_search": false,
   "evidence_projection": "no-comments",
   "orchestrator": "harbor",
-  "evaluation_protocol": "local-query-artifact-native-direct-pnl-v4",
+  "evaluation_protocol": "local-query-artifact-native-direct-pnl-v5",
   "dataset": {
     "ref": "takiwang/memebench",
     "version": 1,
@@ -23,6 +23,9 @@
     }
   },
   "readiness": "native-local-configured",
-  "task_instruction_version": "paper-aligned-copy-pnl-v3",
-  "task_instruction_sha256": "9abc0f894356551c2bcf61555e8a7b69d2f96affbf868d45f79e5aaa7abed4da"
+  "task_instruction_version": "paper-aligned-copy-pnl-v5-zeroshot-initial-metadata",
+  "task_instruction_sha256": "0e1c13073630b40771a4c1a2c69f49a6a7363e99f1a26b85c1f1a75b3e01969b",
+  "signal_identity_policy": "launch-tx-initial-metadata-before-signal-v1",
+  "signal_metadata_proof_sha256": "4970d914091f5c98440f15f846e1f11414a90fcf9ef2821798d373e3a161f891",
+  "evidence_projection_sha256": "66092fee3b848af9b48dace8d5802493e4d526abf637d53e3244690f5b40e651"
 }

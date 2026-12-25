@@ -16,10 +16,10 @@ No web search. Q1 changes the evidence; Q3 leaves it intact.
 
 The exact three-model comparison uses Simple with subscription OAuth, direct
 provider transport and the common paper-aligned USD P&L task instruction
-(version `paper-aligned-copy-pnl-v3`, SHA-256 `9abc0f894356551c2bcf61555e8a7b69d2f96affbf868d45f79e5aaa7abed4da`). Use only v3 controls; previous prompt versions are separate historical conditions.
+(version `paper-aligned-copy-pnl-v5-zeroshot-initial-metadata`, SHA-256 `0e1c13073630b40771a4c1a2c69f49a6a7363e99f1a26b85c1f1a75b3e01969b`). Use only v5 controls; previous prompt versions are separate historical conditions.
 Luna, Sol and Astra share the same Simple implementation and native local
 evidence interface; the benchmark profile selects the exact requested model.
-Use the matched current direct-native-v4 Luna control (also the Q1 full and
+Use the matched current direct-native-v5 Luna control (also the Q1 full and
 Q2 Simple arm). Earlier relay/inline cases and historical V9 are different
 protocols and must not be combined with the new results.
 

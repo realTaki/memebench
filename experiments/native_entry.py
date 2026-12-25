@@ -28,11 +28,19 @@ def main(question, argv=None):
     if cfg["readiness"] not in ("native-local-configured","native-local-qualified"):
         p.error("Native experiment profile is not configured; no legacy or substitute fallback")
     if (cfg.get("evaluation_protocol"),cfg.get("task_instruction_version")) != (
-            "local-query-artifact-native-direct-pnl-v4","paper-aligned-copy-pnl-v3"):
+            "local-query-artifact-native-direct-pnl-v5","paper-aligned-copy-pnl-v5-zeroshot-initial-metadata"):
         p.error("Experiment profile differs from the current versioned native task")
+    if cfg.get("signal_identity_policy") != "launch-tx-initial-metadata-before-signal-v1":
+        p.error("Experiment profile differs from the frozen launch-identity policy.")
+    proof = ROOT / "datasets/launches/launch_identity_supplement.json"
+    projection = ROOT / "tasks/copy_trading_zeroshot/mcp/evidence_projection.py"
+    if not proof.is_file() or cfg.get("signal_metadata_proof_sha256") != "4970d914091f5c98440f15f846e1f11414a90fcf9ef2821798d373e3a161f891" or sha256(proof.read_bytes()).hexdigest() != cfg["signal_metadata_proof_sha256"]:
+        p.error("Experiment profile differs from the frozen initial signal proof.")
+    if cfg.get("evidence_projection_sha256") != "66092fee3b848af9b48dace8d5802493e4d526abf637d53e3244690f5b40e651" or sha256(projection.read_bytes()).hexdigest() != cfg["evidence_projection_sha256"]:
+        p.error("Experiment profile differs from the frozen evidence projection.")
     prompt = ROOT / "tasks/copy_trading_zeroshot/harbor/instruction.md"
     prompt_digest = sha256(prompt.read_bytes()).hexdigest()
-    if cfg.get("task_instruction_sha256") != prompt_digest or prompt_digest != "9abc0f894356551c2bcf61555e8a7b69d2f96affbf868d45f79e5aaa7abed4da":
+    if cfg.get("task_instruction_sha256") != prompt_digest or prompt_digest != "0e1c13073630b40771a4c1a2c69f49a6a7363e99f1a26b85c1f1a75b3e01969b":
         p.error("Experiment profile differs from the frozen native task instruction.")
     entry = (ROOT / cfg["benchmark_config"]).resolve(strict=True)
     if entry.parent.parent != ROOT / "benchmarks/copy_trading_zeroshot":

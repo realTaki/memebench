@@ -27,11 +27,11 @@ can still provide indirect clues. Tool use is the agent's choice.
 
 All five native profiles now use the evaluator-side
 [evidence projection](../../tasks/copy_trading_zeroshot/mcp/evidence_projection.py)
-and the common direct-native P&L v4 protocol and
-`paper-aligned-copy-pnl-v3` instruction (frozen SHA-256 `9abc0f894356551c2bcf61555e8a7b69d2f96affbf868d45f79e5aaa7abed4da`). Previous prompt versions are separate historical conditions, not controls for this rerun. The treatment is configured by the
+and the common direct-native P&L v5 protocol and
+`paper-aligned-copy-pnl-v5-zeroshot-initial-metadata` instruction (frozen SHA-256 `0e1c13073630b40771a4c1a2c69f49a6a7363e99f1a26b85c1f1a75b3e01969b`). Previous prompt versions are separate historical conditions, not controls for this rerun. The treatment is configured by the
 trusted runner and recorded in the native job plan; it cannot be selected by
 the Agent. The evaluator applies it before local query artifacts are
-materialized. The [offline projection regression](../../tasks/tests/test_q1_evidence_projection.py)
+materialized, including initial name/symbol and launch metadata. In the no-name-symbol arm the initial pair is withheld; in no-basic-metadata launch URI is withheld with the existing lifecycle fields. All arms bind the same initial-signal metadata proof. The [offline projection regression](../../tasks/tests/test_q1_evidence_projection.py)
 checks the native mapping without model calls.
 
 ```sh

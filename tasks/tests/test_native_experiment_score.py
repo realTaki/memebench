@@ -23,6 +23,9 @@ class ScoreFixture(unittest.TestCase):
         self.dataset={"ref":"fixture","version":1,"task":{"ref":"fixture","version":1}}
         self.commit="a"*40;self.digest="b"*64;self.prompt=(s.PROMPT_VERSION,"c"*64)
         self.prompt_dict=dict(zip(s.PROMPT_FIELDS,self.prompt))
+        self.pack=b'{"schema":"fixture"}'
+        self.signal_fields=(s.SIGNAL_IDENTITY_POLICY,sha256(self.pack).hexdigest())
+        self.signal_doc=dict(zip(s.SIGNAL_FIELDS,self.signal_fields))
         self.qsha=sha256("".join(c["sample_id"]+"\n" for c in self.cases).encode()).hexdigest()
         self.full=self.ledger([False,False,False,True,False])
         self.arm=self.ledger([True,True,True,False,False])
@@ -32,12 +35,12 @@ class ScoreFixture(unittest.TestCase):
                      seconds=300 if st=="timeout" else 1.0,auth_mode="subscription_oauth")
                 for c,v,st in zip(self.cases,votes,statuses,strict=True)]
 
-    def test_frozen_v3_zeroshot_and_v4_modeling_prompt(self):
+    def test_frozen_v5_zeroshot_and_modeling_prompt(self):
         root=Path(__file__).resolve().parents[2]
-        self.assertEqual(s.PROMPT_VERSION,"paper-aligned-copy-pnl-v3")
+        self.assertEqual(s.PROMPT_VERSION,"paper-aligned-copy-pnl-v5-zeroshot-initial-metadata")
         self.assertEqual(sha256((root/s.PROMPT_PATH).read_bytes()).hexdigest(),s.PROMPT_SHA)
         template=(root/"tasks/copy_trading_modeling/harbor/instruction.md").read_bytes()
-        self.assertEqual(s.MODELING_PROMPT_VERSION,"paper-aligned-copy-pnl-v4-modeling-dynamic-t")
+        self.assertEqual(s.MODELING_PROMPT_VERSION,"paper-aligned-copy-pnl-v5-modeling-dynamic-t")
         self.assertEqual(sha256(template).hexdigest(),s.MODELING_TEMPLATE_SHA)
         rendered=template.decode().replace("{{SEED}}","42").replace("{{SIZE}}","200").replace("{{FIT_SECONDS}}","1800").replace("{{LIVE_SECONDS}}","6000")
         self.assertEqual(sha256(rendered.encode()).hexdigest(),s.MODELING_PROMPT_SHA)
@@ -48,8 +51,16 @@ class ScoreFixture(unittest.TestCase):
         for path in configs:
             profile=json.loads(path.read_text())
             self.assertEqual(s.pick(profile,s.PROMPT_FIELDS),(s.PROMPT_VERSION,s.PROMPT_SHA),path)
+            self.assertEqual(profile["signal_identity_policy"],s.SIGNAL_IDENTITY_POLICY)
+            self.assertEqual(profile["signal_metadata_proof_sha256"],s.SIGNAL_PROOF_SHA)
+            self.assertEqual(profile["evidence_projection_sha256"],s.PROJECTION_SHA)
+        self.assertEqual(sha256((root/s.SIGNAL_PROOF_PATH).read_bytes()).hexdigest(),s.SIGNAL_PROOF_SHA)
+        self.assertEqual(sha256((root/s.PROJECTION_PATH).read_bytes()).hexdigest(),s.PROJECTION_SHA)
+        self.assertEqual(s.signal_identity_proof(s.MODELING_MIN_SOURCE,(s.SIGNAL_IDENTITY_POLICY,s.SIGNAL_PROOF_SHA)),
+                         dict(zip(s.SIGNAL_FIELDS,(s.SIGNAL_IDENTITY_POLICY,s.SIGNAL_PROOF_SHA))))
+        with self.assertRaises(ValueError):s.qualified_modeling_source("2aa8d21084a1d8d0d3016f5c4d9f5f3e185d54fc")
 
-    def test_all_registered_v3_native_entries(self):
+    def test_all_registered_v5_native_entries(self):
         # Exercise each actual thin launcher through its exec boundary without
         # starting Harbor or reading real dataset rows.
         expected=0
@@ -106,7 +117,7 @@ class ScoreFixture(unittest.TestCase):
         prompt_doc=dict(zip(s.PROMPT_FIELDS,(s.MODELING_PROMPT_VERSION,digest)))
         cfg={"harness":s.SIMPLE,"model":s.LUNA,"reasoning_effort":"medium","provider_hosts":["chatgpt.com"]}
         def blob(commit,path,required=True):
-            return prompt if path.endswith("instruction.md") else json.dumps(cfg).encode()
+            return self.pack if path==s.SIGNAL_PROOF_PATH else prompt if path.endswith("instruction.md") else json.dumps(cfg).encode()
         with tempfile.TemporaryDirectory() as tmp:
             job=Path(tmp)
             ids=[i.to_bytes(16,"big") for i in range(1,self.n+1)]
@@ -117,7 +128,7 @@ class ScoreFixture(unittest.TestCase):
                     "cutoff":"2024-01-01","ordered_identity_sha256":cohort,"cases":cases}
             rsha=save(job/"private/roster/roster.json",roster)
             plan={"schema":"memebench-native-modeling-plan-v1","commit":self.commit,"synthetic":False,
-                  "evaluation_protocol":s.MODELING_PROTOCOL,"history_policy":s.MODELING_HISTORY_POLICY,**prompt_doc,"seed":42,"size":5,"paper_sample":True,
+                  "evaluation_protocol":s.MODELING_PROTOCOL,"history_policy":s.MODELING_HISTORY_POLICY,**self.signal_doc,**prompt_doc,"seed":42,"size":5,"paper_sample":True,
                   "fit_seconds":1800,"shared_live_seconds":150,"native_trials":1,"cutoff":"2024-01-01",
                   "roster_sha256":rsha,"ordered_identity_sha256":cohort,"network_policy":s.NETWORK_POLICY,
                   "execution_topology":"two-agents-shared-mcp","mcp_source_commit":self.commit,
@@ -126,7 +137,7 @@ class ScoreFixture(unittest.TestCase):
             receipt={"task":"copy_trading_modeling","synthetic":False,"seed":42,"paper_sample":True,
                      "decisions":5,"cutoff":"2024-01-01","roster_sha256":rsha,"fit_limit_seconds":1800,
                      "shared_live_limit_seconds":150,"fit_elapsed_ns":30_000_000_000,"live_elapsed_ns":90_000_000_000,
-                     "metrics":{"scored_cases":5,"followed_cases":1},"history_policy":s.MODELING_HISTORY_POLICY,
+                     "metrics":{"scored_cases":5,"followed_cases":1},"history_policy":s.MODELING_HISTORY_POLICY,**self.signal_doc,
                      "history_final_cutoff":cases[-1]["signal_time"],"history_final_before_block":cases[-1]["signal_block"]}
             save(job/"batch-plan.json",plan)
             save(job/"private/mcp-evidence/result.json",receipt)
@@ -161,6 +172,7 @@ class ScoreFixture(unittest.TestCase):
                  "provider_identity":{"requested_model":s.LUNA,"returned_model":s.LUNA,"transport":"native-direct"}})
             with (patch.object(s,"N",self.n),patch.object(s,"MODELING_PROMPT_SHA",digest),
                   patch.object(s,"MODELING_TEMPLATE_SHA",sha256(prompt).hexdigest()),
+                  patch.object(s,"SIGNAL_PROOF_SHA",self.signal_fields[1]),
                   patch.object(s,"dataset_identity",return_value=self.dataset),patch.object(s,"git_blob",side_effect=blob),
                   patch.object(s,"qualified_modeling_source"),patch.object(s,"evaluator_identity",return_value={"core":"same"}),
                   patch.object(s,"modeling_overlay_source",return_value="e"*64),
@@ -170,6 +182,7 @@ class ScoreFixture(unittest.TestCase):
                 self.assertEqual(report["native_agent_phase_seconds"],121)
                 self.assertEqual(report["provider_usage"]["usage"]["input_tokens_reported"],50)
                 self.assertEqual(report["provenance"]["ordered_identity_sha256"],cohort)
+                self.assertEqual(s.pick(report["provenance"],s.SIGNAL_FIELDS),self.signal_fields)
                 self.assertEqual(report["provenance"]["progressive_history"]["verified_signal_boundaries"],5)
                 self.assertEqual(report["provenance"]["mcp_source"]["service_overlay_sha256"],"e"*64)
                 self.assertEqual(report["provenance"]["mcp_source"]["declared_image_build_source_sha256"],"f"*64)
@@ -192,24 +205,31 @@ class ScoreFixture(unittest.TestCase):
                 save(job/"batch-plan.json",plan);save(job/"batch-result.json",prior)
                 with self.assertRaises(ValueError):s.load_modeling(s.PI,job)
 
-    def test_source_profile_exact_and_implicit_full(self):
+    def test_source_profile_exact_and_required_full(self):
         config=json.dumps({"harness":s.SIMPLE,"model":s.LUNA,"reasoning_effort":"medium"}).encode()
         prompt=b"fixture prompt\n";projection=b"fixture mask module"
-        blobs={s.PROMPT_PATH:prompt,s.SERVICE_PATH:b"def full(): pass"}
+        blobs={s.PROMPT_PATH:prompt,s.SIGNAL_PROOF_PATH:self.pack}
         def blob(commit,path,required=True):
             if path.endswith("/config.json"):return config
             return blobs.get(path)
         correct=(s.PROMPT_VERSION,sha256(prompt).hexdigest())
-        with patch.object(s,"git_blob",side_effect=blob), patch.object(s,"PROMPT_SHA",correct[1]):
-            path,digest=s.source_profile(self.commit,s.SIMPLE,s.LUNA,"full",correct,None,baseline_commit=self.commit)
-            self.assertEqual(digest,sha256(config).hexdigest())
+        with (patch.object(s,"git_blob",side_effect=blob), patch.object(s,"PROMPT_SHA",correct[1]),
+              patch.object(s,"SIGNAL_PROOF_SHA",self.signal_fields[1]),patch.object(s,"PROJECTION_SHA",sha256(projection).hexdigest())):
             with self.assertRaises(ValueError):
-                s.source_profile(self.commit,s.SIMPLE,s.LUNA,"no-comments",correct,None,baseline_commit=self.commit)
+                s.source_profile(self.commit,s.SIMPLE,s.LUNA,"full",correct,None)
+            blobs[s.PROJECTION_PATH]=projection
+            path,digest=s.source_profile(self.commit,s.SIMPLE,s.LUNA,"full",correct,sha256(projection).hexdigest())
+            self.assertEqual(digest,sha256(config).hexdigest())
+            self.assertEqual(s.signal_identity_proof(self.commit,self.signal_fields),self.signal_doc)
+            with self.assertRaisesRegex(ValueError,"proof"):
+                s.signal_identity_proof(self.commit,(s.SIGNAL_IDENTITY_POLICY,"0"*64))
+            with self.assertRaises(ValueError):
+                s.source_profile(self.commit,s.SIMPLE,s.LUNA,"no-comments",correct,None)
             blobs[s.PROJECTION_PATH]=projection
             self.assertEqual(s.source_profile(self.commit,s.SIMPLE,s.LUNA,"no-comments",correct,
-                sha256(projection).hexdigest(),baseline_commit=None),(path,digest))
+                sha256(projection).hexdigest()),(path,digest))
             with self.assertRaises(ValueError):
-                s.source_profile(self.commit,s.SIMPLE,s.LUNA,"no-comments",correct,"bad",baseline_commit=None)
+                s.source_profile(self.commit,s.SIMPLE,s.LUNA,"no-comments",correct,"bad")
 
     def write_job(self,job):
         def save(path,obj):
@@ -219,7 +239,7 @@ class ScoreFixture(unittest.TestCase):
         plan={"evaluation_protocol":s.PROTOCOL,"commit":self.commit,"seed":42,"size":self.n,
               "paper_sample":True,"synthetic":False,"official_cohort":True,"queue_sha256":self.qsha,
               "network_policy":s.NETWORK_POLICY,
-              **self.prompt_dict,**projection}
+              **self.prompt_dict,**projection,**self.signal_doc}
         roster={"schema":"memebench-zeroshot-roster-v1","dataset":self.dataset,"release":self.release,
                 "seed":42,"size":self.n,"paper_only":True,"queue_sha256":self.qsha,
                 "commit":self.commit,"cases":self.cases}
@@ -238,7 +258,7 @@ class ScoreFixture(unittest.TestCase):
         system={"evaluation_protocol":s.PROTOCOL,"model":s.LUNA,"requested_model":s.LUNA,
                 "returned_model":s.LUNA,"provider":"openai-codex","reasoning_effort":"medium",
                 "auth_mode":"subscription_oauth","harness":s.SIMPLE,"harness_version":"fixture",
-                **self.prompt_dict,**projection}
+                **self.prompt_dict,**projection,**self.signal_doc}
         save(job/"aggregate.json",{"system":system,"task":"copy_trading","dataset":self.dataset,
             "code_commit":self.commit,"configuration":{"path":"fixture/config.json","sha256":"f"*64},
             "queue":{"seed":42,"count":self.n,"paper_only":True},"metrics":metrics,
@@ -254,7 +274,7 @@ class ScoreFixture(unittest.TestCase):
             ev={**{k:v[k] for k in ("item","sample_id","release","follow")},
                 "status":"unanswered" if timed_out else "submitted",
                 "submitted_at":None if timed_out else "2024-01-01T00:00:01Z","roster_sha256":roster_sha,
-                "synthetic":False,**projection}
+                "synthetic":False,**projection,**self.signal_doc}
             if timed_out:ev["follow"]=None
             h=save(folder/"artifacts/evidence/result.json",ev)
             save(folder/"agent/task-instruction.json",self.prompt_dict)
@@ -267,14 +287,15 @@ class ScoreFixture(unittest.TestCase):
         save(job/"batch-result.json",{"evaluation_protocol":s.PROTOCOL,"synthetic":False,"official_cohort":True,
             "seed":42,"size":self.n,"scored_cases":self.n,"ledger_sha256":ledger_sha,"metrics":metrics,
             "status_counts":{"answered":self.n-1,"timeout":1,"no_answer":0},"cases":details,
-            "provider_usage":{"models":[s.LUNA],"terminal_responses":20},**self.prompt_dict,**projection})
+            "provider_usage":{"models":[s.LUNA],"terminal_responses":20},**self.prompt_dict,**projection,**self.signal_doc})
 
     def test_selected_native_receipts_and_tampering(self):
         with tempfile.TemporaryDirectory() as tmp:
             job=Path(tmp)/"job";self.write_job(job)
             with (patch.object(s,"N",self.n),patch.object(s,"QUEUE_SHA",self.qsha),
-                  patch.object(s,"PROMPT_SHA",self.prompt[1]),
-                  patch.object(s,"git_blob",return_value=json.dumps({"provider_hosts":["chatgpt.com"],"context_window_tokens":272000}).encode()),
+                  patch.object(s,"PROMPT_SHA",self.prompt[1]),patch.object(s,"SIGNAL_PROOF_SHA",self.signal_fields[1]),
+                  patch.object(s,"PROJECTION_SHA",self.digest),
+                  patch.object(s,"git_blob",side_effect=lambda commit,path,**k:self.pack if path==s.SIGNAL_PROOF_PATH else json.dumps({"provider_hosts":["chatgpt.com"],"context_window_tokens":272000}).encode()),
                   patch.object(s,"receipt",return_value=self.release),
                   patch.object(s,"dataset_identity",return_value=self.dataset),
                   patch.object(s,"source_profile",return_value=("fixture/config.json","f"*64))):
@@ -292,6 +313,7 @@ class ScoreFixture(unittest.TestCase):
                 self.assertNotIn("192.0.2.1",json.dumps(result["provenance"]))
                 self.assertEqual(result["provenance"]["evidence_projection"],"no-comments")
                 self.assertEqual(result["provenance"]["evidence_projection_sha256"],self.digest)
+                self.assertEqual(s.pick(result["provenance"],s.SIGNAL_FIELDS),self.signal_fields)
                 # An aborted consumed attempt is retained in usage, but its
                 # missing end time never becomes a zero-second duration.
                 interrupted=job/"case-001__failed/artifacts/evidence/provider.jsonl"
@@ -314,6 +336,13 @@ class ScoreFixture(unittest.TestCase):
                 orig=ev.read_text();ev.write_text(orig+" ")
                 with self.assertRaisesRegex(ValueError,"evidence"):s.load_arm("no-comments",job)
                 ev.write_text(orig)
+                summary=job/"batch-result.json"; old_summary=summary.read_text(); evdoc=json.loads(orig)
+                evdoc["signal_metadata_proof_sha256"]="1"*64
+                tampered=json.dumps(evdoc);ev.write_text(tampered)
+                changed=json.loads(old_summary);changed["cases"][0]["evidence_sha256"]=sha256(tampered.encode()).hexdigest()
+                summary.write_text(json.dumps(changed))
+                with self.assertRaisesRegex(ValueError,"metadata proof"):s.load_arm("no-comments",job)
+                ev.write_text(orig);summary.write_text(old_summary)
                 ledger=job/"private/decisions.json";ledger.write_text(ledger.read_text()+" ")
                 with self.assertRaisesRegex(ValueError,"cohort"):s.load_arm("no-comments",job)
 

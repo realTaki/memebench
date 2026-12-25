@@ -1,9 +1,8 @@
 """Analyze completed, matched native P&L Harbor experiments (no inference).
 
-Historical V9 and completed native prompt-v2 scores keep their original pinned scripts and reports. This entry
-accepts only the paper-aligned direct-v4 / prompt-v3 200-case cohort. A reviewed earlier
-v4 full control lacking projection metadata can be named by its exact commit;
-it is never relabeled as a masked arm. The canonical replay remains primary.
+Historical results retain their original pinned scripts and reports. This entry
+accepts only the paper-aligned direct-v5 / prompt-v5 200-case cohort, including
+explicit projection and launch identity proof. The canonical replay remains primary.
 """
 import argparse
 from datetime import datetime
@@ -31,25 +30,29 @@ from tasks.copy_trading_zeroshot.harbor_batch import reconcile_trial, participan
 from tasks.copy_trading_zeroshot.release import COHORTS, dataset_identity, receipt, verify_files
 from tasks.copy_trading_zeroshot.score_run import FIELDS, PREDICTION, SCORING, load_json, replay_metrics
 
-PROTOCOL = "local-query-artifact-native-direct-pnl-v4"
-PROMPT_VERSION = "paper-aligned-copy-pnl-v3"
-PROMPT_SHA = "9abc0f894356551c2bcf61555e8a7b69d2f96affbf868d45f79e5aaa7abed4da"
+PROTOCOL = "local-query-artifact-native-direct-pnl-v5"
+PROMPT_VERSION = "paper-aligned-copy-pnl-v5-zeroshot-initial-metadata"
+PROMPT_SHA = "0e1c13073630b40771a4c1a2c69f49a6a7363e99f1a26b85c1f1a75b3e01969b"
 NETWORK_POLICY = "native-provider-ipv4-https-and-mcp"
-MODELING_PROTOCOL = "local-query-artifact-native-direct-pnl-v4-modeling-dynamic-t"
-MODELING_PROMPT_VERSION = "paper-aligned-copy-pnl-v4-modeling-dynamic-t"
+MODELING_PROTOCOL = "local-query-artifact-native-direct-pnl-v5-modeling-dynamic-t"
+MODELING_PROMPT_VERSION = "paper-aligned-copy-pnl-v5-modeling-dynamic-t"
 MODELING_HISTORY_POLICY = "progressive-asof-current-signal-v1"
-MODELING_MIN_SOURCE = "2aa8d21084a1d8d0d3016f5c4d9f5f3e185d54fc"
-MODELING_TEMPLATE_SHA = "ca13c9d4845b647dea8be6fb0aaabb8ba2ab3f51eb88300fd4470ad77a6f0439"
-MODELING_PROMPT_SHA = "89677abd58f3ccc7c435590e36e0010c48b3ffc4971731615d06c4d7e08c7a13"
+MODELING_MIN_SOURCE = "5821bf7bb2ebe1324900bec796d358dd5ffe326a"
+MODELING_TEMPLATE_SHA = "cfd1eef97f8714f7049235d2a2bc7645e96de2787fc2ec0b68226838010bc79d"
+MODELING_PROMPT_SHA = "381d2b69bb3dc2182f1f47f38cb2f8a2d8c0eb1036df48bfb171964be144f484"
 PROMPT_PATH = "tasks/copy_trading_zeroshot/harbor/instruction.md"
 PROJECTION_PATH = "tasks/copy_trading_zeroshot/mcp/evidence_projection.py"
-SERVICE_PATH = "tasks/copy_trading_zeroshot/harbor_service.py"
+PROJECTION_SHA = "66092fee3b848af9b48dace8d5802493e4d526abf637d53e3244690f5b40e651"
 QUEUE_SHA = COHORTS[200][1]
 N = 200
 MEASURES = ("follow_rate_pct", "gross_buy_usd", "realized_pnl_usd", "return_pct")
 STATUSES = ("answered", "timeout", "no_answer")
 PROJECTION_FIELDS = ("evidence_projection", "evidence_projection_sha256")
 PROMPT_FIELDS = ("task_instruction_version", "task_instruction_sha256")
+SIGNAL_FIELDS = ("signal_identity_policy", "signal_metadata_proof_sha256")
+SIGNAL_IDENTITY_POLICY = "launch-tx-initial-metadata-before-signal-v1"
+SIGNAL_PROOF_PATH = "datasets/launches/launch_identity_supplement.json"
+SIGNAL_PROOF_SHA = "4970d914091f5c98440f15f846e1f11414a90fcf9ef2821798d373e3a161f891"
 LUNA, SOL, ASTRA = "gpt-6-luna", "gpt-6.2-sol", "gpt-6.3-astra"
 SIMPLE, PI, CODEX = "simple-agent", "pi-agent-session", "codex-sdk"
 ARMS = {
@@ -95,7 +98,7 @@ def pick(doc, fields):
     return tuple(doc.get(k) for k in fields)
 
 
-def source_profile(commit, harness, model, projection, prompt, projection_digest, *, baseline_commit):
+def source_profile(commit, harness, model, projection, prompt, projection_digest):
     config_path=f"benchmarks/copy_trading_zeroshot/{harness}+{MODEL_LABEL[model]}-Medium/config.json"
     config_bytes=git_blob(commit,config_path)
     cfg=load_json(config_bytes)
@@ -103,22 +106,18 @@ def source_profile(commit, harness, model, projection, prompt, projection_digest
             "Pinned benchmark configuration differs")
     require(prompt==(PROMPT_VERSION,PROMPT_SHA) and hash_bytes(git_blob(commit,PROMPT_PATH))==prompt[1],
             "Pinned task prompt differs")
-    pure=git_blob(commit,PROJECTION_PATH,required=False)
-    if projection_digest is None:
-        require(projection=="full" and baseline_commit and pure is None
-                and b"evidence_projection" not in git_blob(commit,SERVICE_PATH),
-                "Missing evidence projection proof outside reviewed unmasked baseline")
-        # Permit a later site-only commit with exactly the reviewed task and
-        # harness source tree, not an arbitrary preprojection revision.
-        if commit!=baseline_commit:
-            unchanged=subprocess.run(["git","diff","--quiet",baseline_commit,commit,"--",
-                "tasks","benchmarks","package.json","package-lock.json"],cwd=ROOT,
-                stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0
-            require(unchanged,"Unmasked baseline runtime differs from reviewed source")
-    else:
-        require(pure is not None and hash_bytes(pure)==projection_digest,
-                "Pinned evidence projection source differs")
+    pure=git_blob(commit,PROJECTION_PATH)
+    require(projection_digest==PROJECTION_SHA and hash_bytes(pure)==projection_digest,
+            "Pinned evidence projection source differs or is missing")
     return config_path,hash_bytes(config_bytes)
+
+
+def signal_identity_proof(commit, fields):
+    policy,digest=fields
+    require(policy==SIGNAL_IDENTITY_POLICY and digest==SIGNAL_PROOF_SHA,"Missing or invalid initial signal metadata proof")
+    require(hash_bytes(git_blob(commit,SIGNAL_PROOF_PATH))==digest,
+            "Initial signal metadata proof differs from pinned source")
+    return dict(zip(SIGNAL_FIELDS,fields))
 
 
 def load_replay(examples,cases):
@@ -247,8 +246,8 @@ def network_receipt(source,plan,cfg):
             "execution_topology":plan.get("execution_topology","job-scoped-mcp")}
 
 
-def verify_case_artifacts(job,summary,ledger,expected_roster_hash,prompt,projection,projection_digest,
-                          *,harness,model,baseline_commit):
+def verify_case_artifacts(job,summary,ledger,expected_roster_hash,prompt,projection,projection_digest,signal_fields,
+                          *,harness,model):
     """Check the reconciler's selected evidence and native prompt receipts."""
     sources=source_jobs(job)
     plans={};selected=[];networks=[]
@@ -263,9 +262,10 @@ def verify_case_artifacts(job,summary,ledger,expected_roster_hash,prompt,project
                     and plan["queue_sha256"]==QUEUE_SHA and plan["roster_sha256"]==expected_roster_hash,
                     "Recovery source does not match cohort/prompt")
             fields=pick(plan,PROJECTION_FIELDS)
-            require(fields==((None,None) if projection_digest is None else (projection,projection_digest)),
-                    "Recovery source used different evidence")
-            config,_=source_profile(plan["commit"],harness,model,projection,prompt,projection_digest,baseline_commit=baseline_commit)
+            require(fields==(projection,projection_digest),"Recovery source used different evidence")
+            require(pick(plan,SIGNAL_FIELDS)==signal_fields,"Recovery source used different initial signal metadata proof")
+            signal_identity_proof(plan["commit"],signal_fields)
+            config,_=source_profile(plan["commit"],harness,model,projection,prompt,projection_digest)
             cfg=load_json(git_blob(plan["commit"],config))
             net=network_receipt(source,plan,cfg)
             networks.append(net)
@@ -282,8 +282,9 @@ def verify_case_artifacts(job,summary,ledger,expected_roster_hash,prompt,project
                 and ev["sample_id"]==row["sample_id"] and ev["release"]==row["release"]
                 and ev["roster_sha256"]==expected_roster_hash and ev["synthetic"] is False,
                 "MCP selected evidence differs")
-        require(pick(ev,PROJECTION_FIELDS)==((None,None) if projection_digest is None else (projection,projection_digest)),
+        require(pick(ev,PROJECTION_FIELDS)==(projection,projection_digest),
                 "Selected evidence used another projection")
+        require(pick(ev,SIGNAL_FIELDS)==signal_fields,"Selected evidence used different initial signal metadata proof")
         native_prompt,_=read(folder/"agent/task-instruction.json")
         require(pick(native_prompt,PROMPT_FIELDS)==prompt,"Actual trial prompt receipt differs")
         trial,_=read(folder/"result.json")
@@ -298,7 +299,7 @@ def verify_case_artifacts(job,summary,ledger,expected_roster_hash,prompt,project
     return selected,networks
 
 
-def load_arm(name,job,*,baseline_commit=None):
+def load_arm(name,job):
     harness,model,projection=ARMS[name]
     plan,plan_sha=read(job/"batch-plan.json")
     summary,batch_sha=read(job/"batch-result.json")
@@ -315,10 +316,12 @@ def load_arm(name,job,*,baseline_commit=None):
     require(fields==pick(summary,PROJECTION_FIELDS)==pick(sysmeta,PROJECTION_FIELDS),
             "Evidence projection lineage differs")
     projection_digest=fields[1]
-    require(fields==((None,None) if projection_digest is None else (projection,projection_digest)),
+    require(fields==(projection,projection_digest) and projection_digest is not None,
             "Experiment arm/actual projection mismatch")
-    config,config_sha=source_profile(plan["commit"],harness,model,projection,prompt,projection_digest,
-                                    baseline_commit=baseline_commit)
+    signal_fields=pick(plan,SIGNAL_FIELDS)
+    require(signal_fields==pick(summary,SIGNAL_FIELDS)==pick(sysmeta,SIGNAL_FIELDS),"Initial signal metadata lineage differs")
+    signal_proof=signal_identity_proof(plan["commit"],signal_fields)
+    config,config_sha=source_profile(plan["commit"],harness,model,projection,prompt,projection_digest)
     require(agg["configuration"]=={"path":config,"sha256":config_sha}
             and agg["code_commit"]==plan["commit"],"Aggregate source/config differs")
     require(sysmeta["harness"]==harness and sysmeta["requested_model"]==model
@@ -357,8 +360,8 @@ def load_arm(name,job,*,baseline_commit=None):
                 "Unresolved or invalid selected decision")
     status_counts={s:sum(row["status"]==s for row in ledger) for s in STATUSES}
     require(summary["status_counts"]==status_counts,"Native status counts differ")
-    selected,network=verify_case_artifacts(job,summary,ledger,roster_sha,prompt,projection,projection_digest,
-                          harness=harness,model=model,baseline_commit=baseline_commit)
+    selected,network=verify_case_artifacts(job,summary,ledger,roster_sha,prompt,projection,projection_digest,signal_fields,
+                          harness=harness,model=model)
     cfg=load_json(git_blob(plan["commit"],config))
     telemetry=attempt_report(job,selected,ledger,harness)
     return {"cases":cases,"ledger":ledger,"metrics":agg["metrics"],"status_counts":status_counts,"observations":telemetry,
@@ -368,7 +371,7 @@ def load_arm(name,job,*,baseline_commit=None):
                           "task_instruction_version":prompt[0],"task_instruction_sha256":prompt[1],
                           "evaluation_protocol":PROTOCOL,"evidence_projection":projection,
                           "evidence_projection_sha256":projection_digest,
-                          "implicit_full_baseline":projection_digest is None,
+                          **signal_proof,
                           "runtime_configuration":{k:cfg[k] for k in ("provider_hosts","context_window_tokens","context_reserve_tokens") if k in cfg},
                           "native_network_receipts":network,"harness":harness,"harness_version":sysmeta["harness_version"],
                           "model":model,"returned_model":observed,
@@ -431,8 +434,11 @@ def build_report(question,evidence,rows):
     prompts={evidence[n]["provenance"]["task_instruction_sha256"] for n in names}
     digests={evidence[n]["provenance"]["evidence_projection_sha256"] for n in names
              if evidence[n]["provenance"]["evidence_projection_sha256"] is not None}
-    require(len(prompts)==1 and len(digests)<=1,"Arms have different prompt or evidence projection versions")
-    if question=="Q1":require(len(digests)==1,"Missing Q1 treatment source")
+    metadata={pick(evidence[n]["provenance"],SIGNAL_FIELDS) for n in names}
+    require(prompts=={PROMPT_SHA} and digests=={PROJECTION_SHA} and metadata=={(SIGNAL_IDENTITY_POLICY,SIGNAL_PROOF_SHA)},
+            "Arms have different prompt, evidence projection, or initial signal metadata versions")
+    signal_fields=next(iter(metadata))
+    require(signal_fields[0]==SIGNAL_IDENTITY_POLICY and signal_fields[1] is not None,"Missing arm metadata proof")
     arms={}
     for name in names:
         e=evidence[name]
@@ -447,7 +453,7 @@ def build_report(question,evidence,rows):
             "queue":{"seed":42,"count":N,"paper_only":True,"sha256":QUEUE_SHA},
             "dataset":dataset_identity(),"evaluation_protocol":PROTOCOL,
             "task_instruction_version":PROMPT_VERSION,"task_instruction_sha256":next(iter(prompts)),
-            "evidence_projection_sha256":next(iter(digests),None),"arms":arms,"contrasts":contrasts,
+            "evidence_projection_sha256":next(iter(digests)),**dict(zip(SIGNAL_FIELDS,signal_fields)),"arms":arms,"contrasts":contrasts,
             "primary_endpoint":"total realized simulated USD P&L over all 200 cases",
             "scorer_sha256":hash_bytes((ROOT/"tasks/copy_trading_zeroshot/score_run.py").read_bytes()),
             "analysis_sha256":hash_bytes(Path(__file__).read_bytes()),
@@ -476,7 +482,7 @@ def qualified_modeling_source(commit):
     source_commit(commit)
     require(subprocess.run(["git","merge-base","--is-ancestor",MODELING_MIN_SOURCE,commit],cwd=ROOT,
                 stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0,
-            "Modeling runtime predates qualified progressive history")
+            "Modeling runtime predates the qualified v5 initial metadata and progressive history source")
 
 
 def modeling_overlay_source(commit, directory):
@@ -505,7 +511,7 @@ def mcp_image_source_fingerprint(commit):
     source_commit(commit)
     paths=["tasks/copy_trading_zeroshot","tasks/copy_trading_modeling","tasks/input_releases.py",
            "kaggle-kit/mount.py","kaggle-kit/compatibility/synthetic_cases.py",
-           "tasks/_harbor/serve.py","tasks/_harbor/Dockerfile","LICENSE"]
+           "tasks/_harbor/serve.py","tasks/_harbor/Dockerfile","LICENSE",SIGNAL_PROOF_PATH]
     names=subprocess.check_output(["git","ls-tree","-r","--name-only","-z",commit,"--",*paths],cwd=ROOT).decode().split("\0")
     names=[n for n in names if n and "/harbor/" not in n and
            (n.endswith((".py",".json","requirements-mcp.txt","Dockerfile")) or n=="LICENSE")]
@@ -608,9 +614,14 @@ def load_modeling(harness,job):
     raw=template.decode()
     rendered=raw.replace("{{SEED}}","42").replace("{{SIZE}}",str(N)).replace("{{FIT_SECONDS}}","1800").replace("{{LIVE_SECONDS}}",str(30*N))
     require(hash_bytes(rendered.encode())==MODELING_PROMPT_SHA,"Modeling rendered task differs")
+    signal_fields=pick(plan,SIGNAL_FIELDS)
+    require(signal_fields==pick(receipt_doc,SIGNAL_FIELDS),"Modeling initial signal metadata lineage differs")
+    signal_proof=signal_identity_proof(plan["commit"],signal_fields)
     net=network_receipt(job,plan,cfg)
     progressive=modeling_history_proof(job,plan,receipt_doc,roster)
     source=modeling_source_proof(job,plan)
+    signal_identity_proof(source["service_source_commit"],signal_fields)
+    signal_identity_proof(source["image_source_commit"],signal_fields)
     native,_=read(job/"native-job-input.json");agents=native["agents"]
     require(len(agents)==1 and agents[0]["model_name"]==LUNA and agents[0]["kwargs"]["harness"]==harness
             and pick(agents[0]["kwargs"],PROMPT_FIELDS)==(MODELING_PROMPT_VERSION,MODELING_PROMPT_SHA)
@@ -641,7 +652,7 @@ def load_modeling(harness,job):
                           "cutoff":plan["cutoff"],"ordered_identity_sha256":plan["ordered_identity_sha256"],
                           "task_instruction_version":MODELING_PROMPT_VERSION,"task_instruction_sha256":MODELING_PROMPT_SHA,
                           "task_instruction_template_sha256":MODELING_TEMPLATE_SHA,
-                          "protocol":MODELING_PROTOCOL,"configuration":{"path":config,"sha256":hash_bytes(cfg_bytes)},
+                          "protocol":MODELING_PROTOCOL,**signal_proof,"configuration":{"path":config,"sha256":hash_bytes(cfg_bytes)},
                           "runtime_configuration":{k:cfg[k] for k in ("provider_hosts","context_window_tokens","context_reserve_tokens") if k in cfg},
                           "network":net,"progressive_history":progressive,"mcp_source":source,"harness":harness,"requested_model":LUNA,"returned_model":identity},
             "attempt_scope":"This complete native job only. Abandoned, incompatible prompt versions are separately archived, never pooled."}
@@ -656,7 +667,6 @@ def main():
                    help="Completed reconciled ZeroShot job directory for each requested arm; 'full' is reusable.")
     p.add_argument("--modeling-job",action="append",default=[],metavar="HARNESS=PATH",
                    help="Separate completed Modeling run, all three harnesses if supplied.")
-    p.add_argument("--unmasked-baseline-commit",help="Exact reviewed v4 source commit for full jobs executed before projection fields existed")
     a=p.parse_args()
     jobs={}
     for arg in a.job:
@@ -669,7 +679,7 @@ def main():
     verify_files(a.shared,a.examples)
     reports={}
     if needed:
-        evidence={name:load_arm(name,jobs[name],baseline_commit=a.unmasked_baseline_commit) for name in needed}
+        evidence={name:load_arm(name,jobs[name]) for name in needed}
         common=evidence["full"]["cases"]
         rows=load_replay(a.examples,common)
         reports.update({q:build_report(q,evidence,rows) for q in questions})
@@ -682,11 +692,12 @@ def main():
             modeling_jobs[name]=Path(path).resolve(strict=True)
         if set(modeling_jobs)!={SIMPLE,PI,CODEX}:p.error("Expected all three Modeling harness jobs")
         modeled={h:load_modeling(h,job) for h,job in modeling_jobs.items()}
-        require(len({(e["provenance"]["cutoff"],e["provenance"]["ordered_identity_sha256"]) for e in modeled.values()})==1,
-                "Modeling arms differ in cutoff or ordered signal cohort")
+        require(len({(e["provenance"]["cutoff"],e["provenance"]["ordered_identity_sha256"],pick(e["provenance"],SIGNAL_FIELDS)) for e in modeled.values()})==1,
+                "Modeling arms differ in cutoff, ordered signal cohort or initial signal metadata")
         reports["Modeling"]={"arms":modeled,"seed":42,"size":N,
             "evaluation_protocol":MODELING_PROTOCOL,"task_instruction_version":MODELING_PROMPT_VERSION,
             "task_instruction_sha256":MODELING_PROMPT_SHA,"history_policy":MODELING_HISTORY_POLICY,
+            **dict(zip(SIGNAL_FIELDS,pick(next(iter(modeled.values()))["provenance"],SIGNAL_FIELDS))),
             "scope":"Separate progressive as-of fit+live persistent sessions; not the ZeroShot paper cohort."}
     print(json.dumps(reports,indent=2,allow_nan=False))
 
