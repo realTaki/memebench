@@ -64,15 +64,19 @@ def source_signature(commit, config):
     return sha256(tree).hexdigest()
 
 
+def design_value(task, key):
+    return DESIGN["conditions"][task].get(key, DESIGN.get(key))
+
+
 def verify_prompt(task, plan):
     condition = DESIGN["conditions"][task]
-    need(plan["task_instruction_version"] == DESIGN["task_instruction_version"],
+    need(plan["task_instruction_version"] == design_value(task, "task_instruction_version"),
          "Wrong Q4 task instruction version")
     need(plan["task_instruction_sha256"] == condition["task_instruction_sha256"],
-         "Task instruction was not the frozen v3 instruction")
+         "Task instruction was not the frozen instruction")
     raw = source_bytes(plan["commit"], f"tasks/{task}/harbor/instruction.md")
     need(sha256(raw).hexdigest() == condition["task_instruction_template_sha256"],
-         "Pinned task template differs from the frozen v3 source")
+         "Pinned task template differs from the frozen source")
     if task == "copy_trading_modeling":
         # Native run.py renders these four placeholders from the fixed cohort.
         raw = (raw.decode().replace("{{SEED}}", str(DESIGN["seed"]))
@@ -80,11 +84,48 @@ def verify_prompt(task, plan):
                .replace("{{FIT_SECONDS}}", str(condition["fit_seconds"]))
                .replace("{{LIVE_SECONDS}}", str(condition["shared_live_seconds"]))).encode()
     need(sha256(raw).hexdigest() == plan["task_instruction_sha256"],
-         "Pinned source does not reproduce the recorded v3 instruction")
+         "Pinned source does not reproduce the recorded instruction")
     need(subprocess.run(["git", "merge-base", "--is-ancestor",
-                         DESIGN["minimum_execution_source_commit"], plan["commit"]],
+                         design_value(task, "minimum_execution_source_commit"), plan["commit"]],
                         cwd=ROOT, check=False).returncode == 0,
-         "Execution source predates the final v3 and native session logging condition")
+         "Execution source predates the task-specific qualified prompt/evaluator and session logging condition")
+
+
+def verify_modeling_history(job, plan, receipt, roster):
+    """Keep only dynamic-as-of runs; check the actual per-signal history receipts."""
+    task = "copy_trading_modeling"
+    policy = DESIGN["conditions"][task]["history_policy"]
+    need(plan.get("history_policy") == receipt.get("history_policy") == policy,
+         "Retired fixed-cutoff or different Modeling history condition")
+    cases = roster["cases"]
+    raw = (job / "private/mcp-evidence/accepted-times.jsonl").read_text()
+    timings = [json.loads(line) for line in raw.splitlines()]
+    need(len(timings) == len(cases) == DESIGN["size"], "Incomplete dynamic history receipts")
+    for actual, case in zip(timings, cases, strict=True):
+        need((actual["ordinal"], actual["history_cutoff"], actual["history_before_block"]) ==
+             (case["ordinal"], case["signal_time"], case["signal_block"]),
+             "Progressive history boundary differs from its issued signal")
+    need((receipt["history_final_cutoff"], receipt["history_final_before_block"]) ==
+         (cases[-1]["signal_time"], cases[-1]["signal_block"]),
+         "Final Modeling history boundary differs from the issued roster")
+    mcp_commit = plan.get("mcp_source_commit", plan["commit"])
+    need(subprocess.run(["git", "merge-base", "--is-ancestor",
+                         design_value(task, "minimum_execution_source_commit"), mcp_commit],
+                        cwd=ROOT, check=False).returncode == 0,
+         "MCP evaluator source predates the dynamic history condition")
+    # If this task joined a previously deployed shared image, retain the
+    # actual base and exact service overlay evidence; do not label it a full
+    # rebuild or assume equivalent source for a later repetition.
+    image_commit = plan.get("mcp_image_source_commit", mcp_commit)
+    service_sha = plan.get("mcp_service_source_sha256")
+    if "mcp_image_source_commit" in plan:
+        lane, _ = read(job / "private/mcp-evidence/lane-config.json")
+        need(service_sha is not None and lane.get("MEME_MCP_SERVICE_SOURCE_SHA256") == service_sha
+             and lane.get("MEME_MCP_SERVICE_SOURCE_COMMIT") == mcp_commit,
+             "Modeling service overlay source receipt mismatch")
+    return {"history_policy":policy, "mcp_image_source_commit":image_commit,
+            "mcp_image_source_sha256":source_signature(image_commit, plan["configuration"]),
+            "mcp_service_source_sha256":service_sha}
 
 
 def freeze_identity(job, task, config):
@@ -93,8 +134,8 @@ def freeze_identity(job, task, config):
     need(plan.get("configuration") == config, f"{job.name}: profile mismatch")
     need(plan["synthetic"] is False and (plan["seed"],plan["size"],plan["paper_sample"])
          == (DESIGN["seed"],DESIGN["size"],DESIGN["paper_sample"]), "Wrong real cohort")
-    need(plan["evaluation_protocol"] == DESIGN["evaluation_protocol"]
-         and plan["task_instruction_version"] == DESIGN["task_instruction_version"], "Protocol or prompt mismatch")
+    need(plan["evaluation_protocol"] == design_value(task, "evaluation_protocol")
+         and plan["task_instruction_version"] == design_value(task, "task_instruction_version"), "Protocol or prompt mismatch")
     verify_prompt(task, plan)
     retention, _ = read(job / "private/retention.json")
     need(retention.get("schema") == "memebench-run-retention-v1"
@@ -159,6 +200,7 @@ def freeze_identity(job, task, config):
         need(ordered==plan["ordered_identity_sha256"] and roster["cutoff"]==plan["cutoff"]==rec["cutoff"],
              "Modeling cutoff/roster mismatch")
         common["cutoff"]=rec["cutoff"]
+        common.update(verify_modeling_history(job, plan, rec, roster))
         trials=[b["trial_id"]]
         returned=b["provider_identity"]["returned_model"];metrics=rec["metrics"]
         for index,(case,row) in enumerate(zip(cases,ledger,strict=True),1):
@@ -243,8 +285,10 @@ def main():
     first=runs[0]["identity"]
     frozen_keys=("profile_sha256","source_sha256","mcp_source_sha256","task_instruction_sha256",
                  "ordered_identity_sha256","execution_topology","network_policy")
+    if a.task == "copy_trading_modeling":
+        frozen_keys += ("history_policy","mcp_image_source_sha256","mcp_service_source_sha256")
     need(all(first[k]==condition[k] for k in frozen_keys),"Run differs from the prelaunch freeze")
-    keys=set(first)-{"commit","mcp_source_commit","roster_sha256"}
+    keys=set(first)-{"commit","mcp_source_commit","mcp_image_source_commit","roster_sha256"}
     # Roster document can include a docs-only commit; ordered identity and
     # the exact verified row coordinates still must match across repetitions.
     need(all(all(r["identity"][k]==first[k] for k in keys) and r["cases"]==runs[0]["cases"] for r in runs),

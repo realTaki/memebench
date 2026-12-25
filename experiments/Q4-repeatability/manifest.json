@@ -38,16 +38,20 @@
         "benchmarks/copy_trading_modeling/pi-agent-session+GPT-6-Luna-Medium/config.json",
         "benchmarks/copy_trading_modeling/codex-sdk+GPT-6-Luna-Medium/config.json"
       ],
-      "task_instruction_template_sha256": "240a0e708a88d97414b32785dabb874beabe819e0c88ee90921bafb6188680ff",
-      "task_instruction_sha256": "75e64f03dd10439692acf6382896799d4fc53e40b71a7d54f851e1300b6828c8",
-      "session_log_pattern": "private/session.jsonl"
+      "task_instruction_template_sha256": "ca13c9d4845b647dea8be6fb0aaabb8ba2ab3f51eb88300fd4470ad77a6f0439",
+      "task_instruction_sha256": "89677abd58f3ccc7c435590e36e0010c48b3ffc4971731615d06c4d7e08c7a13",
+      "session_log_pattern": "private/session.jsonl",
+      "evaluation_protocol": "local-query-artifact-native-direct-pnl-v4-modeling-dynamic-t",
+      "task_instruction_version": "paper-aligned-copy-pnl-v4-modeling-dynamic-t",
+      "history_policy": "progressive-asof-current-signal-v1",
+      "minimum_execution_source_commit": "2aa8d21084a1d8d0d3016f5c4d9f5f3e185d54fc"
     }
   },
   "priority": [
     {
       "task": "copy_trading_modeling",
       "harness": "simple-agent",
-      "reason": "The historical v2 all-skip run motivates repeatability; measure the final v3 condition without retuning. The v2 result is not R1."
+      "reason": "Earlier fixed-cutoff Modeling groups are retired and cannot be R1. Measure the progressive as-of condition without retuning."
     }
   ],
   "minimum_execution_source_commit": "51acfe3f1b0b2d6048afd650ed627709419c66cd"

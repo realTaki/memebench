@@ -10,18 +10,22 @@ between models or Harnesses.
 with Simple, Pi and Codex SDK, separately on ZeroShot and Modeling. Each of the
 six model/Harness/task combinations has **three** genuinely independent runs of
 the same seed-42, 200-example paper cohort (the two pinned private V1 datasets).
-Use the canonical direct-native P&L v4 protocol and prompt version
-`paper-aligned-copy-pnl-v3` with the owner-approved natural scoring-rule clarification.
-The manifest pins the exact ZeroShot instruction and the Modeling template
-and rendered seed-42/N200 instruction hashes. A first exact completed v3 official run may be reused
-as repetition 1; if all six qualify, only 12 extra runs (2,400 decisions) are
+ZeroShot retains the canonical direct-native P&L v4 protocol and prompt
+`paper-aligned-copy-pnl-v3`. Modeling uses its separate
+`local-query-artifact-native-direct-pnl-v4-modeling-dynamic-t` protocol and
+`paper-aligned-copy-pnl-v4-modeling-dynamic-t` instruction: the fit starts
+with the seeded historical cutoff, then history advances to the currently
+issued signal's time/block. The manifest pins each exact prompt/template,
+including the rendered seed-42/N200 Modeling prompt. A first exact completed
+official run under the applicable task condition may be reused as repetition 1; if all six qualify, only 12 extra runs (2,400 decisions) are
 needed. Otherwise run the unmatched first repetition as well. No repetitions
 have started here. Launch only after the current core and Q1–Q3 finish and the
-exact execution inputs are frozen. Prioritize Modeling + Simple + Luna first:
-the observed **v2** all-skip Modeling run motivates repeatability analysis, not
-a target to tune away. Preserve the v2 result separately: it is not an eligible
-R1 under the final v3 condition. Only a completed, matching v3 core run can
-serve as R1. Never force a follow decision or change the prompt based on its score.
+exact execution inputs are frozen. Prioritize Modeling + Simple + Luna first.
+The earlier fixed-cutoff Modeling groups were retired at the owner's
+direction. They are not eligible R1 for this dynamic-as-of condition.
+Only a completed, matching dynamic Modeling core run or matching ZeroShot
+v3 core run can serve as R1 for its respective task. Never force follows or
+change the prompt based on the score.
 
 For a combination, freeze the profile bytes, task instruction digest, relevant
 execution source and MCP source, ordered roster identity, resource/network
@@ -30,11 +34,15 @@ comparison includes runtime source, the participant archive allowlist and
 package locks and the final visible-session logging implementation; a docs-only
 Q4 commit does not by itself change the runtime.
 The pre-fix Modeling Simple image exposed four prior aggregate-result JSON
-files (actual reads unknown; original result retained). Freeze the clean
+files (actual reads unknown; the fixed-cutoff groups have since been retired).
+Freeze the clean
 participant archive from commit `59ce4d0` or a later qualified source before
 new repetitions. Commit `51acfe3` is the earliest source that includes both
-the final v3 instruction and the native session logger, not a claimed live
-receipt. Freeze each combination's actual qualified execution and MCP source
+the ZeroShot v3 instruction and native session logger, not a claimed live
+receipt. Modeling's separate minimum qualified execution/evaluator source
+is `2aa8d21`, the qualified progressive-visibility source including the
+shared-lane archive correction. Freeze each
+combination's actual qualified execution and MCP source
 from its launch receipts, with the same artifact contract for all repeats:
 ZeroShot writes one visible session log per case
 (`private/agent-telemetry/case-*/session.jsonl`); Modeling writes one
@@ -43,8 +51,10 @@ receipt records the selected pattern. A timeout can have a partial log;
 that does not change its task score.
 A core run with a different prompt, model, code, evidence projection, roster,
 logging/participant archive condition or execution condition is not R1.
-Modeling must use the same seeded cutoff/ordered live signals each time and
-perform a new fit. ZeroShot keeps its normal fresh case containers. Replace
+Modeling must use the same seeded fit cutoff/ordered live signals each time,
+perform a new fit, and advance history to each issued signal boundary. The
+analysis checks the actual per-ordinal accepted-time history receipts.
+ZeroShot keeps its normal fresh case containers. Replace
 the Agent context, local workspace, query state and MCP session between
 repetitions; do not feed a prior answer, fit, conversation or local cache into
 another repetition. Native provider-side cache use is observed/reported, not
@@ -71,7 +81,11 @@ publication. The record contains `configuration` (manifest path),
 `mcp_source_sha256` (analysis module's `source_signature(commit, configuration)`),
 `task_instruction_sha256`, `ordered_identity_sha256` (ZeroShot
 `queue_sha256`; Modeling its named ordered digest), `execution_topology`
-(default `single-agent-job` if absent), `network_policy`, and three
+(default `single-agent-job` if absent), `network_policy`, plus for Modeling
+`history_policy`, `mcp_image_source_sha256` and `mcp_service_source_sha256`
+(null if there is no service overlay). Record effective evaluator source and
+actual base image/overlay as distinct provenance; a different overlay or
+image condition is not silently treated as the same run. Then record three
 `repetitions` entries. Each entry has `repetition` (1/2/3), `job` (native
 job directory name), `fresh_context`, `fresh_mcp_and_workspace`,
 `peer_overlap` (list of overlapping job identifiers, empty if none), and
