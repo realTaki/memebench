@@ -33,7 +33,7 @@ p.add_argument("--seed", type=int, default=42, help="sampling seed (default: 42)
 p.add_argument("--size", type=int, help="case count (default: 200; ZeroShot oracle: 3)")
 p.add_argument("--paper-sample",action=argparse.BooleanOptionalAction,default=True,help="sample the paper subset (default); --no-paper-sample uses all eligible signals")
 p.add_argument("--case", type=int, help="optional single synthetic case for diagnosis")
-p.add_argument("--evidence-projection",choices=PROJECTIONS,default="full",help="ZeroShot Q1 evidence treatment (default: full)")
+p.add_argument("--evidence-projection",choices=PROJECTIONS,default="full",help="Task-specific Q1 evidence treatment (default: full)")
 p.add_argument("--resume",type=Path,help="Resume only missing independent cases from a verified original native job")
 p.add_argument("--recover-provider-failed",action="store_true",help="Restart one unresolved, explicitly verified upstream failed terminal per ordinal; preserve original usage")
 p.add_argument("--dry-run", action="store_true", help="validate the selected seeded roster and native taskset without a trial or model")
@@ -59,7 +59,7 @@ if not smoke and (not a.model or not a.shared or not a.examples):
     p.error("model runs require an explicit model and both existing release paths")
 zero = a.task == "copy_trading_zeroshot"
 size = (3 if zero and smoke else 200) if a.size is None else a.size
-if not zero and (a.case is not None or a.resume or a.recover_provider_failed or a.evidence_projection!="full"):
+if not zero and (a.case is not None or a.resume or a.recover_provider_failed):
     p.error("Modeling is one shared native session; independent ZeroShot case recovery does not apply")
 if size < 1 or (zero and size > 10000):
     p.error("size must be positive and within the eligible pool (ZeroShot maximum 10000)")
@@ -72,7 +72,8 @@ if a.recover_provider_failed and (not real_native or a.dry_run):
     p.error("Bounded provider recovery belongs to actual native ZeroShot runs")
 if a.resume and (not real_native or a.case is not None):
     p.error("Resume requires an existing exact native ZeroShot job")
-projection={"evidence_projection":a.evidence_projection,"evidence_projection_sha256":projection_sha256()} if zero else {}
+projection={"evidence_projection":a.evidence_projection,"evidence_projection_sha256":projection_sha256() if zero else
+            hashlib.sha256((ROOT/"tasks/copy_trading_modeling/evidence_projection.py").read_bytes()).hexdigest()}
 if a.resume:
     prior=json.loads((a.resume.resolve(strict=True)/"batch-plan.json").read_text())
     if prior.get("evaluation_protocol")!=DIRECT_PROTOCOL or prior.get("task_instruction_version")!=TASK_PROMPT_VERSION:
@@ -110,9 +111,8 @@ env = dict(os.environ, MEME_INPUT_MODE="synthetic" if smoke else "local-release"
            MEME_ROSTER_SHA256="",
            MEME_UID=str(os.getuid()), MEME_GID=str(os.getgid()), PYTHONPATH=str(ROOT),
            MEME_SEED=str(a.seed), MEME_SIZE=str(size), MEME_PAPER_SAMPLE="1" if a.paper_sample else "0", MEME_JOB_EVIDENCE=str(job/"private"/"mcp-evidence"))
-if zero:
-    env.update(MEME_EVIDENCE_PROJECTION=projection["evidence_projection"],
-               MEME_EVIDENCE_PROJECTION_SHA256=projection["evidence_projection_sha256"])
+env.update(MEME_EVIDENCE_PROJECTION=projection["evidence_projection"],
+           MEME_EVIDENCE_PROJECTION_SHA256=projection["evidence_projection_sha256"])
 if real_native:
     env["MEME_REQUESTED_MODEL"]=a.model
     hosts=validate_provider_hosts(profile["provider_hosts"])
@@ -476,7 +476,7 @@ else:
         native_path=job/"native-job-input.json";native_path.write_text(json.dumps(native,indent=2)+"\n")
         plan={"schema":"memebench-native-modeling-plan-v1","commit":commit,"seed":a.seed,"size":size,"fit_seconds":1800,
               "shared_live_seconds":30*size,"agent_timeout_seconds":1800+30*size,"native_trials":1,"synthetic":smoke,
-              "history_policy":"progressive-asof-current-signal-v1","history_pagination_policy":"asof-time-ordered-keyset-v1",
+              "history_policy":"progressive-asof-current-signal-v1","history_pagination_policy":"asof-time-ordered-keyset-v1",**projection,
               "signal_identity_policy":SIGNAL_IDENTITY_POLICY,"signal_metadata_proof_sha256":signal_proof_sha256,
               "configuration":str(entry.relative_to(ROOT)),"paper_sample":a.paper_sample,"roster_sha256":env["MEME_ROSTER_SHA256"],
               "artifact_hashes":{str(f.relative_to(task)):hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(task.rglob("*")) if f.is_file()}}
@@ -506,7 +506,7 @@ else:
     if rec.get("exception_info") or reward.get("scored_cases")!=size:
         raise SystemExit(f"Incomplete Modeling native trial: {trial}")
     receipt=json.loads((evidence/"result.json").read_text())
-    if receipt["decisions"]!=size or receipt["fit_limit_seconds"]!=1800 or receipt["shared_live_limit_seconds"]!=30*size or any(receipt.get(k)!=plan[k] for k in ("signal_identity_policy","signal_metadata_proof_sha256","history_pagination_policy")):
+    if receipt["decisions"]!=size or receipt["fit_limit_seconds"]!=1800 or receipt["shared_live_limit_seconds"]!=30*size or any(receipt.get(k)!=plan[k] for k in ("signal_identity_policy","signal_metadata_proof_sha256","history_pagination_policy","evidence_projection","evidence_projection_sha256")):
         raise SystemExit("Verified Modeling receipt disagrees with the requested cohort")
     result={"plan":plan,"receipt":receipt,"resource_limits_verified":json.loads((job/"resources.json").read_text())["resource_limits_verified"],"trial_id":rec["id"]}
     if real_native:

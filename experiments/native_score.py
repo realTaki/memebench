@@ -1,8 +1,8 @@
 """Analyze completed, matched native P&L Harbor experiments (no inference).
 
 Historical results retain their original pinned scripts and reports. This entry
-accepts only the paper-aligned direct-v5 / prompt-v5 200-case cohort, including
-explicit projection and launch identity proof. The canonical replay remains primary.
+accepts task-specific direct-native v5 ZeroShot and v6 Modeling seed-42 200-case
+cohorts, never pools their distinct rosters. The canonical replay remains primary.
 """
 import argparse
 from datetime import datetime
@@ -41,6 +41,8 @@ MODELING_PAGINATION_POLICY = "asof-time-ordered-keyset-v1"
 MODELING_MIN_SOURCE = "01036a36642d590ff367e10468d7e3e0f59a5020"
 MODELING_TEMPLATE_SHA = "4ead0aa9a2c0d3d9e5c41e567eb7867be1e00bbfb534d69578d1cc3bdb062696"
 MODELING_PROMPT_SHA = "b0fde66298e4ea870af2029ab6ffeff1161f704f0912cade01b8ab89953bdf03"
+MODELING_PROJECTION_PATH = "tasks/copy_trading_modeling/evidence_projection.py"
+MODELING_PROJECTION_SHA = "b46cc649edc8e5d21759d9ed5b026533d7d751c0a443152a16cecd1ac634d0c9"
 PROMPT_PATH = "tasks/copy_trading_zeroshot/harbor/instruction.md"
 PROJECTION_PATH = "tasks/copy_trading_zeroshot/mcp/evidence_projection.py"
 PROJECTION_SHA = "66092fee3b848af9b48dace8d5802493e4d526abf637d53e3244690f5b40e651"
@@ -58,7 +60,8 @@ LUNA, SOL, ASTRA = "gpt-6-luna", "gpt-6.2-sol", "gpt-6.3-astra"
 SIMPLE, PI, CODEX = "simple-agent", "pi-agent-session", "codex-sdk"
 TERRA = "gpt-6.1-terra"
 MODELING_ARMS = {SIMPLE:(SIMPLE,LUNA), PI:(PI,LUNA), CODEX:(CODEX,LUNA),
-                 f"{SIMPLE}+{TERRA}":(SIMPLE,TERRA)}
+                 f"{SIMPLE}+{TERRA}":(SIMPLE,TERRA),
+                 f"{SIMPLE}+{SOL}":(SIMPLE,SOL), f"{SIMPLE}+{ASTRA}":(SIMPLE,ASTRA)}
 ARMS = {
     "full": (SIMPLE, LUNA, "full"),
     "no-name-symbol": (SIMPLE, LUNA, "no-name-symbol"),
@@ -71,7 +74,7 @@ ARMS = {
     "astra": (SIMPLE, ASTRA, "full"),
 }
 QUESTIONS = {"Q1":tuple(ARMS)[:5], "Q2":("full","pi","codex"), "Q3":("full","sol","astra")}
-MODEL_LABEL = {LUNA:"GPT-6-Luna",SOL:"GPT-6.2-Sol",ASTRA:"GPT-6.3-Astra"}
+MODEL_LABEL = {LUNA:"GPT-6-Luna",TERRA:"GPT-6.1-Terra",SOL:"GPT-6.2-Sol",ASTRA:"GPT-6.3-Astra"}
 
 
 def require(ok, message):
@@ -458,6 +461,7 @@ def build_report(question,evidence,rows):
             "dataset":dataset_identity(),"evaluation_protocol":PROTOCOL,
             "task_instruction_version":PROMPT_VERSION,"task_instruction_sha256":next(iter(prompts)),
             "evidence_projection_sha256":next(iter(digests)),**dict(zip(SIGNAL_FIELDS,signal_fields)),"arms":arms,"contrasts":contrasts,
+            "all_follow_reference":score_subset(common,[True]*len(common),rows,list(range(len(common)))),
             "primary_endpoint":"total realized simulated USD P&L over all 200 cases",
             "scorer_sha256":hash_bytes((ROOT/"tasks/copy_trading_zeroshot/score_run.py").read_bytes()),
             "analysis_sha256":hash_bytes(Path(__file__).read_bytes()),
@@ -590,7 +594,28 @@ def modeling_history_proof(job,plan,receipt,roster):
             "accepted_times_sha256":hash_bytes(timing_raw),"ledger_sha256":hash_bytes(ledger_raw)}
 
 
-def load_modeling(harness,job,model=LUNA):
+def modeling_projection_proof(plan, receipt, source, expected):
+    """A previously completed native v6 unprojected control really is full.
+    A restricted arm must carry matching trusted plan/receipt/source binding.
+    """
+    a,b=pick(plan,PROJECTION_FIELDS),pick(receipt,PROJECTION_FIELDS)
+    require(a==b,"Modeling plan/actual projection mismatch")
+    commit=source["service_source_commit"]
+    if a==(None,None):
+        require(expected=="full","Missing actual Modeling ablation proof")
+        # Full v6 core preceded the optional projection. Do not claim an
+        # unrecorded mask hash or silently accept an unproven later runtime.
+        require(git_blob(commit,MODELING_PROJECTION_PATH,required=False) is None,
+                "Projection-capable Modeling source omitted its arm receipt")
+        return {"evidence_projection":"full","evidence_projection_sha256":None,
+                "projection_scope":"Verified original unprojected v6 core"}
+    require(a==(expected,MODELING_PROJECTION_SHA),"Incorrect Modeling evidence projection")
+    require(hash_bytes(git_blob(commit,MODELING_PROJECTION_PATH))==MODELING_PROJECTION_SHA,
+            "Pinned Modeling projection source differs")
+    return dict(zip(PROJECTION_FIELDS,a))
+
+
+def load_modeling(harness,job,model=LUNA,*,projection="full",include_private=False):
     """Separate persistent-session report; never compare its roster as ZeroShot."""
     require((harness,model) in MODELING_ARMS.values(),"Unknown Modeling model/harness combination")
     plan,plan_sha=read(job/"batch-plan.json")
@@ -612,14 +637,13 @@ def load_modeling(harness,job,model=LUNA):
             and (roster["seed"],roster["size"],roster["paper_sample"])==(42,N,True)
             and roster["cutoff"]==plan["cutoff"]
             and roster["ordered_identity_sha256"]==plan["ordered_identity_sha256"],"Modeling cohort mismatch")
-    model_label="GPT-6.1-Terra" if model==TERRA else "GPT-6-Luna"
-    config=f"benchmarks/copy_trading_modeling/{harness}+{model_label}-Medium/config.json"
+    config=f"benchmarks/copy_trading_modeling/{harness}+{MODEL_LABEL[model]}-Medium/config.json"
     require(plan["configuration"]==config,"Wrong Modeling configuration")
     cfg_bytes=git_blob(plan["commit"],config);cfg=load_json(cfg_bytes)
     require((cfg["harness"],cfg["model"],cfg["reasoning_effort"])==(harness,model,"medium"),
             "Wrong modeled native harness/model")
-    if model==TERRA:
-        require(cfg.get("context_window_tokens")==500000,"Wrong Terra Modeling context profile")
+    if model in (TERRA,SOL,ASTRA) and harness==SIMPLE:
+        require(cfg.get("context_window_tokens")==({TERRA:500000,SOL:500000,ASTRA:272000}[model]),"Wrong Modeling context profile")
     template=git_blob(plan["commit"],"tasks/copy_trading_modeling/harbor/instruction.md")
     require(hash_bytes(template)==MODELING_TEMPLATE_SHA,"Modeling source template differs")
     raw=template.decode()
@@ -633,6 +657,7 @@ def load_modeling(harness,job,model=LUNA):
     source=modeling_source_proof(job,plan)
     signal_identity_proof(source["service_source_commit"],signal_fields)
     signal_identity_proof(source["image_source_commit"],signal_fields)
+    projection_proof=modeling_projection_proof(plan,receipt_doc,source,projection)
     native,_=read(job/"native-job-input.json");agents=native["agents"]
     require(len(agents)==1 and agents[0]["model_name"]==model and agents[0]["kwargs"]["harness"]==harness
             and pick(agents[0]["kwargs"],PROMPT_FIELDS)==(MODELING_PROMPT_VERSION,MODELING_PROMPT_SHA)
@@ -654,7 +679,7 @@ def load_modeling(harness,job,model=LUNA):
     identity=identity_evidence(result["provider_usage"],harness,model)
     require(result["provider_identity"]=={"requested_model":model,"returned_model":identity,"transport":"native-direct"},
             "Modeling provider evidence differs")
-    return {"metrics":receipt_doc["metrics"],"time":modeling_time(receipt_doc),
+    report = {"metrics":receipt_doc["metrics"],"time":modeling_time(receipt_doc),
             "native_agent_phase_seconds":seconds(trial.get("agent_execution")),
             "provider_usage":usage_report([folder]),"compaction":compaction_report([folder],harness),
             "fit_transition":receipt_doc.get("fit_transition"),"fit_deadline_steered":infer.get("fit_deadline_steered"),
@@ -663,19 +688,55 @@ def load_modeling(harness,job,model=LUNA):
                           "cutoff":plan["cutoff"],"ordered_identity_sha256":plan["ordered_identity_sha256"],
                           "task_instruction_version":MODELING_PROMPT_VERSION,"task_instruction_sha256":MODELING_PROMPT_SHA,
                           "task_instruction_template_sha256":MODELING_TEMPLATE_SHA,
-                          "protocol":MODELING_PROTOCOL,**signal_proof,"configuration":{"path":config,"sha256":hash_bytes(cfg_bytes)},
+                          "protocol":MODELING_PROTOCOL,**signal_proof,**projection_proof,"configuration":{"path":config,"sha256":hash_bytes(cfg_bytes)},
                           "runtime_configuration":{k:cfg[k] for k in ("provider_hosts","context_window_tokens","context_reserve_tokens") if k in cfg},
                           "network":net,"progressive_history":progressive,"mcp_source":source,"harness":harness,"requested_model":model,"returned_model":identity},
             "attempt_scope":"This complete native job only. Abandoned, incompatible prompt versions are separately archived, never pooled."}
+    if include_private:
+        decisions=[json.loads(line) for line in (job/"private/mcp-evidence/ledger/decisions.jsonl").read_text().splitlines()]
+        report["cases"]=[{"item":c["ordinal"],"row_group":c["row_group"],"offset":c["offset"],
+                          "sample_id":d["sample_id"],"signal_time":c["signal_time"],"signal_block":c["signal_block"]}
+                         for c,d in zip(roster["cases"],decisions,strict=True)]
+        report["ledger"]=[{"item":d["ordinal"],"follow":d["follow"],"status":"answered"} for d in decisions]
+    return report
+
+
+def build_modeling_report(question,evidence,rows):
+    names=QUESTIONS[question];base=evidence["full"];common=base["cases"]
+    require(all(evidence[n]["cases"]==common for n in names),"Different chronological Modeling case coordinates")
+    prov=[evidence[n]["provenance"] for n in names]
+    require(len({(p["cutoff"],p["ordered_identity_sha256"],pick(p,SIGNAL_FIELDS),p["task_instruction_sha256"]) for p in prov})==1,
+            "Modeling arms differ in cohort, history boundary, prompt or initial-signal identity")
+    require(all(p["progressive_history"]["history_policy"]==MODELING_HISTORY_POLICY and p["progressive_history"]["history_pagination_policy"]==MODELING_PAGINATION_POLICY for p in prov),
+            "Modeling arms use different history policy")
+    require(all(p["evidence_projection"]==ARMS[n][2] for n,p in zip(names,prov,strict=True)),"Incorrect Modeling treatment")
+    all_indices=list(range(len(common)));arms={}
+    for n in names:
+        e=evidence[n];metrics=score_subset(common,[d["follow"] for d in e["ledger"]],rows,all_indices)
+        require(all(metrics[k]==v for k,v in e["metrics"].items()),"Canonical Modeling replay differs from accepted receipt")
+        arms[n]={**{k:v for k,v in e.items() if k not in ("cases","ledger","metrics")},"metrics":metrics,"status_counts":{"answered":len(common)}}
+    pairs=(("full",n) for n in names if n!="full") if question=="Q1" else itertools.combinations(names,2)
+    contrasts={f"{b} minus {a}":paired_analysis(common,rows,evidence[a]["ledger"],evidence[b]["ledger"]) for a,b in pairs}
+    return {"experiment":question,"task":"copy_trading_modeling","status":"completed-matched-native-direct-pnl", "seed":42,
+            "size":N,"paper_sample":True,"fit_limit_seconds":1800,"shared_live_limit_seconds":30*N,
+            "cutoff":prov[0]["cutoff"],"ordered_identity_sha256":prov[0]["ordered_identity_sha256"],
+            "dataset":dataset_identity(),"evaluation_protocol":MODELING_PROTOCOL,"task_instruction_version":MODELING_PROMPT_VERSION,
+            "task_instruction_sha256":MODELING_PROMPT_SHA,"history_policy":MODELING_HISTORY_POLICY,
+            "history_pagination_policy":MODELING_PAGINATION_POLICY,**dict(zip(SIGNAL_FIELDS,pick(prov[0],SIGNAL_FIELDS))),
+            "arms":arms,"contrasts":contrasts,"all_follow_reference":score_subset(common,[True]*len(common),rows,all_indices),
+            "primary_endpoint":"total realized simulated USD P&L over 200 accepted chronological decisions",
+            "analysis_sha256":hash_bytes(Path(__file__).read_bytes()),
+            "scope":"No pooling with ZeroShot; complete fit+live persistent sessions only. Supplied-evidence masks do not prohibit independent computation from retained raw history. Case-mix intervals do not measure repeat-run variability."}
 
 
 def main():
     p=argparse.ArgumentParser(description=__doc__,allow_abbrev=False)
     p.add_argument("--question",choices=(*QUESTIONS,"all","modeling"),default="all")
+    p.add_argument("--task",choices=("copy_trading_zeroshot","copy_trading_modeling"),default="copy_trading_zeroshot")
     p.add_argument("--shared",type=Path,required=True)
     p.add_argument("--examples",type=Path,required=True)
     p.add_argument("--job",action="append",default=[],metavar="ARM=PATH",
-                   help="Completed reconciled ZeroShot job directory for each requested arm; 'full' is reusable.")
+                   help="Completed verified job in the selected task for each requested arm; full is reusable only within that task.")
     p.add_argument("--modeling-job",action="append",default=[],metavar="HARNESS=PATH",
                    help="Separate completed Modeling run: three Luna harnesses; optionally simple-agent+gpt-6.1-terra=PATH.")
     a=p.parse_args()
@@ -689,11 +750,18 @@ def main():
     if set(jobs)!=needed:p.error("Expected arms: "+", ".join(sorted(needed)))
     verify_files(a.shared,a.examples)
     reports={}
+    if a.task=="copy_trading_modeling" and (a.modeling_job or a.question=="modeling"):
+        p.error("Use --task copy_trading_modeling --question Q1/Q2/Q3/all --job ARM=PATH for task-specific contrasts")
     if needed:
-        evidence={name:load_arm(name,jobs[name]) for name in needed}
+        if a.task=="copy_trading_modeling":
+            evidence={name:load_modeling(ARMS[name][0],jobs[name],ARMS[name][1],projection=ARMS[name][2],include_private=True) for name in needed}
+            build=build_modeling_report
+        else:
+            evidence={name:load_arm(name,jobs[name]) for name in needed}
+            build=build_report
         common=evidence["full"]["cases"]
         rows=load_replay(a.examples,common)
-        reports.update({q:build_report(q,evidence,rows) for q in questions})
+        reports.update({q:build(q,evidence,rows) for q in questions})
     if a.modeling_job or a.question=="modeling":
         modeling_jobs={}
         for arg in a.modeling_job:

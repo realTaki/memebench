@@ -85,6 +85,53 @@ class ScoreFixture(unittest.TestCase):
                         expected+=1
         self.assertEqual(expected,11)
 
+    def test_all_registered_modeling_native_entries(self):
+        root=Path(__file__).resolve().parents[2]
+        self.assertEqual(sha256((root/s.MODELING_PROJECTION_PATH).read_bytes()).hexdigest(),s.MODELING_PROJECTION_SHA)
+        count=0
+        with tempfile.TemporaryDirectory() as tmp:
+            for question,arms in entry.QUESTIONS.items():
+                for arm in arms:
+                    with self.subTest(question=question,arm=arm),patch.object(entry.os,"execv") as launch:
+                        entry.main(question,[arm,"--task","copy_trading_modeling","--shared",tmp,"--examples",tmp,"--dry-run"])
+                        cmd=launch.call_args.args[1]
+                        self.assertIn("benchmarks/copy_trading_modeling/",cmd[cmd.index("--entry")+1])
+                        self.assertEqual(cmd[-1],"--dry-run")
+                        self.assertEqual(cmd[cmd.index("--seed")+1],"42")
+                        self.assertEqual(cmd[cmd.index("--size")+1],"200")
+                        if question=="Q1-mcp-ablation":self.assertEqual(cmd[cmd.index("--evidence-projection")+1],arm)
+                        count+=1
+        self.assertEqual(count,11)
+
+    def test_modeling_projection_receipts_and_pairing(self):
+        source={"service_source_commit":self.commit}
+        doc=dict(zip(s.PROJECTION_FIELDS,("no-name-symbol",s.MODELING_PROJECTION_SHA)))
+        with patch.object(s,"git_blob",return_value=None):
+            self.assertEqual(s.modeling_projection_proof({}, {}, source, "full")["evidence_projection"],"full")
+            with self.assertRaises(ValueError):s.modeling_projection_proof({}, {}, source, "no-name-symbol")
+        with patch.object(s,"git_blob",return_value=b"mask"),patch.object(s,"MODELING_PROJECTION_SHA",sha256(b"mask").hexdigest()):
+            bound=dict(zip(s.PROJECTION_FIELDS,("no-name-symbol",s.MODELING_PROJECTION_SHA)))
+            self.assertEqual(s.modeling_projection_proof(bound,bound,source,"no-name-symbol"),bound)
+            with self.assertRaises(ValueError):s.modeling_projection_proof(bound,{},source,"no-name-symbol")
+            with self.assertRaises(ValueError):s.modeling_projection_proof(bound,bound,source,"full")
+        def arm(name,ledger):
+            metrics=s.score_subset(self.cases,[d["follow"] for d in ledger],self.rows,list(range(self.n)))
+            return {"cases":deepcopy(self.cases),"ledger":deepcopy(ledger),"metrics":metrics,
+                    "time":{"fit_seconds":1,"live_seconds":2},"provenance":{"cutoff":"time-a",
+                    "ordered_identity_sha256":self.qsha,"task_instruction_sha256":s.MODELING_PROMPT_SHA,
+                    **self.signal_doc,"evidence_projection":s.ARMS[name][2],
+                    "progressive_history":{"history_policy":s.MODELING_HISTORY_POLICY,"history_pagination_policy":s.MODELING_PAGINATION_POLICY}}}
+        evidence={n:arm(n,self.full if n=="full" else self.arm) for n in s.QUESTIONS["Q2"]}
+        with patch.object(s,"N",self.n),patch.object(s,"dataset_identity",return_value=self.dataset):
+            report=s.build_modeling_report("Q2",evidence,self.rows)
+            self.assertEqual(report["task"],"copy_trading_modeling")
+            self.assertEqual(report["all_follow_reference"]["followed_cases"],5)
+            self.assertEqual(len(report["contrasts"]),3)
+            self.assertNotIn("ledger",report["arms"]["full"])
+            self.assertNotIn("cases",report["arms"]["full"])
+            evidence["pi"]["cases"].reverse()
+            with self.assertRaises(ValueError):s.build_modeling_report("Q2",evidence,self.rows)
+
     def test_pnl_influence_never_changes_primary(self):
         a=deepcopy(self.full);b=deepcopy(self.arm)
         # Last ordinal is a true timeout, not an answered skip. It must remain
@@ -122,6 +169,7 @@ class ScoreFixture(unittest.TestCase):
         prompt_doc=dict(zip(s.PROMPT_FIELDS,(s.MODELING_PROMPT_VERSION,digest)))
         cfg={"harness":s.SIMPLE,"model":s.LUNA,"reasoning_effort":"medium","provider_hosts":["chatgpt.com"]}
         def blob(commit,path,required=True):
+            if path==s.MODELING_PROJECTION_PATH and not required:return None
             return self.pack if path==s.SIGNAL_PROOF_PATH else prompt if path.endswith("instruction.md") else json.dumps(cfg).encode()
         with tempfile.TemporaryDirectory() as tmp:
             job=Path(tmp)

@@ -26,9 +26,8 @@ def start_mcp(env, job_name, *, real, task="copy_trading_zeroshot"):
               "--user",env["MEME_UID"]+":"+env["MEME_GID"]]
         for key in ("MEME_INPUT_MODE","MEME_ROSTER_SHA256","MEME_SEED","MEME_SIZE","MEME_PAPER_SAMPLE"):
             opts+=["-e",key+"="+env[key]]
-        if task=="copy_trading_zeroshot":
-            for key in ("MEME_EVIDENCE_PROJECTION","MEME_EVIDENCE_PROJECTION_SHA256"):
-                if key in env:opts+=["-e",key+"="+env[key]]
+        for key in ("MEME_EVIDENCE_PROJECTION","MEME_EVIDENCE_PROJECTION_SHA256"):
+            if key in env:opts+=["-e",key+"="+env[key]]
         opts+=["-e","MEME_TASK="+task,"-e","MEME_PERSISTENT="+("1" if task=="copy_trading_zeroshot" else "0")]
         if env.get("MEME_QUERY_ARTIFACTS")=="1" or task=="copy_trading_modeling":
             query_root=Path(env["MEME_QUERY_ROOT"])
@@ -213,8 +212,7 @@ def start_shared_lane(env, job_name, *, real, task):
             MEME_MCP_EXAMPLES_DIR="/input/examples" if Path(env["MEME_EXAMPLES"]).resolve()==common_examples else path_in_root(env["MEME_EXAMPLES"],readonly=True),
             MEME_MCP_LISTEN=ip,
             MEME_MCP_PID_FILE=path_in_root(evidence/"server.pid"))
-        if task=="copy_trading_zeroshot":
-            data.update({k:env[k] for k in ("MEME_EVIDENCE_PROJECTION","MEME_EVIDENCE_PROJECTION_SHA256") if k in env})
+        data.update({k:env[k] for k in ("MEME_EVIDENCE_PROJECTION","MEME_EVIDENCE_PROJECTION_SHA256") if k in env})
         source_dir=None
         if revision:=env.get("MEME_MCP_LANE_SOURCE_COMMIT"):
             if task!="copy_trading_modeling":raise ValueError("Only a Modeling task-source update may join this immutable MCP")

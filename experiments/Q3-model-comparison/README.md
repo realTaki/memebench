@@ -55,6 +55,30 @@ to explain whether unusual results are infrastructure faults, valid model
 decisions, or research findings. No model inference was started by the route
 checks.
 
+## Modeling v6 comparison
+
+The same three exact models (Luna, Sol, Astra Medium) use the existing native
+Simple Agent profiles for `copy_trading_modeling`. Hold its eight tools,
+full evidence, v6 instruction, 200 chronological seed-42 paper cases, cutoff,
+1,800 s fit and shared 6,000 s live budget fixed. Do not substitute a
+ZeroShot full control. Default model context capacities belong to their
+respective native profiles; no artificial common truncation or modification
+of the model's own context behavior. Structural offline route validation
+alone is not evidence of successful inference for Sol or Astra.
+
+```sh
+for arm in luna sol astra; do
+  "./$arm/run.sh" --task copy_trading_modeling --shared /path/to/shared-v1 --examples /path/to/examples-v1 --dry-run
+done
+python ../native_score.py --task copy_trading_modeling --question Q3 \
+  --shared /path/to/shared-v1 --examples /path/to/examples-v1 \
+  --job full=/private/luna --job sol=/private/sol --job astra=/private/astra
+```
+
+Publish paired score contrasts only after all three complete exact native
+jobs. Additional benchmark models are separate unless explicitly added to a
+new Q3 scope.
+
 ## Historical matched V9 results (not Harbor)
 
 The original three-model comparison covers the same 200 paper cases in each

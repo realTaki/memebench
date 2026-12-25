@@ -16,7 +16,9 @@ def build_servers(synthetic, persist, response):
     from .native_mcp import inventory, validate
     from .intake import Binding, resolve_mounts
     from .seeded_roster import SeededRoster, load_seeded_roster, seeded_cutoff, ticks, stamp
-    from .history import CutoffHistory, HistoryCursorError
+    from .history import HistoryCursorError
+    from .evidence_projection import history_for_arm, validate_projection
+    arm,projection_digest=validate_projection(os.getenv("MEME_EVIDENCE_PROJECTION","full"),os.getenv("MEME_EVIDENCE_PROJECTION_SHA256"))
     evidence=Path(os.getenv("MEME_MCP_EVIDENCE_DIR","/evidence"))
     query_root=Path(os.getenv("MEME_MCP_QUERY_DIR","/queries"))
     shared=Path(os.getenv("MEME_MCP_SHARED_DIR","/input/shared"))
@@ -58,14 +60,14 @@ def build_servers(synthetic, persist, response):
             row["gross_sell_proceeds_usd"]=money["gross_sell_proceeds_usd"]
             row["net_swap_cashflow_usd"]=money["net_swap_cashflow_usd"]
         evaluator.table=pa.Table.from_pylist(rows)
-        history=CutoffHistory(shared,cut)
+        history=history_for_arm(shared,cut,arm=arm)
     else:
         from tasks.copy_trading_zeroshot.benchmark import Evaluation
         mounts=resolve_mounts(shared,examples,local_fixture=True)
         roster=load_seeded_roster(mounts,roster_path,os.environ["MEME_ROSTER_SHA256"])
         if roster.seed!=seed or roster.size!=size or roster.paper_sample!=paper:raise ValueError("Modeling roster configuration differs")
         evaluator=Evaluation.from_dataset(mounts.shared,task_dataset=mounts.task)
-        history=CutoffHistory(mounts.shared,roster.cutoff)
+        history=history_for_arm(mounts.shared,roster.cutoff,arm=arm)
     server=Server("memebench-copy-trading-modeling")
     run=None
     limiter=anyio.CapacityLimiter(1)
@@ -80,7 +82,8 @@ def build_servers(synthetic, persist, response):
         if run is None:
             # The first status tool call is inside Harbor's actual timed Agent
             # run, before any provider request. Tool discovery starts no clock.
-            run=NativeModelingSession(roster,history,evaluator,evidence,query_root)
+            run=NativeModelingSession(roster,history,evaluator,evidence,query_root,
+                                      evidence_projection=arm,evidence_projection_sha256=projection_digest)
         return run.dispatch(name,args)
 
     @server.call_tool(validate_input=False)

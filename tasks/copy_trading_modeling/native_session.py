@@ -11,6 +11,7 @@ from .intake import parse_time, require
 from .seeded_roster import FIT_SECONDS, live_seconds
 from .session import RunFiles
 from .history import PAGINATION_POLICY
+from .evidence_projection import validate_projection, initial_metadata, market_page, WITHHELD_RECEIPT
 from tasks.copy_trading_zeroshot.mcp._data.initial_token_metadata import initial_token_metadata, SIGNAL_IDENTITY_POLICY, signal_metadata_proof_sha256
 from tasks.copy_trading_zeroshot.benchmark import AgentView
 from tasks.copy_trading_zeroshot.mcp.query_artifacts import materialize
@@ -26,8 +27,11 @@ class NativeModelingSession:
     close early; at its time boundary live starts automatically, without a
     new model context or a separate arbitrary handoff limit.
     """
-    def __init__(self, roster, history, evaluator, evidence, query_root, *, clock=time.monotonic_ns):
+    def __init__(self, roster, history, evaluator, evidence, query_root, *, clock=time.monotonic_ns,
+                 evidence_projection="full", evidence_projection_sha256=None):
         self.roster, self.history, self.evaluation = roster, history, evaluator
+        self.evidence_projection, self.evidence_projection_sha256 = validate_projection(evidence_projection, evidence_projection_sha256)
+        require(getattr(history,"arm","full")==self.evidence_projection,"Modeling history treatment differs")
         self.size=len(roster.bindings);self.fit_ns=FIT_SECONDS*NS; self.live_ns=live_seconds(self.size)*NS
         require(len({x.sample_id for x in roster.bindings})==self.size and all(x.ordinal==i and x.time>roster.cutoff for i,x in enumerate(roster.bindings,1))
                 and all((a.time,a.block,a.sample_id)<(b.time,b.block,b.sample_id) for a,b in zip(roster.bindings,roster.bindings[1:])),"invalid chronological roster")
@@ -101,14 +105,17 @@ class NativeModelingSession:
                     # Only the actually issued signal advances visibility, never
                     # the next queued signal or the act of submitting an answer.
                     self.history.advance_bound(binding.time,binding.block)
-                    visible.update(initial_token_metadata(self.history.root,item["token_address"],binding.time,before_block=binding.block,trigger_tx=trade.get("transaction_id")))
+                    visible.update(initial_metadata(self.evidence_projection, initial_token_metadata(self.history.root,item["token_address"],binding.time,before_block=binding.block,trigger_tx=trade.get("transaction_id"))))
                     now=self._advance();require(self.phase=="live","live deadline reached")
                     self.issued,self.issued_at=visible,now;self._progress()
                 return {"signal":dict(self.issued)}
             if name in ("token_market_summary","token_ohlcv"):
                 require(self.issued is not None,"issue the current signal before reading live market statistics")
+                if self.evidence_projection=="no-derived-finance" and name=="token_ohlcv":
+                    return dict(WITHHELD_RECEIPT)
                 page=AgentView(self.evaluation).for_sample(binding.sample_id.hex()).get(name,**args)
-                result=page if name=="token_market_summary" else materialize(
+                if self.evidence_projection!="full":page=market_page(self.evidence_projection,name,page)
+                result=page if name=="token_market_summary" or page==WITHHELD_RECEIPT else materialize(
                     self.query_root,self.evidence/"market-query-audit.jsonl",name,args,page)
                 self._advance();require(self.phase=="live","live deadline reached")
                 return result
@@ -140,6 +147,7 @@ class NativeModelingSession:
             metrics,_=replay_issued(self.evaluation,[(d["sample_id"],d["follow"]) for d in self.records])
             return {"metrics":metrics,"decisions":self.size,"seed":self.roster.seed,"paper_sample":self.roster.paper_sample,"cutoff":self.roster.cutoff.isoformat(),
                     "history_policy":"progressive-asof-current-signal-v1","history_pagination_policy":PAGINATION_POLICY,"signal_identity_policy":SIGNAL_IDENTITY_POLICY,"signal_metadata_proof_sha256":signal_metadata_proof_sha256(),
+                    "evidence_projection":self.evidence_projection,"evidence_projection_sha256":self.evidence_projection_sha256,
                     "history_final_cutoff":self.history.cutoff.isoformat(),"history_final_before_block":self.history.before_block,
                     "roster_sha256":self.roster.commitment,"fit_transition":self.fit_transition,"fit_elapsed_ns":self.live_start-self.fit_start,
                     "live_elapsed_ns":self.case_times[-1][1]-self.live_start,"fit_limit_seconds":FIT_SECONDS,

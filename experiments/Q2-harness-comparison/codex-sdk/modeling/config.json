@@ -1,0 +1,36 @@
+{
+  "arm": "codex-sdk",
+  "benchmark_config": "benchmarks/copy_trading_modeling/codex-sdk+GPT-6-Luna-Medium/config.json",
+  "harness": "codex-sdk",
+  "model": "gpt-6-luna",
+  "reasoning_effort": "medium",
+  "seed": 42,
+  "count": 200,
+  "paper_only": true,
+  "auth_mode": "subscription_oauth",
+  "tool_count": 8,
+  "web_search": false,
+  "orchestrator": "harbor",
+  "evaluation_protocol": "local-query-artifact-native-direct-pnl-v6-modeling-dynamic-t",
+  "dataset": {
+    "ref": "takiwang/memebench",
+    "version": 1,
+    "task": {
+      "ref": "takiwang/memebench-copytrading-task",
+      "version": 1
+    }
+  },
+  "readiness": "native-local-configured",
+  "task_instruction_version": "paper-aligned-copy-pnl-v6-modeling-dynamic-t",
+  "task_instruction_sha256": "b0fde66298e4ea870af2029ab6ffeff1161f704f0912cade01b8ab89953bdf03",
+  "signal_identity_policy": "launch-tx-initial-metadata-before-signal-v1",
+  "signal_metadata_proof_sha256": "4970d914091f5c98440f15f846e1f11414a90fcf9ef2821798d373e3a161f891",
+  "evidence_projection_sha256": "b46cc649edc8e5d21759d9ed5b026533d7d751c0a443152a16cecd1ac634d0c9",
+  "task": "copy_trading_modeling",
+  "fit_seconds": 1800,
+  "shared_live_seconds": 6000,
+  "task_instruction_template_sha256": "4ead0aa9a2c0d3d9e5c41e567eb7867be1e00bbfb534d69578d1cc3bdb062696",
+  "history_policy": "progressive-asof-current-signal-v1",
+  "history_pagination_policy": "asof-time-ordered-keyset-v1",
+  "evidence_projection": "full"
+}

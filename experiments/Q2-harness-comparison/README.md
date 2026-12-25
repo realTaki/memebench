@@ -62,6 +62,30 @@ statistics. Use the existing Harbor Python environment (PyArrow). It is
 deliberately scoped to the reviewed 600, not unreviewed new jobs. Private
 receipts and row IDs remain local; no data or inference is uploaded.
 
+## Modeling v6 comparison
+
+Run the same three Harness arms with `--task copy_trading_modeling`, the
+fixed Luna Medium model, full native evidence and the common v6 task
+instruction. The separate seed-42 roster contains 200 chronological paper
+signals, with 1,800 s fitting and a single 6,000 s live deadline for the
+persistent Agent. Compare identical task mode, scope, roster, evidence and
+model; fit/live time and native Harness differences remain observed outcomes.
+The three actual completed current Modeling core runs can serve as Q2 arms
+without re-inference, if their verified receipts match these conditions.
+
+```sh
+for arm in simple-agent pi-agent-session codex-sdk; do
+  "./$arm/run.sh" --task copy_trading_modeling --shared /path/to/shared-v1 --examples /path/to/examples-v1 --dry-run
+done
+python ../native_score.py --task copy_trading_modeling --question Q2 \
+  --shared /path/to/shared-v1 --examples /path/to/examples-v1 \
+  --job full=/private/simple --job pi=/private/pi --job codex=/private/codex
+```
+
+Use `--task copy_trading_zeroshot` with the same analyzer for current direct
+v5 Q2, not the historical relay or V9 results. It reports canonical P&L,
+paired flips, mint-cluster intervals and all-follow reference separately.
+
 ## Historical V9 comparison (not Harbor)
 
 GPT-6 Luna Medium on the same 200 paper examples (seed 42), with 18 point-in-time MCP tools and a 300-second budget. All 600 selected decisions answered.
@@ -90,3 +114,60 @@ The follow-rate contrasts against Simple are clearer than the economic contrasts
 - One execution error per arm was replaced by a successful same-protocol attempt. The comparison describes selected valid decisions, not uncorrected run reliability.
 
 The selected results and original protocol details are in the [Simple](../../benchmarks/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/v9-paper-seed42-200/report.md), [Pi](../../benchmarks/copy_trading_zeroshot/pi-agent-session+GPT-6-Luna-Medium/v9-paper-seed42-200/report.md), and [Codex](../../benchmarks/copy_trading_zeroshot/codex-sdk+GPT-6-Luna-Medium/v9-paper-seed42-200/report.md) reports. The historical comparison reuses those official V9 200-case results; no inference was repeated. It is distinct from the native analysis above. The validated aggregate and interval values are in [results.json](results.json).
+
+## Verified native Modeling v6 comparison (600 decisions)
+
+The three existing complete core runs were independently replayed and paired
+on the separate 200-case Modeling roster (ordered identity SHA-256
+`8e47e6f32f31feaaa30f285ad1322a2263e11f29ebb33689490d204d6cce24f2`,
+fit cutoff `2024-10-17T14:43:57.963000+00:00`). All 600 decisions are actual
+accepted chronological submissions; none are imputed. No inference was
+repeated for this analysis.
+
+| Harness (requested Luna Medium) | Followed | Capital | Realized P&L | ROI | Actual fit+live / signal |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Simple | 0/200 (0%) | $0.00 | $0.00 | undefined | 3.391 s |
+| Pi | 15/200 (7.5%) | $23.40 | −$1.89 | −8.08% | 3.684 s |
+| Codex SDK | 5/200 (2.5%) | $5.00 | +$2.05 | +40.90% | 1.658 s |
+| All-follow reference (no model) | 200/200 (100%) | $333.83 | +$53.49 | +16.02% | — |
+
+All-follow is the deterministic same-roster economic reference, not an
+additional Harness run. All three observations are below its total P&L.
+Simple explicitly skipped every signal; its ROI is undefined. Codex SDK's
+wire-level returned model is unknown (requested exact Luna Medium), while
+Simple and Pi returned Luna. Do not infer a returned model from a request.
+
+Paired contrasts are second minus first, with 10,000 shared bootstrap draws
+(seed 42) over 185 mint clusters; intervals are descriptive 95% case-mix
+intervals, not independent model-repeat uncertainty:
+
+| Contrast | Follow-rate difference (pp) | P&L difference (USD) | ROI difference (pp) | Follow→skip / skip→follow |
+| --- | ---: | ---: | ---: | ---: |
+| Pi − Simple | +7.5 [4.02, 11.39] | −1.89 [−6.53, +2.42] | undefined | 0 / 15 |
+| Codex − Simple | +2.5 [0.50, 4.93] | +2.05 [−1.20, +7.64] | undefined | 0 / 5 |
+| Codex − Pi | −5.0 [−9.09, −1.46] | +3.94 [−1.79, +11.10] | +48.98 [−25.85, +169.77] | 13 / 3 |
+
+All P&L intervals cross zero. ROI is unstable at very low investment; the
+Codex-minus-Pi ROI interval has 9,932/10,000 valid draws and contrasts against
+Simple have none. This is one observation per Harness, not a ranking or a
+causal assertion about Harness sophistication. Independent Q4 repetitions are
+required to characterize repeat variability.
+
+Sources: Simple `0179fcd`, Pi `4443499`, Codex `77b762b`. Exact v6
+progressive/keyset evaluator code and the common prompt/initial metadata
+proof are unchanged across these commits. The runtime provenance separately
+records the effective Modeling service overlay and common MCP image source;
+intervening commits add documentation/results/license notice and a Simple-only
+interrupted-turn recovery change, not an altered evaluator or Codex protocol.
+All runs use the allocated shared MCP and a separate ZeroShot peer lane; peer
+workload/cache conditions vary, so the observed timing is not an isolated
+same-load performance estimate. No claim is made that all tooling or native
+Harness behavior is identical, since Harness choice is the treatment.
+
+[Exact aggregate and paired statistics](native-modeling-results.json), SHA-256
+`c5aa6a0965a9b76d9a0220d23a6df72164af8c600b9ead04d7f54f52b2fde6d2`.
+The analyzer SHA-256 is `b759ecc73141667113e0e2444cd3fe09a5dc8cad675d1570e9e056d4285a3984`.
+Only aggregate provenance and the existing reporting structure of ordinal-level
+influence diagnostics are published; raw sample IDs, ledgers and traces remain
+private. The three per-Harness benchmark reports are referenced rather than
+creating a fourth leaderboard point.

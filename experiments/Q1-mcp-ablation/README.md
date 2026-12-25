@@ -59,6 +59,47 @@ For the current arms, retain job/source and projection hash, exact ordered
 roster, complete ledger, usage and submitted/failed/timeout status. Keep
 private per-case logs outside published results.
 
+## Modeling v6: the same scientific question in a persistent session
+
+Select `--task copy_trading_modeling` with any existing arm `run.sh`. This
+mode uses Simple + Luna, seed 42, its own 200 chronological paper signals,
+1,800 s fit and a shared 6,000 s live budget, one persistent native Agent and
+progressive as-of/keyset history. The common v6 instruction is unchanged.
+The new [Modeling evaluator projection](../../tasks/copy_trading_modeling/evidence_projection.py)
+is applied before participant-visible results or files in **both** phases:
+
+| Arm | Modeling treatment on the eight existing tools |
+| --- | --- |
+| `full` | Original native v6 history, initial signal and market output unchanged. |
+| `no-name-symbol` | Name/symbol in current signal, `tokens` name/symbol, `launches` launch_name/launch_symbol become null; keep rows, other fields and raw history. |
+| `no-comments` | `history_query` for `replies` returns the same fixed withheld receipt, no file or count. The original Modeling history already has no retrospective comment-bot totals. |
+| `no-derived-finance` | Remove precomputed market financial statistics and withhold token_ohlcv; the Agent may calculate financial statistics from retained raw trading history. Modeling never offered the extra ZeroShot derived wallet tools. |
+| `no-basic-metadata` | Withhold direct lifecycle/creator/pool/structural fields in signal, market and history pages while keeping launch name/symbol. Launch catalog pagination must not reveal direct launch time via receipt/cursor; launch creator/time-filter probes and snapshot update-authority filter are withheld. Token lookup, cursor continuation and raw transaction history remain available. |
+
+The interventions are **task-specific availability contrasts**, not identical
+feature-count changes across tasks; no-name-symbol may still have indirect
+identity cues, and no-basic-metadata preserves row existence and chronological
+ordering rather than forbidding inference. Modeling retains raw trading and
+transfers unchanged across all arms. Explicit masked plans and evaluator
+receipts bind the same projection SHA; original completed v6 unprojected core
+may be the full arm only with exact matching source, prompt, roster and
+model/Harness evidence. No-model qualification does not constitute a score.
+
+```sh
+for arm in full no-name-symbol no-comments no-derived-finance no-basic-metadata; do
+  "./$arm/run.sh" --task copy_trading_modeling --shared /path/to/shared-v1 --examples /path/to/examples-v1 --dry-run
+done
+python ../native_score.py --task copy_trading_modeling --question Q1 \
+  --shared /path/to/shared-v1 --examples /path/to/examples-v1 \
+  --job full=/private/full --job no-name-symbol=/private/no-name-symbol \
+  --job no-comments=/private/no-comments --job no-derived-finance=/private/no-derived-finance \
+  --job no-basic-metadata=/private/no-basic-metadata
+```
+
+Only complete, verified runs enter the paired analysis. A withheld category
+is not a zero observation or a failed question, and a late/incomplete Modeling
+run is not a full 200-decision score.
+
 ## Historical V9 results (not Harbor)
 
 [results.json](results.json) remains the reviewed old 1,000-decision result
