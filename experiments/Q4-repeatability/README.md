@@ -147,7 +147,11 @@ python experiments/Q4-repeatability/analysis.py --task copy_trading_zeroshot \
 Report, per combination:
 
 - Three-way exact agreement across the same questions; pairwise agreement
-  and directional follow→skip / skip→follow flips for R1/R2/R3.
+  and directional follow→skip / skip→follow flips for R1/R2/R3. Each pair
+  also reports the number both follow, the number either follows, and
+  their intersection-over-union ratio (0–1). This isolates agreement on
+  selected trades from shared skips; if neither follows any case, the
+  ratio is null, not perfect agreement.
 - Both the complete **scored-action** cohort (timeout/no-answer scores no
   trade) and **answered-only** comparison with actual denominators. A missing
   answer is not proof the model intentionally chose skip.

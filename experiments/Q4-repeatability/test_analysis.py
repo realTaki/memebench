@@ -166,5 +166,52 @@ class ActualPeerCondition(unittest.TestCase):
                 q4.actual_peer_overlap(job, actual)
 
 
+class FollowOverlap(unittest.TestCase):
+    @staticmethod
+    def ledger(follows, missing=None):
+        missing = missing or {}
+        return [{"follow": i in follows, "status": missing.get(i, "answered")} for i in range(200)]
+
+    def test_disjoint_follows_despite_high_overall_agreement(self):
+        a=self.ledger(set(range(5)))
+        b=self.ledger(set(range(5,10)))
+        for answered_only in (False, True):
+            self.assertEqual(q4.paired(a,b,answered_only),
+                             {"n":200,"agreement":190,"agreement_rate_pct":95,
+                              "follow_to_skip":5,"skip_to_follow":5,
+                              "both_follow":0,"either_follow":10,"follow_intersection_over_union":0})
+
+    def test_exact_follow_overlap(self):
+        a=self.ledger(set(range(5)))
+        for answered_only in (False, True):
+            p=q4.paired(a,a,answered_only)
+            self.assertEqual((p["agreement"],p["both_follow"],p["either_follow"],p["follow_intersection_over_union"]),
+                             (200,5,5,1))
+
+    def test_no_follows_have_undefined_overlap(self):
+        a=self.ledger(set())
+        for answered_only in (False, True):
+            p=q4.paired(a,a,answered_only)
+            self.assertEqual((p["agreement"],p["both_follow"],p["either_follow"],p["follow_intersection_over_union"]),
+                             (200,0,0,None))
+
+    def test_answered_only_recomputes_overlap_after_missing_answers(self):
+        a=self.ledger(set(range(5)),{6:"no_answer"})
+        b=self.ledger(set(range(2,7)),{0:"timeout"})
+        all_actions=q4.paired(a,b)
+        answered=q4.paired(a,b,True)
+        self.assertEqual((all_actions["n"],all_actions["both_follow"],all_actions["either_follow"]),
+                         (200,3,7))
+        self.assertAlmostEqual(all_actions["follow_intersection_over_union"],3/7)
+        self.assertEqual((answered["n"],answered["both_follow"],answered["either_follow"]),
+                         (198,3,5))
+        self.assertAlmostEqual(answered["follow_intersection_over_union"],3/5)
+        self.assertEqual((answered["follow_to_skip"],answered["skip_to_follow"]),(1,1))
+        # No matched answered follow: undefined, even if both ledgers followed.
+        c=self.ledger({0},{1:"no_answer"})
+        d=self.ledger({1},{0:"timeout"})
+        self.assertIsNone(q4.paired(c,d,True)["follow_intersection_over_union"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -440,8 +440,10 @@ def paired(a,b,answered_only=False):
            if not answered_only or x["status"]==y["status"]=="answered"]
     flips=[(x["follow"],y["follow"]) for x,y in pairs]
     n=len(flips);same=sum(x==y for x,y in flips)
+    both=sum(x and y for x,y in flips);either=sum(x or y for x,y in flips)
     return {"n":n,"agreement":same,"agreement_rate_pct":100*same/n if n else None,
-            "follow_to_skip":sum(x and not y for x,y in flips),"skip_to_follow":sum(not x and y for x,y in flips)}
+            "follow_to_skip":sum(x and not y for x,y in flips),"skip_to_follow":sum(not x and y for x,y in flips),
+            "both_follow":both,"either_follow":either,"follow_intersection_over_union":both/either if either else None}
 
 
 def statistics(values):
