@@ -7,11 +7,31 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import re
+import subprocess
 import sys
 
 from tasks._harbor.meter import summarize
 from tasks._harbor.resources import verified
 from tasks.copy_trading_zeroshot.harbor_batch import prior_jobs, atomic_json, _instant, provider_fault_diagnostic, exact_provider_models, native_ws_unsealed_failure
+
+REVIEWED_TOOL_TRANSPORT_REASON="native_tool_transport_read_error_after_completed_provider"
+_REVIEWED_TRANSPORT_SOURCE={
+    "tasks/copy_trading_zeroshot/harbor_batch.py": ("fd927bfd4981a3e3e9e32736333551d75d6164bb07a27503881bb509acbdf953", "ffc1c9879196d0b396bd5f1c1b4607910a8d8c0e4cd019ccbec82559ee08183b"),
+    "tasks/copy_trading_zeroshot/evaluation_identity.py": ("4f9777744e878c8076e978aaed7f221887c73bf5d99b63404752d59bb8895d99", "c2f4df48e310af2d89500f62130251a6d57494c1c6dc330b438083ae0c006d9c"),
+}
+
+def reviewed_transport_source_transition(root, original, current):
+    """Only the two exact raw host-receipt migration blobs, not arbitrary diffs."""
+    try:
+        for path,(before,after) in _REVIEWED_TRANSPORT_SOURCE.items():
+            blobs=[subprocess.check_output(["git","show",f"{revision}:{path}"],cwd=root,stderr=subprocess.DEVNULL)
+                   for revision in (original,current)]
+            if [sha256(blob).hexdigest() for blob in blobs]!=[before,after]:
+                return False
+    except subprocess.CalledProcessError:
+        return False
+    return True
+
 
 TERMINALS={"response.completed","response.done","response.failed","response.incomplete"}
 TRANSIENT_CODES={None,"other","server_error","internal_server_error","service_unavailable","overloaded"}
@@ -136,10 +156,142 @@ def review(job, *, ordinary_status=None):
     atomic_json(path,doc)
     return {"item":item,"review_sha256":sha256(path.read_bytes()).hexdigest(),"actual_http_requests":len(http)}
 
+def _tool_transport_evidence(job, directory, trial, record):
+    """The observed typed pre-dispatch MCP fanout failure, without a failed provider terminal."""
+    plan=load(job/"batch-plan.json")
+    requested=plan["requested_model"]
+    name=directory.name;item=record["item"]
+    evidence=directory/"artifacts/evidence"
+    telemetry=job/"private/agent-telemetry"/f"case-{item:03d}"
+    meter=evidence/"provider.jsonl"
+    stopped=load(job/"stopped.json")
+    require(plan["harness"]=="simple-agent" and plan["evaluation_protocol"]=="local-query-artifact-native-direct-pnl-v5"
+            and re.fullmatch(r"case-\d+__[a-zA-Z0-9]+",name) and item==int(name[5:].split("__")[0]),
+            "Not the reviewed native tool-transport class")
+    require(record.get("status")=="unanswered" and record.get("follow") is None and record.get("submitted_at") is None
+            and record["roster_sha256"]==plan["roster_sha256"] and trial.get("verifier_result") is None
+            and (trial.get("exception_info") or {}).get("exception_type")=="RuntimeError"
+            and stopped=={"trial":name,"error":"RuntimeError","provider_status":[],"model_mismatch":False}
+            and not (directory/"agent/inference.json").exists(),
+            "A sealed, scored or non-matching native failure cannot be restarted")
+    phase=trial["agent_execution"]
+    elapsed=(_instant(phase["finished_at"])-_instant(phase["started_at"])).total_seconds()
+    resources=load(directory/"resources.json")
+    require(0<elapsed<300 and verified(resources) and all(v.get("kernel_cgroup") is not None for v in resources.values())
+            and int((directory/"agent/exit-code.txt").read_text())!=0,
+            "Missing early native failure or actual resource receipt")
+    diagnostic=(directory/"agent/diagnostic.txt").read_text()
+    tag="RuntimeError: Adapter infrastructure: "
+    require(tag in diagnostic,"Missing typed adapter infrastructure diagnostic")
+    detail=json.loads(diagnostic.rsplit(tag,1)[1].splitlines()[0])
+    events=detail.get("diagnostics",[])
+    require(detail.get("reason")=="unclassified_infrastructure" and len(events)==1
+            and events[0].get("event")=="simple_oauth_error" and events[0].get("phase")=="agent_consume_output"
+            and events[0].get("last_model_role")=="parent" and events[0].get("tool_failures")==[],
+            "Missing matching native adapter/tool-consumption phase")
+    leaves=events[0].get("leaves",[])
+    require(bool(leaves) and all(x.get("category")=="connection_error" and x.get("exception_kind")=="ReadError"
+                               and x.get("phase")=="agent_consume_output" and x.get("phase_source")=="last_checkpoint"
+                               for x in leaves),"No actual typed MCP fanout connection ReadError")
+    prompt=load(directory/"agent/task-instruction.json")
+    require(all(prompt.get(k)==plan[k] for k in ("task_instruction_version","task_instruction_sha256")),
+            "Task instruction receipt differs")
+    session=rows(telemetry/"session.jsonl")
+    instructions=[x for x in session if x.get("event")=="task_instruction"]
+    calls=[x for x in session if x.get("event")=="tool_call"]
+    require(len(instructions)==1 and instructions[0].get("sha256")==plan["task_instruction_sha256"]
+            and instructions[0].get("version")==plan["task_instruction_version"]
+            and instructions[0].get("harness")==plan["harness"] and instructions[0].get("model")==requested
+            and instructions[0].get("effort")==plan["reasoning_effort"]
+            and bool(calls) and len({x.get("id") for x in calls})==len(calls)
+            and all(x.get("id") and x.get("agent")=="parent" and x.get("namespace")=="memebench" for x in calls)
+            and not any(x.get("event")=="tool_result" for x in session)
+            and session[-1].get("event")=="harness_end" and session[-1].get("status")=="failed",
+            "Missing matching native tool fanout without tool results")
+    require(not rows(evidence/"query-events.jsonl") and not rows(evidence/"query-audit.jsonl")
+            and not rows(telemetry/"native-tools.jsonl")
+            and (telemetry/"provider.jsonl").read_bytes()==meter.read_bytes(),
+            "Tool dispatch, local execution, or provider telemetry differs")
+    provider=rows(meter)
+    http=[x for x in provider if x.get("event")=="http"]
+    terminals=[x for x in provider if x.get("event") in ("response.completed","response.done")]
+    usage=summarize([meter])
+    require(bool(http) and len(provider)==len(http)+len(terminals)==2*len(http)
+            and len(http)==len(terminals)==len({x.get("request") for x in http})
+            and [x.get("request") for x in http]==[x.get("request") for x in terminals]
+            and all(x.get("request") and x.get("status")==200 for x in http)
+            and all(x.get("status")=="completed" and x.get("usage_reported") is True
+                    and type(x.get("usage",{}).get("input_tokens")) is int
+                    and type(x.get("usage",{}).get("output_tokens")) is int for x in terminals)
+            and exact_provider_models(terminals,requested)
+            and usage["http_requests"]==usage["terminal_responses"]==len(http)
+            and usage["missing_terminal_responses"]==0,
+            "Original native provider completion/usage was not fully observed")
+    active={"item":item,"trial":name}
+    require(load(job/"private/mcp-evidence/active.json")==active
+            and load(job/"private/mcp-evidence/activate.json")==active,
+            "MCP case moved beyond the unresolved ordinal")
+    later=[p for p in job.glob("case-*__*") if int(p.name.split("__")[0][5:])>item]
+    require(len(later)<=1,"Unexpected subsequent trial directories")
+    nxt=None
+    files=[job/"batch-plan.json",directory/"result.json",directory/"resources.json",
+           directory/"agent/diagnostic.txt",directory/"agent/exit-code.txt",directory/"agent/task-instruction.json",
+           evidence/"result.json",meter,evidence/"query-events.jsonl",evidence/"query-audit.jsonl",
+           telemetry/"session.jsonl",telemetry/"provider.jsonl",telemetry/"native-tools.jsonl",
+           job/"stopped.json",job/"private/mcp-evidence/active.json",job/"private/mcp-evidence/activate.json"]
+    if later:
+        nxt=later[0];r=load(nxt/"result.json");next_telemetry=job/"private/agent-telemetry"/f"case-{item+1:03d}"
+        require(int(nxt.name.split("__")[0][5:])==item+1 and r.get("agent_execution") is None
+                and (r.get("exception_info") or {}).get("exception_type")=="CancelledError"
+                and not (nxt/"artifacts/evidence/provider.jsonl").exists()
+                and not (nxt/"artifacts/evidence/result.json").exists(),
+                "Successor already ran or pre-Agent cancellation not verified")
+        files.append(nxt/"result.json")
+        for n in ("session.jsonl","native-tools.jsonl","provider.jsonl"):
+            q=next_telemetry/n
+            if q.exists():
+                require(q.stat().st_size==0,"Cancelled successor contains native execution telemetry")
+                files.append(q)
+    for parent in prior_jobs(job)[:-1]:
+        for old in parent.glob(f"case-{item:03d}__*/artifacts/evidence/provider.jsonl"):
+            require(not rows(old),"This ordinal already consumed an earlier attempt; do not retry twice")
+    return {"item":item,"trial":name,"trial_id":trial["id"],"reason":REVIEWED_TOOL_TRANSPORT_REASON,
+            "decision":"invalid_infrastructure_diagnostic_retry_once","actual_provider_requests":len(http),
+            "next_trial_cancelled_before_agent":nxt.name if nxt else None,
+            "reported_usage":usage,"artifact_hashes":{str(f.relative_to(job)):sha256(f.read_bytes()).hexdigest() for f in files}},elapsed,meter
+
+
+def reviewed_tool_transport_failure(job,directory,trial,record,review,path):
+    expected,elapsed,meter=_tool_transport_evidence(job,directory,trial,record)
+    require(review==expected,"Reviewed native tool-transport source evidence changed")
+    return {"item":record["item"],"job":job.name,"trial":directory.name,"trial_id":trial["id"],
+            "reason":REVIEWED_TOOL_TRANSPORT_REASON,"review_sha256":sha256(path.read_bytes()).hexdigest(),
+            "actual_provider_requests":expected["actual_provider_requests"],"previous_agent_seconds":elapsed,
+            "meter_path":str(meter)}
+
+
+def review_tool_transport(job):
+    """Explicitly admit only a hash-bound, unsealed tool-transport fault for one retry."""
+    job=Path(job).resolve(strict=True)
+    path=job/"private/reviewed-infrastructure.json"
+    require(not path.exists(),"Already reviewed")
+    name=load(job/"stopped.json").get("trial","")
+    require(re.fullmatch(r"case-\d+__[a-zA-Z0-9]+",name),"Missing actual stopped trial")
+    directory=job/name
+    result=load(directory/"result.json")
+    record=load(directory/"artifacts/evidence/result.json")
+    reviewed,_,_=_tool_transport_evidence(job,directory,result,record)
+    atomic_json(path,{"schema":"memebench-reviewed-infrastructure-v1","reviewed":[reviewed]})
+    return {"item":reviewed["item"],"review_sha256":sha256(path.read_bytes()).hexdigest(),
+            "actual_provider_requests":reviewed["actual_provider_requests"]}
+
+
 if __name__=="__main__":
     import argparse
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("job",type=Path)
-    p.add_argument("--ordinary-status",type=Path,help="Explicit exact historical HTTP429 recovery; affirmative native account receipt required")
+    mode=p.add_mutually_exclusive_group()
+    mode.add_argument("--ordinary-status",type=Path,help="Explicit exact historical HTTP429 recovery; affirmative native account receipt required")
+    mode.add_argument("--tool-transport",action="store_true",help="Explicit reviewed native MCP fanout ReadError; original provider usage retained")
     a=p.parse_args()
-    print(json.dumps(review(a.job,ordinary_status=a.ordinary_status),sort_keys=True))
+    print(json.dumps(review_tool_transport(a.job) if a.tool_transport else review(a.job,ordinary_status=a.ordinary_status),sort_keys=True))

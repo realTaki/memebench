@@ -194,6 +194,11 @@ def verify_resume_revision(original, current, configuration=None):
         "tasks/copy_trading_modeling/","benchmarks/copy_trading_modeling/","tasks/tests/test_modeling_"))
         and c not in {"AGENTS.md","README.md","LICENSING.md","benchmarks/.gitignore",
                       "experiments/native_score.py","tasks/tests/test_native_experiment_score.py","tasks/tests/test_prompt_handoff.py"}}
+    identity_path="tasks/copy_trading_zeroshot/evaluation_identity.py"
+    if identity_path in changes:
+        from tasks._harbor.provider_recovery import reviewed_transport_source_transition
+        if reviewed_transport_source_transition(ROOT,original,current):
+            changes.remove(identity_path)
     if not changes <= RESUME_CHANGES:
         raise ValueError("Recovery revision changes benchmark treatment: "+str(sorted(changes-RESUME_CHANGES)))
 
@@ -359,6 +364,9 @@ def reviewed_infrastructure(job,directory,trial,record):
     r=items[0]
     if r.get("reason")=="shared_reader_concurrent_stall":
         return reviewed_reader_stall(job,directory,trial,record,r,path)
+    from tasks._harbor.provider_recovery import REVIEWED_TOOL_TRANSPORT_REASON, reviewed_tool_transport_failure
+    if r.get("reason")==REVIEWED_TOOL_TRANSPORT_REASON:
+        return reviewed_tool_transport_failure(job,directory,trial,record,r,path)
     if r.get("reason")!="early_transport_timeout_then_stalled_mcp_activation":raise ValueError("Unsupported infrastructure review reason")
     next_trial=r["next_trial"]
     if not re.fullmatch(r"case-\d+__[a-zA-Z0-9]+",next_trial):raise ValueError("Invalid reviewed next trial")

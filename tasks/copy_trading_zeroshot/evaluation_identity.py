@@ -10,6 +10,7 @@ import subprocess
 TASK = "tasks/copy_trading_zeroshot"
 PROMPT = f"{TASK}/harbor/instruction.md"
 SCORER = f"{TASK}/score_run.py"
+BATCH = f"{TASK}/harbor_batch.py"
 
 # Explicit evaluator/data boundary, not every script that can launch a run.
 CORE_PATHS = tuple(f"{TASK}/{name}" for name in (
@@ -26,6 +27,13 @@ CORE_PATHS = tuple(f"{TASK}/{name}" for name in (
 # scorer blob, are detected. Older archives use their pinned checkout.
 PRE_SPLIT_SCORER = "f362ecb2151f51cf710b464b50fb60fd1845b55c7ce567d3249fc7c25ea0cd66"
 SPLIT_SCORER = "269f50ba9053932e884c377db2a38534c0b71c7b154163e0a412248f340e8aba"
+
+
+# Exact host-only receipt admission migration. The two known full blobs
+# differ solely in the explicit new review dispatch and resume-source check;
+# neither grading nor any MCP-imported function changed.
+PRE_TOOL_TRANSPORT_BATCH = "fd927bfd4981a3e3e9e32736333551d75d6164bb07a27503881bb509acbdf953"
+TOOL_TRANSPORT_BATCH = "ffc1c9879196d0b396bd5f1c1b4607910a8d8c0e4cd019ccbec82559ee08183b"
 
 
 def git(root, *args):
@@ -56,6 +64,8 @@ def evaluator_identity(*, root, commit=None):
             continue
         content = (root / name).read_bytes() if commit is None else git(root, "show", f"{commit}:{name}")
         digest = sha256(content).hexdigest()
+        if name == BATCH and digest == TOOL_TRANSPORT_BATCH:
+            digest = PRE_TOOL_TRANSPORT_BATCH
         files[name] = SPLIT_SCORER if name == SCORER and digest == PRE_SPLIT_SCORER else digest
     return files
 
