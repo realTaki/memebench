@@ -11,23 +11,38 @@ with Simple, Pi and Codex SDK, separately on ZeroShot and Modeling. Each of the
 six model/Harness/task combinations has **three** genuinely independent runs of
 the same seed-42, 200-example paper cohort (the two pinned private V1 datasets).
 Use the canonical direct-native P&L v4 protocol and prompt version
-`paper-aligned-copy-pnl-v2`. A first exact completed official run may be reused
+`paper-aligned-copy-pnl-v3` with the owner-approved natural scoring-rule clarification.
+The manifest pins the exact ZeroShot instruction and the Modeling template
+and rendered seed-42/N200 instruction hashes. A first exact completed v3 official run may be reused
 as repetition 1; if all six qualify, only 12 extra runs (2,400 decisions) are
 needed. Otherwise run the unmatched first repetition as well. No repetitions
 have started here. Launch only after the current core and Q1–Q3 finish and the
 exact execution inputs are frozen. Prioritize Modeling + Simple + Luna first:
-the observed all-skip Modeling run motivates repeatability analysis, not a
-target to tune away. Preserve it as observed; reuse it as R1 only if its
-configuration, source, prompt, ordered roster and peer/fit execution condition
-match the frozen design. Otherwise label it separately. Never force a follow
-decision or change the prompt based on its score.
+the observed **v2** all-skip Modeling run motivates repeatability analysis, not
+a target to tune away. Preserve the v2 result separately: it is not an eligible
+R1 under the final v3 condition. Only a completed, matching v3 core run can
+serve as R1. Never force a follow decision or change the prompt based on its score.
 
 For a combination, freeze the profile bytes, task instruction digest, relevant
 execution source and MCP source, ordered roster identity, resource/network
 condition and execution topology *before* the new repetitions. The source
-comparison includes runtime source and package locks; a docs-only Q4 commit
-does not by itself change the runtime. A core run with a different prompt,
-model, code, evidence projection, roster or execution condition is not R1.
+comparison includes runtime source, the participant archive allowlist and
+package locks and the final visible-session logging implementation; a docs-only
+Q4 commit does not by itself change the runtime.
+The pre-fix Modeling Simple image exposed four prior aggregate-result JSON
+files (actual reads unknown; original result retained). Freeze the clean
+participant archive from commit `59ce4d0` or a later qualified source before
+new repetitions. Commit `51acfe3` is the earliest source that includes both
+the final v3 instruction and the native session logger, not a claimed live
+receipt. Freeze each combination's actual qualified execution and MCP source
+from its launch receipts, with the same artifact contract for all repeats:
+ZeroShot writes one visible session log per case
+(`private/agent-telemetry/case-*/session.jsonl`); Modeling writes one
+fit/live session log (`private/session.jsonl`). The native job retention
+receipt records the selected pattern. A timeout can have a partial log;
+that does not change its task score.
+A core run with a different prompt, model, code, evidence projection, roster,
+logging/participant archive condition or execution condition is not R1.
 Modeling must use the same seeded cutoff/ordered live signals each time and
 perform a new fit. ZeroShot keeps its normal fresh case containers. Replace
 the Agent context, local workspace, query state and MCP session between

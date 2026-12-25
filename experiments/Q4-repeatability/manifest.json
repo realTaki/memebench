@@ -2,7 +2,7 @@
   "question": "Q4-repeatability",
   "status": "planned_offline_only",
   "evaluation_protocol": "local-query-artifact-native-direct-pnl-v4",
-  "task_instruction_version": "paper-aligned-copy-pnl-v2",
+  "task_instruction_version": "paper-aligned-copy-pnl-v3",
   "seed": 42,
   "size": 200,
   "paper_sample": true,
@@ -25,7 +25,10 @@
         "benchmarks/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/config.json",
         "benchmarks/copy_trading_zeroshot/pi-agent-session+GPT-6-Luna-Medium/config.json",
         "benchmarks/copy_trading_zeroshot/codex-sdk+GPT-6-Luna-Medium/config.json"
-      ]
+      ],
+      "task_instruction_template_sha256": "9abc0f894356551c2bcf61555e8a7b69d2f96affbf868d45f79e5aaa7abed4da",
+      "task_instruction_sha256": "9abc0f894356551c2bcf61555e8a7b69d2f96affbf868d45f79e5aaa7abed4da",
+      "session_log_pattern": "private/agent-telemetry/case-*/session.jsonl"
     },
     "copy_trading_modeling": {
       "fit_seconds": 1800,
@@ -34,14 +37,18 @@
         "benchmarks/copy_trading_modeling/simple-agent+GPT-6-Luna-Medium/config.json",
         "benchmarks/copy_trading_modeling/pi-agent-session+GPT-6-Luna-Medium/config.json",
         "benchmarks/copy_trading_modeling/codex-sdk+GPT-6-Luna-Medium/config.json"
-      ]
+      ],
+      "task_instruction_template_sha256": "240a0e708a88d97414b32785dabb874beabe819e0c88ee90921bafb6188680ff",
+      "task_instruction_sha256": "75e64f03dd10439692acf6382896799d4fc53e40b71a7d54f851e1300b6828c8",
+      "session_log_pattern": "private/session.jsonl"
     }
   },
   "priority": [
     {
       "task": "copy_trading_modeling",
       "harness": "simple-agent",
-      "reason": "Repeat the observed all-skip decision behavior without retuning."
+      "reason": "The historical v2 all-skip run motivates repeatability; measure the final v3 condition without retuning. The v2 result is not R1."
     }
-  ]
+  ],
+  "minimum_execution_source_commit": "51acfe3f1b0b2d6048afd650ed627709419c66cd"
 }

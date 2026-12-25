@@ -64,6 +64,29 @@ def source_signature(commit, config):
     return sha256(tree).hexdigest()
 
 
+def verify_prompt(task, plan):
+    condition = DESIGN["conditions"][task]
+    need(plan["task_instruction_version"] == DESIGN["task_instruction_version"],
+         "Wrong Q4 task instruction version")
+    need(plan["task_instruction_sha256"] == condition["task_instruction_sha256"],
+         "Task instruction was not the frozen v3 instruction")
+    raw = source_bytes(plan["commit"], f"tasks/{task}/harbor/instruction.md")
+    need(sha256(raw).hexdigest() == condition["task_instruction_template_sha256"],
+         "Pinned task template differs from the frozen v3 source")
+    if task == "copy_trading_modeling":
+        # Native run.py renders these four placeholders from the fixed cohort.
+        raw = (raw.decode().replace("{{SEED}}", str(DESIGN["seed"]))
+               .replace("{{SIZE}}", str(DESIGN["size"]))
+               .replace("{{FIT_SECONDS}}", str(condition["fit_seconds"]))
+               .replace("{{LIVE_SECONDS}}", str(condition["shared_live_seconds"]))).encode()
+    need(sha256(raw).hexdigest() == plan["task_instruction_sha256"],
+         "Pinned source does not reproduce the recorded v3 instruction")
+    need(subprocess.run(["git", "merge-base", "--is-ancestor",
+                         DESIGN["minimum_execution_source_commit"], plan["commit"]],
+                        cwd=ROOT, check=False).returncode == 0,
+         "Execution source predates the final v3 and native session logging condition")
+
+
 def freeze_identity(job, task, config):
     plan, _ = read(job / "batch-plan.json")
     b, batch_hash = read(job / "batch-result.json")
@@ -72,6 +95,11 @@ def freeze_identity(job, task, config):
          == (DESIGN["seed"],DESIGN["size"],DESIGN["paper_sample"]), "Wrong real cohort")
     need(plan["evaluation_protocol"] == DESIGN["evaluation_protocol"]
          and plan["task_instruction_version"] == DESIGN["task_instruction_version"], "Protocol or prompt mismatch")
+    verify_prompt(task, plan)
+    retention, _ = read(job / "private/retention.json")
+    need(retention.get("schema") == "memebench-run-retention-v1"
+         and retention.get("session_log_pattern") == DESIGN["conditions"][task]["session_log_pattern"],
+         "Missing the final native session logging condition")
     profile = json.loads(source_bytes(plan["commit"], config))
     need(profile["model"] == DESIGN["model"] and profile["reasoning_effort"] == DESIGN["reasoning_effort"],
          "Model/effort differs from the Q4 design")
