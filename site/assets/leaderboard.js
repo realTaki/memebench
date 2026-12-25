@@ -291,6 +291,7 @@
       // New native results use only their model + harness name. The older
       // V9 and relay conditions remain visibly distinguished, independent of model.
       const suffix = protocol === "harbor-relay" ? " · relay old" : protocol === "v9" ? " · V9 old" : "";
+      const historical = suffix !== "";
       const name = harness + " · " + model.replace(/^GPT-/, "") + suffix;
       const n = number(d.cases);
       const rate = usdRates.get(d.currency);
@@ -309,7 +310,7 @@
       const low = centsPerTask(number(d.low)), high = centsPerTask(number(d.high));
       const range = x === "cost" && low !== null && high !== null && low >= 0 && low <= a && high >= a && high > low;
       const summary = format(x, a) + " · " + (b > 0 ? "+" : "") + format(y, b);
-      candidates.push({entry, name, task, model, harness, protocol, a, b, cost, low, high, range, summary});
+      candidates.push({entry, name, task, model, harness, protocol, historical, a, b, cost, low, high, range, summary});
     }
     points = candidates.filter(p => !excluded.task.has(p.task) && !excluded.model.has(p.model) && !excluded.harness.has(p.harness))
       .sort((u, v) => v.b - u.b);
@@ -334,7 +335,8 @@
     if (!excluded.task.has("Modeling")) taskNotes.push("Current Modeling: progressive as-of history and chronological keyset paging.");
     taskNote.textContent = "200 seed-42 cases per task; different task rosters. " + taskNotes.join(" ");
     svg.classList.toggle("empty", !points.length && !visibleBaselines.length);
-    figure.querySelector("#frontier-key").hidden = !points.length;
+    const currentPoints = points.filter(p => !p.historical);
+    figure.querySelector("#frontier-key").hidden = !currentPoints.length;
     if (!points.length && !visibleBaselines.length) {
       clearDetails();
       return;
@@ -382,9 +384,9 @@
     }
     baselineKey.hidden = !references.length;
 
-    const frontier = points.filter(p => onFrontier(p, points)).sort((a, b) => a.a - b.a);
+    const frontier = currentPoints.filter(p => onFrontier(p, currentPoints)).sort((a, b) => a.a - b.a);
     const frontierSet = new Set(frontier);
-    // Keep separate Pareto frontiers for each task/protocol.
+    // Historical points remain visible but never define a current Pareto frontier.
     const condition = p => p.task + ":" + p.protocol;
     const frontiers = [...new Set(frontier.map(condition))].map(key => frontier.filter(p => condition(p) === key));
     for (const series of frontiers) {

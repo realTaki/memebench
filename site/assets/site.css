@@ -425,8 +425,7 @@ path.up, path.down { stroke: currentColor; }
 #comparison .dot { fill: currentColor; stroke: white; stroke-width: 1.6; }
 #comparison .point[data-protocol="harbor-relay"] .dot { fill: white; stroke: currentColor; stroke-width: 2.2; }
 /* Keep historical results visible but visually secondary to the current runs. */
-#comparison .point:is([data-protocol="v9"], [data-protocol="harbor-relay"]) :is(.dot, .frontier-ring, .interval),
-#comparison .frontier-line:is([data-protocol="v9"], [data-protocol="harbor-relay"]) { opacity: .5; }
+#comparison .point:is([data-protocol="v9"], [data-protocol="harbor-relay"]) :is(.dot, .interval) { opacity: .5; }
 #comparison .halo { pointer-events: none; fill: none; stroke: currentColor; stroke-width: 1.6; opacity: 0; }
 #comparison .point[aria-pressed="true"] .halo, #comparison .point:hover .halo { opacity: 1; }
 #comparison .name { fill: var(--ink); font-weight: 650; font-size: 14px; letter-spacing: -.015em; }
