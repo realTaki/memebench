@@ -1,0 +1,219 @@
+{
+  "metrics": {
+    "scored_cases": 200,
+    "followed_cases": 68,
+    "gross_buy_usd": 102.2303175420019,
+    "realized_pnl_usd": 17.96946165329373,
+    "return_pct": 17.57742916714592
+  },
+  "time": {
+    "fit_seconds": 72.84607669,
+    "live_seconds": 2321.347189406,
+    "fit_plus_live_seconds": 2394.193266096,
+    "scored_cases": 200,
+    "time_per_task_seconds": 11.60673594703,
+    "time_scope": "Actual evaluator live time per signal; fit, setup and verification excluded. Fit and total retained separately.",
+    "fit_plus_live_per_task_seconds": 11.970966330480001
+  },
+  "native_agent_phase_seconds": 2400.849139,
+  "provider_usage": {
+    "attempts": 1,
+    "meter_files_present": 1,
+    "meter_files_missing": 0,
+    "usage": {
+      "http_requests": 0,
+      "terminal_responses": 0,
+      "missing_terminal_responses": 0,
+      "input_tokens_reported": 4935866,
+      "output_tokens_reported": 10068,
+      "cache_metered_responses": 1,
+      "cache_missing_responses": 0,
+      "cache_hit_responses": 1,
+      "cache_metered_input_tokens": 4935866,
+      "cached_input_tokens": 4884814,
+      "cache_token_hit_rate": 0.9896569315293405,
+      "cache_request_hit_rate": null,
+      "models": [],
+      "incomplete_responses": 0,
+      "native_turns_requested": 1,
+      "native_turns_completed": 1,
+      "native_turns_failed": 0,
+      "native_turns_interrupted": 0,
+      "native_turns_missing": 0,
+      "requested_models": [
+        "gpt-6.1-terra"
+      ],
+      "usage_scope": "native-sdk-turn"
+    }
+  },
+  "compaction": {
+    "attempts": 1,
+    "native_event_counts": {
+      "compaction_start": {
+        "attempts_reported": 0,
+        "observed_count": null
+      },
+      "compaction_completed": {
+        "attempts_reported": 0,
+        "observed_count": null
+      }
+    }
+  },
+  "fit_transition": "sealed",
+  "fit_deadline_steered": false,
+  "provenance": {
+    "code_commit": "d2522b4c8e0885523325587e8fcfaa30f79b640a",
+    "batch_sha256": "92ca1856dc11f56fe5ab27561c1bb2459b552b272aa64f3757a63687b47378d4",
+    "plan_sha256": "1e96ddc4765d06a00d8da7f8a817be17975305b879d1694ca74d61060c9d05f6",
+    "evaluator_receipt_sha256": "c9f6fbaf4c38b9b01d7a8fcfa5f35e7942e2bc28254a46890605cc289090fef6",
+    "roster_sha256": "e24385b65a523d878574d88191322386fb6b52d12224fd43badb69f34826e2b7",
+    "cutoff": "2024-10-17T14:43:57.963000+00:00",
+    "ordered_identity_sha256": "8e47e6f32f31feaaa30f285ad1322a2263e11f29ebb33689490d204d6cce24f2",
+    "task_instruction_version": "paper-aligned-copy-pnl-v6-modeling-dynamic-t",
+    "task_instruction_sha256": "b0fde66298e4ea870af2029ab6ffeff1161f704f0912cade01b8ab89953bdf03",
+    "task_instruction_template_sha256": "4ead0aa9a2c0d3d9e5c41e567eb7867be1e00bbfb534d69578d1cc3bdb062696",
+    "protocol": "local-query-artifact-native-direct-pnl-v6-modeling-dynamic-t",
+    "signal_identity_policy": "launch-tx-initial-metadata-before-signal-v1",
+    "signal_metadata_proof_sha256": "4970d914091f5c98440f15f846e1f11414a90fcf9ef2821798d373e3a161f891",
+    "evidence_projection": "full",
+    "evidence_projection_sha256": "b46cc649edc8e5d21759d9ed5b026533d7d751c0a443152a16cecd1ac634d0c9",
+    "configuration": {
+      "path": "benchmarks/copy_trading_modeling/codex-sdk+GPT-6.1-Terra-Medium/config.json",
+      "sha256": "9f385d8efe8eba79784e71adec92bc5a0fba233d86cec54f8b3dbf0655a11d13"
+    },
+    "runtime_configuration": {
+      "provider_hosts": [
+        "chatgpt.com",
+        "auth.openai.com"
+      ]
+    },
+    "network": {
+      "network_policy": "native-provider-ipv4-https-and-mcp",
+      "provider_hosts": [
+        "chatgpt.com",
+        "auth.openai.com"
+      ],
+      "egress_sha256": "fcaad188877a714bf2b66d0e457278aac6c7b5d42bf7a91066e251c3e31ac6b1",
+      "external_dns": "disabled_by_agent_resolver_and_bridge_policy",
+      "scope": "direct provider IP+port and internal MCP, not TLS path allowlist",
+      "execution_topology": "two-agents-shared-mcp"
+    },
+    "progressive_history": {
+      "history_policy": "progressive-asof-current-signal-v1",
+      "history_pagination_policy": "asof-time-ordered-keyset-v1",
+      "verified_signal_boundaries": 200,
+      "final_history_cutoff": "2025-01-19T09:02:57+00:00",
+      "final_history_before_block": 314970751,
+      "accepted_times_sha256": "f16c6c314c868e8a8035f9f2192c3193c23ac455c67385ad6299065bb586b4ae",
+      "ledger_sha256": "7ffb0582280bb627445248e68c45786a80ff68acbdd1e052a16e07bbee6ceacf"
+    },
+    "mcp_source": {
+      "service_source_commit": "d2522b4c8e0885523325587e8fcfaa30f79b640a",
+      "image_source_commit": "86859c78a238f5ff1f9a5e56555060999add9f97",
+      "image_id": "sha256:b53767ea6854e108ebb1451c357def630dfc11732ce3bcbde2ef6b4d9e49fbd0",
+      "declared_image_build_source_sha256": "f9ad3da0ba7147b81550b169098aeeb38333920c4a739bc133187e2946f07d2f",
+      "service_overlay_sha256": "85317668bdca2097b43ce20ae4f1981e3f50bfb864ac1356b4822b11fb4aa55a",
+      "resources_sha256": "f94fbd1c6e9ab3856048af0771259d0d426858113ab96f16ed0cde2f383fce29"
+    },
+    "harness": "codex-sdk",
+    "requested_model": "gpt-6.1-terra",
+    "returned_model": null
+  },
+  "attempt_scope": "This complete native job only. Abandoned, incompatible prompt versions are separately archived, never pooled.",
+  "foregone_replay": {
+    "skipped_profitable_cases": 65,
+    "skipped_losing_cases": 66,
+    "skipped_flat_cases": 1,
+    "missed_positive_pnl_usd": 68.50725429990968,
+    "avoided_negative_pnl_usd": 32.989397669673906,
+    "foregone_gross_buy_usd": 231.601156597961,
+    "pnl_difference_vs_all_follow_usd": -35.517856630235784
+  },
+  "same_roster_all_follow": {
+    "scored_cases": 200,
+    "followed_cases": 200,
+    "gross_buy_usd": 333.8314741399629,
+    "realized_pnl_usd": 53.48731828352951,
+    "return_pct": 16.02225147324015,
+    "profitable_cases": 100,
+    "losing_cases": 99,
+    "flat_cases": 1
+  },
+  "session_observations": {
+    "events": 1613,
+    "tool_calls_by_phase": {
+      "fit": {
+        "history_catalog": 1,
+        "session_status": 1,
+        "history_query": 2,
+        "command_execution": 4,
+        "seal_fit": 1
+      },
+      "live": {
+        "current_signal": 202,
+        "history_query": 201,
+        "token_market_summary": 12,
+        "command_execution": 158,
+        "submit_follow": 200,
+        "session_status": 4
+      }
+    },
+    "matched_tool_results": 785,
+    "unmatched_visible_tool_calls": {
+      "token_market_summary": 1
+    },
+    "tool_result_failures": {},
+    "command_exit_codes": {
+      "0": 162
+    },
+    "live_history_query_calls": 201,
+    "live_local_command_calls": 158,
+    "live_market_summary_calls": 12,
+    "live_signals_with_history": 200,
+    "live_signals_with_local_command": 158,
+    "live_signals_with_market_summary_call": 12,
+    "live_signals_with_history_or_local_or_market": 200,
+    "longest_same_decision_streak": {
+      "first": 57,
+      "last": 67,
+      "cases": 11,
+      "follow": false
+    },
+    "explicit_submissions_match_ledger": 200
+  },
+  "native_web_search": {
+    "configured": "disabled",
+    "observed": false,
+    "observation_scope": "completed Codex SDK turn"
+  },
+  "api_equivalent_cost": {
+    "currency": "USD",
+    "base_total": 0.3456327,
+    "base_per_task": 0.0017281635,
+    "max_metered_input_per_request": null,
+    "uncached_input_tokens": 51052,
+    "per_million": {
+      "uncached_input": 1.0,
+      "cached_input": 0.05,
+      "output": 5.0
+    },
+    "reference_rates_sha256": "13feb85b20d146751535492fee3e690dbda199be301d24ac0375eea3beab20ae",
+    "rates_path": "tasks/copy_trading_zeroshot/api_reference_rates.json",
+    "rates_observed_on": "2026-12-13",
+    "source": "https://developers.openai.com/api/docs/models/gpt-6.1-terra",
+    "scope": "Short-context base list-rate estimate on native SDK turn aggregate; individual request lengths, count and cache-write TTL unobserved. Not a subscription invoice."
+  },
+  "schema": "memebench-native-modeling-result-v1",
+  "task": "copy_trading_modeling",
+  "job_id": "copy_trading_modeling-addf1dad7585",
+  "seed": 42,
+  "cohort_size": 200,
+  "status": "complete",
+  "analyzer_source_commit": "ce8829f852ab9689d95ea243f900ebe5a50ab25a",
+  "score_counts": {
+    "answered": 200,
+    "timeout": 0,
+    "no_answer": 0,
+    "explicit_no_follow": 132
+  }
+}
