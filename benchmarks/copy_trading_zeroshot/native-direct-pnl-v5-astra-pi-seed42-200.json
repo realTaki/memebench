@@ -1,0 +1,446 @@
+{
+  "metrics": {
+    "followed_cases": 92,
+    "gross_buy_usd": 219.98603891704684,
+    "realized_pnl_usd": 17.142652972006456,
+    "return_pct": 7.792609502128756,
+    "scored_cases": 200
+  },
+  "status_counts": {
+    "answered": 197,
+    "timeout": 3,
+    "no_answer": 0
+  },
+  "observations": {
+    "time_scope": "Native Agent execution phase only; excludes setup and verifier.",
+    "selected_time_per_task_seconds": 50.016899685,
+    "selected_all_scored_agent_phase": {
+      "attempts": 200,
+      "observed": 200,
+      "missing": 0,
+      "seconds_observed": 10003.379937,
+      "mean_seconds_observed": 50.016899685,
+      "median_seconds_observed": 42.7598345
+    },
+    "answered_only_agent_phase": {
+      "attempts": 197,
+      "observed": 197,
+      "missing": 0,
+      "seconds_observed": 9103.113607,
+      "mean_seconds_observed": 46.208698512690354,
+      "median_seconds_observed": 42.716911
+    },
+    "answered_only_submission_latency": {
+      "attempts": 197,
+      "observed": 197,
+      "missing": 0,
+      "seconds_observed": 9070.011799,
+      "mean_seconds_observed": 46.040669030456854,
+      "median_seconds_observed": 42.533226
+    },
+    "all_consumed_attempt_agent_phase": {
+      "attempts": 200,
+      "observed": 200,
+      "missing": 0,
+      "seconds_observed": 10003.379937,
+      "mean_seconds_observed": 50.016899685,
+      "median_seconds_observed": 42.7598345
+    },
+    "all_consumed_agent_seconds_per_scored_task": 50.016899685,
+    "all_consumed_time_coverage": "Observed phase durations; interrupted attempts may lack end times.",
+    "selected_all_scored_usage": {
+      "attempts": 200,
+      "meter_files_present": 200,
+      "meter_files_missing": 0,
+      "usage": {
+        "http_requests": null,
+        "terminal_responses": 1180,
+        "missing_terminal_responses": 0,
+        "input_tokens_reported": 11037563,
+        "output_tokens_reported": 154489,
+        "cache_metered_responses": 1180,
+        "cache_missing_responses": 0,
+        "cache_hit_responses": 1033,
+        "cache_metered_input_tokens": 11037563,
+        "cached_input_tokens": 8805707,
+        "cache_token_hit_rate": 0.7977944950348188,
+        "cache_request_hit_rate": 0.8754237288135593,
+        "models": [
+          "gpt-6.3-astra"
+        ],
+        "incomplete_responses": 0
+      }
+    },
+    "answered_only_usage": {
+      "attempts": 197,
+      "meter_files_present": 197,
+      "meter_files_missing": 0,
+      "usage": {
+        "http_requests": null,
+        "terminal_responses": 1173,
+        "missing_terminal_responses": 0,
+        "input_tokens_reported": 10988407,
+        "output_tokens_reported": 153951,
+        "cache_metered_responses": 1173,
+        "cache_missing_responses": 0,
+        "cache_hit_responses": 1028,
+        "cache_metered_input_tokens": 10988407,
+        "cached_input_tokens": 8777229,
+        "cache_token_hit_rate": 0.7987717418912496,
+        "cache_request_hit_rate": 0.876385336743393,
+        "models": [
+          "gpt-6.3-astra"
+        ],
+        "incomplete_responses": 0
+      }
+    },
+    "all_consumed_attempt_usage": {
+      "attempts": 200,
+      "meter_files_present": 200,
+      "meter_files_missing": 0,
+      "usage": {
+        "http_requests": null,
+        "terminal_responses": 1180,
+        "missing_terminal_responses": 0,
+        "input_tokens_reported": 11037563,
+        "output_tokens_reported": 154489,
+        "cache_metered_responses": 1180,
+        "cache_missing_responses": 0,
+        "cache_hit_responses": 1033,
+        "cache_metered_input_tokens": 11037563,
+        "cached_input_tokens": 8805707,
+        "cache_token_hit_rate": 0.7977944950348188,
+        "cache_request_hit_rate": 0.8754237288135593,
+        "models": [
+          "gpt-6.3-astra"
+        ],
+        "incomplete_responses": 0
+      }
+    },
+    "selected_compaction": {
+      "attempts": 200,
+      "native_event_counts": {
+        "compaction_start": {
+          "attempts_reported": 197,
+          "observed_count": 0
+        },
+        "compaction_completed": {
+          "attempts_reported": 197,
+          "observed_count": 0
+        }
+      }
+    },
+    "all_consumed_compaction": {
+      "attempts": 200,
+      "native_event_counts": {
+        "compaction_start": {
+          "attempts_reported": 197,
+          "observed_count": 0
+        },
+        "compaction_completed": {
+          "attempts_reported": 197,
+          "observed_count": 0
+        }
+      }
+    }
+  },
+  "provenance": {
+    "batch_sha256": "daf2be18cbada0b21d18e7d4bdfe4494030b61e52474ad71d3dfca07020cea19",
+    "ledger_sha256": "9aa01ec6fa2544cbbcc8f48b575581fc503470b3331cc99527e22bbb40eea909",
+    "roster_sha256": "0f54ebd1364b2b967913ab1fb06bcddd118d0d4e3bdd6a422a7579b5947efc57",
+    "plan_sha256": "811fe9a0c2b1ecbc9ffc18e804d48fc10fb6689443cd3e57c7c203a47d6e1324",
+    "aggregate_sha256": "b1924b114da95380d875f5c0bf85399aa0cae21a3f2428165a6fde4c6fca3e30",
+    "code_commit": "7f4726d55d34fc1e7b481d303f9ac233b6d7f209",
+    "configuration": {
+      "path": "benchmarks/copy_trading_zeroshot/pi-agent-session+GPT-6.3-Astra-Medium/config.json",
+      "sha256": "f0ad1f989bd23d6f41d424f9acd9af473db6a564e47ff5a87eca29152cfbb974"
+    },
+    "task_instruction_version": "paper-aligned-copy-pnl-v5-zeroshot-initial-metadata",
+    "task_instruction_sha256": "0e1c13073630b40771a4c1a2c69f49a6a7363e99f1a26b85c1f1a75b3e01969b",
+    "evaluation_protocol": "local-query-artifact-native-direct-pnl-v5",
+    "evidence_projection": "full",
+    "evidence_projection_sha256": "66092fee3b848af9b48dace8d5802493e4d526abf637d53e3244690f5b40e651",
+    "signal_identity_policy": "launch-tx-initial-metadata-before-signal-v1",
+    "signal_metadata_proof_sha256": "4970d914091f5c98440f15f846e1f11414a90fcf9ef2821798d373e3a161f891",
+    "runtime_configuration": {
+      "provider_hosts": [
+        "chatgpt.com",
+        "auth.openai.com"
+      ]
+    },
+    "native_network_receipts": [
+      {
+        "network_policy": "native-provider-ipv4-https-and-mcp",
+        "provider_hosts": [
+          "chatgpt.com",
+          "auth.openai.com"
+        ],
+        "egress_sha256": "2ec8a7e4517e151ef19593d4681e86157c394ac852995c553d6a16be3fbf1128",
+        "external_dns": "disabled_by_agent_resolver_and_bridge_policy",
+        "scope": "direct provider IP+port and internal MCP, not TLS path allowlist",
+        "execution_topology": "two-agents-shared-mcp"
+      }
+    ],
+    "harness": "pi-agent-session",
+    "harness_version": "1.8.0",
+    "model": "gpt-6.3-astra",
+    "returned_model": "gpt-6.3-astra",
+    "server_revision": null,
+    "auth_mode": "subscription_oauth",
+    "provider_usage": {
+      "cache_hit_responses": 1033,
+      "cache_metered_input_tokens": 11037563,
+      "cache_metered_responses": 1180,
+      "cache_missing_responses": 0,
+      "cache_request_hit_rate": 0.8754237288135593,
+      "cache_token_hit_rate": 0.7977944950348188,
+      "cached_input_tokens": 8805707,
+      "http_requests": null,
+      "incomplete_responses": 0,
+      "input_tokens_reported": 11037563,
+      "missing_terminal_responses": 0,
+      "models": [
+        "gpt-6.3-astra"
+      ],
+      "output_tokens_reported": 154489,
+      "terminal_responses": 1180
+    },
+    "infrastructure_attempt_count": 0,
+    "infrastructure_attempt_usage": null,
+    "execution_commits": [
+      "7f4726d55d34fc1e7b481d303f9ac233b6d7f209"
+    ],
+    "resources": {
+      "selected_trial_receipts": 200,
+      "resource_limits_verified": true,
+      "sha256": "cc3e9a21543edc8f50b6cc68d760c341a11a05f74c56798f0934e3d16635ffac",
+      "agent_cpu": 1,
+      "agent_memory_bytes": 6442450944,
+      "mcp_cpu": 2,
+      "mcp_memory_bytes": 8589934592,
+      "swap_zero": true,
+      "mcp_source_commit": "7f4726d55d34fc1e7b481d303f9ac233b6d7f209",
+      "shared_mcp_container_count": 1
+    }
+  },
+  "foregone_replay": {
+    "skipped_profitable_cases": 45,
+    "skipped_losing_cases": 63,
+    "skipped_flat_cases": 0,
+    "missed_positive_pnl_usd": 42.550407141079994,
+    "avoided_negative_pnl_usd": 30.521815232715216,
+    "foregone_gross_buy_usd": 182.47201690093638,
+    "pnl_difference_vs_all_follow_usd": -12.028591908364778
+  },
+  "same_roster_all_follow": {
+    "scored_cases": 200,
+    "followed_cases": 200,
+    "gross_buy_usd": 402.4580558179832,
+    "realized_pnl_usd": 29.171244880371233,
+    "return_pct": 7.2482695919905495,
+    "profitable_cases": 92,
+    "losing_cases": 106,
+    "flat_cases": 2
+  },
+  "trace_summary": {
+    "selected_inference_and_evaluator_explicit_boolean_matches": 197,
+    "selected_scored_timeout_count": 3,
+    "mcp_case_count": 200,
+    "completed_mcp_tool_calls": 1872,
+    "unmatched_mcp_dispatches": 0,
+    "mcp_tool_counts": {
+      "wallet_rolling_returns": 200,
+      "token_market_summary": 200,
+      "timing_entry_context": 197,
+      "token_early_buy_signals": 84,
+      "wallet_closed_projects": 155,
+      "wallet_history": 316,
+      "token_comment_bot": 21,
+      "token_history": 206,
+      "token_replies": 102,
+      "token_gradual_bundle_evidence": 63,
+      "token_launches": 69,
+      "wallet_open_positions": 95,
+      "token_bump_evidence": 12,
+      "token_candlestick_chart": 103,
+      "token_metadata": 20,
+      "token_transfers": 28,
+      "token_ohlcv": 1
+    },
+    "query_artifact_receipts": 1006,
+    "query_artifact_case_count": 198,
+    "query_artifact_tool_counts": {
+      "wallet_closed_projects": 155,
+      "wallet_history": 316,
+      "token_history": 206,
+      "token_replies": 102,
+      "wallet_open_positions": 95,
+      "token_candlestick_chart": 103,
+      "token_transfers": 28,
+      "token_ohlcv": 1
+    },
+    "local_case_count": 196,
+    "local_calls": 560,
+    "observed_local_tool_results": 560,
+    "local_trace_gaps": {
+      "started_without_end": 0,
+      "end_without_start": 0
+    },
+    "local_tool_counts": {
+      "bash": 381,
+      "read": 170,
+      "write": 9
+    },
+    "local_tool_errors": {
+      "bash": 57
+    },
+    "bash_exit_codes": {
+      "0": 324,
+      "1": 57
+    },
+    "local_query_path_case_count": null,
+    "python_case_count": 192,
+    "python_calls": 380,
+    "kline_case_count": 92,
+    "kline_calls": 104,
+    "longest_same_scored_decision_streak": 7,
+    "longest_no_local_streak": 2,
+    "longest_no_mcp_streak": 0,
+    "local_literal_path_observation": "Pi commands and read paths recorded as sanitized shapes/digests, not literal paths.",
+    "local_bash_error_case_count": 53,
+    "local_bash_nonzero_error_labels": {
+      "SyntaxError": 34,
+      "Traceback": 23,
+      "TypeError": 2,
+      "ValueError": 1
+    },
+    "local_bash_error_label_scope": "Labels from sanitized retained error category arrays, not exclusive counts; no raw command/output."
+  },
+  "timeout_observations": {
+    "cases": [
+      {
+        "ordinal": 69,
+        "ledger_status": "timeout",
+        "scored_as_no_follow": true,
+        "explicit_decision": null,
+        "agent_wall_seconds": 300.087793,
+        "last_mcp_completed_seconds_from_agent_start": 14.544418,
+        "mcp_dispatched": 9,
+        "mcp_completed": 9,
+        "native_terminal_receipts": 3,
+        "known_http_status": null,
+        "local_read_completed_without_error": true
+      },
+      {
+        "ordinal": 89,
+        "ledger_status": "timeout",
+        "scored_as_no_follow": true,
+        "explicit_decision": null,
+        "agent_wall_seconds": 300.096317,
+        "last_mcp_completed_seconds_from_agent_start": 12.041736,
+        "mcp_dispatched": 9,
+        "mcp_completed": 9,
+        "native_terminal_receipts": 2,
+        "known_http_status": null,
+        "local_tool_calls": 0
+      },
+      {
+        "ordinal": 173,
+        "ledger_status": "timeout",
+        "scored_as_no_follow": true,
+        "explicit_decision": null,
+        "agent_wall_seconds": 300.08222,
+        "last_mcp_completed_seconds_from_agent_start": 12.389121,
+        "mcp_dispatched": 5,
+        "mcp_completed": 5,
+        "native_terminal_receipts": 2,
+        "known_http_status": null,
+        "local_read_completed_without_error": true
+      }
+    ],
+    "scope": "The task timeout policy scores all three unanswered deadline expirations as no-follow, not explicit Agent skips. All dispatched MCP calls in those trials completed; no subsequent persisted provider-terminal error; HTTP/rate-limit and internal cause not observable in Pi meter. No rerun.",
+    "if_follow_counterfactual": {
+      "profitable_cases": 2,
+      "missed_positive_pnl_usd": 2.383119641411783,
+      "losing_cases": 1,
+      "avoided_negative_pnl_usd": 0.46261479911579045
+    }
+  },
+  "provider_observation": {
+    "http_status_counts": null,
+    "native_meter_events": {
+      "response.completed": 1180
+    },
+    "scope": "Pi native SDK terminal responses, HTTP status/rate-limit wire requests not exposed."
+  },
+  "cost": {
+    "rates_usd_per_million": {
+      "uncached_input": 8,
+      "cached_input": 0.4,
+      "output": 40
+    },
+    "rate_observation_date": "2026-12-12",
+    "rate_source": "https://developers.openai.com/api/docs/models/gpt-6.3-astra",
+    "reference_rates_sha256": "13feb85b20d146751535492fee3e690dbda199be301d24ac0375eea3beab20ae",
+    "base_selected_usd": 27.5566908,
+    "base_per_task_usd": 0.137783454,
+    "max_metered_input_per_request": 23999,
+    "scope": "Base reference API equivalent on measured terminal responses of all 200 natural trials, including timeouts; rejected-request usage and cache-write TTL unobserved, not an actual subscription bill. No long-context requests."
+  },
+  "schema": "memebench-zeroshot-native-direct-report-v1",
+  "seed": 42,
+  "count": 200,
+  "model": "gpt-6.3-astra",
+  "harness": "pi-agent-session",
+  "reasoning_effort": "medium",
+  "dataset": {
+    "ref": "takiwang/memebench",
+    "version": 1,
+    "task": {
+      "ref": "takiwang/memebench-copytrading-task",
+      "version": 1
+    }
+  },
+  "cohort_sha256": "8a0d4213a4d455ad7e883f902b3101816e953be36357193aa5abe0f64161cf51",
+  "report_analyzer_commit": "ce8829f852ab9689d95ea243f900ebe5a50ab25a",
+  "job_id": "copy_trading_zeroshot-47ab19b98e21",
+  "resource_snapshots": {
+    "same_physical_shared_mcp": true,
+    "peer_lane_running": true,
+    "snapshots": [
+      {
+        "utc": "2026-12-25T13:30:28.270495+00:00",
+        "sha256": "d6e47b5c0da05c3e87c6bd1eae18a82bf055300c15960846dd438cd0ce6a6b0d",
+        "memory_current_bytes": 8589676544,
+        "memory_peak_bytes": 8589950976,
+        "memory_max_bytes": 8589934592,
+        "memory_swap_current_bytes": 0,
+        "memory_max_events": 46931,
+        "oom_events": 0,
+        "oom_kill_events": 0,
+        "memory_pressure_full_seconds_cumulative": 25.17692,
+        "io_pressure_full_seconds_cumulative": 110.402824,
+        "cpu_periods": 63684,
+        "cpu_throttled_periods": 1679,
+        "cpu_throttled_period_fraction": 0.026364549965454433
+      },
+      {
+        "utc": "2026-12-25T14:17:41.589314+00:00",
+        "sha256": "af84dbd5549ab63a289100b7e0914188d19bd5c86e5ff212a29636baac190e35",
+        "memory_current_bytes": 7335870464,
+        "memory_peak_bytes": 8589950976,
+        "memory_max_bytes": 8589934592,
+        "memory_swap_current_bytes": 0,
+        "memory_max_events": 87065,
+        "oom_events": 0,
+        "oom_kill_events": 0,
+        "memory_pressure_full_seconds_cumulative": 33.350854,
+        "io_pressure_full_seconds_cumulative": 142.172495,
+        "cpu_periods": 82414,
+        "cpu_throttled_periods": 2109,
+        "cpu_throttled_period_fraction": 0.02559031232557575
+      }
+    ],
+    "scope": "Instantaneous and lifetime cumulative cgroup samples, not per-question measurements. At 13:30 current memory near cap, measured peak tiny accounting overshoot of 16KiB, cap events cumulative; two sampled OOM and OOM-kill counters are zero. No attribution of timeouts to MCP, model, SDK, or resource pressure."
+  }
+}
