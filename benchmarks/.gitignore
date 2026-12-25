@@ -164,3 +164,7 @@
 !/copy_trading_zeroshot/pi-agent-session+GPT-6.1-Terra-Medium/README.md
 !/copy_trading_zeroshot/pi-agent-session+Step-5-Medium/README.md
 !/copy_trading_zeroshot/simple-agent+GPT-6.1-Terra-Medium/README.md
+
+# Reviewed native Modeling v6 aggregate and report, not raw receipts.
+!/copy_trading_modeling/native-direct-pnl-v6-dynamic-simple-seed42-200.json
+!/copy_trading_modeling/native-direct-pnl-v6-dynamic-simple-seed42-200.md

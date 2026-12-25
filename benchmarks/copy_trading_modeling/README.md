@@ -11,6 +11,14 @@ The [task](../../tasks/copy_trading_modeling/README.md) draws a seeded time spli
 Default `--seed 42 --size 200 --paper-sample` (use `--no-paper-sample` for all eligible post-cutoff cases); use `--dry-run` to validate the private roster without inference. The earlier Codex CLI and Antigravity CLI configurations are not yet qualified on this revised native Modeling protocol. See the [shared Harbor infrastructure](../../tasks/_harbor/README.md) and [Modeling task](../../tasks/copy_trading_modeling/README.md) for data and runtime setup.
 
 
+## Completed dynamic v6 runs
+
+| Harness / model | Scored | Followed | P&L | ROI | Report |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Simple Agent / GPT-6 Luna Medium | 200 | 0 | $0.00 | N/A (no capital) | [Report](native-direct-pnl-v6-dynamic-simple-seed42-200.md) · [Aggregate](native-direct-pnl-v6-dynamic-simple-seed42-200.json) |
+
+Modeling v6 uses progressive as-of visibility with chronological keyset history pagination. This completed group is distinct from all retired conditions and from ZeroShot. All-follow reference remains separate.
+
 ## Retired fixed-T executions
 
 The owner retired the following completed groups on 2026-12-25. The live-stage history interface remained fixed at the fit cutoff T instead of advancing to each current signal time t; the scores are not valid for the intended Modeling comparison. Their published result files and independent private evidence were removed. Existing Git history was not rewritten. The deterministic all-follow reference remains unaffected.
