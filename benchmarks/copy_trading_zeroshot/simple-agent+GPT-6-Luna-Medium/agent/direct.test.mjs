@@ -58,6 +58,39 @@ try {
   r.event({type:'response.failed',response:{model:'gpt-6-luna',status:'failed'}});
   assert.equal(rejected.length,2);assert.equal(rejected[0].status,429);assert.equal(rejected[1].error_code,'rate_limit_exceeded');assert.ok(!JSON.stringify(rejected).includes(secret));
   await assert.rejects(r.fetch('http://mcp-server:8000/backend-api/codex/responses',{method:'POST'}));
+  const errorRows=[];let errorRequests=0;
+  const errorBody=JSON.stringify({error:{code:'rate_limit_exceeded',type:'tokens',message:secret,
+    resets_at:1798179000,resets_in_seconds:7,unrecognized:secret}});
+  const errorResponse=new Response(errorBody,{status:429,headers:{'content-type':'application/json',
+    'retry-after':'7','retry-after-ms':'7200','x-ratelimit-limit-requests':'60','x-ratelimit-remaining-tokens':'0',
+    'x-ratelimit-reset-tokens':'7.2s','x-codex-primary-reset-after-seconds':'15','x-request-id':'req_0123456789abcdef0123456789abcdef',
+    'authorization':secret,'set-cookie':secret,'x-ratelimit-remaining-requests':secret}});
+  const typed=directReceipt({record:x=>errorRows.push(x),fetchOnce:async()=>{++errorRequests;return errorResponse;}});
+  const original=await typed.fetch('https://chatgpt.com/backend-api/codex/responses',{method:'POST',headers:{authorization:token}});
+  assert.equal(original,errorResponse);assert.equal(await original.text(),errorBody);assert.equal(errorRequests,1);
+  assert.equal(errorRows.length,1);const er=errorRows[0];assert.equal(er.status,429);assert.equal(er.usage,null);
+  assert.equal(er.error_code,'rate_limit_exceeded');assert.equal(er.error_type,'tokens');
+  assert.deepEqual(er.error_reset,{resets_at:1798179000,resets_in_seconds:7});
+  assert.equal(er.provider_request_id,'req_0123456789abcdef0123456789abcdef');
+  assert.deepEqual(er.retry_after,{'retry-after-ms':'7200','retry-after':'7'});
+  assert.deepEqual(er.rate_headers,{'x-ratelimit-limit-requests':'60','x-ratelimit-remaining-tokens':'0',
+    'x-codex-primary-reset-after-seconds':'15','x-ratelimit-reset-tokens':'7.2s'});
+  assert.ok(Date.parse(er.started_at)<=Date.parse(er.observed_at));assert.ok(er.observed_monotonic_ms>=er.started_monotonic_ms);
+  assert.equal(er.elapsed_ms,er.observed_monotonic_ms-er.started_monotonic_ms);
+  assert.ok(!JSON.stringify(errorRows).includes(secret));assert.ok(!JSON.stringify(errorRows).includes(token));
+  const unknown=[];const unknownBody=JSON.stringify({error:{code:secret,type:secret,message:secret}});
+  const unrecognized=directReceipt({record:x=>unknown.push(x),fetchOnce:async()=>new Response(unknownBody,{status:429,
+    headers:{'content-type':'application/json','retry-after':'Fri, 25 Dec 2026 06:00:00 GMT','retry-after-ms':secret,'x-request-id':secret,
+      'x-ratelimit-reset-requests':secret}})});
+  const remainder=await unrecognized.fetch('https://chatgpt.com/backend-api/codex/responses',{method:'POST'});
+  assert.equal(await remainder.text(),unknownBody);assert.equal(unknown[0].error_code,'other');assert.equal(unknown[0].error_type,'other');
+  assert.equal(unknown[0].provider_request_id,null);assert.deepEqual(unknown[0].retry_after,{'retry-after':'2026-12-25T06:00:00.000Z'});
+  assert.deepEqual(unknown[0].rate_headers,{});assert.ok(!JSON.stringify(unknown).includes(secret));
+  assert.deepEqual(rejected[1].usage,{});assert.equal(rejected[1].usage_reported,null);
+  assert.equal(rows[0].started_at,rows[1].started_at);assert.ok(rows[1].observed_monotonic_ms>=rows[0].observed_monotonic_ms);
+  assert.equal(rows[1].usage.input_tokens,100);assert.equal(rows[1].usage.cached_input_tokens,50);
+  console.log('PASS typed 429 HTTP diagnostics, same unconsumed response, rate/reset/request-ID allowlist, UTC+monotonic timing, no secrets/failed token estimate');
+
   // Explicit API mode is also still native, with no automatic OAuth/key fallback.
   const api=directReceipt({mode:'api-key',record:()=>{},fetchOnce:async(url)=>{assert.equal(url,'https://api.openai.com/v1/responses');return new Response('ok');}});
   await api.fetch('https://api.openai.com/v1/responses',{method:'POST'});

@@ -132,35 +132,86 @@ const ERROR_CODES = new Set(["server_error","internal_server_error","rate_limit_
 const TERMINAL_EVENTS = new Set(["response.completed","response.done","response.incomplete","response.failed"]);
 const recordError = e => enumValue(e?.response?.error?.code ?? e?.error?.code ?? e?.code,ERROR_CODES);
 
+// Selected provider diagnostics only. Never record request/auth headers, raw
+// error bodies/messages, or request payloads. Missing usage stays unknown.
+const HTTP_ERROR_CODES=new Set([...ERROR_CODES,"usage_limit_reached","usage_limit_exceeded","usage_not_included",
+  "rate_limit_error","billing_hard_limit_reached","organization_quota_exceeded","account_deactivated"]);
+const ERROR_TYPES=new Set([...HTTP_ERROR_CODES,"requests","tokens","request_rate_limit","token_rate_limit"]);
+const errorType=e=>enumValue(e?.response?.error?.type??e?.error?.type,ERROR_TYPES);
+const numericHeader=v=>typeof v==="string"&&/^\d{1,16}(?:\.\d{1,6})?$/.test(v)?v:null;
+function observedHeaders(headers){
+  const rates={};
+  for(const k of ["x-ratelimit-limit-requests","x-ratelimit-limit-tokens","x-ratelimit-remaining-requests",
+    "x-ratelimit-remaining-tokens","x-codex-primary-reset-after-seconds","x-codex-secondary-reset-after-seconds",
+    "x-codex-primary-window-minutes","x-codex-secondary-window-minutes","x-codex-primary-reset-at","x-codex-secondary-reset-at"]){
+    const v=numericHeader(headers.get(k));if(v!==null)rates[k]=v;
+  }
+  for(const k of ["x-ratelimit-reset-requests","x-ratelimit-reset-tokens"]){
+    const v=headers.get(k);
+    if(numericHeader(v)!==null||(typeof v==="string"&&v.length<=48&&/^(?:\d+(?:\.\d+)?(?:ms|s|m|h|d))+$/.test(v)))rates[k]=v;
+  }
+  const retryAfter={};
+  const ms=numericHeader(headers.get("retry-after-ms"));if(ms!==null)retryAfter["retry-after-ms"]=ms;
+  const after=headers.get("retry-after"),seconds=numericHeader(after);
+  if(seconds!==null)retryAfter["retry-after"]=seconds;
+  else if(typeof after==="string"&&/^[A-Z][a-z]{2}, \d{2} [A-Z][a-z]{2} \d{4} \d{2}:\d{2}:\d{2} GMT$/.test(after)&&Number.isFinite(Date.parse(after)))
+    retryAfter["retry-after"]=new Date(Date.parse(after)).toISOString();
+  const id=headers.get("x-request-id");
+  return {rate_headers:rates,retry_after:retryAfter,
+    provider_request_id:typeof id==="string"&&/^(?:req_[a-f0-9]{16,64}|[a-f0-9]{16,64}|[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})$/i.test(id)?id:null};
+}
+async function observedHttpError(response){
+  // The provider SDK still receives the original response, unconsumed. Only
+  // inspect the small JSON error envelope; never persist its contents.
+  let error=null,reader;
+  try{
+    if(/\bjson\b/i.test(response.headers.get("content-type")??"")){
+      reader=response.clone().body?.getReader();
+      if(reader){const chunks=[];let size=0;
+        while(true){const {done,value}=await reader.read();if(done){error=JSON.parse(Buffer.concat(chunks)).error??null;break;}
+          size+=value.byteLength;if(size>16384)break;chunks.push(value);}
+      }
+    }
+  }catch{}finally{if(reader)void reader.cancel().catch(()=>{});}
+  const resets={};
+  for(const k of ["resets_at","resets_in_seconds"]){const v=error?.[k];if(typeof v==="number"&&Number.isFinite(v)&&v>=0)resets[k]=v;}
+  return {error_code:enumValue(error?.code,HTTP_ERROR_CODES),error_type:enumValue(error?.type,ERROR_TYPES),error_reset:resets,usage:null};
+}
+
 export function directReceipt({mode="oauth",step5,fetchOnce=globalThis.fetch,record=process.env.MEMEBENCH_HARBOR==="1"
   ? row=>appendFileSync(PROVIDER_METER_PATH,JSON.stringify(row)+"\n",{mode:0o600}) : ()=>{}}={}) {
   const endpoint=step5?step5.provider_base_url+"/responses":mode==="oauth"?"https://chatgpt.com/backend-api/codex/responses":"https://api.openai.com/v1/responses";
-  let request=null, terminalRecorded=false;
+  let request=null, terminalRecorded=false, startedAt=null, startedMono=null;
+  const timing=()=>{const observedMono=performance.now();return {started_at:startedAt,started_monotonic_ms:startedMono,
+    observed_at:new Date().toISOString(),observed_monotonic_ms:observedMono,
+    elapsed_ms:Math.max(0,observedMono-startedMono)};};
   return {
     fetch:async(url,init)=>{
       if(String(url)!==endpoint||init.method!=="POST")throw Error("Unexpected provider endpoint");
-      request=randomUUID(); terminalRecorded=false;
+      request=randomUUID(); terminalRecorded=false;startedAt=new Date().toISOString();startedMono=performance.now();
       let response;
       try {response=await fetchOnce(url,init);}
-      catch(e){record({event:"transport_error",request});throw e;}
-      record({event:"http",request,status:response.status,
+      catch(e){record({event:"transport_error",request,...timing(),exception_kind:enumValue(e?.name,ERROR_NAMES),usage:null});throw e;}
+      const observed=timing();
+      record({event:"http",request,status:response.status,...observed,...observedHeaders(response.headers),
         quota:Object.fromEntries(["x-codex-primary-used-percent","x-codex-secondary-used-percent"].flatMap(k=>{
           const v=response.headers.get(k);return v!==null&&/^\d+(?:\.\d+)?$/.test(v)?[[k,v]]:[];
-        }))});
+        })),...(!response.ok?await observedHttpError(response):{})});
       return response;
     },
     event:e=>{
       if(!request)return;
-      if(e?.type==="error")record({event:"provider_error",request,error_code:recordError(e)});
+      if(e?.type==="error")record({event:"provider_error",request,...timing(),error_code:recordError(e),error_type:errorType(e),usage:null});
       if(terminalRecorded||!TERMINAL_EVENTS.has(e?.type))return;
       terminalRecorded=true;
       const r=e.response??{},u=measuredUsage(r.usage);
-      record({event:e.type,request,
+      record({event:e.type,request,...timing(),
         model:typeof r.model==="string"&&/^(gpt-[a-z0-9.-]+|step-5(?:-20[a-z0-9.-]+)?)$/.test(r.model)?r.model:null,
         status:enumValue(r.status,PROVIDER_STATUSES),incomplete_reason:enumValue(r.incomplete_details?.reason,INCOMPLETE_REASONS),
-        ...(e.type==="response.failed"?{error_code:recordError(e)}:{}),
+        ...(e.type==="response.failed"?{error_code:recordError(e),error_type:errorType(e)}:{}),
         usage:Object.fromEntries([["input_tokens",u.input],["output_tokens",u.output],["total_tokens",u.total],
-          ["cached_input_tokens",u.cached_input],["reasoning_tokens",u.reasoning]].filter(([,v])=>v!==null))});
+          ["cached_input_tokens",u.cached_input],["reasoning_tokens",u.reasoning]].filter(([,v])=>v!==null)),
+        usage_reported:r.usage==null?null:true});
     },
   };
 }
