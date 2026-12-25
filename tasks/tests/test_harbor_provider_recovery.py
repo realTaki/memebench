@@ -55,6 +55,30 @@ class ProviderRecovery(unittest.TestCase):
             self.assertEqual(reviewed_provider_failure(j,d,r,decision)["actual_provider_requests"],2)
             with self.assertRaises(ValueError):review(j)
 
+    def test_native_websocket_error_one_bounded_recovery(self):
+        for code in ("other","rate_limit_exceeded","authentication_error"):
+            with self.subTest(code=code),TemporaryDirectory() as td:
+                j,d,r,decision=self.fixture(Path(td));e=d/"artifacts/evidence"
+                put(j/"batch-plan.json",{"evaluation_protocol":"local-query-artifact-native-direct-pnl-v5",
+                                         "harness":"pi-agent-session","requested_model":"gpt-6-luna"})
+                meter=e/"provider.jsonl"
+                records=[json.loads(x) for x in meter.read_text().splitlines()]
+                rows=[records[1],{"event":"provider_error","request":"b","error_code":code}]
+                meter.write_text("".join(json.dumps(x)+"\n" for x in rows))
+                (d/"agent/diagnostic.txt").write_text('Adapter infrastructure: '+json.dumps(
+                    {"reason":"provider_error","diagnostics":[{"failures":[{"layer":"provider_completion",
+                     "stop_reason":"error","provider":{"terminal_event":"error","error_code":code},
+                     "http_status":None,"signal_aborted":False}]}]}))
+                if code!="other":
+                    with self.assertRaises(ValueError):review(j)
+                else:
+                    review(j)
+                    result=reviewed_provider_failure(j,d,r,decision)
+                    self.assertEqual(result["reason"],"upstream_native_ws_error_without_terminal")
+                    self.assertEqual(result["actual_provider_requests"],2)
+                    self.assertEqual(result["failed_terminal_usage"],"not_reported")
+                    with self.assertRaises(ValueError):review(j)
+
     def test_final_ordinal_without_successor(self):
         with TemporaryDirectory() as td:
             j,d,r,decision=self.fixture(Path(td),next_trial=False);review(j)

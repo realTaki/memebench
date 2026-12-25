@@ -10,6 +10,7 @@ Usage: tasks/_harbor/run_shared.sh --jobs-dir NEW_OUTPUT
   --modeling benchmarks/copy_trading_modeling/MODEL_HARNESS
   --shared SHARED_RELEASE --examples TASK_RELEASE
   [--seed 42] [--size 200] [--paper-sample|--no-paper-sample] [--dry-run]
+  [--zero-resume EXACT_PRIOR_ZEROSHOT_JOB]
 
 Repeat --zero or --modeling to queue more configurations sequentially in
 that lane. The same seeded task parameters apply to both lanes. Each uses
@@ -25,7 +26,7 @@ EOF
 die(){ printf '%s\n' "$*" >&2; usage >&2; exit 2; }
 zero=() modeling=() common=()
 jobroot="" shared="" examples="" dry_run=0
-adopt_peer="" adopt_name="" adopt_source=""
+adopt_peer="" adopt_name="" adopt_source="" zero_resume=""
 while (($#)); do
     case "$1" in
         --help|-h) usage; exit 0 ;;
@@ -39,6 +40,7 @@ while (($#)); do
             if [[ "$1" == --zero ]]; then zero+=("$entry"); else modeling+=("$entry"); fi
             shift 2 ;;
         --jobs-dir) (($#>=2)) || die "Missing output directory"; jobroot=$2; shift 2 ;;
+        --zero-resume) (($#>=2)) || die "Missing existing ZeroShot job"; zero_resume=$(realpath "$2") || die "Prior job not found"; shift 2 ;;
         --adopt-zero-pid) (($#>=2)) || die "Missing peer process"; adopt_peer=$2; shift 2 ;;
         --shared-name) (($#>=2)) || die "Missing shared name"; adopt_name=$2; shift 2 ;;
         --shared-image-source) (($#>=2)) || die "Missing original image source"; adopt_source=$2; shift 2 ;;
@@ -53,6 +55,9 @@ while (($#)); do
         *) die "Unknown option: $1" ;;
     esac
 done
+if [[ -n "$zero_resume" ]]; then
+    [[ -z "$adopt_peer" && -f "$zero_resume/batch-plan.json" ]] || die "Resume requires a named prior ZeroShot job and a new shared queue"
+fi
 if [[ -n "$adopt_peer" ]]; then
     (( ! dry_run && ! ${#zero[@]} && ${#modeling[@]} )) || die "Adopt only a live ZeroShot peer and start Modeling entries"
     [[ "$adopt_peer" =~ ^[0-9]+$ && "$adopt_name" =~ ^memebench-[a-z0-9-]+-mcp$ && "$adopt_source" =~ ^[a-f0-9]{40}$ ]] || die "Specify verified existing peer, MCP name and immutable image commit"
@@ -97,6 +102,7 @@ wait_child(){
 }
 run_lane(){
     local lane=$1 task=$2 n=0 entry child rc logprefix
+    local -a entry_args
     logprefix=$lane
     if [[ -n "$adopt_peer" && "$lane" == modeling ]]; then logprefix="modeling-dynamic"; fi
     shift 2
@@ -109,7 +115,9 @@ run_lane(){
         git diff --quiet "$run_source" -- "${entry#"$root/"}/config.json" "tasks/$task/harbor/instruction.md" ||
             { log "STOP $lane source/profile changed before $(basename "$entry")"; return 1; }
         log "LAUNCH $lane $(basename "$entry") source=$(git rev-parse HEAD)"
-        "$entry/run.sh" "${common[@]}" --jobs-dir "$jobroot/$lane" > "$jobroot/$logprefix-$n-$(basename "$entry").log" 2>&1 &
+        entry_args=("${common[@]}")
+        if [[ "$lane" == zero && "$n" == 1 && -n "$zero_resume" ]]; then entry_args+=(--resume "$zero_resume"); fi
+        "$entry/run.sh" "${entry_args[@]}" --jobs-dir "$jobroot/$lane" > "$jobroot/$logprefix-$n-$(basename "$entry").log" 2>&1 &
         child=$!
         printf '%s\n' "$child" > "$jobroot/$lane.active.pid"
         rc=0; wait_child "$child" || rc=$?

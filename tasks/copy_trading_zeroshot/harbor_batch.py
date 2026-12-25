@@ -147,7 +147,7 @@ RESUME_CHANGES = {
     "tasks/_harbor/serve.py", "tasks/_harbor/persistent.py",
     "tasks/_harbor/resources.py", "tasks/_harbor/harbor_agent.py",
     "tasks/_harbor/provider_recovery.py", "tasks/tests/test_harbor_provider_recovery.py",
-    "tasks/_harbor/run.py", "tasks/_harbor/job_session.py", "tasks/_harbor/meter.py", "tasks/_harbor/network.py",
+    "tasks/_harbor/run.py", "tasks/_harbor/run_shared.sh", "tasks/_harbor/job_session.py", "tasks/_harbor/meter.py", "tasks/_harbor/network.py",
     "benchmarks/copy_trading_zeroshot/codex-sdk+GPT-6-Luna-Medium/agent/native-meter.mjs",
     "tasks/_harbor/tests/run_shared.sh", "tasks/_harbor/tests/shared-qualification.json",
     "benchmarks/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/agent/direct.test.mjs",
@@ -186,7 +186,10 @@ def verify_resume_revision(original, current):
     # Separate Modeling task instructions/fit deadline and documentation/site
     # do not change an independent ZeroShot treatment. Keep its exact prompt,
     # data and adapter files subject to the existing source review.
-    changes={c for c in changes if not c.startswith(("site/","tasks/copy_trading_modeling/","benchmarks/copy_trading_modeling/","tasks/tests/test_modeling_")) and c!="AGENTS.md"}
+    changes={c for c in changes if not c.startswith(("site/","docs/","experiments/Q4-repeatability/",
+        "tasks/copy_trading_modeling/","benchmarks/copy_trading_modeling/","tasks/tests/test_modeling_"))
+        and c not in {"AGENTS.md","README.md","LICENSING.md","benchmarks/.gitignore",
+                      "experiments/native_score.py","tasks/tests/test_native_experiment_score.py","tasks/tests/test_prompt_handoff.py"}}
     if not changes <= RESUME_CHANGES:
         raise ValueError("Recovery revision changes benchmark treatment: "+str(sorted(changes-RESUME_CHANGES)))
 
@@ -414,6 +417,23 @@ def provider_fault_diagnostic(text):
                ("provider_error","sdk_turn_failed","sdk_event_stream_failed"))
 
 
+def native_ws_unsealed_failure(rows, requested, diagnostic):
+    """One actual native Pi WebSocket error, without a fabricated HTTP response."""
+    terms=[x for x in rows if x.get("event") in ("response.completed","response.done")]
+    if not terms or not exact_provider_models(terms,requested) or len(rows)!=len(terms)+1:
+        return False
+    error=rows[-1]
+    return (error.get("event")=="provider_error"
+            and error.get("error_code") in {"other","server_error","internal_server_error","service_unavailable","overloaded"}
+            and isinstance(error.get("request"),str)
+            and len({x.get("request") for x in rows})==len(rows)
+            and all(x.get("status")=="completed" and x.get("usage") for x in terms)
+            and '"layer": "provider_completion"' in diagnostic
+            and '"stop_reason": "error"' in diagnostic and '"terminal_event": "error"' in diagnostic
+            and '"http_status": null' in diagnostic and '"signal_aborted": false' in diagnostic
+            and provider_fault_diagnostic(diagnostic))
+
+
 def reviewed_provider_failure(job,directory,trial,record):
     """Retain one explicitly reviewed upstream failed terminal separately from scoring."""
     path=job/"private/provider-infrastructure-review.json"
@@ -436,18 +456,24 @@ def reviewed_provider_failure(job,directory,trial,record):
     next_result=json.loads((job/next_trial/"result.json").read_text()) if next_trial is not None else {}
     diagnostics=(directory/"agent/diagnostic.txt").read_text()
     requested=json.loads((job/"batch-plan.json").read_text()).get("requested_model","gpt-6-luna")
+    ws = r.get("reason")=="upstream_native_ws_error_without_terminal"
+    valid = (r.get("actual_http_requests")==0 and r.get("observed_provider_attempts")==len(rows)
+             and native_ws_unsealed_failure(rows,requested,diagnostics)) if ws else (
+             r.get("reason")=="upstream_http_200_response_failed_terminal"
+             and bool(terms) and terms[-1]["event"]=="response.failed"
+             and terms[-1].get("status")=="failed" and terms[-1].get("usage")=={}
+             and len(terms)==r["actual_http_requests"]
+             and all(x.get("status")==200 for x in rows if x["event"]=="http")
+             and exact_provider_models(terms,requested) and provider_fault_diagnostic(diagnostics))
     if (record["status"]!="unanswered" or record.get("follow") is not None or record.get("submitted_at") is not None
-        or r.get("decision")!="invalid_infrastructure_diagnostic_retry_once" or
-        r.get("reason")!="upstream_http_200_response_failed_terminal" or r.get("failed_terminal_usage")!="not_reported" or
-        not terms or terms[-1]["event"]!="response.failed" or terms[-1].get("status")!="failed" or terms[-1].get("usage")!={}
-        or len(terms)!=r["actual_http_requests"] or any(x.get("status")!=200 for x in rows if x["event"]=="http")
-        or not exact_provider_models(terms,requested) or not provider_fault_diagnostic(diagnostics)
+        or r.get("decision")!="invalid_infrastructure_diagnostic_retry_once"
+        or r.get("failed_terminal_usage")!="not_reported" or not valid
         or next_result.get("agent_execution") is not None):
         raise ValueError("Missing matching unsealed upstream failed terminal evidence")
     phase=trial["agent_execution"]
     return {"item":record["item"],"job":job.name,"trial":directory.name,"trial_id":trial["id"],
             "reason":r["reason"],"review_sha256":sha256(path.read_bytes()).hexdigest(),
-            "actual_provider_requests":len(terms),"previous_agent_seconds":(_instant(phase["finished_at"])-_instant(phase["started_at"])).total_seconds(),
+            "actual_provider_requests":len(rows) if ws else len(terms),"previous_agent_seconds":(_instant(phase["finished_at"])-_instant(phase["started_at"])).total_seconds(),
             "meter_path":str(meter),"failed_terminal_usage":"not_reported"}
 
 

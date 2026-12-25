@@ -11,7 +11,7 @@ import sys
 
 from tasks._harbor.meter import summarize
 from tasks._harbor.resources import verified
-from tasks.copy_trading_zeroshot.harbor_batch import prior_jobs, atomic_json, _instant, provider_fault_diagnostic, exact_provider_models
+from tasks.copy_trading_zeroshot.harbor_batch import prior_jobs, atomic_json, _instant, provider_fault_diagnostic, exact_provider_models, native_ws_unsealed_failure
 
 TERMINALS={"response.completed","response.done","response.failed","response.incomplete"}
 TRANSIENT_CODES={None,"other","server_error","internal_server_error","service_unavailable","overloaded"}
@@ -58,14 +58,17 @@ def review(job):
     http=[x for x in events if x.get("event")=="http"]
     terms=[x for x in events if x.get("event") in TERMINALS]
     failed=[x for x in terms if x.get("event")=="response.failed"]
-    require(http and terms and len(http)==len(terms)==len({x.get("request") for x in http}) and
+    diagnostic=d/"agent/diagnostic.txt"
+    ws=(plan.get("harness")=="pi-agent-session" and not http
+        and native_ws_unsealed_failure(events,requested,diagnostic.read_text()))
+    require(ws or (http and terms and len(http)==len(terms)==len({x.get("request") for x in http}) and
             [x.get("request") for x in http]==[x.get("request") for x in terms] and
             all(x.get("status")==200 for x in http) and
             exact_provider_models(terms,requested) and
             all(x.get("event") in {"response.completed","response.done","response.failed"} for x in terms) and
             len(failed)==1 and terms[-1]==failed[0] and
-            failed[0].get("status")=="failed" and failed[0].get("usage")=={},
-            "No exact unsealed upstream failed terminal")
+            failed[0].get("status")=="failed" and failed[0].get("usage")=={}),
+            "No exact unsealed upstream failed terminal or native WebSocket error")
     require(all(x.get("error_code") in TRANSIENT_CODES for x in events if
                 x.get("event") in {"response.failed","provider_error"}),
             "Explicit nontransient provider error requires inspection")
@@ -102,9 +105,10 @@ def review(job):
            evidence/"result.json",meter,evidence/"query-events.jsonl",evidence/"query-audit.jsonl",job/"stopped.json"]
     if nxt:files.append(nxt/"result.json")
     doc={"schema":"memebench-provider-failure-review-v1","item":item,"trial":name,
-         "trial_id":result["id"],"reason":"upstream_http_200_response_failed_terminal",
+         "trial_id":result["id"],"reason":"upstream_native_ws_error_without_terminal" if ws else "upstream_http_200_response_failed_terminal",
          "decision":"invalid_infrastructure_diagnostic_retry_once","failed_terminal_usage":"not_reported",
-         "actual_http_requests":len(http),"completed_terminals":len(terms)-1,"failed_terminals":1,
+         "actual_http_requests":len(http),"completed_terminals":len(terms) if ws else len(terms)-1,
+         "failed_terminals":0 if ws else 1,**({"observed_provider_attempts":len(events)} if ws else {}),
          "meter_path":str(meter),"native_verifier":"unanswered",
          "next_trial_cancelled_before_agent":nxt.name if nxt else None,
          "reported_usage":summarize([meter]),
