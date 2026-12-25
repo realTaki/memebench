@@ -1,6 +1,6 @@
 # Copy Trading ZeroShot
 
-The effective [Harbor task instruction](harbor/instruction.md) fixes paper-aligned-copy-pnl-v3: maximize simulated realized copy-trade USD P&L, with one Boolean follow decision. Historical binary profit-sign and relay results remain distinct conditions.
+The effective [Harbor task instruction](harbor/instruction.md) fixes paper-aligned-copy-pnl-v5-zeroshot-initial-metadata (local-query-artifact-native-direct-pnl-v5): maximize simulated realized copy-trade USD P&L, with one Boolean follow decision. Historical binary profit-sign and relay results remain distinct conditions.
 
 [Native Harbor task](harbor/task.toml) · [Benchmark runs](../../benchmarks/copy_trading_zeroshot/) · [Local two-container setup](../_harbor/README.md)
 
@@ -25,6 +25,16 @@ The [Kaggle Community task](../../kaggle-kit/README.md#kaggle-community-benchmar
 uses the same split V1 data, paper queue and replay P&L but one model call per case, with fixed
 `timing_entry_context` and `token_metadata` features. Do not pool these scores
 with autonomous agents or count a failed model request as a skip.
+
+The current signal exposes the source-wallet and token addresses, observed first
+buy and directly available initial token metadata. Names and symbols come only
+from an attested prior creation event; other raw launch facts are likewise
+point-in-time, and unavailable metadata stays null rather than using later
+snapshots. The same Q1 treatment applies to this issued metadata and MCP
+results. MCP returns ordinary small computed summaries inline, while detailed
+history, positions, chart and large pages are provided as local files for
+analysis. No data outcome, scoring label or future observation enters the signal.
+
 
 ## Release check
 

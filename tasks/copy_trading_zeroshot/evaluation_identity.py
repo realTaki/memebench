@@ -74,5 +74,5 @@ def verify_configuration(meta, require, *, root):
 
     system = meta["system"]
     prompt = system.get("task_instruction_sha256")
-    if system.get("evaluation_protocol") == "local-query-artifact-native-direct-pnl-v4" or prompt is not None:
+    if system.get("evaluation_protocol") in ("local-query-artifact-native-direct-pnl-v4","local-query-artifact-native-direct-pnl-v5") or prompt is not None:
         require(prompt == declared.get(PROMPT), "Task instruction hash does not match the pinned commit")

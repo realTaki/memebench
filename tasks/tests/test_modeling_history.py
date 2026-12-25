@@ -9,6 +9,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from tasks.copy_trading_modeling.history import CutoffHistory
+from tasks.copy_trading_zeroshot.mcp._data.initial_token_metadata import initial_token_metadata
 from tasks.copy_trading_zeroshot.mcp._data._history_layout import footer_fingerprint
 from tasks.copy_trading_zeroshot.mcp._data._row_index_format import MAGIC, HEADER, layout
 
@@ -160,6 +161,22 @@ class ModelingHistory(unittest.TestCase):
                                       stop=T, columns=["ez_swaps_id"])
         self.assertEqual(narrow["ez_swaps_id"].to_pylist(), ["p2"])
 
+    def test_signal_identity_matches_attested_prior_launch_only(self):
+        def at(token, when=T, block=10):
+            return initial_token_metadata(self.root,token,when,before_block=block)
+        c=at("c");self.assertEqual((c["name"],c["symbol"]),("old1","C"))
+        self.assertEqual(c["creator_address"],"a")
+        self.assertEqual(c["launch_block_id"],8)
+        self.assertEqual(c["launch_timestamp"],(T-timedelta(seconds=2)).isoformat())
+        self.assertIsNone(c["description"]);self.assertNotIn("graduated_time",c)
+        self.assertEqual((at("d")["name"],at("d")["symbol"]),("issued d","D"))
+        for tok in ("unknown","e","f"):
+            self.assertIsNone(at(tok)["name"]);self.assertIsNone(at(tok)["symbol"])
+        self.assertIsNone(at("f",T+timedelta(seconds=1),12)["name"]) # exact signal timestamp
+        self.assertIsNone(at("f",T+timedelta(seconds=2),11)["name"]) # exact signal block
+        self.assertEqual(at("f",T+timedelta(seconds=2),12)["name"],"future")
+        self.assertIsNone(at("e",T+timedelta(seconds=2),12)["name"]) # no matching attested launch tx
+
     def test_optional_block_boundary_and_streamed_parquet(self):
         with CutoffHistory(self.root, T, before_block=9) as strict:
             page, _ = strict.query("trading", columns=["ez_swaps_id"])
@@ -168,6 +185,9 @@ class ModelingHistory(unittest.TestCase):
             self.assertEqual(launches["graduation_tx_id"].to_pylist(), [None])
         receipt = self.history.query_artifact(self.artifacts, "trading", columns=["ez_swaps_id"], limit=1)
         self.assertEqual(receipt["format"], "parquet")
+        self.assertEqual(receipt["cutoff"],T.isoformat())
+        self.assertEqual(receipt["history_cutoff"],T.isoformat())
+        self.assertIsNone(receipt["history_before_block"])
         self.assertEqual(receipt["rows"], 1)
         self.assertIsNotNone(receipt["next_cursor"])
         path = self.artifacts / Path(receipt["path"]).name

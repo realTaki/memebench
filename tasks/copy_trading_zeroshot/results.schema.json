@@ -127,10 +127,11 @@
           "minLength": 1
         },
         "evaluation_protocol": {
-          "enum": ["local-query-artifact-native-v2", "local-query-artifact-native-direct-v3", "local-query-artifact-native-direct-pnl-v4"],
+          "enum": ["local-query-artifact-native-v2", "local-query-artifact-native-direct-v3", "local-query-artifact-native-direct-pnl-v4", "local-query-artifact-native-direct-pnl-v5"],
           "description": "Native local-data evaluation cohort, distinct from earlier inline-page experiments."
         },
         "task_instruction_version": {"type":"string","minLength":1},
+        "signal_identity_policy": {"type":"string","minLength":1},
         "evidence_projection": {"enum": ["full", "no-name-symbol", "no-comments", "no-derived-finance", "no-basic-metadata"]},
         "evidence_projection_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
         "task_instruction_sha256": {"type":"string","pattern":"^[0-9a-f]{64}$"},

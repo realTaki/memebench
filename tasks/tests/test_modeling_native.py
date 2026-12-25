@@ -29,6 +29,11 @@ class EvaluationFixture:
         row={"sample_id":sid,"token_address":"c","wallet_address":"a","first_buy_timestamp":b.time.isoformat(),
              "first_buy_block_id":b.block,"first_trade":{"amount_usd":1.,"label":"hidden"},"future_label":True}
         self.issued[sid]=(g,o,row);return row
+    def has_context_tools(self):return True
+    def _context(self,sid,name):
+        assert sid in self.issued
+        self.market_sid=sid
+        return pa.Table.from_pylist([{"trade_count":1}]) if name=="token_market_summary" else pa.Table.from_pylist([{"open":1.0,"close":2.0}])
     def read_row_group(self,g,columns):return self.table.select(columns)
 
 
@@ -72,6 +77,7 @@ class SeededModeling(unittest.TestCase):
         for i in range(1,4):
             sig=r.dispatch('current_signal',{});self.assertEqual(sig,r.dispatch('current_signal',{}));self.assertEqual(sig['signal']['ordinal'],i)
             self.assertNotIn('label',sig['signal']['first_trade']);self.assertNotIn('sample_id',sig['signal'])
+            self.assertEqual((sig['signal']['name'],sig['signal']['symbol']),('old1','C'))
             with self.assertRaises(Rejected):r.dispatch('submit_follow',{'ordinal':i+1,'follow':False})
             self.assertEqual(r.dispatch('submit_follow',{'ordinal':i,'follow':True})['submitted'],i)
         self.assertEqual(r.score()['metrics']['scored_cases'],3)
@@ -86,13 +92,23 @@ class SeededModeling(unittest.TestCase):
         future=(T+timedelta(days=100)).isoformat()
         rows,page=observed(stop=future)
         self.assertEqual(rows.num_rows,2)
-        self.assertEqual(page['cutoff'],T.isoformat())
+        keys=('cutoff','history_cutoff','history_before_block')
+        def check_bounds(page, cutoff, block):
+            expected=(T.isoformat(),cutoff.isoformat(),block)
+            self.assertEqual(tuple(page[k] for k in keys),expected)
+            for tool in ('session_status','history_catalog'):
+                self.assertEqual(tuple(r.dispatch(tool,{})[k] for k in keys),expected)
+        check_bounds(page,T,None)
         r.dispatch('seal_fit',{})
-        self.assertEqual(observed(stop=future)[0].num_rows,2)  # first signal not yet sent
+        rows,page=observed(stop=future)
+        self.assertEqual(rows.num_rows,2)  # first signal not yet sent
+        check_bounds(page,T,None)
         sig=r.dispatch('current_signal',{})['signal']
         self.assertEqual(r.history.cutoff,T+timedelta(seconds=1))
         self.assertEqual(r.history.before_block,101)
-        self.assertEqual(observed(stop=future)[0]['ez_swaps_id'].to_pylist(),['p1','p2','eq'])
+        rows,page=observed(stop=future)
+        self.assertEqual(rows['ez_swaps_id'].to_pylist(),['p1','p2','eq'])
+        check_bounds(page,T+timedelta(seconds=1),101)
         self.assertEqual(observed('replies',stop=future)[0]['reply_id'].to_pylist(),['p1','p2','eq'])
         self.assertEqual(r.dispatch('current_signal',{})['signal'],sig)
         status=r.dispatch('history_catalog',{})
@@ -101,14 +117,35 @@ class SeededModeling(unittest.TestCase):
         with self.assertRaises(Rejected):r.dispatch('submit_follow',{'ordinal':2,'follow':True})
         self.assertEqual(r.history.cutoff,T+timedelta(seconds=1))
         r.dispatch('submit_follow',{'ordinal':1,'follow':False})
-        self.assertEqual(observed(stop=future)[0].num_rows,3)  # next signal not yet sent
+        rows,page=observed(stop=future)
+        self.assertEqual(rows.num_rows,3)  # next signal not yet sent
+        check_bounds(page,T+timedelta(seconds=1),101)
         r.dispatch('current_signal',{})
-        self.assertEqual(observed(stop=future)[0]['ez_swaps_id'].to_pylist(),['p1','p2','eq','future'])
+        rows,page=observed(stop=future)
+        self.assertEqual(rows['ez_swaps_id'].to_pylist(),['p1','p2','eq','future'])
+        check_bounds(page,T+timedelta(seconds=2),102)
         self.assertEqual(r.history.before_block,102)
         # The Agent cannot supply a visibility cutoff, and caller stop can't extend it.
         with self.assertRaises(ValueError):validate('history_query',{'table':'trading','cutoff':future})
         with self.assertRaises(ValueError):r.history.advance_bound(T,99)
 
+    def test_market_tools_use_only_current_issued_signal(self):
+        import json
+        time=[0];r=self.make_session(lambda:time[0]);self.addCleanup(r.files.close);self.addCleanup(r.history.close)
+        with self.assertRaises(Rejected):r.dispatch('token_market_summary',{})
+        r.dispatch('seal_fit',{})
+        with self.assertRaises(Rejected):r.dispatch('token_ohlcv',{})
+        for i in (1,2):
+            r.dispatch('current_signal',{})
+            m=r.dispatch('token_market_summary',{})
+            self.assertEqual(m['rows'],[{'trade_count':1}])
+            c=r.dispatch('token_ohlcv',{'limit':1})
+            self.assertEqual(c['format'],'memebench-query-v1')
+            self.assertEqual(json.loads((r.query_root/Path(c['path']).name).read_text()),{'open':1.0,'close':2.0})
+            self.assertEqual(r.evaluation.market_sid,i.to_bytes(16,'big').hex())
+            with self.assertRaises(ValueError):validate('token_ohlcv',{'token_address':'other'})
+            r.dispatch('submit_follow',{'ordinal':i,'follow':False})
+            with self.assertRaises(Rejected):r.dispatch('token_market_summary',{})
     def test_exact_deadline_and_auto_live(self):
         time=[0];r=self.make_session(lambda:time[0]);self.addCleanup(r.files.close);self.addCleanup(r.history.close)
         time[0]=1800*NS

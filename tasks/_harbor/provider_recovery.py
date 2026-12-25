@@ -35,7 +35,7 @@ def review(job):
             stopped.get("model_mismatch") is False,"Unverified stop or subscription/model rejection")
     plan=load(job/"batch-plan.json")
     requested=plan.get("requested_model","gpt-6-luna")
-    require(plan.get("evaluation_protocol") in ("local-query-artifact-native-v2","local-query-artifact-native-direct-v3","local-query-artifact-native-direct-pnl-v4"),
+    require(plan.get("evaluation_protocol") in ("local-query-artifact-native-v2","local-query-artifact-native-direct-v3","local-query-artifact-native-direct-pnl-v4","local-query-artifact-native-direct-pnl-v5"),
             "Not the same native cohort")
     d=job/name; evidence=d/"artifacts/evidence"
     result=load(d/"result.json"); decision=load(evidence/"result.json"); item=decision["item"]

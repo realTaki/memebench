@@ -53,6 +53,7 @@ GRADUATION = ("graduated_time", "graduation_block_id", "graduation_tx_id",
 PROVENANCE = "recorded_event_or_snapshot_time_only"
 
 
+
 def _utc(value):
     if isinstance(value, str):
         value = datetime.fromisoformat(value.replace("Z", "+00:00"))
@@ -87,7 +88,7 @@ class CutoffHistory:
     def __init__(self, root, cutoff, before_block=None):
         root = Path(root).resolve()
         self.root = root / "datasets" if (root / "datasets").is_dir() else root
-        self.cutoff = _utc(cutoff)
+        self.cutoff = self.fit_cutoff = _utc(cutoff)
         if before_block is not None and (type(before_block) is not int or before_block < 0):
             raise ValueError("invalid cutoff block")
         self.before_block = before_block
@@ -158,6 +159,10 @@ class CutoffHistory:
             fields.extend((pa.field("launch_name", pa.string()), pa.field("launch_symbol", pa.string())))
         return pa.schema(fields)
 
+    def bounds(self):
+        return {"cutoff": self.fit_cutoff.isoformat(), "history_cutoff": self.cutoff.isoformat(),
+                "history_before_block": self.before_block}
+
     def tables(self):
         # No total row counts, actual max timestamps or future dataset values.
         entries = []
@@ -170,9 +175,9 @@ class CutoffHistory:
                                         for field in self._output_schema(name, f)],
                             "token_address_filter": any(c in f.schema_arrow.names for c in token),
                             "wallet_address_filter": any(c in f.schema_arrow.names for c in wallet)})
-        return {"cutoff": self.cutoff.isoformat(), "tables": entries, "provenance": PROVENANCE,
+        return {**self.bounds(), "tables": entries, "provenance": PROVENANCE,
                 "notes": [
-                    "All rows have their recorded event/snapshot timestamp strictly before cutoff.",
+                    "All rows have their recorded event/snapshot timestamp strictly before history_cutoff.",
                     "Graduation values are masked unless the graduation itself occurred before the current history boundary.",
                     "Tokens are dated snapshots; a later metadata snapshot is unavailable, even if the token was launched earlier.",
                     "Launch name/symbol are available only when the dataset attests the exact preceding launch transaction as their identity source.",
@@ -365,4 +370,4 @@ class CutoffHistory:
         return {"format": "parquet", "path": "/query/" + output.name, "table": table,
                 "rows": count, "count": count, "columns": state["schema"].names,
                 "next_cursor": state["next_cursor"], "bytes": output.stat().st_size,
-                "cutoff": self.cutoff.isoformat(), "provenance": PROVENANCE}
+                **self.bounds(), "provenance": PROVENANCE}

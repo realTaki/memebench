@@ -457,6 +457,8 @@ PROJECTION_KEYS=("evidence_projection","evidence_projection_sha256")
 def check_projection(plan, receipt):
     selected={key:plan[key] for key in PROJECTION_KEYS if key in plan}
     observed={key:receipt[key] for key in PROJECTION_KEYS if key in receipt}
+    if plan.get("signal_identity_policy")!=receipt.get("signal_identity_policy"):
+        raise ValueError("Initial signal metadata policy differs from the native plan")
     if selected!=observed or (selected and len(selected)!=len(PROJECTION_KEYS)):
         raise ValueError("MCP evidence projection differs from the native plan")
     return selected
@@ -522,7 +524,7 @@ def read_verified_prior(jobs, roster, entry, *, current_commit):
                 noanswer=historical or participant_receipt(directory)
                 row=reconcile_trial(result,record,timeout=SECONDS,expected=expected[i],synthetic=False,
                                     participant_no_answer=noanswer,reviewed_legacy=bool(historical))
-                if plan.get("evaluation_protocol")=="local-query-artifact-native-direct-pnl-v4":
+                if plan.get("evaluation_protocol") in ("local-query-artifact-native-direct-pnl-v4","local-query-artifact-native-direct-pnl-v5"):
                     prompt_receipt=json.loads((directory/"agent/task-instruction.json").read_text())
                     if any(prompt_receipt.get(k)!=plan.get(k) for k in ("task_instruction_version","task_instruction_sha256")):
                         raise ValueError("Prior trial used a different task instruction")
@@ -538,7 +540,7 @@ def read_verified_prior(jobs, roster, entry, *, current_commit):
                     raise ValueError("Prior native verifier missing")
                 returned={r.get("model") for r in observed if r.get("event") in ("response.completed","response.done","response.incomplete")}
                 if row["status"]=="answered" or (row["status"]=="no_answer" and row.get("no_answer_reason")!="adapter_timeout"):
-                    if plan.get("evaluation_protocol") in ("local-query-artifact-native-direct-v3","local-query-artifact-native-direct-pnl-v4"):
+                    if plan.get("evaluation_protocol") in ("local-query-artifact-native-direct-v3","local-query-artifact-native-direct-pnl-v4","local-query-artifact-native-direct-pnl-v5"):
                         from tasks._harbor.meter import summarize,identity_evidence
                         identity_evidence(summarize([meter]),cfg["harness"],cfg["model"])
                     elif not returned or not all(isinstance(m,str) and (m=="gpt-6-luna" or m.startswith("gpt-6-luna-20")) for m in returned):
@@ -679,12 +681,12 @@ def reconcile_job(job, ordinals, *, roster=None, synthetic=False, entry=None, sh
             observed=[json.loads(line) for line in meter.read_text().splitlines()]
             returned={r.get("model") for r in observed if r.get("event") in ("response.completed","response.done","response.incomplete")}
             if rows[i]["status"]=="answered" or (rows[i]["status"]=="no_answer" and rows[i].get("no_answer_reason")!="adapter_timeout"):
-                if entry["system"].get("evaluation_protocol") in ("local-query-artifact-native-direct-v3","local-query-artifact-native-direct-pnl-v4"):
+                if entry["system"].get("evaluation_protocol") in ("local-query-artifact-native-direct-v3","local-query-artifact-native-direct-pnl-v4","local-query-artifact-native-direct-pnl-v5"):
                     from tasks._harbor.meter import summarize,identity_evidence
                     identity_evidence(summarize([meter]),entry["system"]["harness"],entry["system"]["requested_model"])
                 elif not returned or not all(isinstance(m,str) and (m=="gpt-6-luna" or m.startswith("gpt-6-luna-20")) for m in returned):
                     raise ValueError("Answered trial lacks exact Luna identity")
-            if entry["system"].get("evaluation_protocol")=="local-query-artifact-native-direct-pnl-v4":
+            if entry["system"].get("evaluation_protocol") in ("local-query-artifact-native-direct-pnl-v4","local-query-artifact-native-direct-pnl-v5"):
                 prompt_receipt=json.loads((directory/"agent/task-instruction.json").read_text())
                 if any(prompt_receipt.get(k)!=entry["system"].get(k) for k in ("task_instruction_version","task_instruction_sha256")):
                     raise ValueError("Trial used a different task instruction")
@@ -737,8 +739,8 @@ def reconcile_job(job, ordinals, *, roster=None, synthetic=False, entry=None, sh
                "status_counts": {status: sum(r["status"] == status for r in ledger) for status in ("answered", "timeout", "no_answer")},
                "cases": sorted(details, key=lambda d: d["item"]),
                "ledger_sha256": sha256((private/"decisions.json").read_bytes()).hexdigest()}
-    summary.update({key:plan[key] for key in PROJECTION_KEYS if key in plan})
-    if not synthetic and entry["system"].get("evaluation_protocol") in ("local-query-artifact-native-v2","local-query-artifact-native-direct-v3","local-query-artifact-native-direct-pnl-v4"):
+    summary.update({key:plan[key] for key in (*PROJECTION_KEYS,"signal_identity_policy") if key in plan})
+    if not synthetic and entry["system"].get("evaluation_protocol") in ("local-query-artifact-native-v2","local-query-artifact-native-direct-v3","local-query-artifact-native-direct-pnl-v4","local-query-artifact-native-direct-pnl-v5"):
         from tasks._harbor.meter import summarize
         summary["evaluation_protocol"]=entry["system"]["evaluation_protocol"]
         for k in ("task_instruction_version","task_instruction_sha256"):

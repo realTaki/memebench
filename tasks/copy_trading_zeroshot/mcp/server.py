@@ -14,7 +14,7 @@ from mcp.shared.exceptions import McpError
 from pydantic import AnyUrl
 
 from ..agent.contract import bind_role_tools, EvidenceWithheld
-from .evidence_projection import ARMS, WITHHELD_RECEIPT, mask_page
+from .evidence_projection import ARMS, WITHHELD_RECEIPT, mask_page, mask_initial_metadata
 from ..agent.prompts import MODERN_SYSTEM, ROLE_PROMPTS
 from .chart_diagnostics import CHART_ARGUMENT_HINTS, chart_error_category
 from ._data._history import _cutoff_ticks
@@ -35,6 +35,11 @@ def _valid_cutoff_timestamp(value):
 
 OBSERVATION_URI = "memebench://case/observation"
 MAX_PAGE_BYTES = 3_300_000
+# Long histories and charts are local artifacts. Ordinary computed summaries
+# stay inline unless a page would exceed the pre-existing inline byte ceiling.
+FILE_TOOLS = frozenset(("token_history", "token_replies", "token_transfers",
+                        "token_ohlcv", "token_candlestick_chart", "wallet_history",
+                        "wallet_closed_projects", "wallet_open_positions"))
 _DENIED = {"sample_id", "label", "labels", "profitable", "outcome", "net_swap_cashflow_usd",
            "is_paper_sample", "paper_split", "case_hash", "paper_row_key", "correct", "real_label"}
 # Keep prompt bytes stable across worker processes and Python hash seeds.
@@ -42,7 +47,7 @@ _OBSERVATION = ("token_address", "wallet_address", "first_buy_block_id", "first_
 _TRADE = ("amount_usd", "quote_amount", "quote_token", "token_quantity", "unit_price_usd")
 
 
-def safe_observation(user):
+def safe_observation(user, *, initial_metadata=None, evidence_projection="full"):
     """Keep the native role guidance; project the triggering trade without row IDs."""
     guidance, marker, encoded = user.rpartition("\nObservation: ")
     if not marker:
@@ -51,6 +56,14 @@ def safe_observation(user):
     data = {k: entry[k] for k in _OBSERVATION if k in entry}
     trade = entry["first_trade"]
     data["first_trade"] = {k:trade[k] for k in _TRADE if k in trade}
+    if initial_metadata is not None:
+        from ._data.initial_token_metadata import INITIAL_METADATA_FIELDS
+        _check_output(initial_metadata)
+        if "token_address" in initial_metadata and initial_metadata["token_address"] != data.get("token_address"):
+            raise ValueError("Initial metadata belongs to another token")
+        metadata = {key: initial_metadata[key] for key in INITIAL_METADATA_FIELDS if key in initial_metadata}
+        data.update({key: value for key, value in mask_initial_metadata(evidence_projection, metadata).items()
+                     if key not in data})
     return guidance+marker+json.dumps(data, ensure_ascii=False, allow_nan=False)
 
 
@@ -93,14 +106,14 @@ def parameter_hint(violation, schema):
 
 def create_server(task, sample, role, *, allow_reply_text=True, run_binding=None, chart_diagnostics=False,
                   record_call=None, artifact_root=None, artifact_audit=None, query_events=None, tool_limiter=None,
-                  evidence_projection="full"):
+                  evidence_projection="full", initial_metadata=None):
     """Bind a trusted issued sample with existing task/role policy, not client input."""
     if evidence_projection not in ARMS:
         raise ValueError("Unknown Q1 arm")
     def capture(*,system,user,tools):
         if system == ROLE_PROMPTS[role].SYSTEM:
             system = MODERN_SYSTEM[role]
-        return system,safe_observation(user),bind_role_tools(role,tools,allow_reply_text=allow_reply_text)
+        return system,safe_observation(user,initial_metadata=initial_metadata,evidence_projection=evidence_projection),bind_role_tools(role,tools,allow_reply_text=allow_reply_text)
     system,user,tools=task.run_with_tool(capture,sample,role=role)
     specs = {s["name"]:s for s in tools.tool_schemas}
     validators={k:InputValidator(s["input_schema"], format_checker=INPUT_FORMATS) for k,s in specs.items()}
@@ -109,7 +122,10 @@ def create_server(task, sample, role, *, allow_reply_text=True, run_binding=None
         if artifact_audit is None or not artifact_root.is_dir():
             raise ValueError("Query artifact mount not ready")
         for spec in specs.values():
-            spec["description"] += " The requested page is saved as a read-only JSONL file under /query; response includes path, rows, columns, count and next_offset. Chart image paths are provided separately. Analyze files locally."
+            if spec["name"] in FILE_TOOLS:
+                spec["description"] += " History pages are saved as read-only files under /query; the response contains path, rows, columns, count and next_offset. Chart image paths are provided separately."
+            else:
+                spec["description"] += " Small summaries are returned inline; large pages, if any, are saved as read-only files under /query."
     registered = [
         types.Tool(name=s["name"],description=s["description"],inputSchema=s["input_schema"],
                    annotations=types.ToolAnnotations(readOnlyHint=True, destructiveHint=False,
@@ -195,7 +211,7 @@ def create_server(task, sample, role, *, allow_reply_text=True, run_binding=None
                         structuredContent=WITHHELD_RECEIPT)
             phase="serialize"
             serial=json.dumps(page,ensure_ascii=False,allow_nan=False,default=str)
-            if artifact_root is not None:
+            if artifact_root is not None and (name in FILE_TOOLS or len(serial.encode())>MAX_PAGE_BYTES):
                 receipt=materialize(artifact_root, artifact_audit, name, arguments, page)
                 outcome="completed"
                 return types.CallToolResult(content=[types.TextContent(type="text",text=json.dumps(receipt,ensure_ascii=False))],structuredContent=receipt)

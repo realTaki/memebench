@@ -4,6 +4,7 @@ from pathlib import Path
 from ..agent.contract import EvidenceWithheld, project_page
 
 ARMS = ("full", "no-name-symbol", "no-comments", "no-derived-finance", "no-basic-metadata")
+SIGNAL_IDENTITY_POLICY = "launch-tx-initial-metadata-strict-before-signal-v1"
 IDENTITY = frozenset(("name", "symbol"))
 LIFECYCLE = frozenset(("launch_block_id", "launch_timestamp", "launch_tx_id", "creator_address",
     "pumpfun_pool_address", "is_mutable", "offchain_metadata_immutable", "graduated",
@@ -26,6 +27,17 @@ WITHHELD = {
                                       "wallet_rolling_returns", "wallet_closed_projects",
                                       "wallet_open_positions")),
 }
+
+
+def mask_initial_metadata(arm, metadata):
+    """Apply the same Q1 metadata treatment to the issued case itself."""
+    if arm not in ARMS:
+        raise ValueError("Unknown Q1 arm")
+    if arm == "no-name-symbol":
+        return {key: None if key in IDENTITY else value for key, value in metadata.items()}
+    if arm == "no-basic-metadata":
+        return {key: value for key, value in metadata.items() if key not in LIFECYCLE}
+    return dict(metadata)
 
 
 def mask_page(arm, name, raw, *, allow_reply_text=True):

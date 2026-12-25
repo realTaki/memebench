@@ -10,6 +10,9 @@ import time
 from .intake import parse_time, require
 from .seeded_roster import FIT_SECONDS, live_seconds
 from .session import RunFiles
+from tasks.copy_trading_zeroshot.mcp._data.initial_token_metadata import initial_token_metadata, SIGNAL_IDENTITY_POLICY
+from tasks.copy_trading_zeroshot.benchmark import AgentView
+from tasks.copy_trading_zeroshot.mcp.query_artifacts import materialize
 
 NS = 10**9
 _SIGNAL_TRADE_FIELDS = ("amount_usd", "quote_amount", "quote_token", "token_quantity", "unit_price_usd")
@@ -48,8 +51,7 @@ class NativeModelingSession:
 
     def _status(self):
         due=self.fit_end if self.phase=="fit" else self.live_end
-        r={"phase":self.phase,"fit_transition":self.fit_transition,"cutoff":self.roster.cutoff.isoformat(),
-           "history_cutoff":self.history.cutoff.isoformat(),"history_before_block":self.history.before_block,
+        r={"phase":self.phase,"fit_transition":self.fit_transition,**self.history.bounds(),
            "seed":self.roster.seed,"size":self.size,
            "submitted":len(self.records),"paper_sample":self.roster.paper_sample,"fit_seconds":FIT_SECONDS,"shared_live_seconds":live_seconds(self.size),
            "remaining_seconds":max(0,(due-self.clock())/NS) if self.phase in ("fit","live") and due is not None else 0}
@@ -98,8 +100,17 @@ class NativeModelingSession:
                     # Only the actually issued signal advances visibility, never
                     # the next queued signal or the act of submitting an answer.
                     self.history.advance_bound(binding.time,binding.block)
+                    visible.update(initial_token_metadata(self.history.root,item["token_address"],binding.time,before_block=binding.block))
+                    now=self._advance();require(self.phase=="live","live deadline reached")
                     self.issued,self.issued_at=visible,now;self._progress()
                 return {"signal":dict(self.issued)}
+            if name in ("token_market_summary","token_ohlcv"):
+                require(self.issued is not None,"issue the current signal before reading live market statistics")
+                page=AgentView(self.evaluation).for_sample(binding.sample_id.hex()).get(name,**args)
+                result=page if name=="token_market_summary" else materialize(
+                    self.query_root,self.evidence/"market-query-audit.jsonl",name,args,page)
+                self._advance();require(self.phase=="live","live deadline reached")
+                return result
             require(name=="submit_follow" and self.issued is not None,"issue the current signal before submitting")
             require(set(args)=={"ordinal","follow"} and type(args["ordinal"]) is int and args["ordinal"]==binding.ordinal
                     and type(args["follow"]) is bool,"submit one Boolean for the issued ordinal")
@@ -127,7 +138,7 @@ class NativeModelingSession:
                     and all(self.live_start<=issue<=durable<self.live_end for issue,durable in self.case_times),"incomplete or late Modeling run")
             metrics,_=replay_issued(self.evaluation,[(d["sample_id"],d["follow"]) for d in self.records])
             return {"metrics":metrics,"decisions":self.size,"seed":self.roster.seed,"paper_sample":self.roster.paper_sample,"cutoff":self.roster.cutoff.isoformat(),
-                    "history_policy":"progressive-asof-current-signal-v1",
+                    "history_policy":"progressive-asof-current-signal-v1","signal_identity_policy":SIGNAL_IDENTITY_POLICY,
                     "history_final_cutoff":self.history.cutoff.isoformat(),"history_final_before_block":self.history.before_block,
                     "roster_sha256":self.roster.commitment,"fit_transition":self.fit_transition,"fit_elapsed_ns":self.live_start-self.fit_start,
                     "live_elapsed_ns":self.case_times[-1][1]-self.live_start,"fit_limit_seconds":FIT_SECONDS,

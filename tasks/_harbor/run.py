@@ -18,12 +18,12 @@ from job_session import start_mcp
 from image_inputs import participant_sources
 from network import validate_provider_hosts,provider_routes,compose_egress
 
-DIRECT_PROTOCOL="local-query-artifact-native-direct-pnl-v4"
-TASK_PROMPT_VERSION="paper-aligned-copy-pnl-v3"
+DIRECT_PROTOCOL="local-query-artifact-native-direct-pnl-v5"
+TASK_PROMPT_VERSION="paper-aligned-copy-pnl-v5-zeroshot-initial-metadata"
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT))
-from tasks.copy_trading_zeroshot.mcp.evidence_projection import ARMS as PROJECTIONS,projection_sha256
+from tasks.copy_trading_zeroshot.mcp.evidence_projection import ARMS as PROJECTIONS,projection_sha256,SIGNAL_IDENTITY_POLICY
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument("--entry", type=Path, required=True, help="model/harness or scripted test config.json")
 p.add_argument("--shared", type=Path, help="local read-only shared release")
@@ -334,7 +334,7 @@ if zero:
         dataset = Path(directory)/"tasks"
         plan = prepare(task_dir,dataset,ordinals,seed=a.seed,size=size,synthetic=smoke,persistent=True,provider=real_native, agent_image=agent_image, agent_auth=real_native,query_files=real_native,egress=compose_egress(json.loads(env.get("MEME_PROVIDER_ROUTES","{}"))))
         plan["commit"] = commit
-        plan.update(projection)
+        plan.update(projection,signal_identity_policy=SIGNAL_IDENTITY_POLICY)
         if real_native:
             plan.update(configuration=str(entry.relative_to(ROOT)),requested_model=a.model,harness=a.agent,reasoning_effort=effort)
             digest=hashlib.sha256((task_dir/"instruction.md").read_bytes()).hexdigest()
@@ -402,7 +402,7 @@ if zero:
                         "server_revision":None,"harness":a.agent,"harness_version":
                         "0.174.0" if a.agent=="codex-sdk" else "1.8.0",
                         "reasoning_effort":effort,"auth_mode":"subscription_oauth","evaluation_protocol":DIRECT_PROTOCOL,
-                        "task_instruction_version":TASK_PROMPT_VERSION,"task_instruction_sha256":digest,**projection}}
+                        "task_instruction_version":TASK_PROMPT_VERSION,"task_instruction_sha256":digest,"signal_identity_policy":SIGNAL_IDENTITY_POLICY,**projection}}
                     metadata_path=job/"system.json"
                     metadata_path.write_text(json.dumps(metadata))
                     reconcile+=["--entry",str(metadata_path)]
@@ -419,8 +419,8 @@ if zero:
                  "--recover-provider-failed","--evidence-projection",a.evidence_projection,*(["--no-paper-sample"] if not a.paper_sample else [])])
 else:
     # One native Harbor task/trial contains the whole fit and live trajectory.
-    modeling_prompt_version="paper-aligned-copy-pnl-v4-modeling-dynamic-t"
-    modeling_protocol="local-query-artifact-native-direct-pnl-v4-modeling-dynamic-t"
+    modeling_prompt_version="paper-aligned-copy-pnl-v5-modeling-dynamic-t"
+    modeling_protocol="local-query-artifact-native-direct-pnl-v5-modeling-dynamic-t"
     with tempfile.TemporaryDirectory(prefix="native-modeling-",dir=jobs) as directory:
         task=Path(directory)/"harbor"
         shutil.copytree(task_dir,task)
@@ -472,6 +472,7 @@ else:
         plan={"schema":"memebench-native-modeling-plan-v1","commit":commit,"seed":a.seed,"size":size,"fit_seconds":1800,
               "shared_live_seconds":30*size,"agent_timeout_seconds":1800+30*size,"native_trials":1,"synthetic":smoke,
               "history_policy":"progressive-asof-current-signal-v1",
+              "signal_identity_policy":SIGNAL_IDENTITY_POLICY,
               "configuration":str(entry.relative_to(ROOT)),"paper_sample":a.paper_sample,"roster_sha256":env["MEME_ROSTER_SHA256"],
               "artifact_hashes":{str(f.relative_to(task)):hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(task.rglob("*")) if f.is_file()}}
         if not smoke:
@@ -500,7 +501,7 @@ else:
     if rec.get("exception_info") or reward.get("scored_cases")!=size:
         raise SystemExit(f"Incomplete Modeling native trial: {trial}")
     receipt=json.loads((evidence/"result.json").read_text())
-    if receipt["decisions"]!=size or receipt["fit_limit_seconds"]!=1800 or receipt["shared_live_limit_seconds"]!=30*size:
+    if receipt["decisions"]!=size or receipt["fit_limit_seconds"]!=1800 or receipt["shared_live_limit_seconds"]!=30*size or receipt.get("signal_identity_policy")!=plan["signal_identity_policy"]:
         raise SystemExit("Verified Modeling receipt disagrees with the requested cohort")
     result={"plan":plan,"receipt":receipt,"resource_limits_verified":json.loads((job/"resources.json").read_text())["resource_limits_verified"],"trial_id":rec["id"]}
     if real_native:

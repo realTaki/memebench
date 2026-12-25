@@ -37,6 +37,17 @@ def build_servers(synthetic, persist, response):
         roster=SeededRoster(cut,bindings,sha256(b"".join(b.sample_id for b in bindings)).hexdigest(),seed,start,end,paper)
         money=json.loads((examples/"fixture.json").read_text())
         class DynamicFixtureEvaluation(FakeEvaluation):
+            def issue_direct(self, group, offset, sid):
+                row=super().issue_direct(group, offset, sid)
+                row["token_address"]=("c","d","e")[offset % 3]
+                return row
+            def has_context_tools(self): return True
+            def _context(self, sid, name):
+                # Invented fixed values only for the native tool-wiring oracle.
+                assert sid in self.issued
+                if name=="token_market_summary":return pa.Table.from_pylist([{"trade_count":1}])
+                assert name=="token_ohlcv"
+                return pa.Table.from_pylist([{"bucket_start":cut,"open":1.,"high":1.,"low":1.,"close":1.}])
             def read_row_group(self, group, columns):
                 assert group==0 and len(self.issued)==size
                 self.score_reads+=1
