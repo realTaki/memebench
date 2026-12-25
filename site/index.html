@@ -400,6 +400,21 @@
           <p class="cost-explainer">Short-context base API-equivalent estimate for the aggregate native SDK turn. Per-request context lengths are unobserved; not a subscription bill.</p>
           <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-codex-seed42-200.md">View report<span class="sr"> for Codex + native direct Modeling v6</span></a>
         </article>
+        <article data-task="Modeling" data-protocol="harbor-direct-pnl-v6-dynamic-t" data-cases="200" data-arm="simple-agent+GPT-6.1-Terra-Medium+Modeling-PnL-v6-Dynamic-T" data-copied="152" data-invested="253.6003424293216" data-pnl="62.58058309397551" data-roi="24.676852757569407" data-currency="USD" data-cost="4.74411145" data-time="19.482561607885" data-total-time-per-task="19.561851246165" data-total-seconds="3912.370249233" data-time-n="200" data-time-scope="live-only" data-fit-seconds="15.857927656" data-live-seconds="3896.512321577">
+          <h3>Simple Agent</h3>
+          <p>GPT-6.1 Terra · Medium</p>
+          <dl>
+            <div class="primary-stat positive"><dt>Realized P&amp;L</dt><dd>+$62.58</dd></div>
+            <div class="primary-stat positive"><dt>ROI</dt><dd>+24.68%</dd></div>
+            <div><dt>Copies</dt><dd>152 (76%)</dd></div>
+            <div><dt>Capital</dt><dd>$253.60</dd></div>
+            <div><dt>Cost/task</dt><dd>2.372¢</dd></div>
+            <div><dt>Time/task</dt><dd>19.48 s</dd></div>
+          </dl>
+          <p class="time-explainer">All 200 answered. Live 3896.51 s / 200; fit 15.86 s; total 3912.37 s (19.56 s/task incl. fit). Current native Modeling: progressive as-of history with chronological keyset paging.</p>
+          <p class="cost-explainer">Reference API base rates for total fit + live tokens, not a subscription bill; cache-write fees are unobserved.</p>
+          <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-terra-simple-seed42-200.md">View report<span class="sr"> for Simple Agent + GPT-6.1 Terra Modeling</span></a>
+        </article>
       </div>
       <section id="baseline-references" aria-label="All-follow references">
         <h2>All-follow references</h2>

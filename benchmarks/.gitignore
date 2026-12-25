@@ -234,3 +234,7 @@
 !/copy_trading_modeling/codex-sdk+Step-5-Medium/
 !/copy_trading_modeling/codex-sdk+Step-5-Medium/config.json
 !/copy_trading_modeling/codex-sdk+Step-5-Medium/run.sh
+
+# Verified native Terra Modeling result.
+!/copy_trading_modeling/native-direct-pnl-v6-dynamic-terra-simple-seed42-200.json
+!/copy_trading_modeling/native-direct-pnl-v6-dynamic-terra-simple-seed42-200.md
