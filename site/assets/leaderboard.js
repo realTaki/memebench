@@ -288,7 +288,8 @@
       const d = entry.dataset;
       const {task, model, harness} = labels(entry);
       const protocol = d.protocol || "v9";
-      const suffix = protocol === "harbor-direct-pnl-v2" ? " · Modeling P&L v2" :
+      const suffix = protocol === "harbor-direct-pnl-v3-static-t" ? " · Modeling P&L v3 fixed T" :
+        protocol === "harbor-direct-pnl-v2" ? " · Modeling P&L v2" :
         protocol === "harbor-direct-profit-sign" ? " · Modeling old" :
         protocol === "harbor-relay" ? " · Harbor relay" : model === "GPT-6 Luna" ? " · V9" : "";
       const name = harness + " · " + model.replace(/^GPT-/, "") + suffix;

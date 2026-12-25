@@ -8,7 +8,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Copy trading leaderboard · MEMEBench</title>
   <link rel="stylesheet" href="assets/site.css?v=21f82d44ec3f">
-  <script src="assets/leaderboard.js?v=49730a34822e" defer></script>
+  <script src="assets/leaderboard.js?v=cc3f652fa18a" defer></script>
 </head>
 <body class="leaderboard">
   <a class="skip" href="#main">Skip to content</a>
@@ -399,6 +399,21 @@
           <p class="time-explainer">Fit 27.41 + live 695.97 s, divided by 200.</p>
           <p class="cost-explainer">Reference API base rates, total fit + live usage per 200 cases.</p>
           <a href="https://github.com/realTaki/memebench/blob/a27688ec893dc01785a17d8c75a7b53997fcb6c8/benchmarks/copy_trading_modeling/native-direct-pnl-v2-simple-seed42-200.md">View report<span class="sr"> for Simple Agent + native direct Modeling P&amp;L v2</span></a>
+        </article>
+        <article data-task="Modeling" data-protocol="harbor-direct-pnl-v3-static-t" data-cases="200" data-arm="simple-agent+GPT-6-Luna-Medium+Modeling-PnL-v3-Static-T" data-copied="2" data-invested="2.0" data-pnl="-0.22099208608292892" data-roi="-11.049604304146445" data-currency="USD" data-cost="0.13981532" data-low="0.13981532" data-high="0.13981532" data-time="3.73802809453" data-time-n="200" data-time-scope="fit-live" data-fit-seconds="18.278767791" data-live-seconds="729.326851115">
+          <h3>Simple Agent</h3>
+          <p>GPT-6 Luna · Medium · Modeling · Native direct P&amp;L v3 (fixed T)</p>
+          <dl>
+            <div class="primary-stat negative"><dt>Realized P&amp;L</dt><dd>−$0.22</dd></div>
+            <div class="primary-stat negative"><dt>ROI</dt><dd>−11.05%</dd></div>
+            <div><dt>Copies</dt><dd>2 (1.0%)</dd></div>
+            <div><dt>Capital</dt><dd>$2.00</dd></div>
+            <div><dt>Cost/task</dt><dd>0.070¢</dd></div>
+            <div><dt>Time/task</dt><dd>3.74 s</dd></div>
+          </dl>
+          <p class="time-explainer">Fit 18.28 + live 729.33 s, divided by 200. History remains before the fixed fit cutoff T.</p>
+          <p class="cost-explainer">Reference API base rates, total fit + live usage per 200 cases. Separate from later dynamic-history condition.</p>
+          <a href="https://github.com/realTaki/memebench/blob/6e7231a71f72c96f10cefa7d3706fac6d8455bd0/benchmarks/copy_trading_modeling/native-direct-pnl-v3-static-simple-seed42-200.md">View report<span class="sr"> for Simple Agent + native direct Modeling P&amp;L v3 fixed T</span></a>
         </article>
       </div>
       <section id="baseline-references" aria-label="All-follow references">
