@@ -9,6 +9,7 @@ Read before changing tasks, model/Harness configurations, experiments or runners
 - Keep shared-data and task-example downloads independent (`datasets/download_datasets.py`, `tasks/download_tasks.py`); reuse the documented release layout and existing data. Kaggle releases contain data artifacts (including the two optional reply-label recipes), not task code. Preserve historical versions, visibility and licensing; keep citations and exact source/data revisions.
 - The original paper reproduction uses pinned authors' code and few-shot variant; modern ZeroShot and Modeling are distinct. Do not confuse approximate mint-based paper membership with original paper rows, or unknown with negative evidence. Never expose evaluator-only labels or future information.
 - Each task has one canonical, versioned, paper-aligned task instruction and decision contract shared across model/Harness comparisons. Pin it with the run configuration; preserve each native Harness's own system/tool behavior. A semantic change to task prompts, visible evidence or answer interpretation is a new named protocol and result cohort; no silent prompt drift or mixed comparisons.
+- Treat the task as the tested Agent's own job: describe the owner's intended task, available evidence, evaluation rules and actual limits in natural task language. The participant chooses its tools, analysis, strategy and answer; the benchmark author does not decide for it or add unnecessary defensive advice.
 
 ## Model/Harness connection: no custom forwarding
 
