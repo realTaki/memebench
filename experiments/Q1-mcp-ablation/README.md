@@ -100,6 +100,18 @@ Only complete, verified runs enter the paired analysis. A withheld category
 is not a zero observation or a failed question, and a late/incomplete Modeling
 run is not a full 200-decision score.
 
+### Completed native Modeling arms
+
+| Arm | Verified cases | Follow rate | P&L | ROI | Report |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Full | 200 | 0% | $0.00 | N/A | [Original full control](../../benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-simple-seed42-200.md) |
+| No name/symbol | 200 | 64.5% | +$47.45 | 28.32% | [Arm report](no-name-symbol/native-modeling-v6-result.md) |
+| No comments | Pending | | | | |
+| No derived finance | Pending | | | | |
+| No basic metadata | Pending | | | | |
+
+The completed no-name-symbol arm reused the original verified full control, with no duplicate model inference. Its same-roster paired P&L contrast is +$47.45 (case-mix 95% mint-cluster interval +$8.45 to +$99.55); excluding two largest absolute flips leaves +$16.65 as descriptive sensitivity. All 200 initial names/symbols were explicitly null and intended legal signal fields remained present. Distinct executable revisions, recovery/logger and actual peer exposure, and one run per arm prevent causal attribution to the mask alone. The [aggregate](no-name-symbol/native-modeling-v6-result.json) records exact jobs and condition evidence. It is a restricted Q1 result rather than a full-evidence mainline leaderboard point. The full five-arm matched Q1 report waits for the remaining complete arms; ZeroShot is a separate task.
+
 ## Historical V9 results (not Harbor)
 
 [results.json](results.json) remains the reviewed old 1,000-decision result
