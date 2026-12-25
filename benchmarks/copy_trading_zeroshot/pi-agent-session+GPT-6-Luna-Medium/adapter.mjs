@@ -219,13 +219,13 @@ async function main() {
       }
       assert.ok(model,'Pi catalog lacks '+provider+'/'+arm.model+'; use an entitled catalog/account');
       if(!step5&&!openaiKey)assert.ok(modelRuntime.isUsingOAuth('openai-codex'),'Pi requires the runtime native OAuth login');
-      let compacting=false;
+      let compacting=false,requestIndex=0;
       const actual=modelRuntime.streamSimple.bind(modelRuntime);
       modelRuntime.streamSimple=(m,ctx,opts={})=>{
         if(relayFailure || specialistFailures.length)throw Error('Case transport or specialist failure');
         assert.equal(m.id,arm.model); assert.equal(m.provider,provider);
         if(timedOut)throw Error('Case deadline reached');
-        if(hasInstruction&&role==='main'&&t===0){
+        if(hasInstruction&&role==='main'&&requestIndex===0){
           // Verify the actual native Pi user message at its model boundary.
           const firstUser=ctx.messages.find(message=>message.role==='user');
           const actualPrompt=typeof firstUser?.content==='string'?firstUser.content:
@@ -236,7 +236,7 @@ async function main() {
             first_user_message_sha256:sha256(actualPrompt)};
         }
         ++started;++state.unmetered;let counted=false;
-        const providerDiagnostic=createProviderDiagnostic(t+1,opts.signal);
+        const providerDiagnostic=createProviderDiagnostic(++requestIndex,opts.signal);
         const observation=observePiProvider({enabled:true});
         state.provider=providerDiagnostic;
         return actual(m,ctx,{...opts,
