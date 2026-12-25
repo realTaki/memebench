@@ -32,11 +32,12 @@ class ScoreFixture(unittest.TestCase):
                      seconds=300 if st=="timeout" else 1.0,auth_mode="subscription_oauth")
                 for c,v,st in zip(self.cases,votes,statuses,strict=True)]
 
-    def test_frozen_v3_prompt_and_profiles(self):
+    def test_frozen_v3_zeroshot_and_v4_modeling_prompt(self):
         root=Path(__file__).resolve().parents[2]
         self.assertEqual(s.PROMPT_VERSION,"paper-aligned-copy-pnl-v3")
         self.assertEqual(sha256((root/s.PROMPT_PATH).read_bytes()).hexdigest(),s.PROMPT_SHA)
         template=(root/"tasks/copy_trading_modeling/harbor/instruction.md").read_bytes()
+        self.assertEqual(s.MODELING_PROMPT_VERSION,"paper-aligned-copy-pnl-v4-modeling-dynamic-t")
         self.assertEqual(sha256(template).hexdigest(),s.MODELING_TEMPLATE_SHA)
         rendered=template.decode().replace("{{SEED}}","42").replace("{{SIZE}}","200").replace("{{FIT_SECONDS}}","1800").replace("{{LIVE_SECONDS}}","6000")
         self.assertEqual(sha256(rendered.encode()).hexdigest(),s.MODELING_PROMPT_SHA)
@@ -102,26 +103,45 @@ class ScoreFixture(unittest.TestCase):
             path.write_bytes(data);return sha256(data).hexdigest()
         prompt=b"model {{SEED}} with {{SIZE}} cases, {{FIT_SECONDS}} fit + {{LIVE_SECONDS}} live"
         digest=sha256(b"model 42 with 5 cases, 1800 fit + 150 live").hexdigest()
-        prompt_doc=dict(zip(s.PROMPT_FIELDS,(s.PROMPT_VERSION,digest)))
+        prompt_doc=dict(zip(s.PROMPT_FIELDS,(s.MODELING_PROMPT_VERSION,digest)))
         cfg={"harness":s.SIMPLE,"model":s.LUNA,"reasoning_effort":"medium","provider_hosts":["chatgpt.com"]}
         def blob(commit,path,required=True):
             return prompt if path.endswith("instruction.md") else json.dumps(cfg).encode()
         with tempfile.TemporaryDirectory() as tmp:
             job=Path(tmp)
+            ids=[i.to_bytes(16,"big") for i in range(1,self.n+1)]
+            cohort=sha256(b"".join(ids)).hexdigest()
+            cases=[{"ordinal":i+1,"signal_time":f"2024-01-02T00:00:0{i}+00:00","signal_block":100+i,
+                    "opaque_id_sha256":sha256(sid).hexdigest()} for i,sid in enumerate(ids)]
             roster={"seed":42,"size":self.n,"paper_sample":True,"dataset":self.dataset,
-                    "cutoff":"2024-01-01","ordered_identity_sha256":self.qsha}
+                    "cutoff":"2024-01-01","ordered_identity_sha256":cohort,"cases":cases}
             rsha=save(job/"private/roster/roster.json",roster)
             plan={"schema":"memebench-native-modeling-plan-v1","commit":self.commit,"synthetic":False,
-                  "evaluation_protocol":s.PROTOCOL,**prompt_doc,"seed":42,"size":5,"paper_sample":True,
+                  "evaluation_protocol":s.MODELING_PROTOCOL,"history_policy":s.MODELING_HISTORY_POLICY,**prompt_doc,"seed":42,"size":5,"paper_sample":True,
                   "fit_seconds":1800,"shared_live_seconds":150,"native_trials":1,"cutoff":"2024-01-01",
-                  "roster_sha256":rsha,"ordered_identity_sha256":self.qsha,"network_policy":s.NETWORK_POLICY,
+                  "roster_sha256":rsha,"ordered_identity_sha256":cohort,"network_policy":s.NETWORK_POLICY,
+                  "execution_topology":"two-agents-shared-mcp","mcp_source_commit":self.commit,
+                  "mcp_image_source_commit":"d"*40,"mcp_service_source_sha256":"e"*64,
                   "configuration":"benchmarks/copy_trading_modeling/simple-agent+GPT-6-Luna-Medium/config.json"}
             receipt={"task":"copy_trading_modeling","synthetic":False,"seed":42,"paper_sample":True,
                      "decisions":5,"cutoff":"2024-01-01","roster_sha256":rsha,"fit_limit_seconds":1800,
                      "shared_live_limit_seconds":150,"fit_elapsed_ns":30_000_000_000,"live_elapsed_ns":90_000_000_000,
-                     "metrics":{"scored_cases":5}}
+                     "metrics":{"scored_cases":5,"followed_cases":1},"history_policy":s.MODELING_HISTORY_POLICY,
+                     "history_final_cutoff":cases[-1]["signal_time"],"history_final_before_block":cases[-1]["signal_block"]}
             save(job/"batch-plan.json",plan)
             save(job/"private/mcp-evidence/result.json",receipt)
+            timing_path=job/"private/mcp-evidence/accepted-times.jsonl"
+            timings=[{"ordinal":c["ordinal"],"issued_ns":i*2,"durable_ns":i*2+1,
+                      "history_cutoff":c["signal_time"],"history_before_block":c["signal_block"]} for i,c in enumerate(cases)]
+            timing_path.write_text("".join(json.dumps(row)+"\n" for row in timings))
+            ledger_path=job/"private/mcp-evidence/ledger/decisions.jsonl"
+            ledger_path.parent.mkdir()
+            ledger_path.write_text("".join(json.dumps({"ordinal":i+1,"sample_id":sid.hex(),"follow":i==0})+"\n"
+                                            for i,sid in enumerate(ids)))
+            lane=job/"private/mcp-evidence/lane-config.json"
+            save(lane,{"MEME_MCP_SERVICE_SOURCE_COMMIT":self.commit,"MEME_MCP_SERVICE_SOURCE_SHA256":"e"*64})
+            save(job/"resources.json",{"resource_limits_verified":True,"host":{"shared_mcp":True},
+                 "services":{"mcp-server":{"image_id":"sha256:"+"1"*64}}})
             save(job/"private/mcp-evidence/egress.json",{"provider_https_ipv4":{"chatgpt.com":["192.0.2.1"]},
                  "ipv6":False,"mcp":"same_bridge","other_web":"reject","host_services":"reject",
                  "external_dns":"disabled_by_agent_resolver_and_bridge_policy","scope":"fixture"})
@@ -141,12 +161,35 @@ class ScoreFixture(unittest.TestCase):
                  "provider_identity":{"requested_model":s.LUNA,"returned_model":s.LUNA,"transport":"native-direct"}})
             with (patch.object(s,"N",self.n),patch.object(s,"MODELING_PROMPT_SHA",digest),
                   patch.object(s,"MODELING_TEMPLATE_SHA",sha256(prompt).hexdigest()),
-                  patch.object(s,"dataset_identity",return_value=self.dataset),patch.object(s,"git_blob",side_effect=blob)):
+                  patch.object(s,"dataset_identity",return_value=self.dataset),patch.object(s,"git_blob",side_effect=blob),
+                  patch.object(s,"qualified_modeling_source"),patch.object(s,"evaluator_identity",return_value={"core":"same"}),
+                  patch.object(s,"modeling_overlay_source",return_value="e"*64),
+                  patch.object(s,"mcp_image_source_fingerprint",return_value="f"*64)):
                 report=s.load_modeling(s.SIMPLE,job)
                 self.assertEqual(report["time"]["time_per_task_seconds"],24)
                 self.assertEqual(report["native_agent_phase_seconds"],121)
                 self.assertEqual(report["provider_usage"]["usage"]["input_tokens_reported"],50)
-                self.assertEqual(report["provenance"]["ordered_identity_sha256"],self.qsha)
+                self.assertEqual(report["provenance"]["ordered_identity_sha256"],cohort)
+                self.assertEqual(report["provenance"]["progressive_history"]["verified_signal_boundaries"],5)
+                self.assertEqual(report["provenance"]["mcp_source"]["service_overlay_sha256"],"e"*64)
+                self.assertEqual(report["provenance"]["mcp_source"]["declared_image_build_source_sha256"],"f"*64)
+                # A stale or incorrectly bounded claim cannot be a dynamic result.
+                changed=deepcopy(timings);changed[2]["history_before_block"]-=1
+                timing_path.write_text("".join(json.dumps(row)+"\n" for row in changed))
+                with self.assertRaisesRegex(ValueError,"boundary"):s.load_modeling(s.SIMPLE,job)
+                timing_path.write_text("".join(json.dumps(row)+"\n" for row in timings))
+                changed=deepcopy(timings);changed[1]["history_cutoff"]=roster["cutoff"]
+                timing_path.write_text("".join(json.dumps(row)+"\n" for row in changed))
+                with self.assertRaisesRegex(ValueError,"boundary"):s.load_modeling(s.SIMPLE,job)
+                timing_path.write_text("".join(json.dumps(row)+"\n" for row in timings))
+                save(lane,{"MEME_MCP_SERVICE_SOURCE_COMMIT":self.commit,"MEME_MCP_SERVICE_SOURCE_SHA256":"0"*64})
+                with self.assertRaisesRegex(ValueError,"overlay"):s.load_modeling(s.SIMPLE,job)
+                save(lane,{"MEME_MCP_SERVICE_SOURCE_COMMIT":self.commit,"MEME_MCP_SERVICE_SOURCE_SHA256":"e"*64})
+                prior=json.loads((job/"batch-result.json").read_text())
+                stale=deepcopy(plan);stale["evaluation_protocol"]=s.PROTOCOL;stale["task_instruction_version"]=s.PROMPT_VERSION
+                save(job/"batch-plan.json",stale);save(job/"batch-result.json",{**prior,"plan":stale})
+                with self.assertRaisesRegex(ValueError,"mismatched native Modeling"):s.load_modeling(s.SIMPLE,job)
+                save(job/"batch-plan.json",plan);save(job/"batch-result.json",prior)
                 with self.assertRaises(ValueError):s.load_modeling(s.PI,job)
 
     def test_source_profile_exact_and_implicit_full(self):
