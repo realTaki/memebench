@@ -65,6 +65,29 @@ class ScoreFixture(unittest.TestCase):
         self.assertEqual((terra["model"],terra["harness"],terra["reasoning_effort"],terra["context_window_tokens"]),
                          (s.TERRA,s.SIMPLE,"medium",500000))
 
+    def test_all_gpt_baseline_profile_pairs_and_fixed_contrast_scopes(self):
+        root=Path(__file__).resolve().parents[2]
+        expected={(h,m) for h in (s.SIMPLE,s.PI,s.CODEX) for m in (s.LUNA,s.TERRA,s.SOL,s.ASTRA)}
+        self.assertEqual(set(s.MODELING_ARMS.values()),expected)
+        self.assertEqual({(h,m) for h,m,e in s.NATIVE_BASELINE_ARMS.values() if e=="full"},expected)
+        self.assertEqual(len(s.MODELING_ARMS),12)
+        self.assertEqual(len(s.NATIVE_BASELINE_ARMS),12)
+        for task in ("copy_trading_zeroshot","copy_trading_modeling"):
+            for h,m in expected:
+                path=root/"benchmarks"/task/f"{h}+{s.MODEL_LABEL[m]}-Medium"/"config.json"
+                cfg=json.loads(path.read_text())
+                self.assertEqual((cfg["harness"],cfg["model"],cfg["reasoning_effort"]),(h,m,"medium"),path)
+                if "task" in cfg:self.assertEqual(cfg["task"],task,path)
+                if "orchestrator" in cfg:self.assertEqual(cfg["orchestrator"],"harbor",path)
+        self.assertEqual(s.QUESTIONS,{"Q1":("full","no-name-symbol","no-comments","no-derived-finance","no-basic-metadata"),
+                                      "Q2":("full","pi","codex"),"Q3":("full","sol","astra")})
+        self.assertEqual(len(s.ARMS),9)
+        self.assertEqual(s.MODELING_ARMS[s.PI],(s.PI,s.LUNA))
+        self.assertEqual(s.MODELING_ARMS[f"{s.PI}+{s.TERRA}"],(s.PI,s.TERRA))
+        self.assertNotIn("step-5",s.MODEL_LABEL)
+        with self.assertRaisesRegex(ValueError,"Unknown Modeling model/harness"):
+            s.load_modeling(s.PI,root,"step-5")
+
     def test_all_registered_v5_native_entries(self):
         # Exercise each actual thin launcher through its exec boundary without
         # starting Harbor or reading real dataset rows.

@@ -59,9 +59,14 @@ SIGNAL_PROOF_SHA = "4970d914091f5c98440f15f846e1f11414a90fcf9ef2821798d373e3a161
 LUNA, SOL, ASTRA = "gpt-6-luna", "gpt-6.2-sol", "gpt-6.3-astra"
 SIMPLE, PI, CODEX = "simple-agent", "pi-agent-session", "codex-sdk"
 TERRA = "gpt-6.1-terra"
-MODELING_ARMS = {SIMPLE:(SIMPLE,LUNA), PI:(PI,LUNA), CODEX:(CODEX,LUNA),
-                 f"{SIMPLE}+{TERRA}":(SIMPLE,TERRA),
-                 f"{SIMPLE}+{SOL}":(SIMPLE,SOL), f"{SIMPLE}+{ASTRA}":(SIMPLE,ASTRA)}
+MODEL_LABEL = {LUNA:"GPT-6-Luna",TERRA:"GPT-6.1-Terra",SOL:"GPT-6.2-Sol",ASTRA:"GPT-6.3-Astra"}
+# Complete direct-native GPT benchmark matrices, distinct from the fixed
+# experimental contrast arms below. Each result still checks its own pinned
+# task/model/harness configuration and actual runtime evidence.
+NATIVE_BASELINE_ARMS = {f"{harness}+{model}":(harness,model,"full")
+                        for harness in (SIMPLE,PI,CODEX) for model in MODEL_LABEL}
+MODELING_ARMS = {(harness if model==LUNA else f"{harness}+{model}"):(harness,model)
+                 for harness,model,_ in NATIVE_BASELINE_ARMS.values()}
 ARMS = {
     "full": (SIMPLE, LUNA, "full"),
     "no-name-symbol": (SIMPLE, LUNA, "no-name-symbol"),
@@ -74,7 +79,6 @@ ARMS = {
     "astra": (SIMPLE, ASTRA, "full"),
 }
 QUESTIONS = {"Q1":tuple(ARMS)[:5], "Q2":("full","pi","codex"), "Q3":("full","sol","astra")}
-MODEL_LABEL = {LUNA:"GPT-6-Luna",TERRA:"GPT-6.1-Terra",SOL:"GPT-6.2-Sol",ASTRA:"GPT-6.3-Astra"}
 
 
 def require(ok, message):
@@ -307,7 +311,7 @@ def verify_case_artifacts(job,summary,ledger,expected_roster_hash,prompt,project
 
 
 def load_arm(name,job):
-    harness,model,projection=ARMS[name]
+    harness,model,projection=(ARMS[name] if name in ARMS else NATIVE_BASELINE_ARMS[name])
     plan,plan_sha=read(job/"batch-plan.json")
     summary,batch_sha=read(job/"batch-result.json")
     ledger,ledger_sha=read(job/"private/decisions.json")
@@ -738,7 +742,7 @@ def main():
     p.add_argument("--job",action="append",default=[],metavar="ARM=PATH",
                    help="Completed verified job in the selected task for each requested arm; full is reusable only within that task.")
     p.add_argument("--modeling-job",action="append",default=[],metavar="HARNESS=PATH",
-                   help="Separate completed Modeling run: three Luna harnesses; optionally simple-agent+gpt-6.1-terra=PATH.")
+                   help="Separate completed Modeling run: three Luna harnesses plus optional registered HARNESS+MODEL=PATH GPT baseline runs.")
     a=p.parse_args()
     jobs={}
     for arg in a.job:
