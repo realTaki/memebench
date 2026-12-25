@@ -1,0 +1,234 @@
+{
+  "schema_version": "memebench.copy_trading_modeling.native-pnl-v3-static-result.v1",
+  "task": "copy_trading_modeling",
+  "status": "verified-complete",
+  "synthetic": false,
+  "condition": "static pre-fit cutoff T for every history query, including live; distinct from later per-current-signal cutoff t",
+  "system": {
+    "harness": "simple-agent",
+    "provider": "openai-codex",
+    "requested_model": "gpt-6-luna",
+    "returned_model": "gpt-6-luna",
+    "reasoning_effort": "medium",
+    "auth_mode": "subscription_oauth",
+    "evaluation_protocol": "local-query-artifact-native-direct-pnl-v4",
+    "task_instruction_version": "paper-aligned-copy-pnl-v3",
+    "task_instruction_sha256": "75e64f03dd10439692acf6382896799d4fc53e40b71a7d54f851e1300b6828c8",
+    "task_instruction_template_sha256": "240a0e708a88d97414b32785dabb874beabe819e0c88ee90921bafb6188680ff"
+  },
+  "code_commit": "d84f812de19c15a93b620c24eb185c720f2827ab",
+  "configuration": {
+    "path": "benchmarks/copy_trading_modeling/simple-agent+GPT-6-Luna-Medium/config.json",
+    "sha256": "89c70ce7d58de7eb69e71d447cde9deedc04bdeedad0c9c41966a65890929da8"
+  },
+  "dataset": {
+    "ref": "takiwang/memebench",
+    "task": {
+      "ref": "takiwang/memebench-copytrading-task",
+      "version": 1
+    },
+    "version": 1
+  },
+  "queue": {
+    "seed": 42,
+    "size": 200,
+    "paper_sample": true,
+    "cutoff": "2024-10-17T14:43:57.963000+00:00",
+    "ordered_identity_sha256": "8e47e6f32f31feaaa30f285ad1322a2263e11f29ebb33689490d204d6cce24f2"
+  },
+  "limits": {
+    "fit_seconds": 1800,
+    "shared_live_seconds": 6000,
+    "total_agent_seconds": 7800
+  },
+  "metrics": {
+    "scored_cases": 200,
+    "followed_cases": 2,
+    "gross_buy_usd": 2.0,
+    "realized_pnl_usd": -0.22099208608292892,
+    "return_pct": -11.049604304146445
+  },
+  "status_counts": {
+    "answered": 200,
+    "timeout": 0,
+    "no_answer": 0
+  },
+  "follow_rate_pct": 1.0,
+  "timing": {
+    "fit_seconds": 18.278767791,
+    "live_seconds": 729.326851115,
+    "fit_plus_live_seconds": 747.605618906,
+    "scored_cases": 200,
+    "time_per_task_seconds": 3.73802809453,
+    "time_scope": "Actual evaluator fit start through live final submission; excludes setup/verifier.",
+    "native_agent_phase_seconds": 748.809025,
+    "native_agent_phase_utc": {
+      "started_at": "2026-12-25T00:06:43.880197Z",
+      "finished_at": "2026-12-25T00:19:12.689222Z"
+    },
+    "fit_transition": "sealed",
+    "fit_deadline_steered": false
+  },
+  "provider_usage": {
+    "http_requests": 414,
+    "terminal_responses": 414,
+    "missing_terminal_responses": 0,
+    "input_tokens_reported": 13053519,
+    "output_tokens_reported": 8281,
+    "cache_metered_responses": 414,
+    "cache_missing_responses": 0,
+    "cache_hit_responses": 413,
+    "cache_metered_input_tokens": 13053519,
+    "cached_input_tokens": 12996412,
+    "cache_token_hit_rate": 0.9956251643713853,
+    "cache_request_hit_rate": 0.9975845410628019,
+    "models": [
+      "gpt-6-luna"
+    ],
+    "incomplete_responses": 0,
+    "http_status_counts": {
+      "200": 414
+    },
+    "successful_http_without_terminal": 0,
+    "uncached_input_tokens": 57107,
+    "reasoning_tokens_in_output": 248,
+    "max_request_input_tokens": 55868
+  },
+  "compaction": {
+    "attempts": 1,
+    "native_event_counts": {
+      "compaction_start": {
+        "attempts_reported": 0,
+        "observed_count": null
+      },
+      "compaction_completed": {
+        "attempts_reported": 0,
+        "observed_count": null
+      }
+    },
+    "simple_context_events": {
+      "meter_files_present": 1,
+      "observed_completed": 0,
+      "observed_failed": 0
+    }
+  },
+  "api_equivalent_cost": {
+    "currency": "USD",
+    "basis": "same standard short-context public list-rate reference used for Dec24 Modeling report; observed tokens only",
+    "total_usd": 0.13981532,
+    "per_task_usd": 0.0006990766,
+    "rates_per_million": {
+      "uncached_input": 0.1,
+      "cached_input": 0.01,
+      "output": 0.5
+    },
+    "cache_write_tokens_reported": false,
+    "not_subscription_invoice": true
+  },
+  "resources": {
+    "host": {
+      "architecture": "aarch64",
+      "cpu_model": "Neoverse-N1",
+      "available_logical_cpus": 4,
+      "parallel_trials": 1,
+      "swap_total_bytes": 0,
+      "shared_mcp": true,
+      "concurrent_agent_ceiling": 2,
+      "mcp_cpu_ceiling_shared": true
+    },
+    "verified": true,
+    "agent": {
+      "cpus": 1.0,
+      "memory_bytes": 6442450944,
+      "kernel_cgroup": {
+        "cpus": 1.0,
+        "memory_bytes": 6442450944,
+        "swap_bytes": 0,
+        "host_swap_total_bytes": 0
+      }
+    },
+    "mcp": {
+      "cpus": 2.0,
+      "memory_bytes": 8589934592,
+      "kernel_cgroup": {
+        "cpus": 2.0,
+        "memory_bytes": 8589934592,
+        "swap_bytes": 0,
+        "host_swap_total_bytes": 0
+      }
+    }
+  },
+  "network": {
+    "network_policy": "native-provider-ipv4-https-and-mcp",
+    "provider_hosts": [
+      "chatgpt.com",
+      "auth.openai.com"
+    ],
+    "egress_sha256": "48d59dafce0a2b70d552e44a5c432014834f85977541d8ad138d28fab8c29e25",
+    "external_dns": "disabled_by_agent_resolver_and_bridge_policy",
+    "scope": "direct provider IP+port and internal MCP, not TLS path allowlist",
+    "execution_topology": "two-agents-shared-mcp"
+  },
+  "peer_overlap": {
+    "peer_harness": "pi-agent-session",
+    "fit_seconds": 11.525960683822632,
+    "live_seconds": 445.3799648284912,
+    "cases_any_overlap": {
+      "fit": 1,
+      "live": 22
+    },
+    "fraction_of_modeling_phase": {
+      "fit": 0.6305655170355623,
+      "live": 0.6106726553927323
+    },
+    "scope": "Completed Modeling progress UTC anchored to final accepted monotonic event (small disk-write lag); completed ZeroShot Agent phases only. Results describe temporal overlap, not measured contention. Until all peers complete, neither means no overlapping completed peer yet."
+  },
+  "private_session_evidence": {
+    "retained": true,
+    "bytes": 282763,
+    "event_count": 833,
+    "event_types": {
+      "task_instruction": 1,
+      "phase": 3,
+      "tool_call": 413,
+      "tool_result": 413,
+      "assistant_message": 1,
+      "user_message": 1,
+      "harness_end": 1
+    },
+    "matched_tool_calls": 413,
+    "tool_types": {
+      "session_status": 2,
+      "history_catalog": 1,
+      "history_query": 6,
+      "local_shell": 3,
+      "seal_fit": 1,
+      "current_signal": 200,
+      "submit_follow": 200
+    },
+    "history_query_artifacts": 6,
+    "history_returned_rows": 110257,
+    "latest_history_timestamp_utc": "2024-10-17T14:36:05+00:00",
+    "all_history_artifacts_before_T": true,
+    "successful_native_local_commands": 3,
+    "scope": "visible session, actual tool calls/results, file paths and provider tokens remain private; no hidden reasoning"
+  },
+  "proof_sha256": {
+    "plan": "d733303e7bb58eb2e83baed4811e8454494822aaea350c955fd4181b877a010d",
+    "batch_result": "ac80f3f38bff97f65571828ed797cd7d8e38c0e8713f5f2f6eead9296baf0fae",
+    "roster": "fcf16055b7f12e232a0a519f8b4dcc50f2487beae60465873324ca563377c084",
+    "ledger": "bb2b9107def917e0d609c9a8146c5989c440e063602350c011f729d9d6a9259c",
+    "accepted_times": "42a9153a8d266ea3e3dccaa515fd45936334cb5d2ea177eedae02cd863834062",
+    "evaluator_receipt": "09c3747a261dfd58dbc35f23b73b23faf5da2b505886d7ed628b6cf318166e4d",
+    "resource_receipt": "484c007970037a5bdbd7b24eda90ad5d5fdbfb380a02c2358a6aba9af8394fe2",
+    "actual_native_trial": "97ca9e2cc1e88631d8d8eb3b902aca55242b47fef01fb19177630382b4bba4a2",
+    "verifier_reward": "82a2bcf2dc5451edfe33983675bb43b9d32d3a90207c8bd039bafd8023c72a48",
+    "instruction_consumption": "0203bd1fe7b73cb8f21712574298893e23062ed6c4fbd32ac85dd8cf4113d4c3",
+    "inference": "9d68d7b901243cde4e5db496ae1a214cf16bee2df74d8ce12ec9e6a89cfcbe68",
+    "provider_meter": "d7d7b355ddd875df139a229274a681a387078fad27be4ba18aa6e6f1ea6b5671",
+    "native_tools": "ca4364482fc0b4630af0e9e27a5c005a45bda868895edd9b774326ab6ba1020c",
+    "private_visible_session": "3726c80c2a84097310795eafb5934982cd27e06a9d8b166791626fea11b19c93",
+    "egress_receipt": "48d59dafce0a2b70d552e44a5c432014834f85977541d8ad138d28fab8c29e25"
+  },
+  "comparison_scope": "Completed static-T P&L v3 historical simulation; v2 and later dynamic-t conditions separate. No incomplete prior run or provider usage pooled."
+}

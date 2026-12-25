@@ -157,6 +157,8 @@
 !/copy_trading_zeroshot/codex-sdk+GPT-6-Luna-Medium/agent/task-instruction.test.mjs
 !/copy_trading_modeling/native-direct-pnl-v2-simple-seed42-200.md
 !/copy_trading_modeling/native-direct-pnl-v2-simple-seed42-200.json
+!/copy_trading_modeling/native-direct-pnl-v3-static-simple-seed42-200.md
+!/copy_trading_modeling/native-direct-pnl-v3-static-simple-seed42-200.json
 
 # Historical configuration landing pages; historical result pins preserved.
 !/copy_trading_zeroshot/codex-sdk+GPT-6.1-Terra-Medium/README.md
