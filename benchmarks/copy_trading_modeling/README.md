@@ -19,6 +19,21 @@ Default `--seed 42 --size 200 --paper-sample` (use `--no-paper-sample` for all e
 
 Modeling v6 uses progressive as-of visibility with chronological keyset history pagination. This completed group is distinct from all retired conditions and from ZeroShot. All-follow reference remains separate.
 
+## Simple Agent provider fault recovery (new execution source)
+
+The Simple reference loop retries only an unfinished native provider turn, not an accepted `submit_follow`. It keeps the same process, native model, session/cache key, current input and local files. Up to three automatic retries follow the original provider's Retry-After/reset, or bounded 2/4/8 s backoff when no delay is given. Known quota, permission and other permanent refusals stop rather than retrying, changing accounts or using a different model. No partial response is executed as a tool call.
+
+After exhausting automatic retries (or a requested delay longer than 60 s), the process enters an operator hold. These waits and retries **consume the unchanged original fit/live budget**. Harbor's outer 1,800 + 30N second Agent timeout remains in force, and the evaluator's remaining phase time may expire sooner. A destroyed process is not resumable by this mechanism. A fit deadline still advances to live as before; a provider reset is not shortened across that phase transition.
+
+For a real running Simple Modeling job, check the host-mounted private `session.jsonl` for the latest `provider_recovery` event with `status=paused`, the process PID, accepted count, phase, and `retry_not_before`. Confirm the named job's exact main container and its Node `/opt/memebench/tasks/copy_trading_modeling/agent/run.mjs` process (`docker top <exact-main-container> -eo pid,args` and `docker exec --user agent <exact-main-container> cat /proc/<container-PID>/cmdline`; the latter must match the logged PID and the native Modeling runner). Only then use the existing Docker management entry to send:
+
+- `docker exec --user agent <exact-main-container> sh -c 'kill -CONT "$1"' sh <verified-container-PID>` to continue the same unfinished request; it will still wait until the provider permits it.
+- `docker exec --user agent <exact-main-container> sh -c 'kill -TERM "$1"' sh <verified-container-PID>` to abort that paused run and keep the incomplete private evidence.
+
+Do not send these to a healthy run, restart the container, or change the Agent's answer, input, provider, credentials, or strategy. Resume grants one manual retry after the bounded automatic attempt sequence; another transient failure waits for another operator decision. The session records failures, waiting, pause/resume/abort, retry counts and measured outage duration separately. HTTP/terminal token metering still records actual attempts, including failure; no time is silently credited back. Pi and Codex retain their own native retry behavior.
+
+No-model regression: `node tasks/tests/test_modeling_provider_recovery.mjs` (existing pinned npm dependencies installed). The new Simple runtime source and any actual recovery events must accompany results; earlier completed groups are not rerun merely because this repair landed.
+
 ## Retired fixed-T executions
 
 The owner retired the following completed groups on 2026-12-25. The live-stage history interface remained fixed at the fit cutoff T instead of advancing to each current signal time t; the scores are not valid for the intended Modeling comparison. Their published result files and independent private evidence were removed. Existing Git history was not rewritten. The deterministic all-follow reference remains unaffected.

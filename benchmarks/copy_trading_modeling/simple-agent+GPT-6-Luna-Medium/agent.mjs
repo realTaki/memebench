@@ -13,6 +13,62 @@ import {compactContext,contextConfig,contextBudget,contextEvent} from '../../cop
 
 const localTool={type:'function',name:'local_shell',description:'Execute a shell command in the persistent local analysis workspace /work. Python, local files, and shell tools are available. Returns output paths and a short preview; inspect files locally as needed.',parameters:{type:'object',properties:{command:{type:'string'}},required:['command'],additionalProperties:false},strict:true};
 
+// The pinned Codex Responses SDK has zero HTTP retries by default. Its
+// generic retry catch can also retry rejected HTTP requests; keep exactly one
+// retry owner here, at the unfinished provider turn (never at MCP submission).
+const AUTO_RETRIES=3, MAX_AUTO_DELAY_MS=60000;
+const PERMANENT_LIMIT=/insufficient_quota|usage_not_included|subscription_sharing_.*usage_limit_exceeded|monthly usage limit|available balance|out of budget|quota exceeded|billing|permission_denied|invalid_api_key|authentication_error/i;
+const NETWORK_FAILURE=/fetch failed|network error|ECONNRESET|ECONNABORTED|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN|socket hang up|connection (?:closed|reset|lost)|other side closed|stream ended without a terminal|stream was interrupted/i;
+const TRANSIENT_STREAM_CODES=new Set(['server_error','internal_server_error','service_unavailable','overloaded','rate_limit_exceeded']);
+function delayFromResponse(headers,error,now){
+  const delays=[];
+  const add=(value,scale)=>{if(value!==null&&value!==undefined&&value!==''&&Number.isFinite(Number(value)))delays.push(Math.max(0,Number(value)*scale));};
+  add(headers.get('retry-after-ms'),1);
+  const after=headers.get('retry-after');
+  if(after!==null&&after!==''){
+    if(Number.isFinite(Number(after)))add(after,1000);
+    else if(Number.isFinite(Date.parse(after)))delays.push(Math.max(0,Date.parse(after)-now));
+  }
+  // The native Codex backend reports its reset as epoch seconds.
+  if(Number.isFinite(Number(error?.resets_at))&&Number(error.resets_at)>0)delays.push(Math.max(0,Number(error.resets_at)*1000-now));
+  add(error?.resets_in_seconds,1000);
+  return delays.length?Math.max(...delays):null;
+}
+async function httpFailure(response){
+  let raw='',error={};
+  try{raw=await response.clone().text();error=JSON.parse(raw)?.error??{};}catch{}
+  const now=Date.now(),delay=delayFromResponse(response.headers,error,now);
+  const status=response.status,description=[error?.code,error?.type,error?.message,raw].join(' ');
+  if(status===429&&(PERMANENT_LIMIT.test(description)||(/usage_limit_reached/i.test(description)&&delay===null)))
+    return {status,kind:'quota_denied',retryable:false};
+  if([408,429,500,502,503,504].includes(status))
+    return {status,kind:status===429?'rate_limited':'provider_unavailable',retryable:true,delay};
+  return {status,kind:'provider_rejected',retryable:false};
+}
+
+// No additional service or model-visible tool. A host operator resumes with
+// SIGCONT or aborts with SIGTERM only while this same Node process is waiting.
+function recoveryWait(ms,signal,operator=false,ready=()=>{}){
+  return new Promise(resolve=>{
+    let timer,done=false;
+    function finish(action){
+      if(done)return;done=true;clearTimeout(timer);
+      signal?.removeEventListener('abort',phaseEnded);
+      if(operator)process.off('SIGCONT',resume);
+      process.off('SIGTERM',abort);
+      resolve(action);
+    }
+    const phaseEnded=()=>finish('phase');
+    const resume=()=>finish('resume'),abort=()=>finish('abort');
+    if(signal?.aborted){finish('phase');return;}
+    signal?.addEventListener('abort',phaseEnded,{once:true});
+    if(operator)process.on('SIGCONT',resume);
+    process.on('SIGTERM',abort);
+    timer=setTimeout(()=>finish('elapsed'),Math.max(1,Math.ceil(ms)));
+    ready();
+  });
+}
+
 export async function shell(command,trace,id,signal,workDir=cwd){
   if(typeof command!=='string')return JSON.stringify({error:'command must be a string'});
   if(signal?.aborted)return JSON.stringify({interrupted:signal.reason===FIT_DEADLINE_REASON?'fit_deadline':'phase_status_error'});
@@ -47,6 +103,7 @@ export async function shell(command,trace,id,signal,workDir=cwd){
 export async function run(job,client,meter,prompt,initial,contextOptions={}){
   const phase=fitTransition(client,initial??await client.status());
   const log=contextOptions.sessionLog;
+  let outage=null;
   try {
   const catalog=createModels({authContext:{env:async()=>undefined,fileExists:async()=>false}});
   catalog.setProvider(openaiCodexProvider());
@@ -61,27 +118,112 @@ export async function run(job,client,meter,prompt,initial,contextOptions={}){
   let consumedHash,budget=null,compactions=0;
   const steer=()=>{log?.user(FIT_STEER);input.push({role:'user',content:[{type:'input_text',text:FIT_STEER}]});};
   const event=contextOptions.record??contextEvent;
-  async function request(body,maxTokens){
-    const token=await resolveNativeOAuth();
+  const recoveryLog=body=>log?.append('provider_recovery',body);
+  const finishOutage=(status)=>{
+    if(!outage)return;
+    recoveryLog({status,outage_wall_ms:Math.round(performance.now()-outage.started),automatic_retries:outage.automatic,manual_retries:outage.manual});
+    outage=null;
+  };
+  async function recoveryStatus(){
+    const status=await client.status();phase.observe(status);
     if(phase.pending)throw Error(FIT_DEADLINE_REASON);
-    meter.request();
-    let terminal;
-    const receipt=directReceipt(maxTokens?{record:row=>contextEvent({...row,purpose:'context_compaction'})}:{});
-    const answer=await codexStream(model,{messages:[]},{
-      apiKey:token,reasoningEffort:job.effort,transport:'sse',sessionId,signal:phase.signal,
-      ...(maxTokens?{maxTokens}:{}),
-      onPayload:p=>{
-        const payload={...p,...body};
-        if(!maxTokens&&!consumedHash){consumedHash=createHash('sha256').update(payload.input[0].content[0].text,'utf8').digest('hex');
-          if(consumedHash!==job.task_instruction_sha256)throw Error('invalid_task_instruction');}
-        return payload;
-      },fetch:receipt.fetch,
-      onProviderStreamEvent:e=>{receipt.event(e);if(['response.completed','response.done'].includes(e?.type))terminal=e.response;}
-    }).result();
-    if(answer.stopReason==='error'||answer.stopReason==='aborted'||terminal?.status!=='completed'||!Array.isArray(terminal.output))
+    if(!['fit','live'].includes(status.phase)||!Number.isFinite(status.remaining_seconds)||status.remaining_seconds<=0)
       throw Error('provider_terminal_failure');
-    meter.observe(terminal.usage);
-    return {output:terminal.output,usage:measuredUsage(terminal.usage)};
+    return status;
+  }
+  async function awaitRetry(){
+    let status=await recoveryStatus();
+    const waitMs=()=>Math.max(0,outage.readyAt-Date.now());
+    // A long server reset is not silently shortened. The SDK's normal 60s
+    // automatic wait cap becomes an operator decision within the existing task.
+    const operator=outage.automatic>=AUTO_RETRIES||waitMs()>MAX_AUTO_DELAY_MS;
+    if(operator){
+      const started=performance.now();
+      const action=await recoveryWait(status.remaining_seconds*1000,phase.signal,true,()=>recoveryLog({
+        status:'paused',pid:process.pid,phase:status.phase,submitted:status.submitted,remaining_seconds:status.remaining_seconds,
+        retry_not_before:new Date(outage.readyAt).toISOString(),reason:outage.kind}));
+      recoveryLog({status:'pause_ended',action,paused_wall_ms:Math.round(performance.now()-started)});
+      if(action==='abort')throw Error('provider_terminal_failure');
+      if(action!=='resume'){await recoveryStatus();throw Error('provider_terminal_failure');}
+      status=await recoveryStatus();
+    }
+    // Recheck both clocks: a timer waking early or a fit transition must
+    // not shorten a provider wait. Each sleep is bounded by evaluator time.
+    while(waitMs()>0){
+      const wait=waitMs();
+      recoveryLog({status:'waiting',operator,wait_ms:wait,phase:status.phase,submitted:status.submitted});
+      const action=await recoveryWait(Math.min(wait,status.remaining_seconds*1000),phase.signal);
+      if(action==='abort'){recoveryLog({status:'wait_aborted'});throw Error('provider_terminal_failure');}
+      status=await recoveryStatus();
+    }
+    status=await recoveryStatus();
+    if(operator)outage.manual++;else outage.automatic++;
+    recoveryLog({status:'retrying',operator,phase:status.phase,submitted:status.submitted,
+      automatic_retries:outage.automatic,manual_retries:outage.manual});
+  }
+  async function request(body,maxTokens){
+    while(true){
+      if(outage)await awaitRetry();
+      const token=await resolveNativeOAuth();
+      if(outage)await recoveryStatus();
+      if(phase.pending)throw Error(FIT_DEADLINE_REASON);
+      meter.request();
+      let terminal,failure;
+      const receipt=directReceipt(maxTokens?{record:row=>contextEvent({...row,purpose:'context_compaction'})}:{});
+      const answer=await codexStream(model,{messages:[]},{
+        apiKey:token,reasoningEffort:job.effort,transport:'sse',sessionId,signal:phase.signal,maxRetries:0,
+        ...(maxTokens?{maxTokens}:{}),
+        onPayload:p=>{
+          const payload={...p,...body};
+          if(!maxTokens&&!consumedHash){consumedHash=createHash('sha256').update(payload.input[0].content[0].text,'utf8').digest('hex');
+            if(consumedHash!==job.task_instruction_sha256)throw Error('invalid_task_instruction');}
+          return payload;
+        },fetch:async(url,init)=>{
+          try{
+            const response=await receipt.fetch(url,init);
+            if(!response.ok)failure=await httpFailure(response);
+            return response;
+          }catch(error){
+            if(error?.name!=='AbortError'&&NETWORK_FAILURE.test([error?.message,error?.cause?.code].join(' ')))
+              failure={status:null,kind:'transport_error',retryable:true,delay:null};
+            throw error;
+          }
+        },
+        onProviderStreamEvent:e=>{
+          receipt.event(e);
+          if(['response.completed','response.done','response.failed','response.incomplete'].includes(e?.type))terminal=e.response;
+          if(['error','response.failed'].includes(e?.type)){
+            const code=e.response?.error?.code??e.error?.code??e.code;
+            if(TRANSIENT_STREAM_CODES.has(code))failure={status:200,kind:'provider_stream_error',retryable:true,delay:null};
+          }
+        }
+      }).result();
+      if(terminal?.usage)meter.observe(terminal.usage);
+      if(answer.stopReason!=='error'&&answer.stopReason!=='aborted'&&terminal?.status==='completed'&&Array.isArray(terminal.output)){
+        finishOutage('recovered');
+        return {output:terminal.output,usage:measuredUsage(terminal.usage)};
+      }
+      if(phase.pending)throw Error(FIT_DEADLINE_REASON);
+      // Partial streamed model output has not been appended to input or used to
+      // execute tools. Known network/provider transients are safe to retry at
+      // that exact request; unknown failure or terminal refusal remains fatal.
+      if(!failure&&!terminal&&answer.stopReason==='error'&&NETWORK_FAILURE.test(answer.errorMessage??''))
+        failure={status:null,kind:'transport_error',retryable:true,delay:null};
+      // A completed/incomplete response is not a transient transport failure.
+      // Known failed-stream codes are distinct from token-limit or policy
+      // incompletes; never use partial output to issue a tool.
+      if(terminal?.status==='incomplete'||terminal?.status==='completed')failure=undefined;
+      if(!failure?.retryable){
+        recoveryLog({status:'terminal_failure',http_status:failure?.status??null,reason:failure?.kind??'non_completed_response'});
+        throw Error('provider_terminal_failure');
+      }
+      if(!outage)outage={started:performance.now(),automatic:0,manual:0};
+      outage.kind=failure.kind;
+      const delay=failure.delay??Math.min(MAX_AUTO_DELAY_MS,2000*2**Math.min(outage.automatic,3));
+      outage.readyAt=Date.now()+delay;
+      recoveryLog({status:'transient_failure',http_status:failure.status,reason:failure.kind,
+        retry_not_before:new Date(outage.readyAt).toISOString(),provider_delay_ms:failure.delay});
+    }
   }
   while(true){
     if(phase.takeSteer())steer();
@@ -128,5 +270,9 @@ export async function run(job,client,meter,prompt,initial,contextOptions={}){
     if(!turn.output.some(o=>o.type==='function_call')){const next=continuePrompt(status);log?.user(next);
       input.push({role:'user',content:[{type:'input_text',text:next}]});}
   }
-} finally {phase.close();}
+} finally {
+  if(outage)log?.append('provider_recovery',{status:'abandoned',outage_wall_ms:Math.round(performance.now()-outage.started),
+    automatic_retries:outage.automatic,manual_retries:outage.manual});
+  phase.close();
+}
 }
