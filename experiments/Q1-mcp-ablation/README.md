@@ -28,7 +28,7 @@ can still provide indirect clues. Tool use is the agent's choice.
 All five native profiles now use the evaluator-side
 [evidence projection](../../tasks/copy_trading_zeroshot/mcp/evidence_projection.py)
 and the common direct-native P&L v4 protocol and
-`paper-aligned-copy-pnl-v2` instruction. The treatment is configured by the
+`paper-aligned-copy-pnl-v3` instruction (frozen SHA-256 `9abc0f894356551c2bcf61555e8a7b69d2f96affbf868d45f79e5aaa7abed4da`). Previous prompt versions are separate historical conditions, not controls for this rerun. The treatment is configured by the
 trusted runner and recorded in the native job plan; it cannot be selected by
 the Agent. The evaluator applies it before local query artifacts are
 materialized. The [offline projection regression](../../tasks/tests/test_q1_evidence_projection.py)

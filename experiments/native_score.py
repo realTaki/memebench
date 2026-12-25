@@ -1,7 +1,7 @@
 """Analyze completed, matched native P&L Harbor experiments (no inference).
 
-Historical V9 and native-v2 scores keep their original scripts. This entry
-accepts only the paper-aligned direct-v4 200-case cohort. A reviewed earlier
+Historical V9 and completed native prompt-v2 scores keep their original pinned scripts and reports. This entry
+accepts only the paper-aligned direct-v4 / prompt-v3 200-case cohort. A reviewed earlier
 v4 full control lacking projection metadata can be named by its exact commit;
 it is never relabeled as a masked arm. The canonical replay remains primary.
 """
@@ -31,10 +31,11 @@ from tasks.copy_trading_zeroshot.release import COHORTS, dataset_identity, recei
 from tasks.copy_trading_zeroshot.score_run import FIELDS, PREDICTION, SCORING, load_json, replay_metrics
 
 PROTOCOL = "local-query-artifact-native-direct-pnl-v4"
-PROMPT_VERSION = "paper-aligned-copy-pnl-v2"
-PROMPT_SHA = "7eca49e931dd4d8968f8030019d121d84350e2a750ce8085306a909580d4ae36"
+PROMPT_VERSION = "paper-aligned-copy-pnl-v3"
+PROMPT_SHA = "9abc0f894356551c2bcf61555e8a7b69d2f96affbf868d45f79e5aaa7abed4da"
 NETWORK_POLICY = "native-provider-ipv4-https-and-mcp"
-MODELING_PROMPT_SHA = "87db263e6f308efd91bf0596368f7cb7fa451ff684a7d9abdc96e5e93639d5dc"
+MODELING_TEMPLATE_SHA = "240a0e708a88d97414b32785dabb874beabe819e0c88ee90921bafb6188680ff"
+MODELING_PROMPT_SHA = "75e64f03dd10439692acf6382896799d4fc53e40b71a7d54f851e1300b6828c8"
 PROMPT_PATH = "tasks/copy_trading_zeroshot/harbor/instruction.md"
 PROJECTION_PATH = "tasks/copy_trading_zeroshot/mcp/evidence_projection.py"
 SERVICE_PATH = "tasks/copy_trading_zeroshot/harbor_service.py"
@@ -486,7 +487,9 @@ def load_modeling(harness,job):
     cfg_bytes=git_blob(plan["commit"],config);cfg=load_json(cfg_bytes)
     require((cfg["harness"],cfg["model"],cfg["reasoning_effort"])==(harness,LUNA,"medium"),
             "Wrong modeled native harness")
-    raw=git_blob(plan["commit"],"tasks/copy_trading_modeling/harbor/instruction.md").decode()
+    template=git_blob(plan["commit"],"tasks/copy_trading_modeling/harbor/instruction.md")
+    require(hash_bytes(template)==MODELING_TEMPLATE_SHA,"Modeling source template differs")
+    raw=template.decode()
     rendered=raw.replace("{{SEED}}","42").replace("{{SIZE}}",str(N)).replace("{{FIT_SECONDS}}","1800").replace("{{LIVE_SECONDS}}",str(30*N))
     require(hash_bytes(rendered.encode())==MODELING_PROMPT_SHA,"Modeling rendered task differs")
     net=network_receipt(job,plan,cfg)
@@ -519,6 +522,7 @@ def load_modeling(harness,job):
                           "evaluator_receipt_sha256":evidence_sha,"roster_sha256":roster_sha,
                           "cutoff":plan["cutoff"],"ordered_identity_sha256":plan["ordered_identity_sha256"],
                           "task_instruction_version":PROMPT_VERSION,"task_instruction_sha256":MODELING_PROMPT_SHA,
+                          "task_instruction_template_sha256":MODELING_TEMPLATE_SHA,
                           "protocol":PROTOCOL,"configuration":{"path":config,"sha256":hash_bytes(cfg_bytes)},
                           "runtime_configuration":{k:cfg[k] for k in ("provider_hosts","context_window_tokens","context_reserve_tokens") if k in cfg},
                           "network":net,"harness":harness,"requested_model":LUNA,"returned_model":identity},

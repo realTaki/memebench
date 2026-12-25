@@ -8,6 +8,7 @@ import unittest
 from unittest.mock import patch
 
 from experiments import native_score as s
+from experiments import native_entry as entry
 
 
 class ScoreFixture(unittest.TestCase):
@@ -30,6 +31,42 @@ class ScoreFixture(unittest.TestCase):
         return [dict(item=c["item"],sample_id=c["sample_id"],release=self.release,status=st,follow=v,
                      seconds=300 if st=="timeout" else 1.0,auth_mode="subscription_oauth")
                 for c,v,st in zip(self.cases,votes,statuses,strict=True)]
+
+    def test_frozen_v3_prompt_and_profiles(self):
+        root=Path(__file__).resolve().parents[2]
+        self.assertEqual(s.PROMPT_VERSION,"paper-aligned-copy-pnl-v3")
+        self.assertEqual(sha256((root/s.PROMPT_PATH).read_bytes()).hexdigest(),s.PROMPT_SHA)
+        template=(root/"tasks/copy_trading_modeling/harbor/instruction.md").read_bytes()
+        self.assertEqual(sha256(template).hexdigest(),s.MODELING_TEMPLATE_SHA)
+        rendered=template.decode().replace("{{SEED}}","42").replace("{{SIZE}}","200").replace("{{FIT_SECONDS}}","1800").replace("{{LIVE_SECONDS}}","6000")
+        self.assertEqual(sha256(rendered.encode()).hexdigest(),s.MODELING_PROMPT_SHA)
+        configs=[]
+        for folder in ("Q1-mcp-ablation","Q2-harness-comparison","Q3-model-comparison"):
+            configs.extend((root/"experiments"/folder).glob("*/config.json"))
+        self.assertEqual(len(configs),11)
+        for path in configs:
+            profile=json.loads(path.read_text())
+            self.assertEqual(s.pick(profile,s.PROMPT_FIELDS),(s.PROMPT_VERSION,s.PROMPT_SHA),path)
+
+    def test_all_registered_v3_native_entries(self):
+        # Exercise each actual thin launcher through its exec boundary without
+        # starting Harbor or reading real dataset rows.
+        expected=0
+        with tempfile.TemporaryDirectory() as tmp:
+            for question,arms in entry.QUESTIONS.items():
+                for arm in arms:
+                    with self.subTest(question=question,arm=arm),patch.object(entry.os,"execv") as launch:
+                        entry.main(question,[arm,"--shared",tmp,"--examples",tmp,"--dry-run"])
+                        launch.assert_called_once()
+                        args=launch.call_args.args[1]
+                        self.assertEqual(args[-1],"--dry-run")
+                        self.assertIn("--paper-sample",args)
+                        self.assertEqual(args[args.index("--seed")+1],"42")
+                        self.assertEqual(args[args.index("--size")+1],"200")
+                        if question=="Q1-mcp-ablation":
+                            self.assertEqual(args[args.index("--evidence-projection")+1],arm)
+                        expected+=1
+        self.assertEqual(expected,11)
 
     def test_pnl_influence_never_changes_primary(self):
         a=deepcopy(self.full);b=deepcopy(self.arm)
@@ -103,6 +140,7 @@ class ScoreFixture(unittest.TestCase):
                  "trial_id":"trial","provider_usage":{"models":[s.LUNA],"terminal_responses":1},
                  "provider_identity":{"requested_model":s.LUNA,"returned_model":s.LUNA,"transport":"native-direct"}})
             with (patch.object(s,"N",self.n),patch.object(s,"MODELING_PROMPT_SHA",digest),
+                  patch.object(s,"MODELING_TEMPLATE_SHA",sha256(prompt).hexdigest()),
                   patch.object(s,"dataset_identity",return_value=self.dataset),patch.object(s,"git_blob",side_effect=blob)):
                 report=s.load_modeling(s.SIMPLE,job)
                 self.assertEqual(report["time"]["time_per_task_seconds"],24)

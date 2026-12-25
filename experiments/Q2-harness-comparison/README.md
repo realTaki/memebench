@@ -33,6 +33,8 @@ are separate from the historical [V9 result](results.json).
 
 ## Reproduce the native entry
 
+The current direct-native P&L rerun uses the frozen `paper-aligned-copy-pnl-v3` task instruction (SHA-256 `9abc0f894356551c2bcf61555e8a7b69d2f96affbf868d45f79e5aaa7abed4da`) for all three Harnesses; historical relay and earlier prompt results above remain separate.
+
 ```sh
 cd experiments/Q2-harness-comparison
 ./simple-agent/run.sh --shared /path/to/shared-v1 --examples /path/to/examples-v1 --dry-run

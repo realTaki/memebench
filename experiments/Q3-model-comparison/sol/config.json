@@ -22,5 +22,6 @@
     }
   },
   "readiness": "native-local-configured",
-  "task_instruction_version": "paper-aligned-copy-pnl-v2"
+  "task_instruction_version": "paper-aligned-copy-pnl-v3",
+  "task_instruction_sha256": "9abc0f894356551c2bcf61555e8a7b69d2f96affbf868d45f79e5aaa7abed4da"
 }

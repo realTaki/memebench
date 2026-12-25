@@ -1,6 +1,7 @@
 """Thin paper-experiment entry: only the existing native Harbor benchmark launcher."""
 from pathlib import Path
 import argparse
+from hashlib import sha256
 import json
 import os
 import sys
@@ -27,8 +28,12 @@ def main(question, argv=None):
     if cfg["readiness"] not in ("native-local-configured","native-local-qualified"):
         p.error("Native experiment profile is not configured; no legacy or substitute fallback")
     if (cfg.get("evaluation_protocol"),cfg.get("task_instruction_version")) != (
-            "local-query-artifact-native-direct-pnl-v4","paper-aligned-copy-pnl-v2"):
+            "local-query-artifact-native-direct-pnl-v4","paper-aligned-copy-pnl-v3"):
         p.error("Experiment profile differs from the current versioned native task")
+    prompt = ROOT / "tasks/copy_trading_zeroshot/harbor/instruction.md"
+    prompt_digest = sha256(prompt.read_bytes()).hexdigest()
+    if cfg.get("task_instruction_sha256") != prompt_digest or prompt_digest != "9abc0f894356551c2bcf61555e8a7b69d2f96affbf868d45f79e5aaa7abed4da":
+        p.error("Experiment profile differs from the frozen native task instruction.")
     entry = (ROOT / cfg["benchmark_config"]).resolve(strict=True)
     if entry.parent.parent != ROOT / "benchmarks/copy_trading_zeroshot":
         p.error("Experiment must reuse a named canonical ZeroShot benchmark profile.")
