@@ -89,6 +89,48 @@ def verified(services, *, reviewed_host_swap_total_bytes=None):
     return True
 
 
+# Explicit hard account/permission denials cannot become a transient success
+# merely because other independently issued provider turns completed.
+HARD_RATE_DENIALS = {"insufficient_quota", "invalid_api_key", "authentication_error", "permission_denied",
+    "usage_not_included", "billing_hard_limit_reached", "organization_quota_exceeded", "account_deactivated",
+    "subscription_sharing_usage_limit_exceeded", "subscription_sharing_workplace_individual_usage_limit_exceeded",
+    "GoUsageLimitError", "FreeUsageLimitError"}
+
+
+def trial_failure(row, entries, requested, decision=None):
+    """Stop on unresolved provider/Agent failures, not recovered HTTP history."""
+    error=(row.get("exception_info") or {}).get("exception_type")
+    rejections=[(i,r) for i,r in enumerate(entries) if r.get("event")=="http" and r.get("status") in (401,403,429)]
+    rejected=[r["status"] for _,r in rejections]
+    models={r.get("model") for r in entries if r.get("event") in ("response.completed","response.done","response.incomplete")}
+    wrong=any(not isinstance(m,str) or not (m==requested or m.startswith(requested+"-20")) for m in models)
+    # A successful final Agent result and trusted scored submission are the
+    # authoritative completion boundary; HTTP429 from a recovered turn remains
+    # in telemetry but is not a terminal failure. Require a completed native
+    # response tied to an HTTP200 request after the last rejected attempt.
+    sealed=(not error and not wrong and isinstance(decision,dict) and decision.get("synthetic") is False
+            and decision.get("status")=="submitted" and type(decision.get("follow")) is bool
+            and bool(decision.get("submitted_at"))
+            and ((row.get("verifier_result") or {}).get("rewards") or {}).get("scored_cases")==1)
+    if sealed and rejected and set(rejected)=={429}:
+        hard=any(r.get("error_code") in HARD_RATE_DENIALS or r.get("error_type") in HARD_RATE_DENIALS
+                 or ("usage_limit_reached" in (r.get("error_code"),r.get("error_type"))
+                     and not (r.get("retry_after") or r.get("error_reset"))) for _,r in rejections)
+        subsequent=entries[rejections[-1][0]+1:]
+        accepted=set()
+        recovered=False
+        for r in subsequent:
+            request=r.get("request")
+            if not isinstance(request,str) or not request:continue
+            if r.get("event")=="http" and r.get("status")==200:accepted.add(request)
+            elif r.get("event") in ("response.completed","response.done") and r.get("status")=="completed" and request in accepted:
+                recovered=True
+        if recovered and not hard:rejected=[]
+    if (error and error!="AgentTimeoutError") or rejected or wrong:
+        return {"error":error,"provider_status":rejected,"model_mismatch":wrong}
+    return None
+
+
 def run_observed(cmd, env, cwd, job, *, expected_trials=1):
     host = host_profile()
     if env.get("MEME_MCP_LANE"):
@@ -125,15 +167,15 @@ def run_observed(cmd, env, cwd, job, *, expected_trials=1):
                     try: row=json.loads(result.read_text())
                     except (OSError,ValueError):continue
                     checked.add(directory.name)
-                    error=(row.get("exception_info") or {}).get("exception_type")
                     meter=directory/"artifacts/evidence/provider.jsonl"
                     entries=[json.loads(line) for line in meter.read_text().splitlines()] if meter.is_file() else []
-                    rejected=[r["status"] for r in entries if r.get("event")=="http" and r.get("status") in (401,403,429)]
-                    models={r.get("model") for r in entries if r.get("event") in ("response.completed","response.done","response.incomplete")}
-                    requested=env.get("MEME_REQUESTED_MODEL","gpt-6-luna")
-                    wrong=any(not isinstance(m,str) or not (m==requested or m.startswith(requested+"-20")) for m in models)
-                    if (error and error!="AgentTimeoutError") or rejected or wrong:
-                        stopped={"trial":directory.name,"error":error,"provider_status":rejected,"model_mismatch":wrong}
+                    decision=None
+                    if any(r.get("event")=="http" and r.get("status")==429 for r in entries):
+                        try:decision=json.loads((directory/"artifacts/evidence/result.json").read_text())
+                        except (OSError,ValueError):pass
+                    failure=trial_failure(row,entries,env.get("MEME_REQUESTED_MODEL","gpt-6-luna"),decision)
+                    if failure:
+                        stopped={"trial":directory.name,**failure}
                         (job/"stopped.json").write_text(json.dumps(stopped))
                         # Detached queues can inherit SIGINT ignored; terminate
                         # the exact native scheduler. Do not continue dispatching
