@@ -1,0 +1,122 @@
+{
+  "case_timeout_s": 300,
+  "evaluation_ledger_sha256": "fedec565a27ceff07d0ea8a139ef4ef6bd4859317324ef686a833f981b55ace6",
+  "evaluator_commit": "40255ee4a314c965bde5016be90c3dfdb810b785",
+  "integer_feedback_replacements": [
+    19,
+    26,
+    168,
+    193
+  ],
+  "ordered_queue_sha256": "8a0d4213a4d455ad7e883f902b3101816e953be36357193aa5abe0f64161cf51",
+  "same_protocol_replacements": [
+    71,
+    105,
+    169,
+    187
+  ],
+  "same_protocol_reuse": [
+    97
+  ],
+  "scored_prefix_count": 200,
+  "scoring_projection": "The selected source ledger retains actual commits. The evaluator-only copy substitutes the evaluator release.commit for integer-feedback retries only. No other field changes. Source segments here describe the actual producing commits.",
+  "selected_attempts": [
+    {
+      "case": 19,
+      "commit": "3a3331cdd6f8e1656dec9e2d705516946a365242",
+      "reason": "Coin specialist integer argument outside the installed schema"
+    },
+    {
+      "case": 26,
+      "commit": "3a3331cdd6f8e1656dec9e2d705516946a365242",
+      "reason": "Coin token_history.limit above the installed upper bound"
+    },
+    {
+      "case": 71,
+      "commit": "40255ee4a314c965bde5016be90c3dfdb810b785",
+      "reason": "HTTP 503; one same-version retry"
+    },
+    {
+      "case": 97,
+      "commit": "40255ee4a314c965bde5016be90c3dfdb810b785",
+      "reason": "Previously completed on this version for this exact queue; reused once"
+    },
+    {
+      "case": 105,
+      "commit": "40255ee4a314c965bde5016be90c3dfdb810b785",
+      "reason": "Coin specialist handoff rejected by the JSON parser"
+    },
+    {
+      "case": 168,
+      "commit": "3a3331cdd6f8e1656dec9e2d705516946a365242",
+      "reason": "Coin token_history.limit above the installed upper bound"
+    },
+    {
+      "case": 169,
+      "commit": "40255ee4a314c965bde5016be90c3dfdb810b785",
+      "reason": "Timing specialist handoff rejected by the JSON parser"
+    },
+    {
+      "case": 187,
+      "commit": "40255ee4a314c965bde5016be90c3dfdb810b785",
+      "reason": "Coin specialist handoff rejected by the JSON parser"
+    },
+    {
+      "case": 193,
+      "commit": "3a3331cdd6f8e1656dec9e2d705516946a365242",
+      "reason": "Coin token_history.limit above the installed upper bound"
+    }
+  ],
+  "selected_estimated_cny": 124.3049886,
+  "selected_metered_requests": 1974,
+  "selection": "Retry-inclusive, not first-pass. Only missing execution results were replaced. No valid decision was retried for its performance. The integer-feedback revision returns a structured error rather than aborting before an invalid call. Both versions share the queue, data checks, prompts, tools, configuration and scorer. A specialist text-format failure was not a provider outage.",
+  "source_ledger_sha256": "0b6aa9159ffe9f6541acddc8764cf527bba9e71bdb59587620b6768759458c12",
+  "source_queue_count": 200,
+  "source_segments": [
+    {
+      "commit": "40255ee4a314c965bde5016be90c3dfdb810b785",
+      "first_case": 1,
+      "last_case": 18
+    },
+    {
+      "commit": "3a3331cdd6f8e1656dec9e2d705516946a365242",
+      "first_case": 19,
+      "last_case": 19
+    },
+    {
+      "commit": "40255ee4a314c965bde5016be90c3dfdb810b785",
+      "first_case": 20,
+      "last_case": 25
+    },
+    {
+      "commit": "3a3331cdd6f8e1656dec9e2d705516946a365242",
+      "first_case": 26,
+      "last_case": 26
+    },
+    {
+      "commit": "40255ee4a314c965bde5016be90c3dfdb810b785",
+      "first_case": 27,
+      "last_case": 167
+    },
+    {
+      "commit": "3a3331cdd6f8e1656dec9e2d705516946a365242",
+      "first_case": 168,
+      "last_case": 168
+    },
+    {
+      "commit": "40255ee4a314c965bde5016be90c3dfdb810b785",
+      "first_case": 169,
+      "last_case": 192
+    },
+    {
+      "commit": "3a3331cdd6f8e1656dec9e2d705516946a365242",
+      "first_case": 193,
+      "last_case": 193
+    },
+    {
+      "commit": "40255ee4a314c965bde5016be90c3dfdb810b785",
+      "first_case": 194,
+      "last_case": 200
+    }
+  ]
+}

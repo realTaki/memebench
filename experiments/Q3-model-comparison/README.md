@@ -1,0 +1,86 @@
+# Q3: Does model choice change the follow rate?
+
+Compare GPT-6 Luna, GPT-6.2 Sol and GPT-6.3 Astra, all at Medium.
+Keep the Simple agent, revised task prompts and the full set of 18 point-in-time
+MCP tools fixed. Use the same [pinned](../../tasks/copy_trading_zeroshot/README.md#release-check) paper-only queue, seed 42, 200 cases, a
+300-second case budget and the same personal subscription OAuth login.
+No web search. Q1 changes the evidence; Q3 leaves it intact.
+
+| Arm | Exact model | Reasoning |
+| --- | --- | --- |
+| `luna` | `gpt-6-luna` | Medium |
+| `sol` | `gpt-6.2-sol` | Medium |
+| `astra` | `gpt-6.3-astra` | Medium |
+
+## Direct native Harbor rerun
+
+The exact three-model comparison uses Simple with subscription OAuth, direct
+provider transport and the common paper-aligned USD P&L task instruction
+(version `paper-aligned-copy-pnl-v5-zeroshot-initial-metadata`, SHA-256 `0e1c13073630b40771a4c1a2c69f49a6a7363e99f1a26b85c1f1a75b3e01969b`). Use only v5 controls; previous prompt versions are separate historical conditions.
+Luna, Sol and Astra share the same Simple implementation and native local
+evidence interface; the benchmark profile selects the exact requested model.
+Use the matched current direct-native-v5 Luna control (also the Q1 full and
+Q2 Simple arm). Earlier relay/inline cases and historical V9 are different
+protocols and must not be combined with the new results.
+
+Structural route checks are offline: the installed Codex SDK model catalog
+contains Luna and Sol Medium; Astra 6.3 uses the existing descriptor
+compatibility path with the **exact gpt-6.3-astra request ID**. The native
+[Codex subscription model catalog](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/models-manager/models.json)
+(CLI 0.180.0, retrieved
+2026-12-24T23:10:43Z) declares Sol 6.2's default context window as
+500,000 tokens and Astra 6.3's as 272,000 tokens, matching the respective
+benchmark profiles. Both declare an optional maximum of 872,000; do not
+substitute that maximum or the paid API context window. The [official Codex model guide](https://learn.chatgpt.com/docs/models)
+confirms both default values. Simple's explicit
+context reserve is 16,384 tokens in both profiles; native OAuth inference
+and refresh hosts are chatgpt.com and auth.openai.com. Mocked native
+Responses requests confirm exact model IDs and medium effort without a real
+provider call. Actual model acceptance is verified separately from returned
+provider identity; no substitution or paid API-key fallback.
+
+```sh
+cd experiments/Q3-model-comparison
+./luna/run.sh --shared /path/to/shared-v1 --examples /path/to/examples-v1 --dry-run
+./sol/run.sh --shared /path/to/shared-v1 --examples /path/to/examples-v1 --dry-run
+./astra/run.sh --shared /path/to/shared-v1 --examples /path/to/examples-v1 --dry-run
+```
+
+Record the pinned cohort, prompt digest, full per-case decisions, submitted
+versus failed/timeout/no-answer outcomes, returned model identity and usage
+before declaring a comparison complete. Compare realized USD P&L and ROI as
+well as follow-rate/paired flips. Keep the official all-case score unchanged;
+report leave-one-mint and top-positive-contribution sensitivity separately
+to explain whether unusual results are infrastructure faults, valid model
+decisions, or research findings. No model inference was started by the route
+checks.
+
+## Historical matched V9 results (not Harbor)
+
+The original three-model comparison covers the same 200 paper cases in each
+arm. It reuses verified Simple leaderboard submissions; there were no model
+calls for this analysis. Terra was added later and is outside this comparison.
+
+| Model · Medium | Followed | Capital | Replay P&L | ROI |
+| --- | ---: | ---: | ---: | ---: |
+| Luna | 18/200 (9%) | $53.10 | $+2.16 | 4.06% |
+| Sol | 27/200 (13.5%) | $62.65 | $+0.63 | 1.00% |
+| Astra | 42/200 (21%) | $95.32 | $+20.92 | 21.95% |
+
+Follow rate rose across Luna, Sol and Astra on this cohort. Astra followed
+12 percentage points more often than Luna (95% mint-cluster interval
++5.58 to +18.45 pp); Sol minus Luna was +4.5 pp (−0.51 to +9.74 pp).
+This is a result for these model configurations, not a general relationship
+between capability and trading behavior.
+
+The three pairwise P&L intervals include zero. Astra's observed +$18.77
+advantage over Luna is concentrated: excluding the two largest positive
+per-case contributions in a post hoc sensitivity makes the contrast −$0.47.
+This sensitivity does not change official scores.
+
+[Results and paired intervals](results.json) use 10,000 shared bootstrap draws
+over 183 token mints, seed 42. The unadjusted intervals measure case-mix
+uncertainty, not repeated model-run variability. Execution windows differed.
+The published selections use 1 Luna, 18 Sol and 4 Astra same-protocol repairs;
+all 600 selected decisions answered. This analysis is not an uncorrected
+reliability comparison. The JSON links each result and its source provenance.

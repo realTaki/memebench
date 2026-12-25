@@ -1,0 +1,292 @@
+import { mkdtemp, rm } from "node:fs/promises";
+import { appendFileSync,readFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { ModelRuntime, readStoredCredential } from "@earendil-works/pi-coding-agent";
+import { tmpdir } from "node:os";
+import { pathToFileURL } from "node:url";
+import { join } from "node:path";
+import { createModels } from "@earendil-works/pi-ai/models";
+import { openaiCodexProvider } from "@earendil-works/pi-ai/providers/openai-codex";
+import { stream as codexStream } from "@earendil-works/pi-ai/api/openai-codex-responses";
+import { openaiProvider } from "@earendil-works/pi-ai/providers/openai";
+import { stream as apiStream } from "@earendil-works/pi-ai/api/openai-responses";
+import {compactContext,contextConfig,contextBudget,contextEvent} from "./context.mjs";
+
+export function authMode(env=process.env) {
+  const mode=env.MEMEBENCH_SIMPLE_AUTH ?? "oauth";
+  if (!["oauth","api-key"].includes(mode)) throw Error("Unknown Simple auth mode");
+  return mode;
+}
+
+export function apiKey(env=process.env) {
+  const key=env.OPENAI_API_KEY;
+  if (typeof key!=="string" || !/^sk-[^\s]+$/.test(key)) throw Error("OPENAI_API_KEY is required in API-key mode");
+  return key;
+}
+
+const ASTRA_63 = "gpt-6.3-astra";
+const TERRA_61 = "gpt-6.1-terra";
+const SIMPLE_MODELS = ["gpt-6-luna",TERRA_61,"gpt-6.2-sol","gpt-6.2-astra",ASTRA_63];
+
+import topics from "../../../../tasks/copy_trading_zeroshot/agent/topics.json" with {type:"json"};
+const tools=Object.freeze(Object.values(topics).flat());
+const menus = {parent:["ask_coin","ask_wallet","ask_timing"],coin:tools,wallet:tools,timing:tools};
+export function validateBody(body, variant, role, mode="oauth") {
+  if (!["oauth","api-key"].includes(mode)) throw Error("Unknown Simple auth mode");
+  if (variant!=="simple_agent" || typeof role!=="string" || !Object.hasOwn(menus,role)) throw Error("Role not authorized");
+  const keys = ["model","reasoning","instructions","stream","store","include","text","tool_choice","tools","input"];
+  if (!body || typeof body!=="object" || Object.keys(body).some(k=>!keys.includes(k)) ||
+    !SIMPLE_MODELS.includes(body.model) || ([ASTRA_63,TERRA_61].includes(body.model) && mode!=="oauth") || body.reasoning?.effort!=="medium" || Object.keys(body.reasoning).length!==1 ||
+    body.store!==false || body.stream!==true || typeof body.instructions!=="string" ||
+    !Array.isArray(body.input) || body.input.length<1 ||
+    !Array.isArray(body.include) || body.include.length!==1 || body.include[0]!=="reasoning.encrypted_content" ||
+    !["required","auto","none"].includes(body.tool_choice)) throw Error("Invalid Simple OAuth request");
+  if (body.text !== undefined) {
+    const fmt = body.text?.format;
+    if (role !== "parent" || typeof body.text !== "object" || Object.keys(body.text).length !== 1 ||
+        fmt?.type !== "json_schema" || fmt?.strict !== true || typeof fmt?.name !== "string" ||
+        fmt?.schema?.type !== "object" || fmt?.schema?.additionalProperties !== false)
+      throw Error("Invalid Simple structured output schema");
+  }
+  const available=[...tools,"local_shell"];
+  const groups=role==="parent"?[["specialists",menus.parent],["memebench",available]]:[["memebench",available]];
+  if(!Array.isArray(body.tools) || body.tools.length!==groups.length) throw Error("Unexpected tool set");
+  for(const [index,[name,allowed]] of groups.entries()){
+    const ns=body.tools[index];
+    if(ns?.type!=="namespace" || ns.name!==name || !Array.isArray(ns.tools) ||
+       ns.tools.length!==allowed.length) throw Error("Unknown or incomplete namespace");
+    const seen=new Set();
+    for(const t of ns.tools) {
+      if(t?.type!=="function" || !allowed.includes(t.name) || seen.has(t.name) ||
+         t.parameters?.type!=="object" || t.parameters.additionalProperties!==false) throw Error("Invalid tool schema");
+      if(name==="specialists") {
+        const props = t.parameters.properties ?? {};
+        const req = t.parameters.required ?? [];
+        if (t.strict!==true || Object.keys(props).length!==1 || props.prompt?.type!=="string" ||
+            !Array.isArray(req) || req.length!==1 || req[0]!=="prompt")
+          throw Error("Invalid delegation schema");
+      }
+      seen.add(t.name);
+    }
+  }
+}
+
+export function measuredUsage(usage) {
+  const n = v => Number.isSafeInteger(v) && v>=0 ? v : null;
+  const details = usage?.input_tokens_details;
+  const ttl = details?.cache_write_tokens_details;
+  return {input:n(usage?.input_tokens),output:n(usage?.output_tokens),
+          cache_write_tokens:n(details?.cache_write_tokens),
+          cache_write_30m_tokens:n(ttl?.ttl_30m_tokens),
+          cache_write_12h_tokens:n(ttl?.ttl_12h_tokens),
+          cached_input:n(usage?.input_tokens_details?.cached_tokens),
+          reasoning:n(usage?.output_tokens_details?.reasoning_tokens),
+          total:n(usage?.total_tokens)};
+}
+
+async function readInput() {
+  const chunks = [];
+  for await (const chunk of process.stdin) {
+    chunks.push(chunk);
+  }
+  return JSON.parse(Buffer.concat(chunks));
+}
+
+// Native app credential ownership: no duplicate grant, no environment/API-key fallback.
+export async function resolveNativeOAuth() {
+  const credential=readStoredCredential("openai-codex");
+  if (credential?.type!=="oauth") throw Error("Pi openai-codex OAuth is required");
+  const dir=await mkdtemp(join(tmpdir(),"meme-simple-oauth-catalog-"));
+  let runtime;
+  try {
+    runtime=await ModelRuntime.create({modelsPath:null,modelsStorePath:join(dir,"catalog"),
+      allowModelNetwork:false,refreshOnCreate:false});
+    // The native store serializes any normal token refresh; the adapter never copies auth files.
+    const resolved=await runtime.getAuth("openai-codex",{env:{}});
+    if (!resolved?.auth?.apiKey || resolved.source!=="OAuth") throw Error("OAuth resolution required");
+    return resolved.auth.apiKey;
+  } finally {
+    if (runtime) await runtime.settleCredentialWrites();
+    await rm(dir,{recursive:true,force:true});
+  }
+}
+
+// Diagnostic state is host enums only. Never retain provider messages, arguments,
+// error text, response IDs, headers, or payloads in errors or stderr.
+const PROVIDER_EVENTS = new Set(["response.completed", "response.done", "response.incomplete", "response.failed", "error"]);
+const PROVIDER_STATUSES = new Set(["completed", "incomplete", "failed", "cancelled", "queued", "in_progress"]);
+const STOP_REASONS = new Set(["stop", "length", "toolUse", "error", "aborted"]);
+const INCOMPLETE_REASONS = new Set(["max_output_tokens", "content_filter"]);
+const ERROR_NAMES = new Set(["AbortError", "TimeoutError", "TypeError", "SyntaxError"]);
+const enumValue = (value, allowed) => value === undefined || value === null ? "absent" : allowed.has(value) ? value : "other";
+
+// Observe the provider SDK's actual request/terminal events in the Agent container.
+// The evaluator no longer authenticates, forwards, or parses model requests.
+export const PROVIDER_METER_PATH = "/tmp/memebench-provider.jsonl";
+const ERROR_CODES = new Set(["server_error","internal_server_error","rate_limit_exceeded","insufficient_quota",
+  "invalid_api_key","authentication_error","permission_denied","context_length_exceeded","invalid_request_error",
+  "model_not_found","service_unavailable","overloaded","subscription_sharing_usage_limit_exceeded",
+  "subscription_sharing_workplace_individual_usage_limit_exceeded"]);
+const TERMINAL_EVENTS = new Set(["response.completed","response.done","response.incomplete","response.failed"]);
+const recordError = e => enumValue(e?.response?.error?.code ?? e?.error?.code ?? e?.code,ERROR_CODES);
+
+export function directReceipt({mode="oauth",fetchOnce=globalThis.fetch,record=process.env.MEMEBENCH_HARBOR==="1"
+  ? row=>appendFileSync(PROVIDER_METER_PATH,JSON.stringify(row)+"\n",{mode:0o600}) : ()=>{}}={}) {
+  const endpoint=mode==="oauth"?"https://chatgpt.com/backend-api/codex/responses":"https://api.openai.com/v1/responses";
+  let request=null, terminalRecorded=false;
+  return {
+    fetch:async(url,init)=>{
+      if(String(url)!==endpoint||init.method!=="POST")throw Error("Unexpected provider endpoint");
+      request=randomUUID(); terminalRecorded=false;
+      let response;
+      try {response=await fetchOnce(url,init);}
+      catch(e){record({event:"transport_error",request});throw e;}
+      record({event:"http",request,status:response.status,
+        quota:Object.fromEntries(["x-codex-primary-used-percent","x-codex-secondary-used-percent"].flatMap(k=>{
+          const v=response.headers.get(k);return v!==null&&/^\d+(?:\.\d+)?$/.test(v)?[[k,v]]:[];
+        }))});
+      return response;
+    },
+    event:e=>{
+      if(!request)return;
+      if(e?.type==="error")record({event:"provider_error",request,error_code:recordError(e)});
+      if(terminalRecorded||!TERMINAL_EVENTS.has(e?.type))return;
+      terminalRecorded=true;
+      const r=e.response??{},u=measuredUsage(r.usage);
+      record({event:e.type,request,
+        model:typeof r.model==="string"&&/^gpt-[a-z0-9.-]+$/.test(r.model)?r.model:null,
+        status:enumValue(r.status,PROVIDER_STATUSES),incomplete_reason:enumValue(r.incomplete_details?.reason,INCOMPLETE_REASONS),
+        ...(e.type==="response.failed"?{error_code:recordError(e)}:{}),
+        usage:Object.fromEntries([["input_tokens",u.input],["output_tokens",u.output],["total_tokens",u.total],
+          ["cached_input_tokens",u.cached_input],["reasoning_tokens",u.reasoning]].filter(([,v])=>v!==null))});
+    },
+  };
+}
+
+export class ProviderResponseError extends Error {
+  constructor(diagnostic) {
+    super("Incomplete provider Response");
+    this.name = "ProviderResponseError";
+    this.diagnostic = Object.freeze(diagnostic);
+  }
+}
+
+export async function invoke(body,variant,role,token,fetchOnce=globalThis.fetch,noteStatus=()=>{}, deadlineMs=300000, mode="oauth", record, maxTokens) {
+  if(!Number.isSafeInteger(deadlineMs)||deadlineMs<1||deadlineMs>2147483647)throw Error("case deadline missing");
+  validateBody(body,variant,role,mode);
+  if (mode==="api-key") apiKey({OPENAI_API_KEY:token});
+  const provider = mode==="oauth"?"openai-codex":"openai";
+  const started=performance.now();
+  const models = createModels({authContext:{env:async()=>undefined,fileExists:async()=>false}});
+  models.setProvider(mode==="oauth"?openaiCodexProvider():openaiProvider());
+  let model = models.getModel(provider,body.model);
+  if (!model && mode==="oauth" && body.model===ASTRA_63) {
+    // pi-ai 1.8.0 predates this catalog entry. Reuse the Codex Responses
+    // transport descriptor only; the request goes out as the exact 6.3 slug.
+    const descriptor = models.getModel(provider,"gpt-6.2-astra");
+    if (descriptor?.api==="openai-codex-responses") {
+      model = {...descriptor,id:ASTRA_63,name:"GPT-6.3 Astra"};
+    }
+  }
+  if (!model || model.id!==body.model || model.provider!==provider || model.thinkingLevelMap?.medium!=="medium" ||
+      (mode==="api-key" && (model.api!=="openai-responses" || model.baseUrl!=="https://api.openai.com/v1"))) throw Error("Exact model/medium unavailable in local provider catalog");
+
+  let terminal, attempts=0;
+  let httpStatus=null, eventType="absent", responseStatus="absent", incompleteReason="absent", stopReason="absent";
+  const diagnostic = (failure, errorName="absent") => ({
+    event:"simple_provider_diagnostic",failure,http_status:httpStatus,
+    provider_event:eventType,response_status:responseStatus,
+    incomplete_reason:incompleteReason,stop_reason:stopReason,
+    exception_kind:errorName,attempt_count:Math.min(attempts,2),
+    terminal_output_array:Array.isArray(terminal?.output),
+  });
+  const selectedStream=mode==="oauth"?codexStream:apiStream;
+  const receipt=directReceipt({mode,fetchOnce,record});
+  try {
+    const answer = await selectedStream(model,{messages:[]},{
+      apiKey:token,reasoningEffort:"medium",transport:"sse",
+      timeoutMs:deadlineMs,signal:AbortSignal.timeout(deadlineMs),
+      ...(maxTokens?{maxTokens}:{}),
+      ...(process.env.MEMEBENCH_SESSION_ID?{sessionId:process.env.MEMEBENCH_SESSION_ID}:{}),
+      onPayload:p=>({...p,...body}),
+      onProviderStreamEvent:(e)=>{
+        receipt.event(e);
+        if (PROVIDER_EVENTS.has(e?.type)) {
+          eventType=e.type;
+          responseStatus=enumValue(e.response?.status,PROVIDER_STATUSES);
+          incompleteReason=enumValue(e.response?.incomplete_details?.reason,INCOMPLETE_REASONS);
+        }
+        // Acceptance is unchanged: failed/incomplete events are diagnostic only.
+        if(e.type==="response.completed" || e.type==="response.done") terminal=e.response;
+      },
+      fetch:async (url,init)=>{
+        ++attempts;
+        const response = await receipt.fetch(url,init);
+        httpStatus=Number.isInteger(response.status) && response.status>=100 && response.status<=599 ? response.status : null;
+        noteStatus(response.status);
+        return response;
+      },
+    }).result();
+    stopReason=enumValue(answer.stopReason,STOP_REASONS);
+    if (!attempts || answer.stopReason==="error" || answer.stopReason==="aborted" ||
+        terminal?.status!=="completed" || !Array.isArray(terminal.output)) throw new ProviderResponseError(diagnostic("incomplete_response"));
+    // The SDK initializes some counters to 0 when usage is absent. Preserve
+    // missing vs zero from the provider's terminal event instead of guessing.
+    return {output:terminal.output,usage:measuredUsage(terminal.usage),wall_ms:Math.round(performance.now()-started),auth_mode:mode==="oauth"?"subscription_oauth":"api_key"};
+  } catch (error) {
+    if (error instanceof ProviderResponseError) throw error;
+    // Deliberately omit cause: dependency exceptions may contain sensitive text.
+    throw new ProviderResponseError(diagnostic("stream_exception",enumValue(error?.name,ERROR_NAMES)));
+  }
+}
+
+// The one native model transport handles normal and checkpoint requests, under
+// the same Agent deadline and stable native session ID/cache key.
+export async function invokeSimpleTurn(body,budget,variant,role,token,fetchOnce=globalThis.fetch,noteStatus=()=>{},deadlineMs=300000,mode="oauth",record,options={}) {
+  validateBody(body,variant,role,mode);
+  const profileDir=({'gpt-6-luna':'simple-agent+GPT-6-Luna-Medium','gpt-6.2-sol':'simple-agent+GPT-6.2-Sol-Medium',
+    'gpt-6.3-astra':'simple-agent+GPT-6.3-Astra-Medium'})[body.model];
+  if(!profileDir)throw Error('simple_context_profile_missing');
+  const profile=JSON.parse(readFileSync(new URL(`../../${profileDir}/config.json`,import.meta.url),'utf8'));
+  const catalog=createModels({authContext:{env:async()=>undefined,fileExists:async()=>false}});
+  catalog.setProvider(mode==='oauth'?openaiCodexProvider():openaiProvider());
+  const model=catalog.getModel(mode==='oauth'?'openai-codex':'openai',body.model);
+  // Astra 6.3 has no exact pinned SDK catalog entry; its native verified
+  // provider window lives in its own profile, not the transport fallback.
+  if(!model&&body.model!==ASTRA_63)throw Error("simple_context_model_missing");
+  const config=contextConfig(profile,model??{id:body.model});
+  const start=performance.now();
+  const emit=record??(row=>appendFileSync(PROVIDER_METER_PATH,JSON.stringify(row)+"\n",{mode:0o600}));
+  function request(payload,maxTokens){
+    const remaining=Math.floor(deadlineMs-(performance.now()-start));
+    if(remaining<1)throw Error('simple_context_case_deadline');
+    const receipt=maxTokens?row=>emit({...row,purpose:'context_compaction'}):emit;
+    return invoke(payload,variant,role,token,fetchOnce,noteStatus,remaining,mode,receipt,maxTokens);
+  }
+  const compacted=await compactContext(body,budget,config,request,options);
+  const turn=await request(compacted.body);
+  if(compacted.compacted)(options.record??contextEvent)({event:"context.resumed",input_tokens:turn.usage.input});
+  return {...turn,context_budget:contextBudget(turn.usage,compacted.body.input.length+turn.output.length,compacted.body.input.length),
+    ...(compacted.compacted?{compacted_input:compacted.body.input,summary_usage:compacted.summary_usage}:{})};
+}
+
+if (import.meta.url===pathToFileURL(process.argv[1]??"").href) {
+  let status;
+  try {
+    if (process.argv.length!==4) throw Error("Explicit task mode and role required");
+    const [, , variant, role] = process.argv;
+    const incoming=await readInput();
+    const body=incoming.body;
+    const mode=authMode();
+    validateBody(body,variant,role,mode); // reject invalid body before touching credentials
+    const token=mode==="oauth"?await resolveNativeOAuth():apiKey();
+    const request=invokeSimpleTurn.bind(null,body,incoming.budget);
+    const result=await request(variant,role,token,globalThis.fetch,(s)=>{status=s;}, Number(process.env.MEMEBENCH_CASE_REMAINING_MS),mode);
+    const encoded=JSON.stringify(result);
+    process.stdout.write(encoded);
+  } catch (error) {
+    if (error instanceof ProviderResponseError) process.stderr.write(JSON.stringify(error.diagnostic)+"\n");
+    process.stderr.write("Simple provider request did not complete"+(Number.isInteger(status)?` (HTTP ${status})`:" before any accepted HTTP response")+".\n");
+    process.exitCode=1;
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "scope": "optional paper-only extension; excluded from the 200-case site leaderboard",
+  "dataset_version": 9,
+  "case_count": 500,
+  "seed": 42,
+  "paper_only": true,
+  "prefix_results": "../v9-paper-seed42-200/results.jsonl",
+  "exact_200_prefix_verified": true,
+  "execution_segments": [
+    {
+      "first_case": 1,
+      "last_case": 5,
+      "commit": "d73c187c5fdc1df6af82c47dc811229f5da5c779",
+      "queue_count": 500
+    },
+    {
+      "first_case": 6,
+      "last_case": 500,
+      "commit": "077cc43273d842373c1b977b5d48dfd864adcfef",
+      "queue_count": 500
+    }
+  ],
+  "same_protocol_replacement_cases": [
+    183,
+    317
+  ],
+  "evaluator_commit": "077cc43273d842373c1b977b5d48dfd864adcfef",
+  "receipt_validation": "Original release receipt verified per ordinal; evaluator replay and score calculations unchanged."
+}

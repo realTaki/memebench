@@ -1,0 +1,488 @@
+// The published reports stay readable when scripting is unavailable.
+(() => {
+  const section = document.querySelector("#current-ranking");
+  // Older cached pages use a table and selects. Leave their static results intact.
+  if (section?.dataset.chart !== "3" ||
+      getComputedStyle(section).getPropertyValue("--chart-layout").trim() !== "3") return;
+  const figure = section.querySelector("#comparison");
+  const svg = figure.querySelector(".chart-plot > svg");
+  const popover = figure.querySelector("#point-details");
+  const plot = figure.querySelector(".chart-plot");
+  const detail = popover?.querySelector(".detail-content");
+  const closeButton = popover?.querySelector(".close-details");
+  const runs = [...section.querySelectorAll("#runs article")];
+  const baselineEntries = [...section.querySelectorAll("#baseline-references article")];
+  const baselineKey = figure.querySelector("#baseline-key");
+  const metric = {copied: "Copies", invested: "Capital", cost: "estimated cost per task (US cents)", time: "Agent time per task (seconds)", pnl: "P&L", roi: "ROI"};
+  const captions = {
+    copied: "Copies count the buys the agent chose to follow out of 200.",
+    invested: "Capital includes the first $1 and every additional buy in the replay.",
+    cost: "Cost/task is an API estimate in US cents, not an invoice. The frontier uses base estimates.",
+    time: "Seconds of Agent work per question, including Modeling fit. Historical ZeroShot uses accepted-answer timing; setup and verification are excluded."
+  };
+  // Bank of Canada, 11 Dec 2026: CAD per CNY / CAD per USD.
+  // Freeze the cross-rate so the chart can be reproduced offline.
+  const usdRates = new Map([["USD", 1], ["CNY", 0.2151 / 1.4371]]);
+  const taskLegend = figure.querySelector("#task-legend");
+  const taskNote = figure.querySelector("#task-note");
+  const modelLegend = figure.querySelector("#model-legend");
+  const harnessLegend = figure.querySelector("#harness-legend");
+  const resetFilters = figure.querySelector("#show-all");
+  const filterStatus = figure.querySelector("#filter-status");
+  const emptySelection = figure.querySelector(".empty-selection");
+  const excluded = {task: new Set(["Modeling"]), model: new Set(), harness: new Set()};
+  const labels = entry => {
+    const harness = entry.querySelector("h3").textContent.trim();
+    return {
+      task: entry.dataset.task || "ZeroShot",
+      model: entry.querySelector("h3 + p")?.textContent.split(" · ")[0] || "Unknown model",
+      harness: harness === "Simple" ? "Simple Agent" : harness
+    };
+  };
+  // Keep each published model's color as new results arrive or axes change.
+  const modelColors = new Map([
+    ["GPT-6.3 Astra", 0], ["GPT-6 Luna", 1], ["GPT-6.2 Sol", 2], ["GPT-6.1 Terra", 3],
+    ["Step-5", 4]
+  ]);
+  const harnessShapes = new Map([["Simple Agent", "circle"], ["Pi", "square"], ["Codex", "triangle"]]);
+  const modelColor = model => modelColors.get(model.replace(/‑/g, "-")) ?? 6;
+  const harnessShape = harness => harnessShapes.get(harness) ?? "diamond";
+  let selected = null;
+  let pinned = false;
+  let hideTimer;
+  let points = [];
+  let references = [];
+  const targets = () => [...points, ...references];
+
+  function clearDetails(restoreFocus = false) {
+    const active = targets().find(p => p.entry === selected)?.group;
+    clearTimeout(hideTimer);
+    selected = null;
+    pinned = false;
+    popover.hidden = true;
+    for (const {group} of targets()) {
+      group.setAttribute("aria-pressed", "false");
+      group.setAttribute("aria-expanded", "false");
+    }
+    if (restoreFocus) active?.focus({preventScroll: true});
+  }
+
+  function showDetails(p, pin = false) {
+    clearTimeout(hideTimer);
+    selected = p.entry;
+    pinned = pin;
+    for (const {group, entry} of targets()) {
+      group.setAttribute("aria-pressed", String(pin && entry === selected));
+      group.setAttribute("aria-expanded", String(entry === selected));
+    }
+    const card = p.entry.cloneNode(true);
+    if (p.entry.dataset.currency === "CNY" && p.cost !== null) {
+      const estimate = document.createElement("div");
+      const key = document.createElement("dt"), value = document.createElement("dd");
+      key.textContent = "US equivalent";
+      value.textContent = format("cost", p.cost);
+      estimate.append(key, value);
+      card.querySelector("dl")?.append(estimate);
+    }
+    detail.replaceChildren(card);
+    popover.hidden = false;
+    const gap = 13;
+    const width = popover.offsetWidth, height = popover.offsetHeight;
+    const maxX = Math.max(0, plot.clientWidth - width - 2);
+    const right = p.px + gap;
+    const left = p.px - width - gap;
+    const x = right <= maxX ? right : left >= 0 ? left : Math.min(maxX, Math.max(0, p.px - width / 2));
+    const minY = 3;
+    let y = p.py - height - gap;
+    if (y < minY) y = p.py + gap;
+    y = Math.max(minY, Math.min(y, plot.clientHeight - height - 2));
+    popover.style.left = x + "px";
+    popover.style.top = y + "px";
+  }
+
+  function hoverEnd() {
+    if (!pinned) hideTimer = setTimeout(() => clearDetails(), 180);
+  }
+
+  function axis(key) {
+    return figure.querySelector('input[name="' + key + '"]:checked').value;
+  }
+
+  function number(text) {
+    return text?.trim() && Number.isFinite(Number(text)) ? Number(text) : null;
+  }
+
+  function format(metric, value, digits = 2) {
+    if (metric === "copied") return String(value);
+    if (metric === "cost") return value.toFixed(digits) + "¢";
+    if (metric === "time") return value.toFixed(digits) + "s";
+    const sign = value < 0 ? "−" : "";
+    const magnitude = Math.abs(value).toFixed(digits);
+    return sign + (metric === "roi" ? magnitude + "%" : "$" + magnitude);
+  }
+
+  function shape(parent, tag, attrs, text = "") {
+    const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+    node.textContent = text;
+    parent.append(node);
+    return node;
+  }
+
+  function marker(parent, kind, cx, cy, size, attrs) {
+    switch (kind) {
+      case "circle":
+        return shape(parent, "circle", {...attrs, cx, cy, r: size});
+      case "square":
+        return shape(parent, "rect", {...attrs, x: cx - size, y: cy - size,
+          width: 2 * size, height: 2 * size, rx: size / 5});
+      case "triangle":
+        return shape(parent, "polygon", {...attrs, points:
+          [[cx, cy - 1.35 * size], [cx - 1.16 * size, cy + .68 * size],
+            [cx + 1.16 * size, cy + .68 * size]].map(p => p.join(",")).join(" ")});
+      default:
+        return shape(parent, "polygon", {...attrs, points:
+          [[cx, cy - size], [cx - size, cy], [cx, cy + size], [cx + size, cy]].map(p => p.join(",")).join(" ")});
+    }
+  }
+
+  function initLegend(list, values, type) {
+    for (const value of [...new Set(values)].sort(type === "task" ? (a, b) => b.localeCompare(a) : undefined)) {
+      const item = document.createElement("li");
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "legend-toggle";
+      button.setAttribute("aria-pressed", String(!excluded[type].has(value)));
+      button.setAttribute("aria-controls", svg.id);
+      if (type !== "task") {
+        const key = shape(button, "svg", {viewBox: "0 0 20 20", "aria-hidden": "true", focusable: "false"});
+        if (type === "model") button.dataset.ink = modelColor(value);
+        marker(key, type === "model" ? "circle" : harnessShape(value), 10, 10, 6, {class: "swatch"});
+      }
+      const label = document.createElement("span");
+      label.textContent = value;
+      button.append(label);
+      button.addEventListener("click", () => {
+        const enabled = excluded[type].delete(value);
+        if (!enabled) excluded[type].add(value);
+        button.setAttribute("aria-pressed", String(enabled));
+        update();
+      });
+      item.append(button);
+      list.append(item);
+    }
+  }
+
+  // Fit the currently visible runs, keeping zero only when it is a nearby
+  // reference (or in the values' range). A flat or single-point group still
+  // gets a readable nonzero domain and integral copy-count ticks.
+  function scale(values, ticks, start, end, metric, draw) {
+    const observedMin = Math.min(...values), observedMax = Math.max(...values);
+    const nonnegative = ["copied", "invested", "cost", "time"].includes(metric);
+    let min = observedMin, max = observedMax;
+    if (min === max) {
+      const minimum = metric === "copied" ? 1 : metric === "cost" ? .01 : .1;
+      const padding = Math.max(minimum, Math.abs(min) * .2);
+      min -= padding;
+      max += padding;
+    }
+    // An isolated cluster should fill the plot instead of being compressed
+    // against zero. Retain the familiar zero baseline for nearby/crossing data.
+    const span = max - min;
+    if (min > 0 && min <= .35 * span) min = 0;
+    if (!nonnegative && max < 0 && -max <= .35 * span) max = 0;
+    if (nonnegative) min = Math.max(0, min);
+    const target = (max - min) / ticks;
+    const unit = 10 ** Math.floor(Math.log10(target));
+    const multiple = [1, 2, 2.5, 5, 10].find(n => n * unit >= target) || 10;
+    const step = metric === "copied" ? Math.max(1, Math.ceil(multiple * unit)) : multiple * unit;
+    const first = Math.floor(min / step + 1e-9);
+    const last = Math.max(first + 1, Math.ceil(max / step - 1e-9));
+    let low = first * step, high = last * step;
+    // Keep edge marks/labels clear without adding an entire empty tick.
+    const margin = .15 * step;
+    if (observedMin - low < margin && !(nonnegative && low === 0)) low -= margin;
+    if (observedMax > high - margin) high += margin;
+    if (nonnegative) {
+      low = Math.max(0, low);
+      if (observedMin === 0 && low === 0) {
+        // Leave room for a real zero marker without showing negative ticks.
+        const extent = Math.abs(end - start), edge = Math.min(14, extent * .08);
+        low = -high * edge / (extent - edge);
+      }
+    }
+    const position = value => start + (end - start) * (value - low) / (high - low);
+    let digits = Math.max(0, -Math.floor(Math.log10(step)));
+    if (Math.abs(step * 10 ** digits - Math.round(step * 10 ** digits)) > 1e-8) digits++;
+    for (let i = first; i <= last; i++) {
+      draw(position(i * step), format(metric, i * step, digits), i === 0);
+    }
+    return position;
+  }
+
+  // Prefer a directly adjacent label; keep the text clear of points, ranges and other labels.
+  function annotate(p, occupied, left, width, bottom, frontiers) {
+    const {group, px, py, name, summary} = p;
+    const label = shape(group, "g", {});
+    const title = shape(label, "text", {class: "name", y: 15}, name);
+    const compact = width < 500;
+    const values = compact ? null : shape(label, "text", {y: 32}, summary);
+    const w = Math.max(title.getComputedTextLength(), values?.getComputedTextLength() || 0);
+    const h = compact ? 21 : 38;
+    const gap = compact ? 14 : 18;
+    // The frontier slopes up and right. Try its two clear sides first.
+    const positions = [[px - gap - w, py - h + 4], [px + gap, py - 4]];
+    const clamp = x => Math.max(left, Math.min(x, width - w - 4));
+    for (let offset = 0; offset <= 156; offset += 12) {
+      for (const x of [px - gap - w - offset, px + gap + offset]) {
+        positions.push([x, py - h / 2], [x, py - h + 4], [x, py - 4],
+          [x, py - h - offset], [x, py + offset]);
+      }
+      for (const x of [px - w / 2, px - w, px, px - w - gap, px + gap].map(clamp)) {
+        positions.push([x, py - h - gap - offset], [x, py + gap + offset]);
+      }
+    }
+    for (const [x, y] of positions) {
+      if (x < left || x + w > width - 1 || y < 0 || y + h > bottom + 8) continue;
+      if (occupied.some(r => x < r.right && x + w > r.left && y < r.bottom && y + h > r.top)) continue;
+      // Keep the dashed line legible between adjacent markers.
+      if (frontiers.some(frontier => frontier.some((b, i) => {
+        const a = frontier[i - 1];
+        if (!a || a.px === b.px || b.px < x || a.px > x + w) return false;
+        const lineY = u => a.py + (b.py - a.py) * (u - a.px) / (b.px - a.px);
+        return lineY(Math.max(x, a.px)) >= y && lineY(Math.min(x + w, b.px)) <= y + h;
+      }))) continue;
+      occupied.push({left: x - 6, top: y - 6, right: x + w + 6, bottom: y + h + 6});
+      label.setAttribute("transform", "translate(" + x + " " + y + ")");
+      const hit = shape(label, "rect", {class: "hit", x: -3, y: -3, width: w + 6, height: h + 6});
+      label.prepend(hit);
+      const x2 = Math.max(x, Math.min(px, x + w)), y2 = Math.max(y, Math.min(py, y + h));
+      if (Math.hypot(x2 - px, y2 - py) > gap + 4) {
+        group.prepend(shape(group, "line", {class: "connector", x1: px, y1: py, x2, y2}));
+      }
+      return;
+    }
+    label.remove();
+  }
+
+  function onFrontier(point, candidates) {
+    return !candidates.some(other =>
+      other.task === point.task && other.protocol === point.protocol && other.a <= point.a && other.b >= point.b &&
+      (other.a < point.a || other.b > point.b));
+  }
+
+  function render() {
+    const x = axis("x"), y = axis("y");
+    const omitted = [];
+    const unavailableRoi = [];
+    const candidates = [];
+    const focus = targets().find(p => p.group === document.activeElement);
+    if (!pinned) clearDetails();
+    points = [];
+    references = [];
+    baselineKey.replaceChildren();
+    baselineKey.hidden = true;
+    svg.replaceChildren();
+    svg.setAttribute("aria-label", metric[y] + " by " + metric[x] + ". Select an agent to see its report.");
+    for (const entry of runs) {
+      const d = entry.dataset;
+      const {task, model, harness} = labels(entry);
+      const protocol = d.protocol || "v9";
+      const suffix = protocol === "harbor-direct-pnl-v6-dynamic-t" ? " · Modeling v6" :
+        protocol === "harbor-relay" ? " · Harbor relay" : model === "GPT-6 Luna" ? " · V9" : "";
+      const name = harness + " · " + model.replace(/^GPT-/, "") + suffix;
+      const n = number(d.cases);
+      const rate = usdRates.get(d.currency);
+      const centsPerTask = value => value !== null && value >= 0 && n > 0 && rate !== undefined
+        ? 100 * value * rate / n : null;
+      const cost = centsPerTask(number(d.cost));
+      const a = x === "cost" ? cost : number(d[x]);
+      const b = number(d[y]);
+      if (a === null || b === null || a < 0) {
+        if (!excluded.task.has(task) && !excluded.model.has(model) && !excluded.harness.has(harness)) {
+          if (y === "roi" && b === null && number(d.invested) === 0) unavailableRoi.push(name);
+          else omitted.push(name);
+        }
+        continue;
+      }
+      const low = centsPerTask(number(d.low)), high = centsPerTask(number(d.high));
+      const range = x === "cost" && low !== null && high !== null && low >= 0 && low <= a && high >= a && high > low;
+      const summary = format(x, a) + " · " + (b > 0 ? "+" : "") + format(y, b);
+      candidates.push({entry, name, task, model, harness, protocol, a, b, cost, low, high, range, summary});
+    }
+    points = candidates.filter(p => !excluded.task.has(p.task) && !excluded.model.has(p.model) && !excluded.harness.has(p.harness))
+      .sort((u, v) => v.b - u.b);
+    const visibleBaselines = baselineEntries
+      .filter(entry => !excluded.task.has(entry.dataset.task))
+      .map(entry => ({entry, task: entry.dataset.task, b: number(entry.dataset[y]), cost: null}))
+      .filter(p => p.b !== null);
+    resetFilters.hidden = Object.values(excluded).every(set => set.size === 0);
+    emptySelection.hidden = points.length > 0 || visibleBaselines.length > 0;
+    emptySelection.textContent = candidates.length ? "No runs match these filters." : "No runs have both selected metrics.";
+    const status = points.length ? "Showing " + points.length + " of " + candidates.length + " plottable runs." : visibleBaselines.length ? "Reference only; no qualified scored runs in this selection." : emptySelection.textContent;
+    if (filterStatus.textContent !== status) filterStatus.textContent = status;
+    const omissionNotes = [];
+    if (omitted.length) omissionNotes.push("Missing comparable " + metric[x] + " or " + metric[y] + ": " + omitted.join(", ") + ".");
+    if (unavailableRoi.length) omissionNotes.push("ROI N/A (no invested capital): " + unavailableRoi.join(", ") + ". View P&L to compare.");
+    figure.querySelector("#omitted").textContent = omissionNotes.join(" ");
+    figure.querySelector("#measure").textContent = captions[x] + (points.length ? " Hover or select a point for details." : "");
+    const fx = figure.querySelector("#fx-note");
+    if (fx) fx.hidden = x !== "cost" || !points.some(p => p.entry.dataset.currency === "CNY");
+    const taskNotes = [];
+    if (!excluded.task.has("ZeroShot")) taskNotes.push("Solid: ZeroShot V9. Open: ZeroShot relay (historical).");
+    if (!excluded.task.has("Modeling")) taskNotes.push("Modeling v6: progressive as-of history and chronological keyset paging. Earlier incompatible conditions retired.");
+    taskNote.textContent = "200 seed-42 cases per task; different task rosters. " + taskNotes.join(" ");
+    svg.classList.toggle("empty", !points.length && !visibleBaselines.length);
+    figure.querySelector("#frontier-key").hidden = !points.length;
+    if (!points.length && !visibleBaselines.length) {
+      clearDetails();
+      return;
+    }
+
+    const width = svg.clientWidth, height = svg.clientHeight;
+    const left = 43, right = width - 18, top = width < 500 ? 36 : 25, bottom = height - 35;
+    // Only visible runs (and their full cost intervals) determine both axes.
+    const X = points.length ? scale(points.flatMap(p => p.range ? [p.low, p.high] : [p.a]), width < 500 ? 4 : 6,
+      left, right, x, (px, label) => {
+        shape(svg, "line", {class: "guide", x1: px, x2: px, y1: top, y2: bottom});
+        shape(svg, "text", {x: px, y: bottom + 24, "text-anchor": "middle"}, label);
+      }) : null;
+    const Y = scale([...points.map(p => p.b), ...visibleBaselines.map(p => p.b)], 6, bottom, top, y, (py, label, zero) => {
+      shape(svg, "line", {class: zero ? "zero" : "guide", x1: left, x2: right, y1: py, y2: py});
+      shape(svg, "text", {x: left - 8, y: py + 4, "text-anchor": "end"}, label);
+    });
+
+    // A deterministic all-follow reference has no Agent cost or time.
+    // Show its true y-coordinate only; it never becomes a ranked scatter point.
+    for (const p of visibleBaselines) {
+      const py = Y(p.b);
+      shape(svg, "line", {class: "baseline-line", "data-task": p.task,
+        x1: left, x2: right, y1: py, y2: py, "aria-hidden": "true"});
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "baseline-toggle";
+      button.dataset.task = p.task;
+      button.setAttribute("aria-controls", "point-details");
+      button.setAttribute("aria-pressed", "false");
+      button.setAttribute("aria-expanded", "false");
+      const label = p.task + " all-follow " + (p.b > 0 ? "+" : "") + format(y, p.b);
+      button.textContent = label;
+      button.setAttribute("aria-label", label + ", view reference details");
+      button.addEventListener("click", () => {
+        if (pinned && selected === p.entry) clearDetails();
+        else {
+          showDetails(p, true);
+          closeButton.focus();
+        }
+      });
+      baselineKey.append(button);
+      Object.assign(p, {group: button, px: right - 10, py});
+      references.push(p);
+    }
+    baselineKey.hidden = !references.length;
+
+    const frontier = points.filter(p => onFrontier(p, points)).sort((a, b) => a.a - b.a);
+    const frontierSet = new Set(frontier);
+    // Keep separate Pareto frontiers for each task/protocol.
+    const condition = p => p.task + ":" + p.protocol;
+    const frontiers = [...new Set(frontier.map(condition))].map(key => frontier.filter(p => condition(p) === key));
+    for (const series of frontiers) {
+      const coordinates = [...new Set(series.map(p => X(p.a) + "," + Y(p.b)))];
+      if (coordinates.length > 1) {
+        shape(svg, "polyline", {class: "frontier-line", "data-task": series[0].task, "data-protocol": series[0].protocol, points: coordinates.join(" "), "aria-hidden": "true"});
+      }
+    }
+
+    const occupied = [];
+    const radius = width < 500 ? 6 : 7.5;
+    for (const p of points) {
+      const group = shape(svg, "g", {class: "point", "data-task": p.task, "data-protocol": p.protocol, "data-ink": modelColor(p.model), "data-marker": harnessShape(p.harness), role: "button", tabindex: "0", "aria-pressed": "false", "aria-expanded": "false", "aria-controls": "point-details",
+        "aria-label": p.task + ": " + p.name + ", " + metric[x] + " " + format(x, p.a) + ", " + metric[y] + " " + format(y, p.b) +
+          (frontierSet.has(p) ? ", on the Pareto frontier." : "")});
+      const px = X(p.a), py = Y(p.b);
+      Object.assign(p, {group, px, py});
+      if (p.range) shape(group, "line", {class: "interval", x1: X(p.low), x2: X(p.high), y1: py, y2: py});
+      occupied.push({left: px - 14, right: px + 14, top: py - 14, bottom: py + 14});
+      // Keep true coordinates. Where marks nearly coincide, nest a smaller
+      // foreground symbol so both shapes and both detail targets survive.
+      const distance = q => Math.hypot(X(q.a) - px, Y(q.b) - py);
+      const neighbours = points.filter(q => q !== p);
+      const spacing = Math.min(...neighbours.map(distance));
+      const nested = spacing < 5;
+      const outer = nested && !neighbours.some(q => q.group && distance(q) < 5);
+      const dot = nested ? (outer ? 8.5 : 3.5) : Math.min(radius, spacing / 2);
+      const hit = outer ? 17 : Math.min(17, Math.max(dot, spacing - dot));
+      shape(group, "circle", {class: "hit", cx: px, cy: py, r: hit});
+      if (frontierSet.has(p)) {
+        shape(group, "circle", {class: "frontier-ring", cx: px, cy: py, r: nested ? 13.5 : dot + 5, "aria-hidden": "true"});
+      }
+      marker(group, harnessShape(p.harness), px, py, dot + 2, {class: "halo", "aria-hidden": "true"});
+      marker(group, harnessShape(p.harness), px, py, dot, {class: "dot", "aria-hidden": "true"});
+      group.addEventListener("pointerenter", e => {
+        if (e.pointerType !== "touch" && !pinned) showDetails(p);
+      });
+      group.addEventListener("pointerleave", hoverEnd);
+      group.addEventListener("click", () => {
+        if (pinned && selected === p.entry) clearDetails();
+        else showDetails(p, true);
+      });
+      group.addEventListener("keydown", event => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          if (pinned && selected === p.entry) clearDetails();
+          else {
+            showDetails(p, true);
+            closeButton.focus({preventScroll: true});
+          }
+        }
+      });
+    }
+    for (const p of frontier) annotate(p, occupied, left, width, bottom, frontiers);
+    const current = targets().find(p => p.entry === selected);
+    if (pinned && current) showDetails(current, true);
+    else clearDetails();
+    if (focus) targets().find(p => p.entry === focus.entry)?.group.focus({preventScroll: true});
+  }
+
+  function update() {
+    try {
+      render();
+    } catch (error) {
+      // The report links and full scores must survive a failed chart render.
+      window.removeEventListener("resize", update);
+      figure.hidden = true;
+      section.classList.remove("enhanced");
+      for (const run of runs) run.hidden = false;
+      console.error("Leaderboard chart unavailable", error);
+    }
+  }
+
+  if (!plot || !svg || !detail || !closeButton || !taskLegend || !taskNote || !baselineKey || !modelLegend || !harnessLegend ||
+      !resetFilters || !filterStatus || !emptySelection || !runs.length) return;
+  const series = runs.map(labels);
+  initLegend(taskLegend, [...series.map(p => p.task), ...baselineEntries.map(e => e.dataset.task)], "task");
+  initLegend(modelLegend, series.map(p => p.model), "model");
+  initLegend(harnessLegend, series.map(p => p.harness), "harness");
+  resetFilters.addEventListener("click", () => {
+    const disabled = [...figure.querySelectorAll('.legend-toggle[aria-pressed="false"]')];
+    for (const set of Object.values(excluded)) set.clear();
+    for (const button of disabled) button.setAttribute("aria-pressed", "true");
+    disabled[0]?.focus({preventScroll: true});
+    update();
+  });
+  popover.addEventListener("pointerenter", () => clearTimeout(hideTimer));
+  popover.addEventListener("pointerleave", hoverEnd);
+  closeButton.addEventListener("click", () => clearDetails(true));
+  document.addEventListener("pointerdown", event => {
+    if (selected && !popover.contains(event.target) &&
+        !event.target.closest(".point, .series-legend, .axis-controls, .baseline-key")) clearDetails();
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && selected) clearDetails(popover.contains(document.activeElement));
+  });
+  figure.addEventListener("change", update);
+  window.addEventListener("resize", update);
+  section.classList.add("enhanced");
+  figure.hidden = false;
+  update();
+})();

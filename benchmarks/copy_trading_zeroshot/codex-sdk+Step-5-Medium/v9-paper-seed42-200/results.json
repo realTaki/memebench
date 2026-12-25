@@ -1,0 +1,41 @@
+{
+  "code_commit": "918a4e560ca61cfc9e05fdcf798a7d0af1e6913e",
+  "configuration": {
+    "path": "benchmarks/copy_trading/codex-sdk+Step-5-Medium/config.json",
+    "sha256": "18f249c85004d38eaaaac00c3403a1e837621167bbc72ea0f7127ac5450c6c07"
+  },
+  "dataset": {
+    "ref": "takiwang/meme-bench",
+    "version": 9
+  },
+  "metrics": {
+    "followed_cases": 69,
+    "gross_buy_usd": 153.2582107487904,
+    "realized_pnl_usd": 29.659221194101967,
+    "return_pct": 19.352451688684518,
+    "scored_cases": 200
+  },
+  "protocol": {
+    "point_in_time_tools": true,
+    "prediction": "follow-bool-v1",
+    "scoring": "wallet-coin-replay-gross-buy-v1",
+    "web_search": false
+  },
+  "queue": {
+    "count": 200,
+    "paper_only": true,
+    "seed": 42
+  },
+  "schema_version": "memebench.copy_trading.contribution.v1",
+  "system": {
+    "auth_mode": "api_key",
+    "harness": "codex-sdk",
+    "harness_version": "0.174.0; codex-tolerant-citations-v1; empty native listing correction from case 72",
+    "provider": "stepfun:relay",
+    "reasoning_effort": "medium",
+    "requested_model": "step-5",
+    "returned_model": null,
+    "server_revision": null
+  },
+  "task": "copy_trading"
+}

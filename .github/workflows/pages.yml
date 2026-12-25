@@ -1,0 +1,61 @@
+name: MEMEBench site
+on:
+  push:
+    branches: [main]
+    paths: ['site/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: memebench-pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Stage only the public page assets
+        run: |
+          set -eu
+          mkdir -p _site
+          for path in index.html progress/index.html papers/index.html assets/site.css assets/leaderboard.js assets/case-plots.js; do
+            test -f "site/$path"
+            test "$(realpath "site/$path")" = "$PWD/site/$path"
+            install -D "site/$path" "_site/$path"
+          done
+          python3 - <<'PY_ASSET_REVISIONS'
+          import hashlib
+          import re
+          from pathlib import Path
+
+          root = Path("_site")
+          homepage = root / "index.html"
+          html = homepage.read_text()
+          for asset in ("assets/site.css", "assets/leaderboard.js"):
+              rev = hashlib.sha256((root / asset).read_bytes()).hexdigest()[:12]
+              pattern = chr(34) + re.escape(asset) + r'(?:\?v=[a-f0-9]+)?' + chr(34)
+              html, count = re.subn(pattern, lambda _: f'{chr(34)}{asset}?v={rev}{chr(34)}', html)
+              if count != 1:
+                  raise SystemExit(f"Expected one local homepage reference to {asset}")
+          homepage.write_text(html)
+          PY_ASSET_REVISIONS
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        with:
+          timeout: 1800000
+        id: deployment

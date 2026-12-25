@@ -1,0 +1,65 @@
+{
+  "answer_count": 200,
+  "api_rate_reference": {
+    "currency": "CNY",
+    "model": "step-5",
+    "observed_on": "2026-12-12",
+    "per_million": {
+      "cached_input": 0.7,
+      "output": 20,
+      "uncached_input": 7
+    },
+    "source": "https://platform.stepfun.com/docs/zh/guides/pricing/details",
+    "tier": "standard"
+  },
+  "evaluator_commit": "4b666287f3ee53ca7dab74587279a34d1996ffbc",
+  "execution_error_count": 0,
+  "same_protocol_replacements": [
+    {
+      "case": 10,
+      "commit": "4b666287f3ee53ca7dab74587279a34d1996ffbc",
+      "original_error_class": "pi_tool_error_check",
+      "original_status": "error",
+      "retry_count": 1,
+      "selected_status": "answered"
+    },
+    {
+      "case": 76,
+      "commit": "4b666287f3ee53ca7dab74587279a34d1996ffbc",
+      "original_error_class": "http_503",
+      "original_status": "error",
+      "retry_count": 1,
+      "selected_status": "answered"
+    },
+    {
+      "case": 138,
+      "commit": "4b666287f3ee53ca7dab74587279a34d1996ffbc",
+      "original_error_class": "pi_tool_error_check",
+      "original_status": "error",
+      "retry_count": 1,
+      "selected_status": "answered"
+    },
+    {
+      "case": 161,
+      "commit": "4b666287f3ee53ca7dab74587279a34d1996ffbc",
+      "original_error_class": "pi_tool_error_check",
+      "original_status": "error",
+      "retry_count": 1,
+      "selected_status": "answered"
+    }
+  ],
+  "source_queue_count": 200,
+  "source_segments": [
+    {
+      "commit": "4b666287f3ee53ca7dab74587279a34d1996ffbc",
+      "first_case": 1,
+      "last_case": 75
+    },
+    {
+      "commit": "4b666287f3ee53ca7dab74587279a34d1996ffbc",
+      "first_case": 76,
+      "last_case": 200
+    }
+  ],
+  "timeout_count": 0
+}

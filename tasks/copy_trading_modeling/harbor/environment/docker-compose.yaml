@@ -1,0 +1,78 @@
+services:
+  main:
+    init: true
+    stop_grace_period: 1s
+    logging:
+      driver: json-file
+      options: {max-size: "8m", max-file: "2"}
+    cpus: 1.0
+    mem_limit: 6g
+    memswap_limit: 6g
+    pull_policy: never
+    networks: [evidence]
+    volumes:
+      - type: bind
+        source: ${MEME_QUERY_ROOT:?}
+        target: /query
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${MEME_AGENT_WORK:?}
+        target: /work
+        bind: {create_host_path: false}
+    depends_on:
+      mcp-server:
+        condition: service_healthy
+  mcp-server:
+    image: memebench-mcp:local
+    cpus: 2.0
+    mem_limit: 8g
+    memswap_limit: 8g
+    init: true
+    logging:
+      driver: json-file
+      options: {max-size: "8m", max-file: "2"}
+    networks: [evidence]
+    user: "${MEME_UID:?}:${MEME_GID:?}"
+    pull_policy: never
+    command: ["python","tasks/_harbor/serve.py"]
+    environment:
+      MEME_TASK: copy_trading_modeling
+      MEME_INPUT_MODE: ${MEME_INPUT_MODE:?}
+      MEME_SEED: ${MEME_SEED:?}
+      MEME_SIZE: ${MEME_SIZE:?}
+      MEME_PAPER_SAMPLE: ${MEME_PAPER_SAMPLE:?}
+      MEME_ROSTER_SHA256: ${MEME_ROSTER_SHA256:-}
+    volumes:
+      - type: bind
+        source: ${MEME_SHARED:?}
+        target: /input/shared
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${MEME_EXAMPLES:?}
+        target: /input/examples
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${MEME_ROSTER:?}
+        target: /input/roster
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${MEME_QUERY_ROOT:?}
+        target: /queries
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${MEME_JOB_EVIDENCE:?}
+        target: /evidence
+        bind: {create_host_path: false}
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://localhost:8000/health',timeout=2)"]
+      interval: 2s
+      timeout: 4s
+      retries: 30
+
+networks:
+  evidence:
+    internal: true

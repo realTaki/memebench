@@ -1,0 +1,62 @@
+{
+  "question": "Q4-repeatability",
+  "status": "planned_offline_only",
+  "evaluation_protocol": "local-query-artifact-native-direct-pnl-v5",
+  "task_instruction_version": "paper-aligned-copy-pnl-v5-zeroshot-initial-metadata",
+  "seed": 42,
+  "size": 200,
+  "paper_sample": true,
+  "repetitions": 3,
+  "dataset": {
+    "ref": "takiwang/memebench",
+    "version": 1,
+    "task": {
+      "ref": "takiwang/memebench-copytrading-task",
+      "version": 1
+    }
+  },
+  "model": "gpt-6-luna",
+  "reasoning_effort": "medium",
+  "auth_mode": "subscription_oauth",
+  "conditions": {
+    "copy_trading_zeroshot": {
+      "case_timeout_seconds": 300,
+      "configurations": [
+        "benchmarks/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/config.json",
+        "benchmarks/copy_trading_zeroshot/pi-agent-session+GPT-6-Luna-Medium/config.json",
+        "benchmarks/copy_trading_zeroshot/codex-sdk+GPT-6-Luna-Medium/config.json"
+      ],
+      "task_instruction_template_sha256": "0e1c13073630b40771a4c1a2c69f49a6a7363e99f1a26b85c1f1a75b3e01969b",
+      "task_instruction_sha256": "0e1c13073630b40771a4c1a2c69f49a6a7363e99f1a26b85c1f1a75b3e01969b",
+      "session_log_pattern": "private/agent-telemetry/case-*/session.jsonl"
+    },
+    "copy_trading_modeling": {
+      "fit_seconds": 1800,
+      "shared_live_seconds": 6000,
+      "configurations": [
+        "benchmarks/copy_trading_modeling/simple-agent+GPT-6-Luna-Medium/config.json",
+        "benchmarks/copy_trading_modeling/pi-agent-session+GPT-6-Luna-Medium/config.json",
+        "benchmarks/copy_trading_modeling/codex-sdk+GPT-6-Luna-Medium/config.json"
+      ],
+      "task_instruction_template_sha256": "4ead0aa9a2c0d3d9e5c41e567eb7867be1e00bbfb534d69578d1cc3bdb062696",
+      "task_instruction_sha256": "b0fde66298e4ea870af2029ab6ffeff1161f704f0912cade01b8ab89953bdf03",
+      "session_log_pattern": "private/session.jsonl",
+      "evaluation_protocol": "local-query-artifact-native-direct-pnl-v6-modeling-dynamic-t",
+      "task_instruction_version": "paper-aligned-copy-pnl-v6-modeling-dynamic-t",
+      "history_policy": "progressive-asof-current-signal-v1",
+      "minimum_execution_source_commit": "01036a36642d590ff367e10468d7e3e0f59a5020",
+      "history_pagination_policy": "asof-time-ordered-keyset-v1"
+    }
+  },
+  "priority": [
+    {
+      "task": "copy_trading_modeling",
+      "harness": "simple-agent",
+      "reason": "Earlier pre-v6 Modeling groups cannot be R1. Measure progressive as-of history with chronological keyset pagination and verified initial metadata, without retuning."
+    }
+  ],
+  "minimum_execution_source_commit": "ffda4ebe1a6ada6de3c6d4a626faec8acd984f92",
+  "signal_identity_policy": "launch-tx-initial-metadata-before-signal-v1",
+  "signal_metadata_proof_path": "datasets/launches/launch_identity_supplement.json",
+  "signal_metadata_proof_sha256": "4970d914091f5c98440f15f846e1f11414a90fcf9ef2821798d373e3a161f891"
+}

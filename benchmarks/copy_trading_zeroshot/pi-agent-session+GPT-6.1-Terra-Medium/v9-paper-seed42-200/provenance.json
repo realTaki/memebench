@@ -1,0 +1,39 @@
+{
+  "execution_commit": "254d84b086ede29d741b97cef599230d58b0b24d",
+  "source_hashes": {
+    "pi-agent-session.000.jsonl": "14e1fcbc7ec3f9ee18ef361c8434db0f5e5201feb58b3781ba804006188e57bd",
+    "pi-agent-session.001.jsonl": "d3c4d28d0b48e4f0de2bc57bb0158de5b82fbb145290a7702589eac462199e07",
+    "pi-agent-session.025.jsonl": "f7c66580a67b93ba572aee81562411f4fb52aae10fb56512c231fff78889c8ee",
+    "pi-agent-session.050.jsonl": "b44920067703c0dbb20f9f6c876e8c92575c389a468b6287a894f696a3627129",
+    "pi-agent-session.075.jsonl": "ce63ccc17eae39b3752a7531b9e2c21adfcc5e0a203f8a83db4bceea99d87484",
+    "pi-agent-session.100.jsonl": "d13a99efd71e24741b84cce3b7f1d06954247fecea5dd839a9539395705c3c6c",
+    "pi-agent-session.125.jsonl": "ee967a0a01128cc6e7456fc3e8c4d6df45720e3418eca875c6828999c482e54d",
+    "pi-agent-session.150.jsonl": "553d1bb60c19afcaa3a5f071f7fdd4f5456b95f44c474599886fb5993fb57c88",
+    "pi-agent-session.175.jsonl": "22f7a4b31dc557c6619f2a40c95f538950aed7d77d454fb7f7fff5725ab46a2d"
+  },
+  "scoring_commit": "254d84b086ede29d741b97cef599230d58b0b24d",
+  "api_rate_reference": {
+    "currency": "USD",
+    "long_context_multiplier": {
+      "input": 2,
+      "output": 1.5
+    },
+    "max_input_per_request": 272000,
+    "model": "gpt-6.1-terra",
+    "observed_on": "2026-12-13",
+    "per_million": {
+      "cache_write": {
+        "12h": 2.5,
+        "30m": 1.25
+      },
+      "cached_input": 0.05,
+      "output": 5.0,
+      "uncached_input": 1.0
+    },
+    "source": "https://developers.openai.com/api/docs/models/gpt-6.1-terra",
+    "tier": "standard"
+  },
+  "answer_count": 200,
+  "timeout_count": 0,
+  "execution_error_count": 0
+}

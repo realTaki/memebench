@@ -1,0 +1,41 @@
+{
+  "code_commit": "4b666287f3ee53ca7dab74587279a34d1996ffbc",
+  "configuration": {
+    "path": "benchmarks/copy_trading/pi-agent-session+Step-5-Medium/config.json",
+    "sha256": "b9de6178eb982d32637152dccbbc05f376941c20f2747f3af07ba352acf5921d"
+  },
+  "dataset": {
+    "ref": "takiwang/meme-bench",
+    "version": 9
+  },
+  "metrics": {
+    "followed_cases": 47,
+    "gross_buy_usd": 86.04494320332954,
+    "realized_pnl_usd": -0.4772809700880904,
+    "return_pct": -0.5546879948078365,
+    "scored_cases": 200
+  },
+  "protocol": {
+    "point_in_time_tools": true,
+    "prediction": "follow-bool-v1",
+    "scoring": "wallet-coin-replay-gross-buy-v1",
+    "web_search": false
+  },
+  "queue": {
+    "count": 200,
+    "paper_only": true,
+    "seed": 42
+  },
+  "schema_version": "memebench.copy_trading.contribution.v1",
+  "system": {
+    "auth_mode": "api_key",
+    "harness": "pi-agent-session",
+    "harness_version": "1.8.0",
+    "provider": "stepfun:relay",
+    "reasoning_effort": "medium",
+    "requested_model": "step-5",
+    "returned_model": null,
+    "server_revision": null
+  },
+  "task": "copy_trading"
+}

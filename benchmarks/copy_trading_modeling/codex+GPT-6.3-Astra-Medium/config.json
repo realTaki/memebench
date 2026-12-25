@@ -1,0 +1,7 @@
+{
+  "task": "copy_trading_modeling",
+  "orchestrator": "harbor",
+  "harness": "codex",
+  "model": "openai/gpt-6.3-astra",
+  "reasoning_effort": "medium"
+}

@@ -1,0 +1,290 @@
+{
+  "experiment": "Q2-harness-comparison",
+  "status": "verified-native-local-reviewed-600",
+  "dataset": {
+    "ref": "takiwang/memebench",
+    "version": 1,
+    "task": {
+      "ref": "takiwang/memebench-copytrading-task",
+      "version": 1
+    }
+  },
+  "queue": {
+    "seed": 42,
+    "count": 200,
+    "paper_only": true,
+    "sha256": "8a0d4213a4d455ad7e883f902b3101816e953be36357193aa5abe0f64161cf51"
+  },
+  "model": "gpt-6-luna",
+  "reasoning_effort": "medium",
+  "case_timeout_seconds": 300,
+  "evaluation_protocol": "local-query-artifact-native-v2",
+  "source_report": "benchmarks/copy_trading_zeroshot/native-local-luna-medium-seed42-200.md",
+  "scorer_sha256": "b0f34086f6b59ea6f08a60ea6f4d955aa13b271cbbaed7170c6f2f5ff4176abf",
+  "arms": {
+    "Simple": {
+      "scored_cases": 200,
+      "followed_cases": 77,
+      "gross_buy_usd": 168.95235360729257,
+      "realized_pnl_usd": 6.599927331125068,
+      "return_pct": 3.9063837763785925,
+      "follow_rate_pct": 38.5,
+      "status_counts": {
+        "answered": 200,
+        "no_answer": 0,
+        "timeout": 0
+      },
+      "batch_sha256": "03d61c08f6ef3557562249c5a07ee2359788b7825fe8cf1d44e1d7afd7da27e1",
+      "ledger_sha256": "1204a8d9d154a7ff782ba911ba5141690e49221d49fdee4f62b180dcad854108",
+      "roster_sha256": "2b1431c51ab72b0d6c6ddbed0cd412cb7570f844edec71b51c856361f5bd0a3d",
+      "source_code_commit": "d8008d9763c748f7410ad337855c814348c24370"
+    },
+    "Pi": {
+      "scored_cases": 200,
+      "followed_cases": 104,
+      "gross_buy_usd": 220.49883999390872,
+      "realized_pnl_usd": 3.353444333108519,
+      "return_pct": 1.520844433105026,
+      "follow_rate_pct": 52.0,
+      "status_counts": {
+        "answered": 200,
+        "no_answer": 0,
+        "timeout": 0
+      },
+      "batch_sha256": "a317c3f3e56912176d59dc0af092746ea0f17f1ae85bb586848dac4326d59ef9",
+      "ledger_sha256": "63a056b23da3137aa6037e406456cb758919c423dc4d4c79ae61c072f13e6a34",
+      "roster_sha256": "582dc0107d301fcf0812f4594bd1357b3a7b8c0e8d6faf4260c68646881da091",
+      "source_code_commit": "e2ab8351c1e2bfaee2011cee6a83e0c8d48d6686"
+    },
+    "Codex": {
+      "scored_cases": 200,
+      "followed_cases": 109,
+      "gross_buy_usd": 211.10865779844858,
+      "realized_pnl_usd": 21.82816183977716,
+      "return_pct": 10.339775766381464,
+      "follow_rate_pct": 54.5,
+      "status_counts": {
+        "answered": 200,
+        "no_answer": 0,
+        "timeout": 0
+      },
+      "batch_sha256": "86112e09910ff32a52f412502545ab1e7f5539e1d1fc8ce6ccf1d25b19449abb",
+      "ledger_sha256": "cfc48ec1d10062b5837785aaf58df6e11a1e0fe58c600adca8faebc854c153b4",
+      "roster_sha256": "dcd0617068f0fced223be2447b8af4033ba70d59ff1f0a7250980ab2cafe29c5",
+      "source_code_commit": "d87756dd0468808a441e6e9b5b01c3287767fa19"
+    }
+  },
+  "contrasts": {
+    "Pi minus Simple": {
+      "delta": {
+        "follow_rate_pct": 13.5,
+        "gross_buy_usd": 51.54648638661615,
+        "realized_pnl_usd": -3.246482998016549,
+        "return_pct": -2.3855393432735665
+      },
+      "paired_flips": {
+        "follow_to_skip": 10,
+        "skip_to_follow": 37
+      },
+      "uncertainty": {
+        "unit": "mint",
+        "clusters": 183,
+        "seed": 42,
+        "paired_draws": 10000,
+        "follow_rate_pp": {
+          "valid_draws": 10000,
+          "percentile_95": [
+            6.862745098039215,
+            20.103092783505154
+          ],
+          "leave_one_valid": 183,
+          "leave_one_range": [
+            12.626262626262626,
+            14.07035175879397
+          ],
+          "leave_one_sign_reversals": 0
+        },
+        "gross_buy_usd": {
+          "valid_draws": 10000,
+          "percentile_95": [
+            25.786381819820683,
+            79.63762978221118
+          ],
+          "leave_one_valid": 183,
+          "leave_one_range": [
+            45.01024380877306,
+            53.81556420765442
+          ],
+          "leave_one_sign_reversals": 0
+        },
+        "realized_pnl_usd": {
+          "valid_draws": 10000,
+          "percentile_95": [
+            -31.89529240105142,
+            31.30307748740371
+          ],
+          "leave_one_valid": 183,
+          "leave_one_range": [
+            -15.979981898087697,
+            3.358830330675181
+          ],
+          "leave_one_sign_reversals": 2
+        },
+        "roi_pp": {
+          "valid_draws": 10000,
+          "percentile_95": [
+            -18.758288022237117,
+            14.407422229181435
+          ],
+          "leave_one_valid": 183,
+          "leave_one_range": [
+            -8.143378677003252,
+            1.5140519387804818
+          ],
+          "leave_one_sign_reversals": 2
+        }
+      }
+    },
+    "Codex minus Simple": {
+      "delta": {
+        "follow_rate_pct": 16.0,
+        "gross_buy_usd": 42.15630419115601,
+        "realized_pnl_usd": 15.228234508652092,
+        "return_pct": 6.433391990002872
+      },
+      "paired_flips": {
+        "follow_to_skip": 9,
+        "skip_to_follow": 41
+      },
+      "uncertainty": {
+        "unit": "mint",
+        "clusters": 183,
+        "seed": 42,
+        "paired_draws": 10000,
+        "follow_rate_pp": {
+          "valid_draws": 10000,
+          "percentile_95": [
+            9.644670050761421,
+            22.448979591836736
+          ],
+          "leave_one_valid": 183,
+          "leave_one_range": [
+            15.577889447236181,
+            16.666666666666668
+          ],
+          "leave_one_sign_reversals": 0
+        },
+        "gross_buy_usd": {
+          "valid_draws": 10000,
+          "percentile_95": [
+            13.124043829272287,
+            68.8465074394987
+          ],
+          "leave_one_valid": 183,
+          "leave_one_range": [
+            37.76343902186128,
+            51.41304249943614
+          ],
+          "leave_one_sign_reversals": 0
+        },
+        "realized_pnl_usd": {
+          "valid_draws": 10000,
+          "percentile_95": [
+            -15.973796438223863,
+            55.156361755345664
+          ],
+          "leave_one_valid": 183,
+          "leave_one_range": [
+            2.5875733849963636,
+            21.92638561375924
+          ],
+          "leave_one_sign_reversals": 0
+        },
+        "roi_pp": {
+          "valid_draws": 10000,
+          "percentile_95": [
+            -10.21757146091323,
+            27.2466137728721
+          ],
+          "leave_one_valid": 183,
+          "leave_one_range": [
+            0.46019632809161726,
+            10.332983272056921
+          ],
+          "leave_one_sign_reversals": 0
+        }
+      }
+    },
+    "Codex minus Pi": {
+      "delta": {
+        "follow_rate_pct": 2.5,
+        "gross_buy_usd": -9.390182195460142,
+        "realized_pnl_usd": 18.47471750666864,
+        "return_pct": 8.818931333276439
+      },
+      "paired_flips": {
+        "follow_to_skip": 23,
+        "skip_to_follow": 28
+      },
+      "uncertainty": {
+        "unit": "mint",
+        "clusters": 183,
+        "seed": 42,
+        "paired_draws": 10000,
+        "follow_rate_pp": {
+          "valid_draws": 10000,
+          "percentile_95": [
+            -4.477611940298507,
+            9.547738693467336
+          ],
+          "leave_one_valid": 183,
+          "leave_one_range": [
+            2.0100502512562812,
+            3.0303030303030303
+          ],
+          "leave_one_sign_reversals": 0
+        },
+        "gross_buy_usd": {
+          "valid_draws": 10000,
+          "percentile_95": [
+            -44.30449811021102,
+            21.250748349586534
+          ],
+          "leave_one_valid": 183,
+          "leave_one_range": [
+            -14.042074934536856,
+            -0.3924714569619989
+          ],
+          "leave_one_sign_reversals": 0
+        },
+        "realized_pnl_usd": {
+          "valid_draws": 10000,
+          "percentile_95": [
+            -2.653132096842236,
+            46.65841669592477
+          ],
+          "leave_one_valid": 183,
+          "leave_one_range": [
+            8.585996247747953,
+            20.529857340799893
+          ],
+          "leave_one_sign_reversals": 0
+        },
+        "roi_pp": {
+          "valid_draws": 10000,
+          "percentile_95": [
+            -1.1136210978873895,
+            23.781010189232624
+          ],
+          "leave_one_valid": 183,
+          "leave_one_range": [
+            4.141230954111872,
+            9.804061833032604
+          ],
+          "leave_one_sign_reversals": 0
+        }
+      }
+    }
+  },
+  "scope": "Local exploratory comparison of reviewed accepted native answers; no new inference. Original faults and all-attempt usage remain in source report. Unadjusted mint-cluster bootstrap measures case-mix uncertainty, not repeated-run uncertainty."
+}

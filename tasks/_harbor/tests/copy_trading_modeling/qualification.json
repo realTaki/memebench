@@ -1,0 +1,54 @@
+{
+  "kind": "local-synthetic-qualification",
+  "leaderboard_eligible": false,
+  "harbor": "0.15.0",
+  "agent": "oracle",
+  "model": null,
+  "provider_calls": 0,
+  "task": "copy_trading_modeling",
+  "source_commit": "30d918519f3d701ed639f0e9ebbaf16b568f4033",
+  "finished_utc": "2026-12-24T04:12:58.300858Z",
+  "trial_id": "fd9ea3b2-07a3-4cc2-9aa6-726533f28686",
+  "scored_cases": 200,
+  "exceptions": 0,
+  "verifier": "separate",
+  "resources": {
+    "host": {
+      "architecture": "aarch64",
+      "cpu_model": "Neoverse-N1",
+      "available_logical_cpus": 4,
+      "parallel_trials": 1
+    },
+    "resource_limits_verified": true,
+    "services": {
+      "main": {
+        "image_id": "sha256:9b78716791bec9fbdb0adc686ba435476e1f21e43a07e6b121acf81c5d03e911",
+        "cpus": 1.0,
+        "memory_bytes": 6442450944,
+        "memory_and_swap_bytes": 6442450944,
+        "kernel_cgroup": {
+          "cpus": 1.0,
+          "memory_bytes": 6442450944,
+          "swap_bytes": 0
+        }
+      },
+      "mcp-server": {
+        "image_id": "sha256:190c686564890306eaab418143ff3a74a5e2e4d41b684bcd120c94396f34fdba",
+        "cpus": 2.0,
+        "memory_bytes": 8589934592,
+        "memory_and_swap_bytes": 8589934592,
+        "kernel_cgroup": {
+          "cpus": 2.0,
+          "memory_bytes": 8589934592,
+          "swap_bytes": 0
+        }
+      }
+    }
+  },
+  "evidence_sha256": "225416e28d5200d9ae277871b035b87836625ed1b417bbc543aadab97b79a841",
+  "decisions": 200,
+  "fit_elapsed_ns": 11146220,
+  "live_elapsed_ns": 7370623373,
+  "fit_state_verified": true,
+  "distinct_fit_history_rows_exposed": 1
+}

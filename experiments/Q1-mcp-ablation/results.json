@@ -1,0 +1,98 @@
+{
+  "experiment": "Q1-mcp-ablation",
+  "status": "reviewed-complete",
+  "code_commit": "d73c187c5fdc1df6af82c47dc811229f5da5c779",
+  "dataset": {
+    "ref": "takiwang/meme-bench",
+    "version": 9,
+    "verification": "The execution mount passed the release checks for tokens, launches, ordered cases and metadata pages. This was not a fresh download of all dataset files."
+  },
+  "queue": {
+    "seed": 42,
+    "count": 200,
+    "paper_only": true
+  },
+  "model": "gpt-6-luna",
+  "reasoning_effort": "medium",
+  "harness": "simple-agent",
+  "case_timeout_seconds": 300,
+  "matched_cases": 200,
+  "mints": 183,
+  "visible_name_symbol_cases": 198,
+  "answered": 1000,
+  "recovered_execution_errors": 2,
+  "arms": {
+    "full": {
+      "followed_cases": 18,
+      "follow_rate_pct": 9,
+      "invested_usd": 53.10457539473229,
+      "pnl_usd": 2.155057382800413,
+      "roi_pct": 4.0581388077799865
+    },
+    "no-name-symbol": {
+      "followed_cases": 17,
+      "follow_rate_pct": 8.5,
+      "invested_usd": 53.47936749072626,
+      "pnl_usd": -1.1498255065906384,
+      "roi_pct": -2.150035725067293,
+      "paired_flips": {
+        "follow_to_skip": 11,
+        "skip_to_follow": 10
+      },
+      "delta_follow_pp": -0.5,
+      "interval_95_pp": [
+        -5.08,
+        3.98
+      ]
+    },
+    "no-comments": {
+      "followed_cases": 28,
+      "follow_rate_pct": 14,
+      "invested_usd": 88.45685716369238,
+      "pnl_usd": 2.855147454315938,
+      "roi_pct": 3.2277288000775246,
+      "paired_flips": {
+        "follow_to_skip": 11,
+        "skip_to_follow": 21
+      },
+      "delta_follow_pp": 5,
+      "interval_95_pp": [
+        -0.51,
+        10.71
+      ]
+    },
+    "no-derived-finance": {
+      "followed_cases": 2,
+      "follow_rate_pct": 1,
+      "invested_usd": 5.499677894349347,
+      "pnl_usd": -0.2785495308914345,
+      "roi_pct": -5.064833545572382,
+      "paired_flips": {
+        "follow_to_skip": 18,
+        "skip_to_follow": 2
+      },
+      "delta_follow_pp": -8,
+      "interval_95_pp": [
+        -12.32,
+        -3.96
+      ]
+    },
+    "no-basic-metadata": {
+      "followed_cases": 13,
+      "follow_rate_pct": 6.5,
+      "invested_usd": 19.661739130434782,
+      "pnl_usd": 1.856794026143088,
+      "roi_pct": 9.443691699016192,
+      "paired_flips": {
+        "follow_to_skip": 16,
+        "skip_to_follow": 11
+      },
+      "delta_follow_pp": -2.5,
+      "interval_95_pp": [
+        -7.58,
+        2.54
+      ]
+    }
+  },
+  "comparison": "Flips go from full to masked. Follow-rate differences are masked minus full in percentage points. The unadjusted 95% intervals use 10,000 paired bootstrap draws over token mints (seed 42) and measure case mix, not variability across model runs."
+}
