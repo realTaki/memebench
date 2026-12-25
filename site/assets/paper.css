@@ -103,3 +103,24 @@
   .paper-draft .arch-back, .paper-draft .arch-ver, .paper-draft .arch-zs, .paper-draft .arch-md { grid-column: 1; }
   .paper-draft .eqno { margin-left: .6rem; }
 }
+
+/* Vector figures embedded in the web version */
+.paper-fig {
+  margin: 1.8rem 0;
+  padding: 1rem;
+  background: #ffffff;
+  border: 1px solid var(--rule);
+  border-radius: .75rem;
+}
+.paper-fig img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0 auto;
+}
+.paper-fig figcaption {
+  margin-top: .85rem;
+  font-size: .9rem;
+  line-height: 1.48;
+  color: var(--quiet);
+}

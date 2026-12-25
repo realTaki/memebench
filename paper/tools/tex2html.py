@@ -87,7 +87,7 @@ def math_html(s):
         m = re.search(r"\\frac\{([^{}]*)\}\{([^{}]*)\}", s)
         if not m: break
         s = s[:m.start()] + m.group(1) + "/" + m.group(2) + s[m.end():]
-    s = re.sub(r"\\mathrm\{([^{}]*)\}", r"\1", s)
+    s = re.sub(r"\\(?:mathrm|text)\{([^{}]*)\}", r"\1", s)
     def _sum(m):
         sub, sup = m.group(1) or m.group(2), m.group(3) or m.group(4)
         return "\x04sum\x04" + ("\x04sub\x04" + sub + "\x04/sub\x04" if sub else "") + ("\x04sup\x04" + sup + "\x04/sup\x04" if sup else "")
@@ -95,8 +95,8 @@ def math_html(s):
     rep = [
         ("\\qquad", "\u2003\u2003"), ("\\quad", "\u2003"), ("\\,", "\u2009"), ("\\;", "\u2009"),
         ("\\le", "\u2264"), ("\\ge", "\u2265"), ("\\in", "\u2208"), ("\\times", "\u00d7"),
-        ("\\Delta", "\u0394"), ("\\Pi", "\u03a0"), ("\\{", "{"), ("\\}", "}"), ("\\%", "%"),
-        ("{,}", ","),
+        ("\\Delta", "\u0394"), ("\\Pi", "\u03a0"), ("\\{", "{"), ("\\}", "}"), ("\\%", "%"), ("\\$", "$"),
+        ("{,}", ","), ("\\dots", "\u2026"), ("\\to", "\u2192"), ("\\neq", "\u2260"), ("\\textemdash", "\u2014"),
     ]
     for a, b in rep:
         s = s.replace(a, b)
@@ -118,7 +118,7 @@ def inline(s):
     slots = []
     def slot(h):
         slots.append(h); return f"\x00{len(slots)-1}\x00"
-    s = re.sub(r"(?<!\\)\$([^$]+)\$", lambda m: slot(math_html(m.group(1))), s)
+    s = re.sub(r"(?<!\\)\$((?:\\\$|[^$])+)\$", lambda m: slot(math_html(m.group(1))), s)
     s = re.sub(r"\\texttt\{\\seqsplit\{([^{}]*)\}\}", lambda m: slot("<code>" + html.escape(m.group(1)) + "</code>"), s)
     s = re.sub(r"\\texttt\{([^{}]*)\}", lambda m: slot("<code>" + html.escape(m.group(1).replace("\\_", "_").replace("\\{", "{").replace("\\}", "}")) + "</code>"), s)
     s = re.sub(r"\\cite\{([^}]*)\}", lambda m: slot("[" + ", ".join(f'<a href="#ref-{bibnum[k.strip()]}">{bibnum[k.strip()]}</a>' for k in m.group(1).split(",")) + "]"), s)
@@ -137,7 +137,7 @@ def inline(s):
     s = s.replace("---", "\u2014").replace("--", "\u2013")
     s = re.sub(r"\\emph\{([^{}]*)\}", r"<em>\1</em>", s)
     s = re.sub(r"\\textbf\{([^{}]*)\}", r"<strong>\1</strong>", s)
-    s = s.replace("\\ ", " ")
+    s = s.replace("\\ ", " ").replace("\\,", "\u2009")
     s = html.escape(s, quote=False)
     for t in ["em", "strong"]:
         s = s.replace(f"&lt;{t}&gt;", f"<{t}>").replace(f"&lt;/{t}&gt;", f"</{t}>")
@@ -258,11 +258,12 @@ while i < len(lines):
             cells = [c.strip().replace("\x01", "\\&") for c in r.replace("\\&", "\x01").split("&")]
             (head if zone == "head" else bodyrows if zone == "body" else foot).append(cells)
         h = [f'<div class="tablewrap" id="{lab.replace(":", "-")}">', "<table>", f"<caption><strong>Table {roman[tab]}.</strong> {inl(cap)}</caption>", "<thead><tr>"]
-        for c, a in zip(head[0], aligns):
+        merged_head = [" ".join(x[j] for x in head if j < len(x) and x[j]).strip() for j in range(len(aligns))]
+        for c, a in zip(merged_head, aligns):
             h.append(f'<th scope="col" class="a-{a}">{inl(c)}</th>')
         h.append("</tr></thead><tbody>")
         for row in bodyrows:
-            cls = ' class="ours"' if row[0].startswith("MEMEBench") else ""
+            cls = ' class="ours"' if "MEMEBench" in row[0] else ""
             h.append(f"<tr{cls}>")
             for j, (c, a) in enumerate(zip(row, aligns)):
                 if j == 0: h.append(f'<th scope="row" class="a-{a}">{inl(c)}</th>')
@@ -290,13 +291,35 @@ while i < len(lines):
         i += 1
         h = ['<div class="equations">']
         n = 0
-        for r in " ".join(block).split("\\\\"):
+        for r in re.sub(r"\\label\{[^}]*\}", "", " ".join(block)).split("\\\\"):
             cells = [c.strip() for c in r.split("&") if c.strip()]
             if not cells: continue
             n += 1
             h.append('<div class="eqrow">' + "".join(f'<span class="eq">{math_html(c)}</span>' for c in cells) + f'<span class="eqno">({n})</span></div>')
         h.append("</div>")
         out.append("\n".join(h))
+        continue
+    if st.startswith("\\begin{figure"):
+        flush()
+        block = []
+        while not lines[i].strip().startswith("\\end{figure"):
+            block.append(lines[i]); i += 1
+        i += 1
+        b = "\n".join(block)
+        inc = re.search(r"\\includegraphics(?:\[[^\]]*\])?\{([^}]*)\}", b)
+        cap_m = re.search(r"\\caption\{(.*?)\}\n", b, re.S)
+        lab_m = re.search(r"\\label\{([^}]*)\}", b)
+        fig += 1
+        if inc:
+            stem = Path(inc.group(1)).stem
+            fid = lab_m.group(1).replace(":", "-") if lab_m else f"fig-{fig}"
+            cap_html = inl(cap_m.group(1)) if cap_m else ""
+            out.append(
+                f'<figure class="paper-fig" id="{fid}">'
+                f'<img src="figures/{stem}.svg" alt="Figure {fig}" loading="lazy">'
+                f'<figcaption><strong>Fig. {fig}.</strong> {cap_html}</figcaption>'
+                f'</figure>'
+            )
         continue
     if st.startswith("\\input{figures/architecture.tex}"):
         flush()

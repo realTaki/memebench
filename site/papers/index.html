@@ -20,261 +20,261 @@
   <main id="main" tabindex="-1" class="column papers paper-draft">
     <header class="title paper-head">
       <p class="status"><span class="badge">Working Draft</span> IEEE COMPSAC 2027 Format (Double-Blind) · results pending formal runs</p>
-      <h1>MEMEBench: Point-in-Time, Container-Isolated Evaluation of LLM Agents for On-Chain Meme-Coin Copy Trading</h1>
+      <h1>MEMEBench: Benchmarking Autonomous LLM Agents on On-Chain Meme-Coin Copy Trading</h1>
       <p class="authors">Anonymous Author(s) · Paper under double-blind review</p>
       <p class="actions"><a class="pdf-button" href="./memebench-compsac2027-draft.pdf" download>Download PDF (Working Draft)</a> <a class="earlier" href="./draft.html">Earlier private draft (December 8)</a></p>
     </header>
     <section id="abstract" class="abstract">
       <h2>Abstract</h2>
-      <p>Copy trading is a common entry strategy in on-chain meme-coin markets, where prices are thin, volatile and exposed to manipulative bots. Deciding whether to follow another wallet's first buy is therefore a realistic test of an autonomous agent that must gather evidence, judge manipulation risk and commit capital under a deadline. Existing evaluations of financial and Web3 agents rarely enforce this setting end to end: historical inputs can leak information from after the decision, accuracy-style labels can disagree with the money a copier would actually make, and a single static decision does not test whether an agent can build and maintain a strategy over a stream of signals. We present MEMEBench, a benchmark that turns historical Solana meme-coin activity into copy-trading decisions for LLM agents. Each signal exposes only evidence available at its decision time through cutoff-bound tools of the Model Context Protocol (MCP). Two protocols are reported separately: <em>ZeroShot</em>, in which a fresh agent decides each independent signal within five minutes, and <em>Modeling</em>, in which one persistent agent fits on seeded pre-cutoff history for up to 30 minutes and then answers <span class="math">N</span> chronological signals inside one shared <span class="math">30N</span>-second window with progressively advancing history. Decisions are scored by a trade-by-trade replay of realized USD profit and loss (P&amp;L) and return on investment (ROI), with an all-follow policy as the economic reference. Execution uses a native Harbor setup in which the agent container never mounts the dataset, reaches evidence only through an evaluator-owned MCP container on a private network, and is scored afterwards by a separate verifier container. We describe the data, protocols, isolation design, reproducibility checks and four research questions on evidence, harness, model and repeatability. Formal result tables are included as structured placeholders and will be filled from native direct-P&amp;L runs.</p>
-      <p class="keywords"><strong>Index Terms—</strong>blockchain and AI, decentralized finance, on-chain transaction analysis, meme coins, copy trading, LLM agents, agent benchmarks, reproducibility</p>
+      <p>Evaluating autonomous large language model (LLM) agents in financial decision-making remains difficult: static question-answering benchmarks do not measure capital-weighted economic outcomes, while historical trading backtests frequently suffer from look-ahead leakage and conflate single-shot judgment with longitudinal strategy modeling. We present <strong>MEMEBench</strong>, a benchmark for autonomous LLM agents on on-chain Solana meme-coin copy trading—an adversarial, heavy-tailed market characterized by pervasive manipulation, rapid regime shifts, and severe information asymmetry. Given a wallet's first purchase of a token at trigger time <span class="math">T<sub>i</sub></span>, an agent inspects point-in-time on-chain evidence across three pillars (coin state, wallet history, and entry timing) and decides whether to copy or skip; an evaluator then replays all subsequent wallet trades proportionally to compute realized P&amp;L, capital deployed, and return on investment (ROI). MEMEBench separates two distinct evaluation paradigms—independent <em>ZeroShot</em> decisions and longitudinal <em>Modeling</em> with historical fitting followed by chronological as-of live execution—and pairs a multi-axis Pareto leaderboard (P&amp;L, capital, ROI, cost, and latency) with four controlled diagnostic questions covering evidence attribution (RQ1), harness sensitivity (RQ2), model differences (RQ3), and repeatability (RQ4). To demonstrate the benchmark's analytical views prior to full-scale native direct-P&amp;L runs, we visualize a preliminary 200-signal pilot snapshot showing that aggregate follow rates mask substantial per-trade churn under evidence masking, that switching harnesses on the same model yields 24/26 solo-picked trades with zero three-way overlap, and that headline profit gaps can concentrate in just two heavy-tail trades. Formal full-scale tables remain reserved (<span class="tbd">[TBD]</span>) for unpooled native direct-P&amp;L cohorts.</p>
+      <p class="keywords"><strong>Index Terms—</strong>LLM agents, financial benchmarks, on-chain copy trading, meme coins, point-in-time evaluation, Pareto analysis.</p>
     </section>
     <nav class="toc" aria-label="Contents">
 <h2>Contents</h2>
 <ol>
 <li><a href="#sec-1">I. Introduction</a>
 </li>
-<li><a href="#sec-2">II. Related Work</a>
+<li><a href="#sec-2">II. Related Work and Benchmark Positioning</a>
 <ol>
-<li><a href="#sec-2-a">A. Financial, Web3 and DeFi Agent Benchmarks</a></li>
-<li><a href="#sec-2-b">B. On-Chain Transaction Analysis and Meme-Coin Markets</a></li>
-<li><a href="#sec-2-c">C. Isolated and Reproducible Agent Evaluation Harnesses</a></li>
+<li><a href="#sec-2-a">A. Financial, Web3, and Adversarial Agent Benchmarks</a></li>
+<li><a href="#sec-2-b">B. On-Chain Meme-Coin Forensics and Copy Trading</a></li>
 </ol>
 </li>
-<li><a href="#sec-3">III. Task Formulation and Evaluation Protocols</a>
+<li><a href="#sec-3">III. Task, Evidence, and Evaluation Paradigms</a>
 <ol>
-<li><a href="#sec-3-a">A. Data and Signals</a></li>
-<li><a href="#sec-3-b">B. Protocol A: ZeroShot Copy Trading</a></li>
-<li><a href="#sec-3-c">C. Protocol B: Longitudinal Modeling</a></li>
-<li><a href="#sec-3-d">D. Metrics</a></li>
+<li><a href="#sec-3-a">A. Signals and Decision-Time Evidence</a></li>
+<li><a href="#sec-3-b">B. Natural-Copy Economic Replay and Metrics</a></li>
+<li><a href="#sec-3-c">C. Two Evaluation Paradigms: ZeroShot vs. Modeling</a></li>
+<li><a href="#sec-3-d">D. Evaluation Integrity and Point-in-Time Semantics</a></li>
 </ol>
 </li>
-<li><a href="#sec-4">IV. Container-Isolated Evaluation Architecture</a>
+<li><a href="#sec-4">IV. Multi-Axis Visualizations and Pilot Diagnostics</a>
 <ol>
-<li><a href="#sec-4-a">A. Native Harbor Containers</a></li>
-<li><a href="#sec-4-b">B. Preventing Future-Information Leakage</a></li>
-<li><a href="#sec-4-c">C. Reproducibility and Contributions</a></li>
+<li><a href="#sec-4-a">A. Multi-Axis Pareto Leaderboard (Homepage View)</a></li>
+<li><a href="#sec-4-b">B. Diagnostic Research Questions (RQ1–RQ4)</a></li>
+<li><a href="#sec-4-c">C. Pilot Signals from RQ1–RQ3</a></li>
 </ol>
 </li>
-<li><a href="#sec-5">V. Experimental Setup</a>
+<li><a href="#sec-5">V. Formal Experimental Protocol and Result Tables</a>
 <ol>
-<li><a href="#sec-5-a">A. Models, Harnesses and Reference</a></li>
-<li><a href="#sec-5-b">B. Research Questions</a></li>
-<li><a href="#sec-5-c">C. Environment</a></li>
+<li><a href="#sec-5-a">A. Formal Configuration</a></li>
+<li><a href="#sec-5-b">B. Unpooled Formal Result Tables</a></li>
 </ol>
 </li>
-<li><a href="#sec-6">VI. Results and Analysis</a>
+<li><a href="#sec-6">VI. Threats to Validity, Limitations, and Ethics</a>
 </li>
-<li><a href="#sec-7">VII. Threats to Validity, Limitations, and Ethical Considerations</a>
-</li>
-<li><a href="#sec-8">VIII. Conclusion</a>
+<li><a href="#sec-7">VII. Conclusion</a>
 </li>
 <li><a href="#references">References</a></li>
 </ol></nav>
     <section id="sec-1">
 <h2><span class="secno">I.</span> Introduction</h2>
-<p>Permissionless launchpads have made issuing a meme coin a matter of a few clicks, and the resulting markets combine extreme churn, thin liquidity and widespread manipulation [<a href="#ref-1">1</a>, <a href="#ref-2">2</a>, <a href="#ref-3">3</a>]. In these markets many participants do not choose coins directly; they copy the trades of wallets they consider skilled. Copying is attractive and exploitable at the same time: adversaries can front-run, hide positions and fabricate sentiment to extract value from naive copiers [<a href="#ref-4">4</a>, <a href="#ref-5">5</a>]. A copier must therefore read on-chain history, judge whether the coin and the source wallet look manipulated, and decide quickly.</p>
-<p>This decision is a useful testbed for LLM agents. The evidence is heterogeneous (swaps, transfers, launches, replies, wallet histories and charts), the environment is adversarial, and the outcome is economic rather than a textual match. It also stresses properties that matter for trusted agentic systems: whether the agent saw only admissible information, whether its score reflects the consequence of its action, and whether the evaluation harness itself can be reproduced and audited.</p>
-<p>We see three gaps in current evaluations.</p>
-<ul>
-<li><strong>Future-information leakage.</strong> Language models memorize parts of their training period, so backtests that overlap it can reward recall instead of reasoning [<a href="#ref-6">6</a>]. On-chain tasks add a second channel: token metadata, graduation status and comments can be recorded after the decision. Unless every observation is bound to the decision time, an agent can benefit from information that no trader had.</li>
-<li><strong>Labels that diverge from money.</strong> Predicting whether a source wallet's position closed in profit is not the same as the P&amp;L of copying it. A copier enters at the first buy, adds proportionally and exits when the source sells; classification accuracy can rank systems differently from realized P&amp;L.</li>
-<li><strong>Static decisions versus maintained strategies.</strong> Most agent trading evaluations issue independent decisions. A trader who studies history, fits a rule and then applies it to a chronological stream faces a different problem, with state that persists and information that arrives over time.</li>
-</ul>
-<p>MEMEBench addresses these gaps with a point-in-time copy-trading task, an economic replay score and two separately reported protocols, executed inside isolated containers. Our contributions are:</p>
+<p>Autonomous large language model (LLM) agents are increasingly deployed to gather heterogeneous evidence, invoke analytical tools, and make sequential decisions under uncertainty [<a href="#ref-1">1</a>, <a href="#ref-2">2</a>]. Yet evaluating whether an agent can make <em>economically sound</em> decisions in adversarial environments remains an open methodological challenge. Traditional financial benchmarks often test either static domain knowledge and post-hoc question answering [<a href="#ref-3">3</a>, <a href="#ref-4">4</a>, <a href="#ref-5">5</a>] or daily portfolio rebalancing over liquid equities and major cryptocurrencies [<a href="#ref-6">6</a>, <a href="#ref-7">7</a>, <a href="#ref-8">8</a>]. While valuable, those settings leave three critical gaps:</p>
 <ol>
-<li>A copy-trading task over historical Solana meme-coin activity in which every model-visible observation is bound to the decision cutoff, including launch-attested token identity, graduation status and replies (Section III).</li>
-<li>Two protocols, ZeroShot and Modeling, that separate independent per-signal decisions from longitudinal strategy building with progressively advancing history (Section III-B).</li>
-<li>An evaluator-side replay that scores follow decisions by realized USD P&amp;L and ROI, with explicit rules for timeouts, missing answers and undefined ROI (Section III-D).</li>
-<li>A container-isolated native Harbor architecture with a read-only evaluator sidecar, a separate post-run verifier, recorded resource ceilings and hash-checked contribution receipts (Section IV).</li>
+<li><strong>Classification accuracy does not equal economic return.</strong> In skewed markets, predicting whether a trade is nominally profitable ignores position sizing, add-on capital exposure, and the opportunity cost of deploying capital across hundreds of opportunities. An agent that copies selectively with high capital efficiency (ROI) can dominate an aggressive strategy on risk-adjusted return even with fewer trades, while a deterministic <em>all-follow</em> baseline provides a non-trivial economic bar that naive accuracy metrics hide.</li>
+<li><strong>Single-signal judgment vs. longitudinal modeling are rarely separated.</strong> Deciding on one isolated signal from scratch tests zero-shot reasoning over structured tools, whereas fitting a repeatable policy on historical data and applying it sequentially as new market events arrive tests statistical learning, calibration, and time-budget allocation.</li>
+<li><strong>Look-ahead leakage and harness confounding undermine protocol validity.</strong> Offline backtests over public pre-cutoff windows risk training-data memorization [<a href="#ref-9">9</a>], while loosely specified tool wrappers allow silent differences in prompts, scaffolding, or post-decision metadata (such as token graduation flags or later comments) to masquerade as model capability.</li>
 </ol>
-<p>This manuscript is a working draft. The design, protocols and tables are fixed here; formal result cells are left empty until the native direct-P&amp;L runs are complete.</p>
+<p>On-chain meme-coin copy trading on Solana (<code>pump.fun</code> and decentralized exchange pools) offers a uniquely demanding testbed for closing these gaps. Meme-coin launches exhibit extreme payoff skew, short token lifetimes, and pervasive adversarial behavior—including wash trading, sniper bundles, coordinated rug pulls, and automated comment bots [<a href="#ref-10">10</a>, <a href="#ref-11">11</a>, <a href="#ref-12">12</a>, <a href="#ref-13">13</a>, <a href="#ref-14">14</a>]. Because every swap is recorded on-chain with timestamps and wallet identities, we can reconstruct exact decision-time state before a wallet's first buy and replay its exact subsequent cash flows after the agent commits (Fig. 1).</p>
+<figure class="paper-fig" id="fig-anatomy"><img src="figures/fig1_decision_replay.svg" alt="Figure 1" loading="lazy"><figcaption><strong>Fig. 1.</strong> Anatomy of a MEMEBench copy-trading signal and economic replay. <strong>(a) Agent's View:</strong> Before cutoff <span class="math">T<sub>i</sub></span>, the agent queries point-in-time MCP tools spanning coin, wallet, and timing evidence to emit a binary decision <span class="math">F<sub>i</sub> ∈ {0,1}</span> while all post-<span class="math">T<sub>i</sub></span> trades remain hidden. <strong>(b) Evaluator's View:</strong> Worked example of natural-copy replay at 1% proportional scale (<span class="math">$1</span> on a <span class="math">$100</span> first buy): a subsequent <span class="math">$500</span> wallet add-on commits another <span class="math">$5</span> (uncapped cumulative capital <span class="math">C<sub>i</sub> = $6</span>), and a full exit at <span class="math">$660</span> realizes <span class="math">Π<sub>i</sub> = +$0.60</span> (<span class="math">ROI = +10%</span>).</figcaption></figure>
+<p>We introduce <strong>MEMEBench</strong>, an economic benchmark and diagnostic suite for autonomous LLM agents on on-chain copy trading. This working draft makes four contributions:</p>
+<ul>
+<li><strong>Economic task and natural-copy replay formulation (Section III):</strong> We formalize meme-coin copy trading around first-buy triggers, three point-in-time evidence pillars (coin, wallet, timing), and proportional cash-flow replay yielding realized P&amp;L, capital deployed, and ROI alongside deterministic all-follow references.</li>
+<li><strong>Dual evaluation paradigms with point-in-time integrity (Section III):</strong> We separate independent <em>ZeroShot</em> trials from longitudinal <em>Modeling</em> (historical fit plus chronological as-of live stream) behind an evaluator-owned point-in-time boundary that prevents future-information leakage.</li>
+<li><strong>Multi-axis Pareto and diagnostic visualization framework (Section IV):</strong> Rather than collapsing agent behavior into a single leaderboard rank, we evaluate agents across P&amp;L, capital deployed, ROI, latency, and cost, paired with four controlled diagnostic questions (RQ1–RQ4).</li>
+<li><strong>Preliminary 200-signal pilot diagnostics and unpooled formal protocol (Sections IV–V):</strong> Using a 200-signal pilot snapshot from the live benchmark site, we illustrate how MEMEBench surfaces hidden evidence churn, severe harness divergence, and heavy-tail profit concentration, while reserving formal full-scale result tables (<span class="tbd">[TBD]</span>) strictly for unpooled native direct-P&amp;L runs.</li>
+</ul>
 </section>
 <section id="sec-2">
-<h2><span class="secno">II.</span> Related Work</h2>
-<h3 id="sec-2-a"><span class="secno">A.</span> Financial, Web3 and DeFi Agent Benchmarks</h3>
-<p>InvestorBench evaluates LLM agents on financial decision-making across stocks, cryptocurrencies and ETFs [<a href="#ref-7">7</a>]. DMind Benchmark assesses LLM knowledge and reasoning across nine Web3 subdomains [<a href="#ref-8">8</a>], and Intent2Tx benchmarks the translation of natural-language intents into Ethereum transactions with execution-aware state checks [<a href="#ref-9">9</a>]. CryptoBench builds a monthly, expert-curated set of cryptocurrency analysis questions [<a href="#ref-10">10</a>], CryptoAnalystBench studies failures of multi-tool crypto analysis with citation checks and LLM judges [<a href="#ref-11">11</a>], and LATTICE scores the decision-support utility of crypto agents with LLM judges [<a href="#ref-12">12</a>].</p>
-<p>A second group evaluates trading outcomes. Agent Market Arena runs trading agents live across crypto and stock markets [<a href="#ref-13">13</a>], LiveTradeBench streams live market data to avoid offline leakage [<a href="#ref-14">14</a>], and TraderBench combines expert-verified static tasks with adversarial trading simulations scored by realized performance [<a href="#ref-15">15</a>]. A staged benchmark compares backtests, paper trading and real-money trading in crypto markets [<a href="#ref-16">16</a>]. Other work studies crypto trading agents directly [<a href="#ref-17">17</a>, <a href="#ref-18">18</a>, <a href="#ref-19">19</a>] or their robustness to adversarial inputs [<a href="#ref-20">20</a>, <a href="#ref-21">21</a>, <a href="#ref-22">22</a>]. These benchmarks target portfolio allocation, question answering or transaction construction. None of them, to our knowledge, evaluates the narrower copy-trading decision on individual meme-coin launches with decision-time evidence.</p>
-<h3 id="sec-2-b"><span class="secno">B.</span> On-Chain Transaction Analysis and Meme-Coin Markets</h3>
-<p>Empirical studies characterize meme-coin manipulation, including artificial growth strategies across chains [<a href="#ref-2">2</a>], large-scale manipulation on the pump.fun launchpad [<a href="#ref-1">1</a>], ecosystem fragility [<a href="#ref-3">3</a>] and early prediction of fraudulent Solana memecoins [<a href="#ref-23">23</a>]. Datasets such as MELT [<a href="#ref-24">24</a>] and MemeChain [<a href="#ref-25">25</a>] organize behavioral traces and multimodal records for risk analysis. Ding et al. decompose manipulation strategies on pump.fun using trades, transfers and comments [<a href="#ref-5">5</a>]. Closest to our task, Luo et al. propose a multi-agent, chain-of-thought system that analyzes the coin, the wallet and the entry timing before deciding whether to copy a meme-coin trade [<a href="#ref-4">4</a>]. MEMEBench adopts this decision setting and its three evidence perspectives, but exposes them as optional leads through point-in-time tools, lets the agent choose its own strategy, and scores realized copy P&amp;L rather than prediction accuracy.</p>
-<h3 id="sec-2-c"><span class="secno">C.</span> Isolated and Reproducible Agent Evaluation Harnesses</h3>
-<p>General agent benchmarks such as AgentBench [<a href="#ref-26">26</a>] and SWE-bench [<a href="#ref-27">27</a>] established interactive, execution-based evaluation. Harbor provides adapters and infrastructure for running arbitrary agents on many agentic benchmarks in containerized environments [<a href="#ref-28">28</a>]. MEMEBench builds on Harbor and adds task-specific controls: a private network between the agent and an evaluator-owned MCP sidecar, read-only dataset mounts only on the trusted side, cutoff enforcement inside the tools, and a separate verifier that receives only aggregate results.</p>
-<div class="tablewrap" id="tab-comparison">
+<h2><span class="secno">II.</span> Related Work and Benchmark Positioning</h2>
+<h3 id="sec-2-a"><span class="secno">A.</span> Financial, Web3, and Adversarial Agent Benchmarks</h3>
+<p>Recent benchmarks evaluate LLM agents across financial reasoning and cryptocurrency markets along two main axes: <em>knowledge/analysis</em> and <em>trading execution</em>. On the analysis side, DMind [<a href="#ref-3">3</a>], CryptoBench [<a href="#ref-4">4</a>], CryptoAnalystBench [<a href="#ref-15">15</a>], and LATTICE [<a href="#ref-16">16</a>] assess Web3 knowledge, dynamic retrieval-vs-prediction quadrants, multi-tool long-form reports, and decision-support utility, while CAIA [<a href="#ref-5">5</a>] tests 178 time-anchored adversarial crypto questions and highlights agents' reliance on unreliable general web search. Intent2Tx [<a href="#ref-17">17</a>] focuses on natural-language-to-transaction translation. Although these benchmarks probe domain reasoning, none scores capital-weighted trading cash flows.</p>
+<p>On the trading side, INVESTORBENCH [<a href="#ref-6">6</a>] provides multi-asset backtests (equities, ETFs, BTC/ETH) with cumulative return, Sharpe ratio, and drawdown, though its 2023 crypto test window predates recent models' training cutoffs and carries look-ahead risk [<a href="#ref-9">9</a>]. Live or real-time benchmarks such as When Agents Trade [<a href="#ref-7">7</a>], AI-Trader [<a href="#ref-8">8</a>], LiveTradeBench [<a href="#ref-18">18</a>], TraderBench [<a href="#ref-19">19</a>], and money-making evaluations [<a href="#ref-20">20</a>] evaluate simulated positions across major equities and liquid crypto pairs, revealing that no single model dominates across markets and that short live windows limit statistical power. Related agent systems explore reflective trading, portfolio management, and adversarial input poisoning [<a href="#ref-21">21</a>, <a href="#ref-22">22</a>, <a href="#ref-23">23</a>, <a href="#ref-24">24</a>, <a href="#ref-25">25</a>, <a href="#ref-26">26</a>]. Table I contrasts MEMEBench with representative benchmarks: MEMEBench uniquely targets high-frequency on-chain meme-coin copy trading with strict event-time cutoffs, dual ZeroShot/Modeling protocols, and controlled evidence/harness ablations.</p>
+<h3 id="sec-2-b"><span class="secno">B.</span> On-Chain Meme-Coin Forensics and Copy Trading</h3>
+<p>Empirical studies of Solana and Ethereum meme-coin ecosystems document widespread market manipulation, including bundled launch factories, wash trading, sniping, rug pulls, and rapid token fragility [<a href="#ref-10">10</a>, <a href="#ref-11">11</a>, <a href="#ref-12">12</a>, <a href="#ref-13">13</a>]. Dedicated datasets and classifiers such as Catching the Rug [<a href="#ref-27">27</a>], MELT [<a href="#ref-28">28</a>], and MemeChain [<a href="#ref-29">29</a>] target fraud detection and forensic risk labeling. Most closely related in domain, Luo et al. [<a href="#ref-14">14</a>] propose a multi-agent chain-of-thought system to resist manipulative bots in meme-coin copy trading. MEMEBench complements system-specific methods by providing a standardized, model- and harness-agnostic benchmark with proportional cash-flow replay and controlled ablation suites.</p>
+<div class="tablewrap" id="tab-related">
 <table>
-<caption><strong>Table I.</strong> Comparison with related benchmarks. “Yes” means the property is stated in the cited paper; “n/s” means it is not stated there and should not be read as absent.</caption>
+<caption><strong>Table I.</strong> Positioning of MEMEBench against representative financial, Web3, and trading agent benchmarks. “Yes” denotes an explicitly reported property in the cited work; “No” denotes absence; “n/s” denotes not stated.</caption>
 <thead><tr>
 <th scope="col" class="a-l">Benchmark</th>
-<th scope="col" class="a-l">Domain</th>
-<th scope="col" class="a-l">Decision-time cutoff on inputs</th>
-<th scope="col" class="a-l">Economic outcome metric</th>
-<th scope="col" class="a-l">Longitudinal strategy protocol</th>
-<th scope="col" class="a-l">Container-isolated execution</th>
+<th scope="col" class="a-c">Domain</th>
+<th scope="col" class="a-c">Task Type</th>
+<th scope="col" class="a-c">Economic P&amp;L Replay</th>
+<th scope="col" class="a-c">Point-in-Time Cutoff</th>
+<th scope="col" class="a-c">Dual Paradigm (ZS + Model)</th>
+<th scope="col" class="a-c">Controlled Ablations</th>
+<th scope="col" class="a-c">Isolated Evaluator</th>
 </tr></thead><tbody>
 <tr>
-<th scope="row" class="a-l">InvestorBench [<a href="#ref-7">7</a>]</th>
-<td class="a-l">Stocks, crypto, ETFs</td>
-<td class="a-l">n/s</td>
-<td class="a-l">Trading returns</td>
-<td class="a-l">Sequential trading decisions</td>
-<td class="a-l">n/s</td>
+<th scope="row" class="a-l">INVESTORBENCH [<a href="#ref-6">6</a>]</th>
+<td class="a-c">Stocks / ETF / Crypto</td>
+<td class="a-c">Daily trading</td>
+<td class="a-c">Yes</td>
+<td class="a-c">No (2023)</td>
+<td class="a-c">No</td>
+<td class="a-c">Model</td>
+<td class="a-c">n/s</td>
 </tr>
 <tr>
-<th scope="row" class="a-l">DMind [<a href="#ref-8">8</a>]</th>
-<td class="a-l">Web3 knowledge and reasoning</td>
-<td class="a-l">n/s</td>
-<td class="a-l">No (knowledge and reasoning tasks)</td>
-<td class="a-l">No</td>
-<td class="a-l">n/s</td>
+<th scope="row" class="a-l">DMind [<a href="#ref-3">3</a>]</th>
+<td class="a-c">Web3</td>
+<td class="a-c">QA / Tasks</td>
+<td class="a-c">No</td>
+<td class="a-c">No</td>
+<td class="a-c">No</td>
+<td class="a-c">Model</td>
+<td class="a-c">n/s</td>
 </tr>
 <tr>
-<th scope="row" class="a-l">CryptoBench [<a href="#ref-10">10</a>]</th>
-<td class="a-l">Crypto expert questions</td>
-<td class="a-l">Live monthly refresh</td>
-<td class="a-l">No (expert-answer grading)</td>
-<td class="a-l">No</td>
-<td class="a-l">n/s</td>
+<th scope="row" class="a-l">CryptoBench [<a href="#ref-4">4</a>]</th>
+<td class="a-c">Crypto</td>
+<td class="a-c">Dynamic QA</td>
+<td class="a-c">No</td>
+<td class="a-c">Yes (monthly)</td>
+<td class="a-c">No</td>
+<td class="a-c">Quadrant</td>
+<td class="a-c">n/s</td>
 </tr>
 <tr>
-<th scope="row" class="a-l">Agent Market Arena [<a href="#ref-13">13</a>]</th>
-<td class="a-l">Live crypto and stocks</td>
-<td class="a-l">Live forward evaluation</td>
-<td class="a-l">Returns and risk metrics</td>
-<td class="a-l">Continual live trading</td>
-<td class="a-l">n/s</td>
+<th scope="row" class="a-l">CAIA [<a href="#ref-5">5</a>]</th>
+<td class="a-c">Adversarial Crypto</td>
+<td class="a-c">Time-anchored QA</td>
+<td class="a-c">No</td>
+<td class="a-c">Yes (block/ts)</td>
+<td class="a-c">No</td>
+<td class="a-c">Tools vs. none</td>
+<td class="a-c">n/s</td>
 </tr>
 <tr>
-<th scope="row" class="a-l">LiveTradeBench [<a href="#ref-14">14</a>]</th>
-<td class="a-l">Live stocks and prediction markets</td>
-<td class="a-l">Live streaming</td>
-<td class="a-l">Portfolio performance</td>
-<td class="a-l">Continual live allocation</td>
-<td class="a-l">n/s</td>
+<th scope="row" class="a-l">CryptoAnalystBench [<a href="#ref-15">15</a>]</th>
+<td class="a-c">Crypto</td>
+<td class="a-c">Long-form report</td>
+<td class="a-c">No</td>
+<td class="a-c">n/s</td>
+<td class="a-c">No</td>
+<td class="a-c">Model / tools</td>
+<td class="a-c">n/s</td>
 </tr>
 <tr>
-<th scope="row" class="a-l">TraderBench [<a href="#ref-15">15</a>]</th>
-<td class="a-l">Crypto and options simulation</td>
-<td class="a-l">Refreshable scenarios</td>
-<td class="a-l">Sharpe, returns, drawdown</td>
-<td class="a-l">Simulated trading episodes</td>
-<td class="a-l">n/s</td>
+<th scope="row" class="a-l">When Agents Trade [<a href="#ref-7">7</a>]</th>
+<td class="a-c">BTC/ETH + Stocks</td>
+<td class="a-c">Live sim. trading</td>
+<td class="a-c">Yes</td>
+<td class="a-c">Yes (live)</td>
+<td class="a-c">No</td>
+<td class="a-c">Agent / model</td>
+<td class="a-c">n/s</td>
 </tr>
 <tr>
-<th scope="row" class="a-l">Luo et al. [<a href="#ref-4">4</a>]</th>
-<td class="a-l">Meme-coin copy trading</td>
-<td class="a-l">n/s</td>
-<td class="a-l">Copier return</td>
-<td class="a-l">No</td>
-<td class="a-l">n/s</td>
+<th scope="row" class="a-l">AI-Trader [<a href="#ref-8">8</a>]</th>
+<td class="a-c">US/CN + 10 Crypto</td>
+<td class="a-c">Live sim. trading</td>
+<td class="a-c">Yes</td>
+<td class="a-c">Yes (clock)</td>
+<td class="a-c">No</td>
+<td class="a-c">Model</td>
+<td class="a-c">n/s</td>
+</tr>
+<tr>
+<th scope="row" class="a-l">LiveTradeBench [<a href="#ref-18">18</a>]</th>
+<td class="a-c">Stocks / Crypto</td>
+<td class="a-c">Live sim. trading</td>
+<td class="a-c">Yes</td>
+<td class="a-c">Yes (live)</td>
+<td class="a-c">No</td>
+<td class="a-c">Model</td>
+<td class="a-c">n/s</td>
+</tr>
+<tr>
+<th scope="row" class="a-l">TraderBench [<a href="#ref-19">19</a>]</th>
+<td class="a-c">Financial markets</td>
+<td class="a-c">Multi-regime</td>
+<td class="a-c">Yes</td>
+<td class="a-c">Yes</td>
+<td class="a-c">No</td>
+<td class="a-c">Regime</td>
+<td class="a-c">n/s</td>
 </tr>
 </tbody>
 <tfoot>
 <tr>
-<th scope="row" class="a-l">MEMEBench (ours)</th>
-<td class="a-l">On-chain meme-coin copy trading</td>
-<td class="a-l">Yes, cutoff-bound MCP tools</td>
-<td class="a-l">Realized copy P&amp;L and ROI</td>
-<td class="a-l">Yes, Modeling protocol</td>
-<td class="a-l">Yes, native Harbor</td>
+<th scope="row" class="a-l"><strong>MEMEBench (ours)</strong></th>
+<td class="a-c"><strong>Meme Coins (Solana)</strong></td>
+<td class="a-c"><strong>Copy trading</strong></td>
+<td class="a-c"><strong>Yes (replay)</strong></td>
+<td class="a-c"><strong>Yes (<span class="math">t&lt;T<sub>i</sub></span>)</strong></td>
+<td class="a-c"><strong>Yes</strong></td>
+<td class="a-c"><strong>RQ1–RQ4</strong></td>
+<td class="a-c"><strong>Yes (Harbor)</strong></td>
 </tr>
 </tfoot>
 </table></div>
 </section>
 <section id="sec-3">
-<h2><span class="secno">III.</span> Task Formulation and Evaluation Protocols</h2>
-<h3 id="sec-3-a"><span class="secno">A.</span> Data and Signals</h3>
-<p>MEMEBench uses two separately versioned releases, both currently private: a shared historical dataset (<code>anonymous-shared-data-v1</code>) and a task-example table (<code>anonymous-task-examples-v1</code>). The shared dataset stores 590{,}166{,}567 swaps once in global time order, with indexes by token and by trader, plus token metadata, launches, replies and transfers. The example table lists wallet–coin samples ordered by first-buy time and keeps evaluator-only outcome columns and a retrospective paper-cohort flag private.</p>
-<p>A signal is a source wallet's observed first buy of a token. The issued signal contains the wallet and token addresses, the trigger trade (price, quoted amount and token quantity) and directly available initial token metadata. Names and symbols come only from an attested creation event; unavailable metadata stays null instead of being filled from later snapshots. Eligible samples require the wallet to have at least 16 prior tokens. The default cohort is the reconstructed paper cohort, drawn with seed 42 and size 200 (<code>--seed 42 --size 200 --paper-sample</code>); other seeds or sizes form separate cohorts.</p>
-<p>Agents obtain further evidence through 18 read-only MCP tools covering token metadata, market summaries, trade and transfer history, replies, launches, OHLCV and candlestick charts, early-buy, bundle and bump evidence, comment-bot counts, wallet rolling returns, closed projects and open positions, and timing context. Coin, wallet and timing are areas of expertise, not access restrictions. Under the <code>agent-autonomy-v2</code> decision protocol the coordinator may decide from the initial observation, investigate directly, or consult optional analysts; only its final Boolean decision is scored.</p>
-<h3 id="sec-3-b"><span class="secno">B.</span> Protocol A: ZeroShot Copy Trading</h3>
-<p>In ZeroShot each requested case becomes one native Harbor task. A fresh agent receives one signal, may query its bound tools, and must return exactly one Boolean decision, <code>{&quot;prediction&quot;: true}</code> for follow and <code>false</code> for skip, within a 300-second wall-clock budget that includes provider and tool latency. Cases run sequentially, and the agent container, context and local workspace are replaced between cases. A genuine timeout or confirmed no-answer is recorded with its own status and scored as no trade; an unresolved infrastructure failure is not treated as a decision.</p>
-<h3 id="sec-3-c"><span class="secno">C.</span> Protocol B: Longitudinal Modeling</h3>
-<p>Modeling asks whether an agent can build a decision rule from history and apply it to unseen chronological signals. The trusted evaluator takes the minimum and maximum event times of eligible signals and draws a cutoff uniformly from the middle half of that time span using the seed. It then samples <span class="math">N</span> distinct signals strictly after the cutoff (restricted to the paper cohort by default) and orders them by event time, block and sample ID. The sample scope never changes the cutoff.</p>
-<p>The session has two stages. During <em>modeling</em>, the agent can query all pre-cutoff history through <code>history_catalog</code> and <code>history_query</code>, analyze local files, fit any model and keep state in its workspace, for up to 1{,}800 seconds; it may call <code>seal_fit</code> to start earlier. During <em>live decisions</em>, the same agent and its fitted state persist. The agent calls <code>current_signal</code>, submits one Boolean with <code>submit_follow</code>, and only a durable in-order submission unlocks the next signal. All <span class="math">N</span> signals share one <span class="math">30N</span>-second window (6{,}000 seconds for <span class="math">N=200</span>). History becomes visible progressively: when a signal is issued, observations strictly before that signal's time, and strictly before its block for block-indexed records, become available. Unlike ZeroShot, Modeling requires all chronological submissions to be accepted before the shared deadline; an incomplete run has no valid complete score.</p>
-<h3 id="sec-3-d"><span class="secno">D.</span> Metrics</h3>
-<p>The evaluator replays each decision on the recorded history. A follow puts $1 into the source wallet's first buy, copies later buys in proportion to $1 divided by the source wallet's first-buy USD amount, and sells the same fraction of the position that the source wallet sold. Let <span class="math">F<sub>i</sub>∈{0,1}</span> be the scored follow decision for signal <span class="math">i</span>, <span class="math">b<sub>i</sub></span> the source wallet's first-buy USD amount, <span class="math">G<sub>i</sub></span> its recorded gross buy cost and <span class="math">P<sub>i</sub></span> its recorded net sell-minus-buy cash flow. Then</p>
+<h2><span class="secno">III.</span> Task, Evidence, and Evaluation Paradigms</h2>
+<h3 id="sec-3-a"><span class="secno">A.</span> Signals and Decision-Time Evidence</h3>
+<p>Each benchmark signal <span class="math">i ∈ {1,…,N}</span> represents a wallet <span class="math">w<sub>i</sub></span> executing its <em>first recorded purchase</em> of a meme-coin token <span class="math">m<sub>i</sub></span> at timestamp <span class="math">T<sub>i</sub></span> with entry USD size <span class="math">b<sub>i</sub> &gt; 0</span>. Before committing to a binary copy decision <span class="math">F<sub>i</sub> ∈ {0,1}</span> (<span class="math">1 = follow</span>, <span class="math">0 = skip</span>), the agent may call 18 point-in-time Model Context Protocol (MCP) tools organized around three evidence pillars (Fig. 1a):</p>
+<ol>
+<li><strong>Coin evidence:</strong> Market capitalization, liquidity and bonding-curve state, launch metadata, comment-bot/reply counts (strictly without raw untrusted reply text by default), and structural risk indicators.</li>
+<li><strong>Wallet evidence:</strong> The triggering wallet's prior completed trades, historical win rate, realized P&amp;L distribution, and holding-duration patterns up to <span class="math">T<sub>i</sub></span>.</li>
+<li><strong>Timing evidence:</strong> Entry price and size <span class="math">b<sub>i</sub></span>, token age since launch, recent order flow, and precomputed financial summaries/candles truncated strictly before <span class="math">T<sub>i</sub></span>.</li>
+</ol>
+<p>The benchmark's default development cohort samples <span class="math">N = 200</span> signals (seed 42, spanning 183 distinct tokens in the paper-aligned sample), with larger multi-seed cohorts planned for formal release.</p>
+<h3 id="sec-3-b"><span class="secno">B.</span> Natural-Copy Economic Replay and Metrics</h3>
+<p>Binary win/loss accuracy fails to capture the economics of copy trading because wallets frequently scale into positions after their initial buy and exit in partial tranches. MEMEBench therefore scores decisions via <em>natural-copy replay</em> (Fig. 1b). When an agent chooses to follow (<span class="math">F<sub>i</sub> = 1</span>), it enters with a normalized <span class="math">$1</span> stake at <span class="math">T<sub>i</sub></span>, establishing a fixed proportional scaling factor <span class="math">1/b<sub>i</sub></span> relative to the wallet's first buy. For every subsequent purchase by <span class="math">w<sub>i</sub></span> in <span class="math">m<sub>i</sub></span> after <span class="math">T<sub>i</sub></span>, the follower invests <span class="math">1/b<sub>i</sub></span> of that purchase; for every subsequent sale, the follower sells the same fraction of its current token inventory as <span class="math">w<sub>i</sub></span>.</p>
+<p>Let <span class="math">G<sub>i</sub></span> denote the wallet's total gross USD purchases in <span class="math">m<sub>i</sub></span> (including <span class="math">b<sub>i</sub></span> and all add-on buys) and <span class="math">P<sub>i</sub></span> denote the wallet's realized USD profit on completed sales under weighted-average cost accounting. The follower's signal-level capital deployed <span class="math">C<sub>i</sub></span>, realized P&amp;L <span class="math">Π<sub>i</sub></span>, cohort totals <span class="math">(C, Π)</span>, and return on investment (<span class="math">ROI</span>) are:</p>
 <div class="equations">
 <div class="eqrow"><span class="eq"><span class="math">C<sub>i</sub></span></span><span class="eq"><span class="math">= F<sub>i</sub> G<sub>i</sub>/b<sub>i</sub>,</span></span><span class="eq"><span class="math">Π<sub>i</sub></span></span><span class="eq"><span class="math">= F<sub>i</sub> P<sub>i</sub>/b<sub>i</sub>,</span></span><span class="eqno">(1)</span></div>
 <div class="eqrow"><span class="eq"><span class="math">C</span></span><span class="eq"><span class="math">= &sum;<sub>i=1</sub><sup>N</sup> C<sub>i</sub>,</span></span><span class="eq"><span class="math">Π</span></span><span class="eq"><span class="math">= &sum;<sub>i=1</sub><sup>N</sup> Π<sub>i</sub>,</span></span><span class="eq"><span class="math">ROI</span></span><span class="eq"><span class="math">= Π/C.</span></span><span class="eqno">(2)</span></div>
 </div>
-<p><span class="math">C</span> is capital deployed (cumulative purchases) and <span class="math">Π</span> is realized P&amp;L. ROI is undefined when <span class="math">C=0</span> and is reported as such, never as zero. The $1 entry is not a cap, and there is no cross-signal capital constraint. The replay uses recorded historical prices and amounts without added fees, slippage or execution delay. The all-follow reference sets <span class="math">F<sub>i</sub>=1</span> for every signal on the same roster. Follow count, agent cost per task and wall-clock time per task are reported alongside; runtime and model costs are tracked separately and not deducted from trading P&amp;L.</p>
+<p>Three properties make these metrics diagnostic: (i) the <span class="math">$1</span> entry is <em>not</em> a capital cap—as Fig. 1b illustrates, a wallet that adds <span class="math">$500</span> after a <span class="math">$100</span> first buy commits <span class="math">C<sub>i</sub> = $6</span> of follower capital, penalizing agents that blindly follow scaling-in losers; (ii) skips and timeouts contribute <span class="math">C<sub>i</sub> = 0</span> and <span class="math">Π<sub>i</sub> = 0</span>, and when <span class="math">C = 0</span>, <span class="math">ROI</span> is explicitly reported as undefined (never zero); and (iii) every cohort is anchored by a deterministic <em>all-follow</em> reference (<span class="math">F<sub>i</sub> = 1</span> for all <span class="math">i</span>) so selective agents can be judged on both absolute P&amp;L and capital efficiency relative to passive copying. API inference cost and mean wall-clock latency per signal are tracked alongside economic return rather than subtracted from trading P&amp;L.</p>
+<h3 id="sec-3-c"><span class="secno">C.</span> Two Evaluation Paradigms: ZeroShot vs. Modeling</h3>
+<p>Autonomous trading agents operate in two fundamentally different regimes, which MEMEBench separates into distinct protocols (Fig. 2):</p>
+<figure class="paper-fig" id="fig-protocols"><img src="figures/fig2_protocols_isolation.svg" alt="Figure 2" loading="lazy"><figcaption><strong>Fig. 2.</strong> MEMEBench's dual evaluation paradigms and protocol-validity boundary. <strong>Protocol A (ZeroShot)</strong> evaluates independent per-signal reasoning with fresh agent contexts and 5-minute deadlines. <strong>Protocol B (Longitudinal Modeling)</strong> allocates up to 30 minutes to fit a policy on historical data (<span class="math">t &lt; T<sub>fit</sub></span>), followed by a sequential chronological live stream (<span class="math">30N</span> seconds) where the as-of boundary advances only upon signal issuance. Both protocols share an evaluator-owned MCP boundary that enforces strict event-time truncation (<span class="math">t &lt; T<sub>i</sub></span>) and independent post-run economic replay.</figcaption></figure>
+<p><strong>Protocol A: ZeroShot Copy Trading.</strong> Each signal <span class="math">i</span> is evaluated in an independent trial with a fresh agent context and a 5-minute wall-clock deadline. The agent inspects <span class="math">t &lt; T<sub>i</sub></span> via MCP tools and outputs <span class="math">F<sub>i</sub> ∈ {0,1}</span> without cross-signal memory. ZeroShot isolates per-case financial reasoning, tool-use discipline, and manipulation detection.</p>
+<p><strong>Protocol B: Longitudinal Modeling.</strong> A single persistent agent first receives a historical training split (<span class="math">t &lt; T<sub>fit</sub></span>) and up to 1{,}800 seconds (30 minutes) to explore data, fit statistical or programmatic models, and calibrate decision thresholds in a local Python environment (NumPy, pandas, scikit-learn, SQLite). It then enters a chronological live phase over <span class="math">N</span> ordered signals (<span class="math">T<sub>1</sub> &lt; T<sub>2</sub> &lt; … &lt; T<sub>N</sub></span>) under a shared <span class="math">30N</span>-second budget. Crucially, the observable history boundary advances strictly when the next signal <span class="math">T<sub>k</sub></span> is issued—never upon submission—testing whether an agent can translate historical modeling into fast, calibrated online decisions. Because the Modeling roster and timing regime differ from ZeroShot, each protocol is compared against its own all-follow reference rather than pooled directly.</p>
+<h3 id="sec-3-d"><span class="secno">D.</span> Evaluation Integrity and Point-in-Time Semantics</h3>
+<p>Benchmark scores support capability claims only when the evaluation protocol prevents silent leakage [<a href="#ref-9">9</a>]. MEMEBench enforces point-in-time validity at the evaluator boundary rather than relying on prompt compliance. Every MCP tool call is structurally bound to the active signal's <span class="math">(w<sub>i</sub>, m<sub>i</sub>, T<sub>i</sub>)</span>: events must strictly precede <span class="math">T<sub>i</sub></span> (and the trigger block where available), catalog metadata requires a known pre-cutoff fetch timestamp, token graduation status and reserves are recomputed as of <span class="math">T<sub>i</sub></span>, replies require <span class="math">texttt{reply<sub>t</sub>imestamp} &lt; T<sub>i</sub></span>, and all retrospective outcome columns are excluded from model-facing views.</p>
+<p>Operationally, runs execute inside isolated Harbor [<a href="#ref-30">30</a>] containers on a private network: only the evaluator-owned MCP sidecar mounts the read-only historical dataset, while the disposable agent container holds no raw data, labels, or web-search access; after the agent halts, an independent verifier records aggregate scorecards linked to code commits, hashed rosters, and execution metadata. This lightweight isolation design keeps engineering overhead out of the agent's task while ensuring that reported P&amp;L reflects genuine decision-time reasoning.</p>
 </section>
 <section id="sec-4">
-<h2><span class="secno">IV.</span> Container-Isolated Evaluation Architecture</h2>
-<h3 id="sec-4-a"><span class="secno">A.</span> Native Harbor Containers</h3>
-<p>While a participant is active, two containers run on a private network: Harbor's disposable <code>main</code> agent container and an evaluator-owned <code>mcp-server</code> container (Fig. 1). Only the MCP container receives read-only mounts of the shared data and task examples, and of the private roster in Modeling. The agent receives its requested query files and the configured native runtime login; it has no raw dataset, host directories, Docker socket or elevated capabilities. The sidecar port is not exposed on the host. Real native providers need outbound access to the model provider, so the agent is not an offline environment; web search and other external retrieval are disabled by policy.</p>
-<div class="tablewrap" id="tab-resources">
-<table>
-<caption><strong>Table II.</strong> Fixed local resource ceilings, independent of host capacity.</caption>
-<thead><tr>
-<th scope="col" class="a-l">Container</th>
-<th scope="col" class="a-c">Dataset mount</th>
-<th scope="col" class="a-c">vCPU</th>
-<th scope="col" class="a-c">RAM</th>
-</tr></thead><tbody>
-<tr>
-<th scope="row" class="a-l">MCP and evaluator</th>
-<td class="a-c">read-only</td>
-<td class="a-c">2</td>
-<td class="a-c">8 GiB</td>
-</tr>
-<tr>
-<th scope="row" class="a-l">Agent (<code>main</code>)</th>
-<td class="a-c">none</td>
-<td class="a-c">1</td>
-<td class="a-c">6 GiB</td>
-</tr>
-<tr>
-<th scope="row" class="a-l">Post-run verifier</th>
-<td class="a-c">none</td>
-<td class="a-c">1</td>
-<td class="a-c">1 GiB</td>
-</tr>
-</tbody>
-</table></div>
-<p>ZeroShot keeps one MCP container for a batch and replaces the agent and its private role bindings on every trial. Modeling keeps one persistent agent and one evaluator for the whole fit-and-live session. Scoring runs in the sidecar after Harbor stops the participant. A fresh verifier container with a separate environment then receives only the aggregate result from the sidecar and never mounts the dataset. Participant and MCP swap ceilings equal their RAM limits. Image builds and container setup are outside the timed agent phase.</p>
-<figure class="arch" id="fig-arch">
-<div class="arch-grid">
-  <div class="arch-net"><span class="arch-net-label">private Docker network</span>
-    <div class="arch-box arch-agent"><strong>Agent container</strong> (<code>main</code>)<br>1 vCPU / 6 GiB<br>model + harness, local <code>/work</code><br>no dataset, no host socket</div>
-    <div class="arch-arrows"><span>MCP calls, decision →</span><span>← signal, summaries, <code>/query</code> files</span></div>
-    <div class="arch-box arch-mcp"><strong>MCP and evaluator</strong><br><code>mcp-server</code>, 2 vCPU / 8 GiB<br>cutoff filter, evidence masks<br>seals decisions, scores after stop</div>
-  </div>
-  <div class="arch-arrows arch-mount"><span>← read-only mount</span></div>
-  <div class="arch-box arch-data"><strong>Private releases</strong><br>shared data V1<br>task examples V1<br>(+ private roster)</div>
-  <div class="arch-box arch-score"><strong>Scorecard</strong><br><code>results.json</code>, <code>code_commit</code>, receipts, SHA-256</div>
-  <div class="arch-arrows arch-back"><span>←</span></div>
-  <div class="arch-box arch-ver"><strong>Separate verifier</strong><br>1 vCPU / 1 GiB, aggregate result only<br><span class="arch-note">↑ after agent stops</span></div>
-  <div class="arch-box arch-zs"><strong>ZeroShot</strong><br>fresh agent per case, 300 s per case</div>
-  <div class="arch-box arch-md"><strong>Modeling</strong><br>one persistent agent; fit ≤ 1,800 s; live ≤ 30<em>N</em> s; history advances per signal</div>
-</div>
-<figcaption><strong>Fig. 1.</strong> MEMEBench native Harbor execution. The agent reaches evidence only through the evaluator-owned MCP container, which enforces the decision-time cutoff; the dataset is mounted read-only on the trusted side only. Scoring happens after the agent stops, and a separate verifier receives only the aggregate result. The lower row contrasts how the two protocols use the agent container.</figcaption>
-</figure>
-<h3 id="sec-4-b"><span class="secno">B.</span> Preventing Future-Information Leakage</h3>
-<p>Every tool is bound to the issued wallet, token and cutoff; the agent cannot choose a later cutoff or another token or wallet. Except for attested issuance identity, events must precede the trigger timestamp and, where blocks exist, the trigger block. The trigger itself is visible only through the signal. Catalog metadata requires a snapshot with a known fetch time strictly before the decision. Graduation time, block and reserves are exposed only once graduation precedes the cutoff, and the derived <code>graduated</code> flag is computed as of the cutoff. Replies are included only when <code>reply_timestamp</code> <span class="math">&lt;T</span>, so a reply exactly at the cutoff is excluded. Outcome columns, the retrospective paper flag and later metadata snapshots never enter model-facing samples. In Modeling, the history boundary advances only when the next signal is actually issued, never on a submission or an unissued signal. This is event-time replay; it does not claim that historical observation or ingestion times were established independently.</p>
-<h3 id="sec-4-c"><span class="secno">C.</span> Reproducibility and Contributions</h3>
-<p>Each scorecard records the execution revision in <code>code_commit</code> together with dataset, queue, system, configuration, protocol and metric fields. The launcher stores <code>resources.json</code> with architecture, CPU model, logical cores, concurrency, image IDs and observed limits, and a hashed batch plan binds the roster and effective instruction. A <code>--dry-run</code> verifies the release, produces the ordered roster and validates every generated task without model requests. Contributors submit aggregate <code>results.json</code> files that conform to the published schema, with the SHA-256 of the file in the pull-request description; reviewers compare it with the saved execution output. Matching hashes show file equality, not that the declared model ran, so code and execution review remain necessary.</p>
+<h2><span class="secno">IV.</span> Multi-Axis Visualizations and Pilot Diagnostics</h2>
+<p>A central lesson from recent trading and crypto benchmarks [<a href="#ref-4">4</a>, <a href="#ref-8">8</a>, <a href="#ref-5">5</a>] is that a single scalar leaderboard hides <em>how</em> and <em>why</em> agents succeed or fail. MEMEBench therefore pairs its formal tables with two visual diagnostic layers: a <strong>multi-axis Pareto leaderboard</strong> (Fig. 3) and <strong>controlled ablation rasters</strong> for RQ1–RQ3 (Figs. 4–5).</p>
+<p><em>Important data-scope disclosure.</em> All plots in this section visualize the <strong>preliminary 200-signal pilot snapshot</strong> currently published on the live MEMEBench site (seed 42, <span class="math">N=200</span>, comprising 15 ZeroShot historical V9 runs across five models and three harnesses, 3 historical Harbor-Relay runs on GPT-6 Luna, 1 native Modeling v6 dynamic-<span class="math">T</span> run on Luna, and the two deterministic all-follow references). These pilot figures are presented to demonstrate the benchmark's multi-axis analytical views and surface concrete hypotheses; they belong to earlier protocol revisions and are <em>not</em> pooled into the formal full-scale native direct-P&amp;L tables in Section V.</p>
+<h3 id="sec-4-a"><span class="secno">A.</span> Multi-Axis Pareto Leaderboard (Homepage View)</h3>
+<p>Fig. 3 reproduces the two primary trade-off planes from the MEMEBench live leaderboard: <strong>(a) Realized P&amp;L vs. Capital Deployed</strong> and <strong>(b) Realized P&amp;L vs. Mean Decision Latency</strong>. Plotting both planes reveals three insights that a single P&amp;L ranking would obscure:</p>
+<figure class="paper-fig" id="fig-pareto"><img src="figures/fig3_leaderboard_pareto.svg" alt="Figure 3" loading="lazy"><figcaption><strong>Fig. 3.</strong> <strong>Preliminary 200-signal pilot snapshot</strong> of the MEMEBench multi-axis leaderboard (15 ZeroShot V9 runs across 5 models <span class="math">×</span> 3 harnesses, 3 historical Harbor-Relay Luna runs, 1 Modeling v6 Luna run, and deterministic all-follow references; formal native direct-P&amp;L runs pending in Tables II–III). Solid polyline traces the empirical upper-left Pareto frontier over ZeroShot V9 runs. <strong>(a)</strong> Selective agents achieve higher capital efficiency (ROI) than ZeroShot All-follow (<span class="math">$402.46</span> deployed, <span class="math">+$29.17</span> P&amp;L, <span class="math">+7.25%</span> ROI), while Harbor-Relay shifts Luna's copying regime dramatically (77–109 vs. 4–18 copies). <strong>(b)</strong> Latency–return trade-offs separate fast selective configurations (e.g., Pi/Codex on Terra and Astra, 19–33 s/signal) from slower Simple loops (46–60 s/signal).</figcaption></figure>
+<ol>
+<li><strong>Capital efficiency vs. absolute P&amp;L.</strong> On the 200-signal ZeroShot cohort, passive all-follow deploys <span class="math">$402.46</span> to earn <span class="math">+$29.17</span> (<span class="math">+7.25%</span> ROI; 92 profitable, 106 losing, 2 flat signals). Several selective V9 agents sit far above the <span class="math">7.25%</span> ROI ray on the empirical Pareto frontier: <code>Simple+Step-5</code> copies only 8 signals (<span class="math">$8.00</span> capital) yet earns <span class="math">+$14.04</span> (<span class="math">+175.5%</span> ROI); <code>Codex+Terra</code> earns <span class="math">+$20.02</span> on <span class="math">$77.57</span> (<span class="math">+25.8%</span> ROI); <code>Pi+Astra</code> earns <span class="math">+$27.61</span> on <span class="math">$131.36</span> (<span class="math">+21.0%</span> ROI); and <code>Codex+Step-5</code> slightly exceeds all-follow P&amp;L (<span class="math">+$29.66</span>) with 62% less capital (<span class="math">$153.26</span>, <span class="math">+19.4%</span> ROI). Conversely, <code>Modeling v6 (Simple+Luna)</code> skips all 200 signals (<span class="math">$0</span> capital, 3.39 s/signal), illustrating that longitudinal modeling can collapse into degenerate abstention without calibrated thresholds.</li>
+<li><strong>Latency–return frontier.</strong> Fig. 3b shows that longer deliberation does not monotonically improve P&amp;L: Pi and Codex harnesses cluster between 17–45 s/signal and dominate the upper-left frontier, whereas Simple loops require 46–60 s/signal and often earn lower P&amp;L for the same backbone model.</li>
+<li><strong>Protocol shifts are non-poolable.</strong> Comparing the hollow markers (historical Harbor-Relay on GPT-6 Luna) against solid Luna markers (V9) shows that changing the execution relay alone lifts Luna's follow count from 4–18 copies (<span class="math">$6.66</span>–<span class="math">$53.10</span> deployed) to 77–109 copies (<span class="math">$168.95</span>–<span class="math">$220.50</span> deployed) and flips Codex+Luna from <span class="math">-$4.49</span> to <span class="math">+$21.83</span>. This empirical sensitivity directly justifies MEMEBench's strict separation of protocol revisions.</li>
+</ol>
+<h3 id="sec-4-b"><span class="secno">B.</span> Diagnostic Research Questions (RQ1–RQ4)</h3>
+<p>To move beyond leaderboard rankings toward causal attribution, MEMEBench defines four controlled research questions over matched cohorts:</p>
+<ul>
+<li><strong>RQ1 (Evidence Attribution):</strong> Which decision-time evidence categories actually drive copy-trading behavior and P&amp;L? Keeping model and harness fixed, the evaluator withholds one category at a time: <em>name &amp; symbol</em>, <em>reply data</em>, <em>derived finance</em> (precomputed summaries and charts, while retaining raw trades), or <em>basic launch metadata</em>.</li>
+<li><strong>RQ2 (Harness Sensitivity):</strong> Holding model, prompt, evidence, and cohort fixed, how strongly does the agent scaffold (<em>Simple</em>, <em>Pi</em>, <em>Codex SDK</em>) alter individual trade selections and realized returns?</li>
+<li><strong>RQ3 (Model Capability &amp; Tail Concentration):</strong> Holding harness fixed, how do model generations differ in selectivity, overlap, and exposure to heavy-tail winners?</li>
+<li><strong>RQ4 (Repeatability):</strong> Across three independent runs of each frozen configuration (six Luna combinations: 3 harnesses <span class="math">×</span> 2 protocols), how stable are copy decisions and economic outcomes under stochastic decoding?</li>
+</ul>
+<p>Paired comparisons use mint-cluster bootstrap confidence intervals (10{,}000 resamples over the 183 distinct tokens) to account for shared-token correlation without conflating case-mix uncertainty with run-to-run variance.</p>
+<h3 id="sec-4-c"><span class="secno">C.</span> Pilot Signals from RQ1–RQ3</h3>
+<p>Figs. 4 and 5 visualize the preliminary 200-signal pilot diagnostics from the live Progress study, surfacing three striking behavioral patterns that motivate our formal full-scale experiments:</p>
+<figure class="paper-fig" id="fig-q1"><img src="figures/fig4_q1_evidence_ablation.svg" alt="Figure 4" loading="lazy"><figcaption><strong>Fig. 4.</strong> <strong>Preliminary pilot RQ1 evidence ablation</strong> (Simple + GPT-6 Luna, <span class="math">N=200</span>, matched seed-42 cohort; formal native direct-P&amp;L study pending in Table IV). <strong>(a)</strong> Diverging per-signal decision flips (<em>Follow<span class="math">→</span>Skip</em> vs. <em>Skip<span class="math">→</span>Follow</em>) and resulting follow rates relative to Full Evidence (18/200 = 9.0%). Asterisk (<span class="math">*</span>) marks the sole shift whose 95% mint-cluster bootstrap CI excludes zero (Derived finance: <span class="math">[-12.32, -3.96]</span> pp). Hiding Name &amp; symbol leaves aggregate rate nearly unchanged (<span class="math">-0.5</span> pp) yet flips 21 individual trades. <strong>(b)</strong> Resulting realized P&amp;L, ROI, and capital deployed <span class="math">C</span> across masks.</figcaption></figure>
+<p><strong>Finding 1 (RQ1): Precomputed financial summaries dominate action, while name masking hides 21-trade churn.</strong> As Fig. 4a shows, with full evidence Simple+Luna copies 18/200 signals (9.0%, <span class="math">+$2.16</span> P&amp;L). Withholding <em>derived finance</em> collapses copying to 2/200 (1.0%, <span class="math">-8.0</span> pp; 95% CI <span class="math">[-12.32, -3.96]</span> pp) even though the agent retains full access to raw trade histories and Python—indicating that agents heavily rely on pre-digested financial features rather than recomputing metrics from raw logs. Conversely, withholding <em>reply data</em> raises copying to 28/200 (14.0%, <span class="math">+$2.86</span>), suggesting that comment-bot statistics act primarily as a cautionary filter. Most subtly, withholding <em>name &amp; symbol</em> moves the aggregate follow rate by only <span class="math">-0.5</span> pp (18 to 17 copies), yet causes <strong>21 individual decision flips</strong> (11 dropped, 10 added) and reverses P&amp;L from <span class="math">+$2.16</span> to <span class="math">-$1.15</span> (Fig. 4b).</p>
+<figure class="paper-fig" id="fig-q2q3"><img src="figures/fig5_q2_q3_agreement.svg" alt="Figure 5" loading="lazy"><figcaption><strong>Fig. 5.</strong> <strong>Preliminary pilot RQ2 harness divergence and RQ3 model overlap</strong> across the matched 200-signal cohort (formal native runs pending in Table IV). <strong>(a) RQ2 (same model: GPT-6 Luna):</strong> Across all 26 signals copied by at least one harness, 24 are solo picks and <em>zero</em> are copied by all three harnesses (174 unanimous skips). <strong>(b) RQ3 (same harness: Simple):</strong> Across 53 active signals, GPT-6.2 Sol's picks are nearly a strict subset of GPT-6.3 Astra's (25/27 overlap), whereas Astra's <span class="math">+$18.77</span> profit edge over Luna concentrates in just two heavy-tail trades.</figcaption></figure>
+<p><strong>Finding 2 (RQ2): Harness scaffolding is a first-order determinant of trade selection.</strong> Fig. 5a displays every signal copied by Simple (18 copies, <span class="math">+$2.16</span>), Pi (4 copies, <span class="math">+$0.31</span>), or Codex (6 copies, <span class="math">-$4.49</span>) when running the exact same GPT-6 Luna model, prompt, and 18 MCP tools. While all three agree on 174 unanimous skips, <strong>24 of the 26 copied trades are picked by only a single harness</strong>, and <strong>not a single signal is copied by all three</strong>. Evaluating a model under one undocumented scaffold therefore fails to characterize its underlying trading capability.</p>
+<p><strong>Finding 3 (RQ3): Model expansion exhibits nested overlap but extreme heavy-tail P&amp;L concentration.</strong> Holding Simple fixed (Fig. 5b), copying expands monotonically from Luna (18, 9.0%) to Sol (27, 13.5%) to Astra (42, 21.0%; <span class="math">+12.0</span> pp over Luna, 95% CI <span class="math">[+5.58, +18.45]</span> pp). Sol's selections are nearly nested inside Astra's (25 of 27 shared), whereas Luna and Astra share only 8 picks. Crucially, Astra's <span class="math">+$18.77</span> P&amp;L lead over Luna (<span class="math">+$20.92</span> vs. <span class="math">+$2.16</span>) originates almost entirely from <strong>two heavy-tail trades</strong>: excluding those two cases in a sensitivity check puts Astra <span class="math">$0.47</span> behind Luna, and all paired P&amp;L bootstrap intervals include zero. This demonstrates why meme-coin benchmarks must pair aggregate P&amp;L with tail-concentration checks and larger formal cohorts (<span class="math">N &gt; 200</span>).</p>
 </section>
 <section id="sec-5">
-<h2><span class="secno">V.</span> Experimental Setup</h2>
-<h3 id="sec-5-a"><span class="secno">A.</span> Models, Harnesses and Reference</h3>
-<p>The formal native configurations pair GPT-6 Luna at medium reasoning effort with three harnesses: <em>Simple</em>, an explicit reference Responses loop with a local shell tool; <em>Pi</em>, which uses its native session defaults; and <em>Codex SDK</em>, which uses its native tools inside the outer container. Simple profiles for GPT-6.2 Sol and GPT-6.3 Astra are also part of the model comparison. The agent's local analysis environment includes Python, NumPy, pandas, scikit-learn and SQLite. The deterministic all-follow policy is the economic reference on the same roster.</p>
-<h3 id="sec-5-b"><span class="secno">B.</span> Research Questions</h3>
-<ul>
-<li><strong>RQ1 (evidence).</strong> Which MCP evidence changes copy-trading decisions? With Simple and Luna fixed, four evaluator-side masks withhold one category at a time: name and symbol; comments; derived financial summaries and charts; basic launch metadata.</li>
-<li><strong>RQ2 (harness).</strong> With Luna, prompts, evidence and cohort fixed, how do Simple, Pi and Codex SDK differ?</li>
-<li><strong>RQ3 (model).</strong> With Simple fixed, how do Luna, Sol and Astra differ?</li>
-<li><strong>RQ4 (repeatability).</strong> For each of six Luna combinations (three harnesses <span class="math">×</span> two protocols), how much do three independent runs of the same frozen configuration vary in decisions and economics?</li>
-</ul>
-<p>RQ1–RQ3 use the ZeroShot seed-42, 200-case paper cohort. Paired comparisons use mint-cluster bootstrap intervals, which describe case mix rather than run-to-run variability.</p>
-<h3 id="sec-5-c"><span class="secno">C.</span> Environment</h3>
-<p>Formal runs use local native Harbor 0.15.0 on a Linux Docker host with the ceilings in Table II. A hosted Kaggle entry accepts the same two mounted releases, but hosted native Harbor registration is not yet verified; hosted results will be reported only after the hosted service can represent the seeded job lifecycle and pinned mounts.</p>
-</section>
-<section id="sec-6">
-<h2><span class="secno">VI.</span> Results and Analysis</h2>
-<p>All formal cells are placeholders. They will be filled only from native direct-P&amp;L runs: ZeroShot instruction <code>paper-aligned-copy-pnl-v5-zeroshot-initial-metadata</code> and Modeling instruction <code>paper-aligned-copy-pnl-v6-modeling-dynamic-t</code>. Earlier V9, relay and retired fixed-cutoff Modeling results belong to different conditions and are not entered here.</p>
+<h2><span class="secno">V.</span> Formal Experimental Protocol and Result Tables</h2>
+<h3 id="sec-5-a"><span class="secno">A.</span> Formal Configuration</h3>
+<p>The formal benchmark suite evaluates GPT-6 Luna (medium reasoning effort) across all three harnesses (<em>Simple</em>, <em>Pi</em>, <em>Codex SDK</em>) under both ZeroShot and Modeling protocols, plus Simple profiles for GPT-6.2 Sol and GPT-6.3 Astra for cross-model comparison, all anchored against deterministic all-follow references on the same rosters. All agents share the same 18 point-in-time MCP tools, local Python data-science stack, and strict no-web-search policy inside Harbor 0.15.0.</p>
+<h3 id="sec-5-b"><span class="secno">B.</span> Unpooled Formal Result Tables</h3>
+<p>To maintain strict protocol comparability, every formal cell in Tables II–IV is reserved (<span class="tbd">[TBD]</span>) exclusively for upcoming <strong>native direct-P&amp;L</strong> runs (ZeroShot instruction <code>paper-aligned-copy-pnl-v5-zeroshot-initial-metadata</code> and Modeling instruction <code>paper-aligned-copy-pnl-v6-modeling-dynamic-t</code>, <span class="math">N ≥ 200</span>, seed 42, plus expanded cohorts and 3-repeat RQ4 runs). None of the historical V9 or Harbor-Relay pilot numbers from Section IV are entered into these formal tables.</p>
 <div class="tablewrap" id="tab-zs">
 <table>
-<caption><strong>Table III.</strong> ZeroShot copy-trading results. Pending formal native direct-P&amp;L runs (native direct-P&amp;L, <span class="math">N ≥ 200</span>, seed 42; larger cohorts reported separately). ROI is undefined when capital is zero.</caption>
+<caption><strong>Table II.</strong> Formal ZeroShot copy-trading results. Reserved for unpooled native direct-P&amp;L runs (<span class="math">N ≥ 200</span>, seed 42; larger cohorts reported separately). ROI is undefined when capital deployed <span class="math">C = 0</span>.</caption>
 <thead><tr>
 <th scope="col" class="a-l">Model</th>
 <th scope="col" class="a-l">Harness</th>
@@ -358,7 +358,7 @@
 </table></div>
 <div class="tablewrap" id="tab-mod">
 <table>
-<caption><strong>Table IV.</strong> Modeling protocol results. Pending formal runs under the dynamic as-of v6 protocol (seed 42, <span class="math">N ≥ 200</span>, fit <span class="math">≤</span> 1{,}800 s, shared live window <span class="math">30N</span> s). Only complete timely ledgers are scored. The Modeling roster differs from ZeroShot.</caption>
+<caption><strong>Table III.</strong> Formal Longitudinal Modeling results. Reserved for dynamic as-of v6 runs (seed 42, <span class="math">N ≥ 200</span>, fit <span class="math">≤ 1,800</span> s, shared live window <span class="math">30N</span> s). Only complete timely ledgers are scored; roster differs from ZeroShot.</caption>
 <thead><tr>
 <th scope="col" class="a-l">Model</th>
 <th scope="col" class="a-l">Harness</th>
@@ -420,11 +420,11 @@
 </table></div>
 <div class="tablewrap" id="tab-rq">
 <table>
-<caption><strong>Table V.</strong> Ablation and repeatability summary (RQ1–RQ4). Pending formal native direct-P&amp;L runs; RQ4 uses three independent runs per combination.</caption>
+<caption><strong>Table IV.</strong> Formal diagnostic ablation and repeatability summary (RQ1–RQ4). Reserved for unpooled native direct-P&amp;L runs; RQ4 aggregates three independent runs per frozen configuration.</caption>
 <thead><tr>
 <th scope="col" class="a-l">Question</th>
 <th scope="col" class="a-l">Condition</th>
-<th scope="col" class="a-l">Task</th>
+<th scope="col" class="a-l">Protocol</th>
 <th scope="col" class="a-l">Comparison</th>
 <th scope="col" class="a-r"><span class="math">Δ</span> Followed (pp)</th>
 <th scope="col" class="a-r"><span class="math">Δ</span> P&amp;L (USD)</th>
@@ -432,16 +432,16 @@
 </tr></thead><tbody>
 <tr>
 <th scope="row" class="a-l">RQ1</th>
-<td class="a-l">full evidence</td>
+<td class="a-l">Full evidence</td>
 <td class="a-l">ZeroShot</td>
-<td class="a-l">control</td>
+<td class="a-l">Control</td>
 <td class="a-r">—</td>
 <td class="a-r">—</td>
 <td class="a-r">—</td>
 </tr>
 <tr>
 <th scope="row" class="a-l">RQ1</th>
-<td class="a-l">no name/symbol</td>
+<td class="a-l">No name &amp; symbol</td>
 <td class="a-l">ZeroShot</td>
 <td class="a-l">vs. full</td>
 <td class="a-r"><span class="tbd">[TBD]</span></td>
@@ -450,7 +450,7 @@
 </tr>
 <tr>
 <th scope="row" class="a-l">RQ1</th>
-<td class="a-l">no comments</td>
+<td class="a-l">No reply data</td>
 <td class="a-l">ZeroShot</td>
 <td class="a-l">vs. full</td>
 <td class="a-r"><span class="tbd">[TBD]</span></td>
@@ -459,7 +459,7 @@
 </tr>
 <tr>
 <th scope="row" class="a-l">RQ1</th>
-<td class="a-l">no derived finance</td>
+<td class="a-l">No derived finance</td>
 <td class="a-l">ZeroShot</td>
 <td class="a-l">vs. full</td>
 <td class="a-r"><span class="tbd">[TBD]</span></td>
@@ -468,7 +468,7 @@
 </tr>
 <tr>
 <th scope="row" class="a-l">RQ1</th>
-<td class="a-l">no basic metadata</td>
+<td class="a-l">No basic metadata</td>
 <td class="a-l">ZeroShot</td>
 <td class="a-l">vs. full</td>
 <td class="a-r"><span class="tbd">[TBD]</span></td>
@@ -479,7 +479,7 @@
 <th scope="row" class="a-l">RQ2</th>
 <td class="a-l">Pi vs. Simple (Luna)</td>
 <td class="a-l">ZeroShot</td>
-<td class="a-l">paired</td>
+<td class="a-l">Paired</td>
 <td class="a-r"><span class="tbd">[TBD]</span></td>
 <td class="a-r"><span class="tbd">[TBD]</span></td>
 <td class="a-r"><span class="tbd">[TBD]</span></td>
@@ -488,7 +488,7 @@
 <th scope="row" class="a-l">RQ2</th>
 <td class="a-l">Codex SDK vs. Simple (Luna)</td>
 <td class="a-l">ZeroShot</td>
-<td class="a-l">paired</td>
+<td class="a-l">Paired</td>
 <td class="a-r"><span class="tbd">[TBD]</span></td>
 <td class="a-r"><span class="tbd">[TBD]</span></td>
 <td class="a-r"><span class="tbd">[TBD]</span></td>
@@ -497,7 +497,7 @@
 <th scope="row" class="a-l">RQ3</th>
 <td class="a-l">Sol vs. Luna (Simple)</td>
 <td class="a-l">ZeroShot</td>
-<td class="a-l">paired</td>
+<td class="a-l">Paired</td>
 <td class="a-r"><span class="tbd">[TBD]</span></td>
 <td class="a-r"><span class="tbd">[TBD]</span></td>
 <td class="a-r"><span class="tbd">[TBD]</span></td>
@@ -506,7 +506,7 @@
 <th scope="row" class="a-l">RQ3</th>
 <td class="a-l">Astra vs. Luna (Simple)</td>
 <td class="a-l">ZeroShot</td>
-<td class="a-l">paired</td>
+<td class="a-l">Paired</td>
 <td class="a-r"><span class="tbd">[TBD]</span></td>
 <td class="a-r"><span class="tbd">[TBD]</span></td>
 <td class="a-r"><span class="tbd">[TBD]</span></td>
@@ -515,7 +515,7 @@
 <th scope="row" class="a-l">RQ4</th>
 <td class="a-l">Luna <span class="math">×</span> {Simple, Pi, Codex SDK}</td>
 <td class="a-l">ZeroShot</td>
-<td class="a-l">3 runs</td>
+<td class="a-l">3 repeats</td>
 <td class="a-r"><span class="tbd">[TBD]</span></td>
 <td class="a-r"><span class="tbd">[TBD]</span></td>
 <td class="a-r"><span class="tbd">[TBD]</span></td>
@@ -524,60 +524,59 @@
 <th scope="row" class="a-l">RQ4</th>
 <td class="a-l">Luna <span class="math">×</span> {Simple, Pi, Codex SDK}</td>
 <td class="a-l">Modeling</td>
-<td class="a-l">3 runs</td>
+<td class="a-l">3 repeats</td>
 <td class="a-r"><span class="tbd">[TBD]</span></td>
 <td class="a-r"><span class="tbd">[TBD]</span></td>
 <td class="a-r"><span class="tbd">[TBD]</span></td>
 </tr>
 </tbody>
 </table></div>
-<p class="reading"><em>Reading Table III.</em> The table asks whether agents earn more realized P&amp;L than skipping, and how their P&amp;L and ROI compare with following every signal. A system can have high P&amp;L with low ROI by deploying more capital, so both columns and the Pareto view over P&amp;L, ROI, cost and time should be read together. <em>[Pending formal full-scale runs.]</em></p>
-<p class="reading"><em>Reading Table IV.</em> The table asks whether a fitted strategy improves on independent decisions. Because the Modeling roster and time budget differ from ZeroShot, cross-protocol comparisons must be qualitative and tied to each protocol's own all-follow reference. <em>[Pending formal full-scale runs.]</em></p>
-<p class="reading"><em>Reading Table V.</em> RQ1 attributes decision and P&amp;L changes to withheld evidence; masks act on supplied evidence, and indirect clues may remain. RQ2 and RQ3 separate harness and model effects under matched controls. RQ4 reports three-way agreement and the spread of P&amp;L across repeats, which is descriptive and not a ranking. <em>[Pending formal full-scale runs.]</em></p>
+<p><em>Analytical protocol for completed tables.</em> Once formal native runs complete, Table II will test whether selective agents achieve positive P&amp;L and Pareto-dominate ZeroShot all-follow in capital efficiency; Table III will test whether historical fitting improves live P&amp;L and avoids the degenerate zero-copy collapse seen in pilot Modeling v6; and Table IV will verify whether the pilot patterns in Figs. 4–5—derived-finance reliance, name-masking churn, solo-pick harness divergence, and heavy-tail concentration—hold under native direct-P&amp;L and larger cohorts, while quantifying run-to-run variance via RQ4.</p>
+</section>
+<section id="sec-6">
+<h2><span class="secno">VI.</span> Threats to Validity, Limitations, and Ethics</h2>
+<p><strong>Heavy-tail sample variance and regime dependence.</strong> As our RQ3 pilot analysis illustrates, meme-coin returns are highly skewed: two out of 200 trades can swing cumulative P&amp;L by nearly <span class="math">$20</span>. Single-period 200-signal cohorts therefore provide strong statistical power for behavioral follow-rate shifts but wide confidence intervals for dollar P&amp;L, motivating multi-seed and larger-cohort expansion.</p>
+<p><strong>Execution realism.</strong> Natural-copy replay uses recorded on-chain prices without transaction fees, MEV/priority tips, slippage, or execution latency. Because meme-coin pools are thin, real-world returns for larger stakes would degrade relative to idealized proportional replay; our replay thus represents an upper-bound economic signal for decision quality rather than a live trading simulator.</p>
+<p><strong>Event-time vs. observation-time fidelity.</strong> Strict event-time cutoffs prevent post-<span class="math">T<sub>i</sub></span> trades and metadata from leaking, but event timestamps do not independently certify historical RPC ingestion delay. In addition, wall-clock latency varies with host hardware and provider load, and hosted cloud execution (e.g., Kaggle) remains pending verification.</p>
+<p><strong>Ethical considerations.</strong> MEMEBench is a historical research benchmark: it places no real trades and is not investment advice. On-chain wallet addresses can be linkable to real entities, and raw token reply text is treated as untrusted adversarial input and withheld by default. Public release of underlying snapshots remains subject to data-source rights.</p>
 </section>
 <section id="sec-7">
-<h2><span class="secno">VII.</span> Threats to Validity, Limitations, and Ethical Considerations</h2>
-<p><strong>Sample and market period.</strong> Current cohorts contain 200 signals from one historical period; results may depend on market regime and on the reconstructed paper cohort. Larger cohorts and additional seeds are planned.</p>
-<p><strong>Execution realism.</strong> The replay uses recorded prices without added fees, slippage, latency or price impact. Meme-coin markets are thin, so real copier returns could differ, especially for larger stakes.</p>
-<p><strong>Protocol evolution.</strong> Instruction, evidence and history-interface changes define separate conditions. Scores from earlier protocols are preserved as historical evidence and are not pooled with current runs.</p>
-<p><strong>Platform limits.</strong> Timing depends on host hardware and co-location. Hosted Kaggle execution of native Harbor is not yet verified.</p>
-<p><strong>Ethics.</strong> MEMEBench is a historical simulation for research. It is not investment advice and places no trades. The releases are currently private; public release depends on source rights, and wallet addresses can be linkable. Reply text is treated as untrusted data.</p>
-</section>
-<section id="sec-8">
-<h2><span class="secno">VIII.</span> Conclusion</h2>
-<p>MEMEBench evaluates LLM agents on on-chain meme-coin copy trading with decision-time evidence, realized replay P&amp;L and two protocols that separate independent decisions from longitudinal modeling, all inside isolated containers. This working draft fixes the design and the structure of the result tables. The next step is to complete the formal native direct-P&amp;L runs, including larger cohorts and the RQ1–RQ4 studies, and to fill the tables without mixing historical conditions.</p>
+<h2><span class="secno">VII.</span> Conclusion</h2>
+<p>We introduced <strong>MEMEBench</strong>, a point-in-time economic benchmark for autonomous LLM agents on on-chain meme-coin copy trading. By pairing proportional natural-copy cash-flow replay with dual ZeroShot and longitudinal Modeling protocols, strict evaluator-side leakage prevention, and multi-axis Pareto and diagnostic visualizations, MEMEBench shifts financial agent evaluation away from static accuracy toward capital-weighted economic judgment. Preliminary 200-signal pilot visualizations already expose critical methodological hazards—hidden decision churn under metadata masking, stark harness divergence on identical models, and heavy-tail profit concentration—that single-number leaderboards miss. Completing the unpooled formal native direct-P&amp;L runs and larger cohorts in Tables II–IV is our immediate next step.</p>
 </section>
     <section id="references">
 <h2>References</h2>
 <ol class="refs">
-<li id="ref-1" value="1">N. Szwajcok, T. Tsuchiya, E. Liu, K. Soska, M. Payer, and N. Christin, “Meme coin factories: Uncovering large-scale manipulations on pump.fun,” <i>arXiv preprint arXiv:2609.10246</i>, 2026, to appear in the Proceedings of the 2026 ACM SIGSAC Conference on Computer and Communications Security (CCS &#x27;26).</li>
-<li id="ref-2" value="2">A. M. Mongardini and A. Mei, “A midsummer meme&#x27;s dream: Investigating market manipulations in the meme coin ecosystem,” <i>arXiv preprint arXiv:2507.01963</i>, 2025.</li>
-<li id="ref-3" value="3">Y. Xiang, Q. Fu, Y. Li, Q. Wang, T. H. Yuen, and J. Yu, “Measuring memecoin fragility,” in <i>2026 IEEE International Conference on Blockchain and Cryptocurrency (ICBC)</i>, 2026, pp. 1–5.</li>
-<li id="ref-4" value="4">Y. Luo, Y. Feng, J. Xu, and Y. Liu, “Resisting manipulative bots in meme coin copy trading: A multi-agent approach with chain-of-thought reasoning,” in <i>Proceedings of the ACM Web Conference 2026 (WWW &#x27;26)</i>, 2026, arXiv:2601.08641.</li>
-<li id="ref-5" value="5">W. Ding, C. Lin, Y. Luo, and J. Xu, “Decompose market manipulation strategies: Evidence from on-chain meme coin market,” SSRN, Tech. Rep. 5953738, 2025.</li>
-<li id="ref-6" value="6">P. Glasserman and C. Lin, “Assessing look-ahead bias in stock return predictions generated by GPT sentiment analysis,” <i>arXiv preprint arXiv:2309.17322</i>, 2023.</li>
-<li id="ref-7" value="7">H. Li, Y. Cao, Y. Yu, S. R. Javaji, Z. Deng, Y. He, Y. Jiang, Z. Zhu, K. Subbalakshmi, G. Xiong, J. Huang, L. Qian, X. Peng, Q. Xie, and J. W. Suchow, “InvestorBench: A benchmark for financial decision-making tasks with LLM-based agent,” <i>arXiv preprint arXiv:2412.18174</i>, 2024.</li>
-<li id="ref-8" value="8">E. Huang, P. Sun, S. Wang, Z. Lin, A. Chen, K. Hu, J. Ouyang, F. Li, Z. Zhang, H. Wang, Y. Li, Z. Qin, J. Yi, G. Zhao, Z. Ling, and L. Yang, “DMind benchmark: Toward a holistic assessment of LLM capabilities across the Web3 domain,” <i>arXiv preprint arXiv:2504.16116</i>, 2025.</li>
-<li id="ref-9" value="9">Z. Pan, Y. Li, Z. Guan, J. Hu, and Z. Chen, “Intent2Tx: Benchmarking LLMs for translating natural language intents into ethereum transactions,” <i>arXiv preprint arXiv:2604.27763</i>, 2026.</li>
-<li id="ref-10" value="10">J. Guo, S. Huang, Z. Yao, Y. Zhang, Y. Lu, J. Liu, Z. Li, N. Deng, Q. Xiao, J. Tian, K. Zhan, T. Li, X. Liu, J. Ge, C. He, K. Huang, L. Yang, W. Huang, and M. Wang, “CryptoBench: A dynamic benchmark for expert-level evaluation of LLM agents in cryptocurrency,” <i>arXiv preprint arXiv:2512.00417</i>, 2025.</li>
-<li id="ref-11" value="11">A. Eswaran, O. Golev, D. Tank, S. Rahi, and H. Tyagi, “CryptoAnalystBench: Failures in multi-tool long-form LLM analysis,” <i>arXiv preprint arXiv:2602.11304</i>, 2026.</li>
-<li id="ref-12" value="12">A. Chan, T. Li, T. Xiao, A. Chen, J. Du, and X. Ren, “LATTICE: Evaluating decision support utility of crypto agents,” <i>arXiv preprint arXiv:2604.26235</i>, 2026.</li>
-<li id="ref-13" value="13">L. Qian, X. Peng, Y. Wang, V. J. Zhang, H. He, H. Smith, Y. Han, Y. He, H. Li, Y. Cao, Y. Yu, A. Lopez-Lira, P. Lu, J.-Y. Nie, G. Xiong, J. Huang, and S. Ananiadou, “When agents trade: Live multi-market trading benchmark for LLM agents,” <i>arXiv preprint arXiv:2510.11695</i>, 2025.</li>
-<li id="ref-14" value="14">H. Yu, F. Li, and J. You, “LiveTradeBench: Seeking real-world alpha with large language models,” <i>arXiv preprint arXiv:2511.03628</i>, 2025.</li>
-<li id="ref-15" value="15">X. Yuan, H. Xu, S. Xu, C. Zou, and J. Xiong, “TraderBench: How robust are AI agents in adversarial capital markets?” <i>arXiv preprint arXiv:2603.00285</i>, 2026.</li>
-<li id="ref-16" value="16">X. Yu, J. Zhou, G. Ding, W. Wei, J. Liu, C. Zhou, F. Ge, C. Xu, X. Zhang, R. Luo, J. Zhang, H. Cheng, X. Zhang, H. Zhang, and Y. Fang, “Can AI make money in crypto? measuring the gap from backtests to real markets,” <i>arXiv preprint arXiv:2609.34510</i>, 2026.</li>
-<li id="ref-17" value="17">Y. Li, B. Luo, Q. Wang, N. Chen, X. Liu, and B. He, “A reflective LLM-based agent to guide zero-shot cryptocurrency trading,” in <i>Proceedings of the 2024 Conference on Empirical Methods in Natural Language Processing (EMNLP)</i>, 2024, arXiv:2407.09546.</li>
-<li id="ref-18" value="18">Q. Wang, Y. Gao, Z. Tang, B. Luo, N. Chen, and B. He, “Exploring LLM cryptocurrency trading through fact-subjectivity aware reasoning,” <i>arXiv preprint arXiv:2410.12464</i>, 2024, iCLR 2025 Workshop on Advances in Financial AI.</li>
-<li id="ref-19" value="19">Y. Luo, Y. Feng, J. Xu, P. Tasca, and Y. Liu, “LLM-powered multi-agent system for automated crypto portfolio management,” <i>arXiv preprint arXiv:2501.00826</i>, 2025.</li>
-<li id="ref-20" value="20">L. Yan, J. Mei, T. Zhou, L. Huang, J. Zhang, D. Liu, and J. Shao, “TradeTrap: Are LLM-based trading agents truly reliable and faithful?” <i>arXiv preprint arXiv:2512.02261</i>, 2025.</li>
-<li id="ref-21" value="21">C. Na, H. Ni, L. Szpruch, Z. Wang, D. Mehta, S. Nagrecha, A. Lopez-Lira, C. Choi, Y. Lee, and J.-H. Lee, “Poisoning agentic alpha: Adversarial vulnerabilities across roles and architectures in multi-agent trading systems,” <i>arXiv preprint arXiv:2608.24069</i>, 2026.</li>
-<li id="ref-22" value="22">Q. R. Sua, J. Dong, N. D. Thai, Y. Wen, C. Tan, and Y.-S. Ong, “Contagion on the trading floor: How adversarial signals spread in multi-agent trading systems,” in <i>Machine Learning and Knowledge Discovery in Databases. Research Track, ECML PKDD 2026</i>, ser. Lecture Notes in Computer Science, vol. 16946. Springer, 2026, pp. 206–223.</li>
-<li id="ref-23" value="23">J. Li, P. Kuznetsov, Y. Yanovich, K. Nott-Whaley, and I. Vodolazov, “Catching the rug: Early prediction of fraudulent memecoins on solana via machine learning,” <i>arXiv preprint arXiv:2608.20271</i>, 2026.</li>
-<li id="ref-24" value="24">S. Hu, S. F. Tekin, Y. Xu, and L. Liu, “MELT: A behavioral trace dataset for high-risk memecoin launch detection,” <i>arXiv preprint arXiv:2602.13480</i>, 2026.</li>
-<li id="ref-25" value="25">A. M. Mongardini and A. Mei, “MemeChain: A multimodal cross-chain dataset for meme coin forensics and risk analysis,” <i>arXiv preprint arXiv:2601.22185</i>, 2026.</li>
-<li id="ref-26" value="26">X. Liu, H. Yu, H. Zhang, Y. Xu, X. Lei, H. Lai, Y. Gu, H. Ding, K. Men, K. Yang, S. Zhang, X. Deng, A. Zeng, Z. Du, C. Zhang, S. Shen, T. Zhang, Y. Su, H. Sun, M. Huang, Y. Dong, and J. Tang, “AgentBench: Evaluating LLMs as agents,” in <i>International Conference on Learning Representations (ICLR)</i>, 2024, arXiv:2308.03688.</li>
-<li id="ref-27" value="27">C. E. Jimenez, J. Yang, A. Wettig, S. Yao, K. Pei, O. Press, and K. Narasimhan, “SWE-bench: Can language models resolve real-world GitHub issues?” in <i>International Conference on Learning Representations (ICLR)</i>, 2024, arXiv:2310.06770.</li>
-<li id="ref-28" value="28">L. Shi, H. Lin, Z. Zhu, X. Zhou, X. Li, X. Lin <i>et al.</i>, “Harbor adapters and harbor-index: Infrastructure and a curated meta-dataset for large-scale agentic evaluation,” <i>arXiv preprint arXiv:2609.04298</i>, 2026.</li>
+<li id="ref-1" value="1">X. Liu, H. Yu, H. Zhang, Y. Xu, X. Lei, H. Lai, Y. Gu, H. Ding, K. Men, K. Yang, S. Zhang, X. Deng, A. Zeng, Z. Du, C. Zhang, S. Shen, T. Zhang, Y. Su, H. Sun, M. Huang, Y. Dong, and J. Tang, “AgentBench: Evaluating LLMs as agents,” in <i>International Conference on Learning Representations (ICLR)</i>, 2024, arXiv:2308.03688.</li>
+<li id="ref-2" value="2">C. E. Jimenez, J. Yang, A. Wettig, S. Yao, K. Pei, O. Press, and K. Narasimhan, “SWE-bench: Can language models resolve real-world GitHub issues?” in <i>International Conference on Learning Representations (ICLR)</i>, 2024, arXiv:2310.06770.</li>
+<li id="ref-3" value="3">E. Huang, P. Sun, S. Wang, Z. Lin, A. Chen, K. Hu, J. Ouyang, F. Li, Z. Zhang, H. Wang, Y. Li, Z. Qin, J. Yi, G. Zhao, Z. Ling, and L. Yang, “DMind benchmark: Toward a holistic assessment of LLM capabilities across the Web3 domain,” <i>arXiv preprint arXiv:2504.16116</i>, 2025.</li>
+<li id="ref-4" value="4">J. Guo, S. Huang, Z. Yao, Y. Zhang, Y. Lu, J. Liu, Z. Li, N. Deng, Q. Xiao, J. Tian, K. Zhan, T. Li, X. Liu, J. Ge, C. He, K. Huang, L. Yang, W. Huang, and M. Wang, “CryptoBench: A dynamic benchmark for expert-level evaluation of LLM agents in cryptocurrency,” <i>arXiv preprint arXiv:2512.00417</i>, 2025.</li>
+<li id="ref-5" value="5">Z. Dai, Z. Peng, Z. Cheng, and R. Y. Li, “When hallucination costs millions: Benchmarking AI agents in high-stakes adversarial financial markets,” <i>arXiv preprint arXiv:2510.00332</i>, 2025.</li>
+<li id="ref-6" value="6">H. Li, Y. Cao, Y. Yu, S. R. Javaji, Z. Deng, Y. He, Y. Jiang, Z. Zhu, K. Subbalakshmi, G. Xiong, J. Huang, L. Qian, X. Peng, Q. Xie, and J. W. Suchow, “InvestorBench: A benchmark for financial decision-making tasks with LLM-based agent,” <i>arXiv preprint arXiv:2412.18174</i>, 2024.</li>
+<li id="ref-7" value="7">L. Qian, X. Peng, Y. Wang, V. J. Zhang, H. He, H. Smith, Y. Han, Y. He, H. Li, Y. Cao, Y. Yu, A. Lopez-Lira, P. Lu, J.-Y. Nie, G. Xiong, J. Huang, and S. Ananiadou, “When agents trade: Live multi-market trading benchmark for LLM agents,” <i>arXiv preprint arXiv:2510.11695</i>, 2025.</li>
+<li id="ref-8" value="8">T. Fan, Y. Yang, Y. Jiang, Y. Zhang, Y. Chen, and C. Huang, “AI-Trader: Benchmarking autonomous agents in real-time financial markets,” <i>arXiv preprint arXiv:2512.10971</i>, 2025.</li>
+<li id="ref-9" value="9">P. Glasserman and C. Lin, “Assessing look-ahead bias in stock return predictions generated by GPT sentiment analysis,” <i>arXiv preprint arXiv:2309.17322</i>, 2023.</li>
+<li id="ref-10" value="10">W. Ding, C. Lin, Y. Luo, and J. Xu, “Decompose market manipulation strategies: Evidence from on-chain meme coin market,” SSRN, Tech. Rep. 5953738, 2025.</li>
+<li id="ref-11" value="11">N. Szwajcok, T. Tsuchiya, E. Liu, K. Soska, M. Payer, and N. Christin, “Meme coin factories: Uncovering large-scale manipulations on pump.fun,” <i>arXiv preprint arXiv:2609.10246</i>, 2026, to appear in the Proceedings of the 2026 ACM SIGSAC Conference on Computer and Communications Security (CCS &#x27;26).</li>
+<li id="ref-12" value="12">A. M. Mongardini and A. Mei, “A midsummer meme&#x27;s dream: Investigating market manipulations in the meme coin ecosystem,” <i>arXiv preprint arXiv:2507.01963</i>, 2025.</li>
+<li id="ref-13" value="13">Y. Xiang, Q. Fu, Y. Li, Q. Wang, T. H. Yuen, and J. Yu, “Measuring memecoin fragility,” in <i>2026 IEEE International Conference on Blockchain and Cryptocurrency (ICBC)</i>, 2026, pp. 1–5.</li>
+<li id="ref-14" value="14">Y. Luo, Y. Feng, J. Xu, and Y. Liu, “Resisting manipulative bots in meme coin copy trading: A multi-agent approach with chain-of-thought reasoning,” in <i>Proceedings of the ACM Web Conference 2026 (WWW &#x27;26)</i>, 2026, arXiv:2601.08641.</li>
+<li id="ref-15" value="15">A. Eswaran, O. Golev, D. Tank, S. Rahi, and H. Tyagi, “CryptoAnalystBench: Failures in multi-tool long-form LLM analysis,” <i>arXiv preprint arXiv:2602.11304</i>, 2026.</li>
+<li id="ref-16" value="16">A. Chan, T. Li, T. Xiao, A. Chen, J. Du, and X. Ren, “LATTICE: Evaluating decision support utility of crypto agents,” <i>arXiv preprint arXiv:2604.26235</i>, 2026.</li>
+<li id="ref-17" value="17">Z. Pan, Y. Li, Z. Guan, J. Hu, and Z. Chen, “Intent2Tx: Benchmarking LLMs for translating natural language intents into ethereum transactions,” <i>arXiv preprint arXiv:2604.27763</i>, 2026.</li>
+<li id="ref-18" value="18">H. Yu, F. Li, and J. You, “LiveTradeBench: Seeking real-world alpha with large language models,” <i>arXiv preprint arXiv:2511.03628</i>, 2025.</li>
+<li id="ref-19" value="19">X. Yuan, H. Xu, S. Xu, C. Zou, and J. Xiong, “TraderBench: How robust are AI agents in adversarial capital markets?” <i>arXiv preprint arXiv:2603.00285</i>, 2026.</li>
+<li id="ref-20" value="20">X. Yu, J. Zhou, G. Ding, W. Wei, J. Liu, C. Zhou, F. Ge, C. Xu, X. Zhang, R. Luo, J. Zhang, H. Cheng, X. Zhang, H. Zhang, and Y. Fang, “Can AI make money in crypto? measuring the gap from backtests to real markets,” <i>arXiv preprint arXiv:2609.34510</i>, 2026.</li>
+<li id="ref-21" value="21">Y. Li, B. Luo, Q. Wang, N. Chen, X. Liu, and B. He, “A reflective LLM-based agent to guide zero-shot cryptocurrency trading,” in <i>Proceedings of the 2024 Conference on Empirical Methods in Natural Language Processing (EMNLP)</i>, 2024, arXiv:2407.09546.</li>
+<li id="ref-22" value="22">Q. Wang, Y. Gao, Z. Tang, B. Luo, N. Chen, and B. He, “Exploring LLM cryptocurrency trading through fact-subjectivity aware reasoning,” <i>arXiv preprint arXiv:2410.12464</i>, 2024, iCLR 2025 Workshop on Advances in Financial AI.</li>
+<li id="ref-23" value="23">Y. Luo, Y. Feng, J. Xu, P. Tasca, and Y. Liu, “LLM-powered multi-agent system for automated crypto portfolio management,” <i>arXiv preprint arXiv:2501.00826</i>, 2025.</li>
+<li id="ref-24" value="24">L. Yan, J. Mei, T. Zhou, L. Huang, J. Zhang, D. Liu, and J. Shao, “TradeTrap: Are LLM-based trading agents truly reliable and faithful?” <i>arXiv preprint arXiv:2512.02261</i>, 2025.</li>
+<li id="ref-25" value="25">C. Na, H. Ni, L. Szpruch, Z. Wang, D. Mehta, S. Nagrecha, A. Lopez-Lira, C. Choi, Y. Lee, and J.-H. Lee, “Poisoning agentic alpha: Adversarial vulnerabilities across roles and architectures in multi-agent trading systems,” <i>arXiv preprint arXiv:2608.24069</i>, 2026.</li>
+<li id="ref-26" value="26">Q. R. Sua, J. Dong, N. D. Thai, Y. Wen, C. Tan, and Y.-S. Ong, “Contagion on the trading floor: How adversarial signals spread in multi-agent trading systems,” in <i>Machine Learning and Knowledge Discovery in Databases. Research Track, ECML PKDD 2026</i>, ser. Lecture Notes in Computer Science, vol. 16946. Springer, 2026, pp. 206–223.</li>
+<li id="ref-27" value="27">J. Li, P. Kuznetsov, Y. Yanovich, K. Nott-Whaley, and I. Vodolazov, “Catching the rug: Early prediction of fraudulent memecoins on solana via machine learning,” <i>arXiv preprint arXiv:2608.20271</i>, 2026.</li>
+<li id="ref-28" value="28">S. Hu, S. F. Tekin, Y. Xu, and L. Liu, “MELT: A behavioral trace dataset for high-risk memecoin launch detection,” <i>arXiv preprint arXiv:2602.13480</i>, 2026.</li>
+<li id="ref-29" value="29">A. M. Mongardini and A. Mei, “MemeChain: A multimodal cross-chain dataset for meme coin forensics and risk analysis,” <i>arXiv preprint arXiv:2601.22185</i>, 2026.</li>
+<li id="ref-30" value="30">L. Shi, H. Lin, Z. Zhu, X. Zhou, X. Li, X. Lin <i>et al.</i>, “Harbor adapters and harbor-index: Infrastructure and a curated meta-dataset for large-scale agentic evaluation,” <i>arXiv preprint arXiv:2609.04298</i>, 2026.</li>
 </ol></section>
     <section id="citation">
       <h2>How to cite MEMEBench</h2>
