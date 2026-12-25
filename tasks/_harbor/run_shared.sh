@@ -50,7 +50,7 @@ mkdir -p "$jobroot"
 jobroot=$(realpath "$jobroot")
 [[ -z "$(ls -A "$jobroot")" ]] || die "Use a new or empty output directory"
 export MEME_SHARED_MCP_JOB_ROOT="$jobroot"
-export MEME_SHARED_MCP_NAME="memebench-shared-$(date -u +%Y%m%dT%H%M%S)-$$-mcp"
+export MEME_SHARED_MCP_NAME="memebench-shared-$(date -u +%Y%m%dt%H%M%S)-$$-mcp"
 export MEME_SHARED_MCP_SOURCE="$(git rev-parse HEAD)"
 export PYTHONDONTWRITEBYTECODE=1
 unset MEME_SHARED_MCP_COMMON_SHARED
