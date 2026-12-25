@@ -399,6 +399,21 @@
           <p class="cost-explainer">Base reference API rates on selected measured terminal tokens, not a subscription bill; cache-write TTL fees unobserved.</p>
           <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-terra-simple-seed42-200.md">View report<span class="sr"> for Simple Agent + GPT-6.1 Terra ZeroShot</span></a>
         </article>
+        <article data-task="ZeroShot" data-protocol="harbor-direct-pnl-v5" data-cases="200" data-arm="codex-sdk+GPT-6.2-Sol-Medium+ZeroShot-PnL-v5-Direct" data-copied="89" data-invested="207.39164380591833" data-pnl="16.05556145509699" data-roi="7.741662663189138" data-currency="USD" data-cost="15.5253257" data-time="59.893749005" data-time-n="200" data-time-scope="agent-accepted">
+          <h3>Codex</h3>
+          <p>GPT-6.2 Sol · Medium</p>
+          <dl>
+            <div class="primary-stat positive"><dt>Realized P&amp;L</dt><dd>+$16.06</dd></div>
+            <div class="primary-stat positive"><dt>ROI</dt><dd>+7.74%</dd></div>
+            <div><dt>Copies</dt><dd>89 (44.5%)</dd></div>
+            <div><dt>Capital</dt><dd>$207.39</dd></div>
+            <div><dt>Cost/task</dt><dd>7.763¢</dd></div>
+            <div><dt>Time/task</dt><dd>59.89 s</dd></div>
+          </dl>
+          <p class="time-explainer">All 200 answered; no timeout or no-answer. Mean native Agent phase, setup/verifier excluded.</p>
+          <p class="cost-explainer">Base reference API equivalent on native SDK whole-turn aggregate usage; wire-level premiums and actual billed cost are unobserved.</p>
+          <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-sol-codex-seed42-200.md">View report<span class="sr"> for Codex SDK + GPT-6.2 Sol ZeroShot</span></a>
+        </article>
         <article data-task="Modeling" data-protocol="harbor-direct-pnl-v6-dynamic-t" data-cases="200" data-arm="simple-agent+GPT-6-Luna-Medium+Modeling-PnL-v6-Dynamic-T" data-copied="0" data-invested="0" data-pnl="0" data-roi="" data-currency="USD" data-cost="0.23062758" data-time="3.33100013625" data-total-time-per-task="3.39087223389" data-total-seconds="678.174446778" data-time-n="200" data-time-scope="live-only" data-fit-seconds="11.974419528" data-live-seconds="666.20002725">
           <h3>Simple Agent</h3>
           <p>GPT-6 Luna · Medium · 200 cases (old)</p>
