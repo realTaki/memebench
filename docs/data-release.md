@@ -1,11 +1,99 @@
 # MEMEBench public data release checklist
 
-**Status:** Current runs use [shared MEMEBench V1](https://www.kaggle.com/datasets/takiwang/memebench/versions/1) and [CopyTrading examples V1](https://www.kaggle.com/datasets/takiwang/memebench-copytrading-task/versions/1). The
+**Status:** Historical V1 conditions use [shared MEMEBench V1](https://www.kaggle.com/datasets/takiwang/memebench/versions/1) and [CopyTrading examples V1](https://www.kaggle.com/datasets/takiwang/memebench-copytrading-task/versions/1). The
 [V8 release](https://www.kaggle.com/datasets/takiwang/meme-bench?datasetVersionNumber=8)
 is archival. For new contributions check the [release contract](../tasks/copy_trading_zeroshot/README.md#release-check)
 against both exact numbered inputs in Kaggle. The owner confirmed permission for the original
 fields and historical versions before changing the dataset-level visibility.
 Both current V1 Kaggle cards now list [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) for MEMEBench's original curation, annotation, task construction and result compilation. Both V1 releases remain private and unchanged. The current shared dataset is now [V2](https://www.kaggle.com/datasets/takiwang/memebench/versions/2), a documentation-only license correction dated 25 December 2026 UTC. The packaged `LICENSE`, `README.md` and `DATA_SOURCES.md` are corrected; all nine non-document files have identical SHA-256 hashes to mounted V1, with 12/12 V2 files verified (see [receipt](kaggle-shared-license-refresh/verification.json)). The separate task dataset remains V1. The original numbered V1 releases remain the pinned inputs for existing experiments and their reproducibility checks. Public chain facts are not claimed exclusively, and user-authored material, third-party valuations, upstream rights and independent software licenses are outside this grant. Cite Taki Wang and the MEMEBench Contributors with the exact version link and indicate modifications. This metadata update does not change the historical V8 release or constitute permission to publish third-party material. The checklist below governs any subsequent public release.
+
+## CopyTrading examples metadata upgrade (local candidate)
+
+The task-examples upgrade adds original, point-in-time launch metadata directly to
+the task table, not a roster-dependent sidecar. The base V1 table has
+15,506,158 examples in 519 row groups (2,917,203,420 bytes), with stable sample
+IDs, signal coordinates, eligibility, and evaluator-only economics. The new
+table must preserve these rows, ordering, types and values exactly, adding
+only the new metadata field(s). This is a new numbered task-data condition,
+not a claim that older benchmark scores were obtained from it. The shared
+data V1/V2 artifacts and task V1 remain unchanged.
+
+A projected full-V1 scan found 33,676 distinct eligible mints, all uniquely
+matched to the local launch table; the paper subset is 1,324,370 examples
+across 7,831 mints. Launch timestamps, blocks, transaction IDs, creator and
+pool can be supplied only when the launch precedes the issued buy. Original
+Create name, symbol and URI require the matching attested mint, transaction,
+and slot. Never fill missing original fields from a later mutable snapshot or
+fetch the URI's current content. Same-slot identity requires finalized
+transaction order or is left unknown. The prior 519 verified Create identities
+covered 571,189 examples; 11,373 distinct same-slot trigger pairs across the
+full V1 population (2,287 paper) remained unproved before new collection.
+The candidate's measured coverage is 676 unique verified Create identities,
+15,494,770 examples with safe launch facts (1,322,074 paper examples), and
+683,710 examples with verified original name and symbol (all in the paper
+subset, 51.62% of paper examples). All other unsupported initial fields remain
+null. Independent readback confirms the seed-42/N500 ordered roster SHA
+`838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5`,
+500/500 original names, symbols, URIs, launch transactions and receipt
+commitments, and exact equality of all selected original scoring fields.
+The canonical all-follow replay remains $1,054.7161855 invested,
++$67.3328559 net P&L, 6.3839786% ROI. The separate seed-73/N17 no-model
+reader check preserves the V1 roster and score and reports eight attested
+name/symbol pairs, leaving the rest honestly unknown. Unknown means null,
+not a negative label. The generic MCP uses the same per-example metadata
+column(s) for any supported seed or cohort size and must not expose the
+evaluator-only labels.
+
+For broader original Create coverage, the documented
+[Flipside decoded instruction view](https://flipside-3887e776.mintlify.app/blockchain-data/solana/core/ez-events-decoded)
+or [Dune Solana raw instruction table](https://dune.com/docs/data-catalog/solana/instruction-calls)
+can provide a bounded, exact transaction-signature join instead of tens of
+thousands of separate RPC calls; the latter includes raw instruction bytes and
+transaction ordering coordinates. Any such new export must first establish
+allowable access, cost and redistribution, then decode original Pump Create
+instructions and verify matching mint, slot and successful transaction. No
+new account, paid query or unbounded collection is part of this release.
+
+The independently verified local candidate is 3,024,516,894 bytes, with
+SHA-256 `4f367588460616b7f276da68ecbbdaa1fe8e46c8b282a2bd050093b1d97d7699`
+and Parquet footer SHA-256
+`dc7c59ebfd42f081022abb6137e428344c7740b4e3adc48d0e678f77d7d270ef`.
+The original V1 file SHA-256 is
+`7a8e02596c09e2989d666a118278f108ce6057524d03fd4ae38c126fa217ef2e`.
+The builder verified every original Arrow value and all 519 row groups
+against V1. The only added column is `initial_token_metadata`, a struct of
+launch timestamp/block/transaction, creator and pool, original name/symbol/URI,
+identity receipt digest and optional same-block ordering evidence. Builder and
+attestation provenance is embedded in the Parquet schema metadata under
+`initial_metadata_provenance`. No separately mounted proof file is necessary
+for evaluation.
+
+The intended upload is a new version of the existing private Kaggle task
+dataset, keeping all earlier versions and CC BY 4.0's original-curation scope
+intact. Verify the full bytes of the locally prepared file, original-field
+row equality, exact new schema, measured metadata coverage and scorer replay
+before upload. After the authenticated owner publishes, read back the exact
+numbered Kaggle release and independently verify its bytes/schema/checksum
+against the local candidate before labeling remote reproduction as available.
+A local candidate without that readback is not an online release. At this
+check the saved Kaggle owner CLI denied both metadata and notebook access and
+reported authentication required; the cloud browser was not signed in.
+No remote version change has been performed and the current numbered task
+version remains unverified remotely. Treat `examples-v2` as the **local**
+candidate identifier until the owner-authenticated version is created and
+read back; do not advertise a numbered remote V2 URL prematurely.
+
+After the existing owner login is restored, read the task dataset's exact
+current version, file inventory and metadata. Stage the validated Parquet
+(without modifying its bytes) and unchanged existing ancillary files with
+the original metadata. Use `kaggle datasets version --path ... --message ... --keep-tabular`
+without deleting old versions or changing visibility/licensing. Wait for
+the exact returned version to become READY; verify its numbered
+`owner/dataset/version` file inventory and read back `examples.parquet`
+from that version to compute the full SHA-256. An owner-authorized no-GPU
+Kaggle notebook may independently hash the exact versioned mount instead
+of downloading another multi-GB copy. Only a matching digest qualifies the
+remote release.
 
 ## Provenance and release decisions
 
