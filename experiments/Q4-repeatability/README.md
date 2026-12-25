@@ -33,6 +33,14 @@ started here. Launch only after current core and Q1–Q3 finish and the actual
 execution inputs are frozen. Prioritize Modeling + Simple + Luna first;
 never force follows or change prompts based on scores.
 
+The pre-freeze audit at `fff17e4` found **0/6 automatically reusable** first
+repetitions: ZeroShot Simple and Codex had no complete current-protocol group;
+ZeroShot Pi had a recovered cohort. The three valid Modeling results used
+older source and evaluator image/overlay conditions, and their actual peer
+job has no closed finish stamp in the native result. Budget 18 new groups
+unless a later, explicit exact-condition freeze proves reuse; do not relabel
+older official results or ablation arms as Q4 repetitions.
+
 For a combination, freeze the profile bytes, task instruction digest, relevant
 execution source and MCP source, ordered roster identity, resource/network
 condition and execution topology *before* the new repetitions. The source
@@ -66,8 +74,12 @@ ZeroShot keeps its normal fresh case containers. Replace
 the Agent context, local workspace, query state and MCP session between
 repetitions; do not feed a prior answer, fit, conversation or local cache into
 another repetition. Native provider-side cache use is observed/reported, not
-manually altered. Record any peers running during each repetition so resource
-contention is visible; use the same intended execution condition across repeats.
+manually altered. Use the tracked shared coordinator to establish the actual peer/resource
+condition (also for an idle second lane). Before launch declare a solo or paired
+peer configuration, not a specific peer job ID or a time threshold. Record the
+actual overlap intervals; durations can naturally differ across repeats.
+The evidence covers other native jobs in the same shared coordinator, not
+unmeasured operating-system activity or unrelated services.
 
 ## Execution and receipt
 
@@ -83,29 +95,43 @@ measured status; unresolved infrastructure failures/incomplete Modeling are
 not a completed repetition. Review failures separately, preserving original
 receipts rather than silently choosing a favorable rerun.
 
-Save the freeze and condition record under private `processing/` before
-publication. The record contains `configuration` (manifest path),
+Before new repetitions, save the frozen condition under private `processing/`;
+read the actual image IDs from the qualified no-model build, then attach each
+repetition's native receipts after completion and before publication. The record contains `configuration` (manifest path),
 `profile_sha256` (Git blob bytes), `source_sha256` and
 `mcp_source_sha256` (analysis module's `source_signature(commit, configuration)`),
 `task_instruction_sha256`, `ordered_identity_sha256` (ZeroShot
 `queue_sha256`; Modeling its named ordered digest), `execution_topology`
-(default `single-agent-job` if absent), `network_policy`,
-`signal_identity_policy` and `signal_metadata_proof_sha256`, plus for Modeling
+(`two-agents-shared-mcp` with the actual coordinator receipt), `network_policy`,
+`signal_identity_policy` and `signal_metadata_proof_sha256`,
+`evidence_projection` (must be `full`), `evidence_projection_sha256`,
+`agent_image_id`, `mcp_image_id` and `resource_condition` (actual
+native resource host fields), plus for Modeling
 `history_policy`, `history_pagination_policy`, `mcp_image_source_sha256` and `mcp_service_source_sha256`
 (null if there is no service overlay). Record effective evaluator source and
 actual base image/overlay as distinct provenance; a different overlay or
 image condition is not silently treated as the same run. Then record three
 `repetitions` entries. Each entry has `repetition` (1/2/3), `job` (native
-job directory name), `fresh_context`, `fresh_mcp_and_workspace`,
-`peer_overlap` (list of overlapping job identifiers, empty if none), and
-`reused_core_run` (true only for an exact R1). These are actual launch/finish
-receipts, not inferred claims. Do not include credentials or raw conversation
-or data in this record.
+job directory name), `fresh_context`, `fresh_mcp_and_workspace`, `peer_overlap` (list of actual overlapping native
+job stamps, empty if none), and `reused_core_run` (true only for an exact R1).
+Add the top-level `peer_load_policy`: either `{"mode":"solo"}` or
+a paired policy with `mode: "paired"`, peer `configuration`, `profile_sha256`,
+`evaluation_protocol`, and `evidence_projection` (peer treatment).
+Each overlap entry includes those four peer identity fields, `job`, `started_at`,
+`finished_at`, `overlap_start`, and `overlap_end` (times in UTC ISO format). Source them from
+native `result.json`, the peer plan and actual shared MCP resource receipts;
+do not invent a peer's finish time if its native job has not closed.
+Different peer job IDs and overlap durations are allowed under the same
+predeclared configuration. Independent trial/container IDs, actual images,
+private evaluator lane paths, and Modeling fit/live clock receipts are checked
+against the original artifacts instead of relying only on operator booleans.
+Do not include credentials or raw conversation or data in this record.
 
 ## Analysis
 
 Use existing native batch results, private decision ledgers and matching
-trusted roster. The analysis validates their identity and calls the same
+trusted roster. Run `python experiments/Q4-repeatability/test_analysis.py` for the offline
+condition-admission regressions. The analysis validates their identity and calls the same
 `score_run.replay_metrics` scorer for every repetition and an all-follow
 counterfactual over the exact cohort. It does not call a model.
 
@@ -137,6 +163,11 @@ Report, per combination:
   reviewed aggregates only, never case IDs, credentials or raw traces. The
   three-repeat variability is descriptive, not a population confidence
   interval or an ordering of models.
+
+A historical Modeling result without explicit projection fields can establish
+implicit full only if both pinned source trees predate the Modeling projection
+module; all current receipts must bind the full projection and exact source
+digest. An ablated Q1 run cannot be R1, even if its base profile is identical.
 
 The initial scope is only these six Luna combinations. Other model profiles
 require explicit later scope and the same qualification/freeze.

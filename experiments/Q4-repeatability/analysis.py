@@ -5,10 +5,12 @@ or modification of any completed run is performed here.
 """
 import argparse
 from collections import defaultdict
+from datetime import datetime, timezone
 from hashlib import sha256
 from itertools import combinations
 import json
 import math
+import re
 from pathlib import Path
 from statistics import pstdev
 import subprocess
@@ -21,6 +23,7 @@ sys.path.insert(0, str(ROOT))
 from tasks.copy_trading_zeroshot.score_run import FIELDS, replay_metrics
 from tasks.copy_trading_zeroshot.release import dataset_identity, verify_files, COHORTS
 from tasks.copy_trading_zeroshot.inputs import TASK_FILENAME
+from tasks._harbor.resources import verified as verify_resource_limits
 
 DESIGN = json.loads((HERE / "manifest.json").read_text())
 
@@ -113,6 +116,175 @@ def verify_signal_metadata(plan, receipt):
 
 
 
+def verify_full_projection(task, plan, receipt):
+    # The trusted task source, not a benchmark profile name, determines
+    # whether the evaluator supplied full or ablated evidence.
+    path = ("tasks/copy_trading_modeling/evidence_projection.py" if task.endswith("modeling")
+            else "tasks/copy_trading_zeroshot/mcp/evidence_projection.py")
+    commits = (plan["commit"], plan.get("mcp_source_commit", plan["commit"]))
+    pairs = [(r.get("evidence_projection"), r.get("evidence_projection_sha256")) for r in (plan, receipt)]
+    if task.endswith("modeling") and pairs == [(None, None)] * 2:
+        # Only the original v6 implementation before Modeling masks existed
+        # may establish implicit full through both immutable source trees.
+        for commit in commits:
+            need(not subprocess.check_output(["git", "ls-tree", "-r", commit, "--", path], cwd=ROOT).strip(),
+                 "Missing explicit full Modeling evidence projection")
+        return {"evidence_projection": "full", "evidence_projection_sha256": None}
+    need(all(arm == "full" for arm, _ in pairs), "Q4 requires full, unmasked evidence")
+    digest = sha256(source_bytes(commits[1], path)).hexdigest()
+    need(sha256(source_bytes(commits[0], path)).hexdigest() == digest
+         and pairs == [("full", digest)] * 2, "Full evidence projection receipt/source differs")
+    return {"evidence_projection": "full", "evidence_projection_sha256": digest}
+
+
+def utc_stamp(value):
+    need(isinstance(value, str), "Missing actual native job/trial timestamp")
+    stamp = datetime.fromisoformat(value)
+    # Harbor job records are UTC; older native job stamps omit the offset.
+    return stamp.astimezone(timezone.utc) if stamp.tzinfo else stamp.replace(tzinfo=timezone.utc)
+
+
+def native_execution(job, task, plan, retention, trial_ids):
+    """Read actual native resource, trial, image and private state receipts."""
+    zero = task.endswith("zeroshot")
+    expected = DESIGN["size"] if zero else 1
+    native, _ = read(job / "native-job-input.json")
+    need(native.get("job_name") == job.name and native.get("n_attempts") == 1
+         and native.get("n_concurrent_trials") == 1 and native.get("retry", {}).get("max_retries") == 0,
+         "Native job identity/attempt condition differs")
+    need(retention.get("exclusive_job_tree") == job.name, "Missing private job workspace identity")
+    result, _ = read(job / "result.json")
+    start, end = utc_stamp(result.get("started_at")), utc_stamp(result.get("finished_at"))
+    need(start <= end and result.get("n_total_trials") == expected and isinstance(result.get("id"), str),
+         "Incomplete native job stamp")
+    resources, _ = read(job / "resources.json")
+    need(resources.get("resource_limits_verified") is True, "Missing actual verified cgroup limits")
+    host = resources["host"]
+    host_keys = ("architecture", "cpu_model", "available_logical_cpus", "parallel_trials", "swap_total_bytes")
+    need(all(host.get(k) is not None and host[k] != "unknown" for k in host_keys)
+         and host["parallel_trials"] == 1 and host["swap_total_bytes"] == 0, "Unknown or different host resource condition")
+    topology = plan.get("execution_topology", "single-agent-job")
+    shared = topology == "two-agents-shared-mcp"
+    need(shared and host.get("shared_mcp") is True and host.get("concurrent_agent_ceiling") == 2
+         and host.get("mcp_cpu_ceiling_shared") is True,
+         "Q4 load evidence requires the tracked shared coordinator (also for a solo lane)")
+    # Both queues use the same shared launcher. A separate logical evaluator
+    # may reuse its physical container, but never another job's state.
+    need(job.parent.name in ("zero", "zero-peer", "modeling") and (job.parent.parent / "status.log").is_file(),
+         "Missing actual shared coordinator receipt")
+    lane, _ = read(job / "private/mcp-evidence/lane-config.json")
+    rel = f"{job.parent.name}/{job.name}/private"
+    need(lane.get("MEME_TASK") == task and lane.get("MEME_PERSISTENT") == ("1" if zero else "0")
+         and lane.get("MEME_INPUT_MODE") == "local-release" and lane.get("MEME_SEED") == str(DESIGN["seed"])
+         and lane.get("MEME_SIZE") == str(DESIGN["size"]) and lane.get("MEME_PAPER_SAMPLE") == "1"
+         and lane.get("MEME_ROSTER_SHA256") == plan["roster_sha256"]
+         and lane.get("MEME_MCP_EVIDENCE_DIR") == f"/jobs/{rel}/mcp-evidence"
+         and lane.get("MEME_MCP_QUERY_DIR") == f"/jobs/{rel}/query-files"
+         and lane.get("MEME_MCP_ROSTER_DIR") == f"/input/jobs/{rel}" + ("" if zero else "/roster"),
+         "MCP private lane/roster binding differs")
+    pid_path = job / "private/mcp-evidence/server.pid"
+    need(pid_path.is_file() and pid_path.read_text().strip().isdigit() and int(pid_path.read_text().strip()) > 1,
+         "Missing actual private MCP session receipt")
+    if zero:
+        rows = resources["trials"]
+        need(resources.get("expected_trials") == expected and len(rows) == expected,
+             "Missing per-question resource receipts")
+    else:
+        (trial,) = [p for p in job.glob("*/result.json") if p.parent.name != "private"]
+        rows = {trial.parent.name: resources["services"]}
+        need((job / "private/agent-work").is_dir(), "Missing independent Modeling work directory")
+    seen_trials, main_ids, image_ids, mcp_ids = set(), set(), {"main": set(), "mcp-server": set()}, set()
+    for name, services in rows.items():
+        need(Path(name).name == name and set(services) == set(image_ids)
+             and all(row.get("kernel_cgroup") is not None for row in services.values())
+             and verify_resource_limits(services, reviewed_host_swap_total_bytes=host["swap_total_bytes"]),
+             "Actual native resources differ")
+        trial, _ = read(job / name / "result.json")
+        need(trial.get("trial_name") == name and trial.get("config", {}).get("job_id") == result["id"]
+             and start <= utc_stamp(trial.get("started_at")) <= utc_stamp(trial.get("finished_at")) <= end,
+             "Native trial stamp is not bound to this job")
+        seen_trials.add(trial.get("id"))
+        for role, row in services.items():
+            need(isinstance(row.get("container_id"), str) and re.fullmatch(r"[0-9a-f]{64}", row["container_id"])
+                 and isinstance(row.get("image_id"), str) and re.fullmatch(r"sha256:[0-9a-f]{64}", row["image_id"]),
+                 "Missing actual container/image identity")
+            image_ids[role].add(row["image_id"])
+        main_ids.add(services["main"]["container_id"])
+        mcp_ids.add(services["mcp-server"]["container_id"])
+    need(seen_trials == set(trial_ids) and len(main_ids) == expected and len(mcp_ids) == 1
+         and all(len(ids) == 1 for ids in image_ids.values()), "Reused Agent container or mixed native image condition")
+    if zero:
+        need(all((job / f"private/agent-telemetry/case-{i:03d}/session.jsonl").is_file()
+                 for i in range(1, expected+1)), "Missing per-case native session logs")
+    else:
+        need((job / "private/session.jsonl").is_file(), "Missing fresh Modeling fit/live session log")
+    identity = {"agent_image_id": next(iter(image_ids["main"])), "mcp_image_id": next(iter(image_ids["mcp-server"])),
+                "resource_condition": {k: host[k] for k in (*host_keys, "shared_mcp", "concurrent_agent_ceiling", "mcp_cpu_ceiling_shared")}}
+    actual = {"native_job_id": result["id"], "main_container_ids": sorted(main_ids),
+              "mcp_container_id": next(iter(mcp_ids)), "mcp_session_path": lane["MEME_MCP_EVIDENCE_DIR"],
+              "started_at": start.isoformat(), "finished_at": end.isoformat()}
+    return identity, actual
+
+
+def actual_peer_overlap(job, actual):
+    """Use other native job stamps in the same shared coordinator, not a guess."""
+    peers = []
+    start, end = utc_stamp(actual["started_at"]), utc_stamp(actual["finished_at"])
+    root = job.parent.parent
+    for lane in ("zero", "zero-peer", "modeling"):
+        if lane == job.parent.name:
+            continue
+        for other in sorted((root / lane).glob("*/")):
+            stamp_path = other / "result.json"
+            if not stamp_path.is_file():
+                need(not (other / "native-job-input.json").is_file(), "Peer native job has unknown timing")
+                continue
+            result, _ = read(stamp_path)
+            pstart = utc_stamp(result.get("started_at"))
+            if pstart >= end:
+                continue
+            pend = utc_stamp(result.get("finished_at"))
+            need(pend >= pstart, "Peer native job timestamps differ")
+            overlap_start, overlap_end = max(start, pstart), min(end, pend)
+            if overlap_start >= overlap_end:
+                continue
+            plan, _ = read(other / "batch-plan.json")
+            resources, _ = read(other / "resources.json")
+            services = resources.get("trials", {}).values() if "trials" in resources else [resources["services"]]
+            need(any(row["mcp-server"]["container_id"] == actual["mcp_container_id"] for row in services),
+                 "Peer load does not bind to the actual shared MCP")
+            profile_hash = sha256(source_bytes(plan["commit"], plan["configuration"])).hexdigest()
+            need(isinstance(plan.get("evaluation_protocol"), str) and isinstance(plan.get("evidence_projection"), str),
+                 "Peer actual protocol/evidence treatment is unknown")
+            peers.append({"job": other.name, "configuration": plan["configuration"],
+                          "profile_sha256": profile_hash, "evaluation_protocol": plan["evaluation_protocol"],
+                          "evidence_projection": plan["evidence_projection"],
+                          "started_at": pstart.isoformat(), "finished_at": pend.isoformat(),
+                          "overlap_start": overlap_start.isoformat(), "overlap_end": overlap_end.isoformat()})
+    return sorted(peers, key=lambda p: (p["overlap_start"], p["job"]))
+
+
+def verify_peer_policy(peers, policy):
+    need(isinstance(policy, dict), "Missing predeclared Q4 peer load policy")
+    mode = policy.get("mode")
+    need(mode in ("solo", "paired"), "Predeclare solo or paired Q4 peer load")
+    if mode == "solo":
+        need(not peers, "Unexpected benchmark peer load")
+    else:
+        keys = ("configuration", "profile_sha256", "evaluation_protocol", "evidence_projection")
+        need(all(isinstance(policy.get(k), str) and policy[k] for k in keys) and peers
+             and all(all(p[k] == policy[k] for k in keys) for p in peers),
+             "Actual peers do not match the predeclared load condition")
+
+
+def verify_frozen_identities(runs, condition, frozen_keys):
+    first = runs[0]["identity"]
+    need(all(first[k] == condition[k] for k in frozen_keys), "Run differs from the prelaunch freeze")
+    keys = set(first) - {"commit", "mcp_source_commit", "mcp_image_source_commit", "roster_sha256"}
+    need(all(all(r["identity"][k] == first[k] for k in keys) and r["cases"] == runs[0]["cases"] for r in runs),
+         "Repetitions differ in source/profile/prompt/roster/model/condition")
+
+
 def verify_modeling_history(job, plan, receipt, roster):
     """Keep only dynamic-as-of runs; check the actual per-signal history receipts."""
     task = "copy_trading_modeling"
@@ -133,6 +305,16 @@ def verify_modeling_history(job, plan, receipt, roster):
     need((receipt["history_final_cutoff"], receipt["history_final_before_block"]) ==
          (cases[-1]["signal_time"], cases[-1]["signal_block"]),
          "Final Modeling history boundary differs from the issued roster")
+    progress, _ = read(job / "private/mcp-evidence/progress.json")
+    fit = receipt["fit_elapsed_ns"]; live = receipt["live_elapsed_ns"]
+    fit_limit, live_limit = receipt["fit_limit_seconds"] * 10**9, receipt["shared_live_limit_seconds"] * 10**9
+    need(progress["phase"] == "complete" and progress["submitted"] == DESIGN["size"]
+         and progress["fit_transition"] == receipt["fit_transition"] in ("sealed", "fit_deadline")
+         and 0 <= fit <= fit_limit and (receipt["fit_transition"] != "fit_deadline" or fit == fit_limit)
+         and 0 <= live <= live_limit and progress["live_start_ns"] - progress["fit_start_ns"] == fit
+         and progress["live_deadline_ns"] - progress["live_start_ns"] == live_limit
+         and timings[-1]["durable_ns"] - progress["live_start_ns"] == live,
+         "Missing or inconsistent independent native fit/live clock receipt")
     mcp_commit = plan.get("mcp_source_commit", plan["commit"])
     # If this task joined a previously deployed shared image, retain the
     # actual base and exact service overlay evidence; do not label it a full
@@ -194,7 +376,7 @@ def freeze_identity(job, task, config):
         need(system["harness"]==profile["harness"] and system["requested_model"]==profile["model"]
              and system["reasoning_effort"]==profile["reasoning_effort"]
              and system["auth_mode"]==DESIGN["auth_mode"], "Harness/provider mismatch")
-        need(plan.get("evidence_projection","full")=="full", "Q4 uses unmasked evidence")
+        common.update(verify_full_projection(task, plan, b))
         need(not b.get("resumed") and not b.get("invalidated_infrastructure_attempts"),
              "Repeatability requires fresh repetitions; preserve a recovered run separately")
         roster, roster_hash=read(job/"private/roster.json")
@@ -214,6 +396,7 @@ def freeze_identity(job, task, config):
         need(b["plan"]==plan and b["resource_limits_verified"] is True,"Modeling receipt disagrees with plan")
         rec=b["receipt"]
         common.update(verify_signal_metadata(plan,rec))
+        common.update(verify_full_projection(task, plan, rec))
         need(not rec["synthetic"] and rec["decisions"]==DESIGN["size"]
              and rec["fit_limit_seconds"]==1800 and rec["shared_live_limit_seconds"]==6000,
              "Incomplete or wrong Modeling fit/live receipt")
@@ -245,7 +428,9 @@ def freeze_identity(job, task, config):
          or isinstance(returned,str) and (returned==profile["model"] or returned.startswith(profile["model"]+"-20")),
          "Missing exact native model evidence")
     common.update(ordered_identity_sha256=ordered, returned_model=returned)
-    return {"identity":common, "job":job.name,"trials":trials,"ledger":ledger,"cases":cases,
+    resource_identity, actual = native_execution(job, task, plan, retention, trials)
+    common.update(resource_identity)
+    return {"identity":common, "actual_execution":actual, "job":job.name,"trials":trials,"ledger":ledger,"cases":cases,
             "batch_sha256":batch_hash,"ledger_sha256":ledger_hash,"metrics":metrics,
             "usage":usage}
 
@@ -311,18 +496,18 @@ def main():
     condition,_=read(a.condition_record)
     need(condition["configuration"]==config and len(condition["repetitions"])==3,"Missing predeclared repetition condition")
     runs=[freeze_identity(j.resolve(),a.task,config) for j in a.jobs]
-    first=runs[0]["identity"]
     frozen_keys=("profile_sha256","source_sha256","mcp_source_sha256","task_instruction_sha256",
                  "ordered_identity_sha256","execution_topology","network_policy",
-                 "signal_identity_policy","signal_metadata_proof_sha256")
+                 "signal_identity_policy","signal_metadata_proof_sha256","evidence_projection",
+                 "evidence_projection_sha256","agent_image_id","mcp_image_id","resource_condition")
     if a.task == "copy_trading_modeling":
         frozen_keys += ("history_policy","history_pagination_policy","mcp_image_source_sha256","mcp_service_source_sha256")
-    need(all(first[k]==condition[k] for k in frozen_keys),"Run differs from the prelaunch freeze")
-    keys=set(first)-{"commit","mcp_source_commit","mcp_image_source_commit","roster_sha256"}
-    # Roster document can include a docs-only commit; ordered identity and
-    # the exact verified row coordinates still must match across repetitions.
-    need(all(all(r["identity"][k]==first[k] for k in keys) and r["cases"]==runs[0]["cases"] for r in runs),
-         "Repetitions differ in source/profile/prompt/roster/model/condition")
+    verify_frozen_identities(runs, condition, frozen_keys)
+    actuals=[r["actual_execution"] for r in runs]
+    mains=[cid for a in actuals for cid in a["main_container_ids"]]
+    need(len(mains)==len(set(mains)) and len({a["native_job_id"] for a in actuals})==3
+         and len({(a["mcp_container_id"],a["mcp_session_path"]) for a in actuals})==3,
+         "Native Agent container/job or logical MCP state reused across repetitions")
     trials=[t for r in runs for t in r["trials"]]
     need(len(set(trials))==len(trials) and len({r["job"] for r in runs})==3,"Repeated native job/trial reused")
     for i,(r,record) in enumerate(zip(runs,condition["repetitions"],strict=True),1):
@@ -330,6 +515,9 @@ def main():
              and record["fresh_mcp_and_workspace"] is True and isinstance(record["peer_overlap"],list),
              "Missing actual independent run/peer record")
         need(not record.get("reused_core_run") or i==1,"Only first exact core run may be reused")
+        peers=actual_peer_overlap(a.jobs[i-1].resolve(), r["actual_execution"])
+        need(record["peer_overlap"]==peers, "Declared peer overlap differs from actual native job stamps")
+        verify_peer_policy(peers, condition["peer_load_policy"])
     verify_files(a.shared,a.examples)
     import pyarrow.parquet as pq
     locations=defaultdict(list);rows=[None]*DESIGN["size"]
@@ -344,7 +532,7 @@ def main():
             expected=r["metrics"][k];actual=metrics[k]
             need(actual==expected or actual is not None and expected is not None and math.isclose(actual,expected,rel_tol=1e-9,abs_tol=1e-9),
                  "Canonical replay disagrees with native verified result")
-    public_condition={k:condition[k] for k in ("configuration",*frozen_keys)}
+    public_condition={k:condition[k] for k in ("configuration","peer_load_policy",*frozen_keys)}
     public_condition["repetitions"]=[{k:r.get(k) for k in ("repetition","job","fresh_context","fresh_mcp_and_workspace","peer_overlap","reused_core_run")} for r in condition["repetitions"]]
     public={"experiment":"Q4-repeatability","task":a.task,"harness":a.harness,"model":DESIGN["model"],
             "scope":"three independent repetitions, not a model ranking","condition":public_condition,
