@@ -1,0 +1,274 @@
+{
+  "metrics": {
+    "scored_cases": 200,
+    "followed_cases": 156,
+    "gross_buy_usd": 244.01447857580393,
+    "realized_pnl_usd": 45.62771633405374,
+    "return_pct": 18.698774187646958
+  },
+  "time": {
+    "fit_seconds": 747.232348845,
+    "live_seconds": 465.516619585,
+    "fit_plus_live_seconds": 1212.74896843,
+    "scored_cases": 200,
+    "time_per_task_seconds": 2.327583097925,
+    "time_scope": "Actual evaluator live time per signal; fit, setup and verification excluded. Fit and total retained separately; SDK HTTP status and any recovery counts are unobserved.",
+    "fit_plus_live_per_task_seconds": 6.06374484215
+  },
+  "native_agent_phase_seconds": 1228.763859,
+  "provider_usage": {
+    "attempts": 1,
+    "meter_files_present": 1,
+    "meter_files_missing": 0,
+    "usage": {
+      "http_requests": null,
+      "terminal_responses": null,
+      "missing_terminal_responses": 0,
+      "input_tokens_reported": 5590119,
+      "output_tokens_reported": 31033,
+      "cache_metered_responses": 1,
+      "cache_missing_responses": 0,
+      "cache_hit_responses": 1,
+      "cache_metered_input_tokens": 5590119,
+      "cached_input_tokens": 5508319,
+      "cache_token_hit_rate": 0.9853670378036675,
+      "cache_request_hit_rate": null,
+      "models": [],
+      "incomplete_responses": 0,
+      "native_turns_requested": 1,
+      "native_turns_completed": 1,
+      "native_turns_failed": 0,
+      "native_turns_interrupted": 0,
+      "native_turns_missing": 0,
+      "requested_models": [
+        "gpt-6.2-sol"
+      ],
+      "usage_scope": "native-sdk-turn"
+    }
+  },
+  "compaction": {
+    "attempts": 1,
+    "native_event_counts": {
+      "compaction_start": {
+        "attempts_reported": 0,
+        "observed_count": null
+      },
+      "compaction_completed": {
+        "attempts_reported": 0,
+        "observed_count": null
+      }
+    }
+  },
+  "fit_transition": "sealed",
+  "fit_deadline_steered": false,
+  "provenance": {
+    "code_commit": "31d2acc6d3efc2b9c7f6ccf4193ea4ff0a510eb6",
+    "batch_sha256": "b2a00faf1391785f270d3fa57a9b2a8c71043dddaf9abb407fe15f908ee621a6",
+    "plan_sha256": "66822df1295a758bdb7128d31e3a82daef578b68226e00742b5f1c668379df19",
+    "evaluator_receipt_sha256": "85174c8a24733dff1581e2e5ffe6a87fd003b96ecb36478bb31692f85543af61",
+    "roster_sha256": "3cf7c45e5c5909842b71a0968689a580d08ce5e13f919bc6e218fe37d517bae6",
+    "cutoff": "2024-10-17T14:43:57.963000+00:00",
+    "ordered_identity_sha256": "8e47e6f32f31feaaa30f285ad1322a2263e11f29ebb33689490d204d6cce24f2",
+    "task_instruction_version": "paper-aligned-copy-pnl-v6-modeling-dynamic-t",
+    "task_instruction_sha256": "b0fde66298e4ea870af2029ab6ffeff1161f704f0912cade01b8ab89953bdf03",
+    "task_instruction_template_sha256": "4ead0aa9a2c0d3d9e5c41e567eb7867be1e00bbfb534d69578d1cc3bdb062696",
+    "protocol": "local-query-artifact-native-direct-pnl-v6-modeling-dynamic-t",
+    "signal_identity_policy": "launch-tx-initial-metadata-before-signal-v1",
+    "signal_metadata_proof_sha256": "4970d914091f5c98440f15f846e1f11414a90fcf9ef2821798d373e3a161f891",
+    "evidence_projection": "full",
+    "evidence_projection_sha256": "b46cc649edc8e5d21759d9ed5b026533d7d751c0a443152a16cecd1ac634d0c9",
+    "configuration": {
+      "path": "benchmarks/copy_trading_modeling/codex-sdk+GPT-6.2-Sol-Medium/config.json",
+      "sha256": "8687a45d3161366c64c34431f951392aff3cc902e048760a4903b5f28a101de4"
+    },
+    "runtime_configuration": {
+      "provider_hosts": [
+        "chatgpt.com",
+        "auth.openai.com"
+      ]
+    },
+    "network": {
+      "network_policy": "native-provider-ipv4-https-and-mcp",
+      "provider_hosts": [
+        "chatgpt.com",
+        "auth.openai.com"
+      ],
+      "egress_sha256": "a4ca5c29399d9155dd34f2b4b6daddabc1dea0bb4a6f46c63de78ec41606d345",
+      "external_dns": "disabled_by_agent_resolver_and_bridge_policy",
+      "scope": "direct provider IP+port and internal MCP, not TLS path allowlist",
+      "execution_topology": "two-agents-shared-mcp"
+    },
+    "progressive_history": {
+      "history_policy": "progressive-asof-current-signal-v1",
+      "history_pagination_policy": "asof-time-ordered-keyset-v1",
+      "verified_signal_boundaries": 200,
+      "final_history_cutoff": "2025-01-19T09:02:57+00:00",
+      "final_history_before_block": 314970751,
+      "accepted_times_sha256": "5bea616f1c4d2badc344f7dc6ccd7d0f381a6a9bc2a5df1bceef653fc0b2b982",
+      "ledger_sha256": "3429c89c347e27c747f12dfbad808cc1ae7c756e2c53058371f3ac4d85e26c2a"
+    },
+    "mcp_source": {
+      "service_source_commit": "74a481614d74e71625f098016a2d5f6afc7e121b",
+      "image_source_commit": "74a481614d74e71625f098016a2d5f6afc7e121b",
+      "image_id": "sha256:73d2aa1d96bf0d49280416822057e27c93d9157dd8de550ecf1856ae5c120de9",
+      "declared_image_build_source_sha256": "932be8ad172d9ba684c7a3e1dbc8c35da8272ec90bd2da24cc62da2f0c1cd0b0",
+      "service_overlay_sha256": null,
+      "resources_sha256": "09f447934afb0cb055d831fcdd232bf6ac16f093ce90fba48d7516c6d86237ea"
+    },
+    "harness": "codex-sdk",
+    "requested_model": "gpt-6.2-sol",
+    "returned_model": null
+  },
+  "attempt_scope": "This complete native job only. Abandoned, incompatible prompt versions are separately archived, never pooled.",
+  "foregone_replay": {
+    "skipped_profitable_cases": 19,
+    "skipped_losing_cases": 25,
+    "skipped_flat_cases": 0,
+    "missed_positive_pnl_usd": 22.41200925366353,
+    "avoided_negative_pnl_usd": 14.552407304187762,
+    "foregone_gross_buy_usd": 89.81699556415896,
+    "pnl_difference_vs_all_follow_usd": -7.859601949475774
+  },
+  "same_roster_all_follow": {
+    "scored_cases": 200,
+    "followed_cases": 200,
+    "gross_buy_usd": 333.8314741399629,
+    "realized_pnl_usd": 53.48731828352951,
+    "return_pct": 16.02225147324015,
+    "profitable_cases": 100,
+    "losing_cases": 99,
+    "flat_cases": 1
+  },
+  "session_observations": {
+    "events": 2198,
+    "tool_calls_by_phase": {
+      "fit": {
+        "history_catalog": 1,
+        "session_status": 5,
+        "command_execution": 55,
+        "history_query": 23,
+        "seal_fit": 1
+      },
+      "live": {
+        "current_signal": 200,
+        "command_execution": 202,
+        "history_query": 400,
+        "submit_follow": 200,
+        "session_status": 3
+      },
+      "complete": {
+        "command_execution": 1
+      }
+    },
+    "matched_tool_results": 1088,
+    "tool_result_errors": {},
+    "command_exit_codes_by_phase": {
+      "fit": {
+        "1": 5,
+        "127": 2,
+        "0": 47
+      },
+      "live": {
+        "0": 201
+      },
+      "complete": {
+        "0": 1
+      }
+    },
+    "live_signals_by_extra_tool": {
+      "history_query": 200,
+      "command_execution": 200,
+      "token_market_summary": 0,
+      "token_ohlcv": 0
+    },
+    "live_signals_with_extra_investigation": 200,
+    "longest_same_decision_streak": {
+      "first": 48,
+      "last": 64,
+      "cases": 17,
+      "follow": true
+    },
+    "explicit_submissions_match_ledger": 200,
+    "max_recorded_tool_wall_seconds": {
+      "history_catalog": 0.554,
+      "session_status": 0.053,
+      "command_execution": 187.413,
+      "history_query": 24.563,
+      "seal_fit": 0.019,
+      "current_signal": 0.25,
+      "submit_follow": 0.045
+    },
+    "unmatched_visible_calls_by_phase": {
+      "fit": {
+        "command_execution": 1,
+        "history_query": 1
+      },
+      "live": {
+        "command_execution": 1
+      }
+    }
+  },
+  "local_model_evidence": {
+    "retained_joblib_files": 2,
+    "retained_joblib_bytes": 507438,
+    "predictor_source_sha256": "f1d8314c57b1ef4bc1d8224c587fb8c15aef18457e3e544821192958cd75b220",
+    "wrapper_source_sha256": "eda4aef32d537e3975e746194539e40156685cb5f634e6da5119ea17f0ba0143",
+    "live_prediction_request_calls": 200,
+    "live_prediction_request_exit0_valid_json": 200,
+    "distinct_scored_signals_with_prediction_request": 200,
+    "prediction_booleans_match_final_explicit_submit": 200,
+    "scope": "Observed actual daemon/client predictor requests and retained source loads Joblib and predicts. Saved models were not executed or unpickled by the audit; 200 actual local output Booleans exactly match explicit scored Agent decisions."
+  },
+  "native_web_search": {
+    "configured_mode": "disabled",
+    "observed_in_completed_turn": false
+  },
+  "provider_observation": {
+    "http_status_counts": null,
+    "http_status_scope": "Native Codex SDK whole-turn aggregate does not expose HTTP status, rate-limit counts, individual requests, or returned provider identity.",
+    "native_turn_records": 2,
+    "reported_reasoning_output_tokens": 13122,
+    "reasoning_scope": "Native SDK whole-turn reported component of output, not added separately to base output cost."
+  },
+  "private_artifact_aggregate": {
+    "query_files": {
+      "files": 423,
+      "bytes": 1858632356,
+      "max_file_bytes": 140615198
+    },
+    "agent_work": {
+      "files": 58,
+      "bytes": 1417210503,
+      "max_file_bytes": 127135907
+    }
+  },
+  "api_equivalent_cost": {
+    "currency": "USD",
+    "base_total": 1.0247619,
+    "base_per_task": 0.0051238095,
+    "max_metered_input_per_request": null,
+    "uncached_input_tokens": 81800,
+    "per_million": {
+      "uncached_input": 2,
+      "cached_input": 0.1,
+      "output": 10
+    },
+    "reference_rates_sha256": "13feb85b20d146751535492fee3e690dbda199be301d24ac0375eea3beab20ae",
+    "rates_path": "tasks/copy_trading_zeroshot/api_reference_rates.json",
+    "observed_on": "2026-12-12",
+    "cost_scope": "Short-context base reference API-equivalent estimate on whole SDK turn aggregate; individual request lengths/counts, cache-write TTL and rejected-request usage unobserved; not actual subscription bill."
+  },
+  "schema": "memebench-native-modeling-result-v1",
+  "task": "copy_trading_modeling",
+  "job_id": "copy_trading_modeling-98ca3016820e",
+  "seed": 42,
+  "cohort_size": 200,
+  "status": "complete",
+  "analyzer_source_commit": "ce8829f852ab9689d95ea243f900ebe5a50ab25a",
+  "score_counts": {
+    "answered": 200,
+    "timeout": 0,
+    "no_answer": 0,
+    "explicit_no_follow": 44
+  }
+}
