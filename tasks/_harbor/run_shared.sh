@@ -13,20 +13,25 @@ Usage: tasks/_harbor/run_shared.sh --jobs-dir NEW_OUTPUT
   [--zero-resume EXACT_PRIOR_ZEROSHOT_JOB]
 
 Repeat --zero or --modeling to queue more configurations sequentially in
-that lane. The same seeded task parameters apply to both lanes. Each uses
-its normal run.sh; the jobs share one dedicated MCP container.
+that lane. The same seeded task parameters apply to both lanes. A registered
+Q1/Q2/Q3 arm directory (experiments/Q.../ARM) is also a valid --zero or
+--modeling entry; it uses its own run.sh --task and fixed paper cohort.
+Repeat the normal benchmark entry for a distinct Q4 repetition.
+The jobs share one dedicated MCP container.
 
-For an authorized live Modeling-only source update, after retiring the old
-owner and Modeling lane, adopt its still-running ZeroShot lane with
---adopt-zero-pid PID --shared-name NAME --shared-image-source COMMIT
-instead of --zero. Use the same job root and release. The original peer and
-container stay alive; the replacement coordinator owns eventual cleanup.
+After an authorized handoff at an idle lane's arm boundary, retire the old
+coordinator and adopt the still-running peer with either
+--adopt-zero-pid PID or --adopt-modeling-pid PID, plus
+--shared-name NAME --shared-image-source COMMIT. Omit entries for the adopted
+lane; use the same job root and release. The peer and shared container stay
+alive; the replacement coordinator owns eventual cleanup.
 EOF
 }
 die(){ printf '%s\n' "$*" >&2; usage >&2; exit 2; }
 zero=() modeling=() common=()
 jobroot="" shared="" examples="" dry_run=0
-adopt_peer="" adopt_name="" adopt_source="" zero_resume=""
+adopt_peer="" adopt_lane="" adopt_name="" adopt_source="" zero_resume=""
+seed=42 size=200 paper=1 experiments=0
 while (($#)); do
     case "$1" in
         --help|-h) usage; exit 0 ;;
@@ -35,35 +40,62 @@ while (($#)); do
             task=copy_trading_zeroshot
             [[ "$1" == --modeling ]] && task=copy_trading_modeling
             entry=$(realpath "$2") || die "Entry not found: $2"
-            [[ "$(dirname "$entry")" == "$root/benchmarks/$task" && -x "$entry/run.sh" && -f "$entry/config.json" ]] ||
-                die "Expected an existing model/Harness configuration in benchmarks/$task"
+            [[ -x "$entry/run.sh" ]] || die "Missing registered run.sh"
+            if [[ "$(dirname "$entry")" == "$root/benchmarks/$task" ]]; then
+                [[ -f "$entry/config.json" ]] || die "Missing benchmark configuration"
+            else
+                case "$(dirname "$entry")" in
+                    "$root/experiments/Q1-mcp-ablation"|"$root/experiments/Q2-harness-comparison"|"$root/experiments/Q3-model-comparison") ;;
+                    *) die "Expected a canonical benchmark or registered Q1/Q2/Q3 arm" ;;
+                esac
+                profile="$entry/config.json"
+                [[ "$task" != copy_trading_modeling ]] || profile="$entry/modeling/config.json"
+                [[ -f "$profile" ]] || die "Registered experiment has no profile for $task"
+                experiments=1
+            fi
             if [[ "$1" == --zero ]]; then zero+=("$entry"); else modeling+=("$entry"); fi
             shift 2 ;;
         --jobs-dir) (($#>=2)) || die "Missing output directory"; jobroot=$2; shift 2 ;;
         --zero-resume) (($#>=2)) || die "Missing existing ZeroShot job"; zero_resume=$(realpath "$2") || die "Prior job not found"; shift 2 ;;
-        --adopt-zero-pid) (($#>=2)) || die "Missing peer process"; adopt_peer=$2; shift 2 ;;
+        --adopt-zero-pid|--adopt-modeling-pid)
+            (($#>=2)) && [[ -z "$adopt_peer" ]] || die "Specify one existing peer process"
+            adopt_lane=zero; [[ "$1" != --adopt-modeling-pid ]] || adopt_lane=modeling
+            adopt_peer=$2; shift 2 ;;
         --shared-name) (($#>=2)) || die "Missing shared name"; adopt_name=$2; shift 2 ;;
         --shared-image-source) (($#>=2)) || die "Missing original image source"; adopt_source=$2; shift 2 ;;
         --shared|--examples|--seed|--size)
             (($#>=2)) || die "Missing value for $1"
             [[ "$1" == --shared ]] && shared=$2
             [[ "$1" == --examples ]] && examples=$2
+            [[ "$1" == --seed ]] && seed=$2
+            [[ "$1" == --size ]] && size=$2
             common+=("$1" "$2"); shift 2 ;;
         --paper-sample|--no-paper-sample|--dry-run)
             [[ "$1" == --dry-run ]] && dry_run=1
+            [[ "$1" == --paper-sample ]] && paper=1
+            [[ "$1" == --no-paper-sample ]] && paper=0
             common+=("$1"); shift ;;
         *) die "Unknown option: $1" ;;
     esac
 done
+if ((experiments)); then
+    [[ "$seed" == 42 && "$size" == 200 && "$paper" == 1 ]] || die "Registered experiments use the fixed seed-42 paper 200 cohort"
+fi
 if [[ -n "$zero_resume" ]]; then
-    [[ -z "$adopt_peer" && -f "$zero_resume/batch-plan.json" ]] || die "Resume requires a named prior ZeroShot job and a new shared queue"
+    [[ "$adopt_lane" != zero && -f "$zero_resume/batch-plan.json" && "${zero[0]:-}" == "$root/benchmarks/copy_trading_zeroshot/"* ]] ||
+        die "Resume starts with a canonical ZeroShot benchmark and named prior job"
 fi
 if [[ -n "$adopt_peer" ]]; then
-    (( ! dry_run && ! ${#zero[@]} && ${#modeling[@]} )) || die "Adopt only a live ZeroShot peer and start Modeling entries"
+    ((!dry_run)) || die "Adoption requires a live peer"
+    if [[ "$adopt_lane" == zero ]]; then
+        (( ! ${#zero[@]} && ${#modeling[@]} )) || die "Adopt ZeroShot and start Modeling entries"
+    else
+        (( ${#zero[@]} && ! ${#modeling[@]} )) || die "Adopt Modeling and start ZeroShot entries"
+    fi
     [[ "$adopt_peer" =~ ^[0-9]+$ && "$adopt_name" =~ ^memebench-[a-z0-9-]+-mcp$ && "$adopt_source" =~ ^[a-f0-9]{40}$ ]] || die "Specify verified existing peer, MCP name and immutable image commit"
 else
     ((${#zero[@]} && ${#modeling[@]})) || die "Choose at least one entry in each lane"
-    [[ -z "$adopt_name$adopt_source" ]] || die "Adoption options require --adopt-zero-pid"
+    [[ -z "$adopt_name$adopt_source" ]] || die "Adoption options require a peer PID"
 fi
 [[ -n "$jobroot" && -n "$shared" && -n "$examples" ]] || die "Supply --jobs-dir, --shared and --examples"
 umask 077
@@ -72,9 +104,9 @@ jobroot=$(realpath "$jobroot")
 export MEME_SHARED_MCP_JOB_ROOT="$jobroot"
 run_source="$(git rev-parse HEAD)"
 if [[ -n "$adopt_peer" ]]; then
-    [[ -f "$jobroot/status.log" && -f "$jobroot/zero.active.pid" ]] || die "Existing native queue receipts required"
-    active_zero=$(cat "$jobroot/zero.active.pid")
-    [[ "$(ps -o ppid= -p "$active_zero" | tr -d ' ')" == "$adopt_peer" ]] || die "The supplied peer does not own the active ZeroShot worker"
+    [[ -f "$jobroot/status.log" && -f "$jobroot/$adopt_lane.active.pid" ]] || die "Existing native queue receipts required"
+    active_peer=$(cat "$jobroot/$adopt_lane.active.pid")
+    [[ "$(ps -o ppid= -p "$active_peer" | tr -d ' ')" == "$adopt_peer" ]] || die "The supplied peer does not own the active worker"
     [[ "$(docker inspect --format '{{index .Config.Labels "org.memebench.shared-mcp-root"}}' "$adopt_name")" == "$jobroot" ]] || die "Shared container does not own this job root"
     export MEME_SHARED_MCP_NAME="$adopt_name"
     export MEME_SHARED_MCP_SOURCE="$adopt_source"
@@ -88,7 +120,7 @@ unset MEME_SHARED_MCP_COMMON_SHARED
 stop="$jobroot/stop-after-current"
 log(){ printf '%s %s\n' "$(date -u +%FT%TZ)" "$*" >> "$jobroot/status.log"; }
 log "START source=$run_source image_source=$MEME_SHARED_MCP_SOURCE shared=$MEME_SHARED_MCP_NAME dry-run=$dry_run"
-[[ -z "$adopt_peer" ]] || log "ADOPT existing ZeroShot lane PID=$adopt_peer"
+[[ -z "$adopt_peer" ]] || log "ADOPT existing $adopt_lane lane PID=$adopt_peer"
 printf '%s\n' "$$" > "$jobroot/coordinator.pid"
 stop_after_current(){ touch "$stop"; log "Stop requested; finish currently active native arms"; }
 trap stop_after_current INT TERM
@@ -101,48 +133,65 @@ wait_child(){
     done
 }
 run_lane(){
-    local lane=$1 task=$2 n=0 entry child rc logprefix
+    local lane=$1 task=$2 n=0 entry child rc logprefix profile benchmark label
     local -a entry_args
     logprefix=$lane
-    if [[ -n "$adopt_peer" && "$lane" == modeling ]]; then logprefix="modeling-dynamic"; fi
+    if [[ -n "$adopt_peer" ]]; then logprefix="$lane-adopt-$$"; fi
     shift 2
     trap stop_after_current INT TERM
     for entry in "$@"; do
         [[ ! -e "$stop" ]] || { log "STOP $lane at arm boundary"; return 130; }
         n=$((n+1))
-        # Do not silently change the selected profile or common task instruction
-        # during a queue. Native plans record the actual execution commit.
-        git diff --quiet "$run_source" -- "${entry#"$root/"}/config.json" "tasks/$task/harbor/instruction.md" ||
-            { log "STOP $lane source/profile changed before $(basename "$entry")"; return 1; }
-        log "LAUNCH $lane $(basename "$entry") source=$(git rev-parse HEAD)"
+        # Bind the actual registered experiment and its model profile, or the
+        # ordinary benchmark profile; all use their existing native entry.
+        profile="$entry/config.json"; label=$(basename "$entry")
         entry_args=("${common[@]}")
+        benchmark="$profile"
+        if [[ "$entry" == "$root/experiments/"* ]]; then
+            [[ "$task" != copy_trading_modeling ]] || profile="$entry/modeling/config.json"
+            benchmark=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["benchmark_config"])' "$profile")
+            benchmark="$root/$benchmark"
+            [[ "$(dirname "$(dirname "$benchmark")")" == "$root/benchmarks/$task" && -f "$benchmark" ]] ||
+                { log "STOP $lane unmatched experiment benchmark"; return 1; }
+            label="$(basename "$(dirname "$entry")")/$label"
+            entry_args=(--task "$task" --shared "$shared" --examples "$examples")
+            ((dry_run==0)) || entry_args+=(--dry-run)
+        fi
+        git diff --quiet "$run_source" -- "${profile#"$root/"}" "${benchmark#"$root/"}" "tasks/$task/harbor/instruction.md" ||
+            { log "STOP $lane source/profile changed before $label"; return 1; }
+        log "LAUNCH $lane $label source=$(git rev-parse HEAD)"
         if [[ "$lane" == zero && "$n" == 1 && -n "$zero_resume" ]]; then entry_args+=(--resume "$zero_resume"); fi
-        "$entry/run.sh" "${entry_args[@]}" --jobs-dir "$jobroot/$lane" > "$jobroot/$logprefix-$n-$(basename "$entry").log" 2>&1 &
+        "$entry/run.sh" "${entry_args[@]}" --jobs-dir "$jobroot/$lane" > "$jobroot/$logprefix-$n-${label//\//_}.log" 2>&1 &
         child=$!
         printf '%s\n' "$child" > "$jobroot/$lane.active.pid"
         rc=0; wait_child "$child" || rc=$?
-        if ((rc)); then log "STOP $lane $(basename "$entry") exit=$rc; preserve native evidence"; return "$rc"; fi
-        log "COMPLETE $lane $(basename "$entry") exit=0"
+        if ((rc)); then log "STOP $lane $label exit=$rc; preserve native evidence"; return "$rc"; fi
+        log "COMPLETE $lane $label exit=0"
     done
 }
-if [[ -n "$adopt_peer" ]]; then
+if [[ "$adopt_lane" == zero ]]; then
     zp=$adopt_peer
 else
     run_lane zero copy_trading_zeroshot "${zero[@]}" & zp=$!
 fi
-run_lane modeling copy_trading_modeling "${modeling[@]}" & mp=$!
+if [[ "$adopt_lane" == modeling ]]; then
+    mp=$adopt_peer
+else
+    run_lane modeling copy_trading_modeling "${modeling[@]}" & mp=$!
+fi
 printf '%s\n' "$zp" > "$jobroot/zero.queue.pid"
 printf '%s\n' "$mp" > "$jobroot/modeling.queue.pid"
+wait_adopted(){
+    local lane=$1 pid=$2
+    # Previous ownership was retired. Never signal the adopted peer.
+    while [[ -r "/proc/$pid/stat" ]] && [[ "$(awk '{print $3}' "/proc/$pid/stat" 2>/dev/null || :)" != Z ]]; do sleep 3; done
+    [[ "$(grep -E " (LAUNCH|COMPLETE|STOP) $lane " "$jobroot/status.log" | tail -1)" == *" COMPLETE $lane "* ]]
+}
 zs=0; ms=0
-if [[ -n "$adopt_peer" ]]; then
-    # The previous owner was retired; this peer is not a shell child. Wait for
-    # its actual termination and inspect its own durable status, never signal it.
-    while [[ -r "/proc/$zp/stat" ]] && [[ "$(awk '{print $3}' "/proc/$zp/stat" 2>/dev/null || :)" != Z ]]; do sleep 3; done
-    [[ "$(grep -E ' (LAUNCH|COMPLETE|STOP) zero ' "$jobroot/status.log" | tail -1)" == *" COMPLETE zero "* ]] || zs=1
-else
-    wait_child "$zp" || zs=$?
-fi
-wait_child "$mp" || ms=$?
+if [[ "$adopt_lane" == zero ]]; then wait_adopted zero "$zp" || zs=$?
+else wait_child "$zp" || zs=$?; fi
+if [[ "$adopt_lane" == modeling ]]; then wait_adopted modeling "$mp" || ms=$?
+else wait_child "$mp" || ms=$?; fi
 # Only the uniquely named MCP/anchor owned by this coordinator, after both
 # native lanes have returned. Never stop or prune another benchmark.
 if (( ! dry_run )); then

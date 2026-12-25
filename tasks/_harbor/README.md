@@ -239,13 +239,23 @@ tasks/_harbor/run_shared.sh --jobs-dir processing/harbor-jobs/shared-example \
   --seed 42 --size 200 --paper-sample
 ```
 
-Repeat the lane options for any desired supported profiles. Each lane runs
-its normal `run.sh` entries sequentially; the two lanes share the evaluator
+Repeat the lane options for any desired supported profiles. Registered
+Q1–Q3 arm directories (such as `experiments/Q1-mcp-ablation/no-comments`)
+also work for either lane using their task-specific existing `run.sh` and
+fixed seed-42 paper 200 cohort. Repeating a normal benchmark directory
+creates an independent new job for an authorized Q4 repetition.
+Each lane runs its normal entries sequentially; the two lanes share the evaluator
 container. Add `--dry-run` to validate actual rosters and native descriptors
 without starting models or containers. The coordinator creates the private
 output root, records its source and status, and cleans up its own shared MCP
 container and anchor after both lanes return. No external orchestration
-script, custom API proxy or private patch is required.
+script, custom API proxy or private patch is required. At an authorized natural
+arm boundary, after retiring the previous coordinator, a still-running peer
+can be adopted with `--adopt-zero-pid` or `--adopt-modeling-pid` and the
+existing shared name/image commit and job root. Only the other lane gets
+new entries; the active peer and physical MCP are unchanged. To recover
+independent unanswered ZeroShot cases, `--zero-resume` gives only the first
+ZeroShot benchmark entry the exact prior native job.
 
 Each job starts/stops only its own native MCP process
 and private network. The shared container stays attached to a dedicated inert
