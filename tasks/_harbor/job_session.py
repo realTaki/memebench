@@ -71,11 +71,39 @@ def shared_lane_command(config, command):
     return prefix+" --lane "+quote(config)+command[len(prefix):]
 
 
-def launch_lane(container, config):
+def launch_lane(container, config, source_dir=None):
     from shlex import quote
-    # The job log is separate from other lanes and remains in trusted storage.
-    script=shared_lane_command(config,"python tasks/_harbor/serve.py")
-    _docker("exec","-d",container,"sh","-c","exec "+script+" >>"+quote(str(Path(config).parent/"server.log"))+" 2>&1")
+    # A live Modeling-only upgrade may use its committed task package through
+    # the existing read-only jobs mount. Other service processes are unchanged.
+    script="exec "+shared_lane_command(config,"python tasks/_harbor/serve.py")
+    if source_dir:
+        script=script.replace("python tasks/_harbor/serve.py","python /opt/memebench/tasks/_harbor/serve.py",1)
+        script="cd "+quote(source_dir)+" && export PYTHONPATH="+quote(source_dir+":/opt/memebench")+"; "+script
+    _docker("exec","-d",container,"sh","-c",script+" >>"+quote(str(Path(config).parent/"server.log"))+" 2>&1")
+
+
+def materialize_modeling_source(commit, destination):
+    """Archive only the reviewed Modeling task Python source, never inputs."""
+    from hashlib import sha256
+    import re
+    if not re.fullmatch(r"[a-f0-9]{40}",commit):
+        raise ValueError("Expected an immutable Modeling source commit")
+    root=Path(__file__).resolve().parents[2]
+    entries=subprocess.check_output(["git","ls-tree","-r","-z",commit,"--","tasks/copy_trading_modeling"],cwd=root).split(b"\0")
+    names=[]
+    for entry in entries:
+        if not entry:continue
+        mode,name=entry.split(b"\t",1);path=name.decode()
+        if not path.endswith((".py",".json")) or "/harbor/" in path or "/agent/" in path:continue
+        if not mode.startswith((b"100644 blob ",b"100755 blob ")):
+            raise ValueError("Nonregular Modeling source file")
+        names.append(path)
+    if not names or "tasks/copy_trading_modeling/native_session.py" not in names:
+        raise ValueError("Incomplete Modeling source package")
+    destination=Path(destination);destination.mkdir(mode=0o700)
+    archive=subprocess.check_output(["git","archive","--format=tar",commit,*sorted(names)],cwd=root)
+    subprocess.run(["tar","-xf","-","-C",str(destination)],input=archive,check=True)
+    return sha256(archive).hexdigest()
 
 
 def stop_lane(container, config):
@@ -121,7 +149,7 @@ def start_shared_lane(env, job_name, *, real, task):
         raise ValueError("Expected an explicit MEMEBench shared MCP name")
     network=job_name+"-evidence"
     common_shared=Path(env.get("MEME_SHARED_MCP_COMMON_SHARED",env["MEME_SHARED"])).resolve(strict=True)
-    common_examples=Path(env["MEME_EXAMPLES"]).resolve(strict=True)
+    common_examples=Path(env.get("MEME_SHARED_MCP_COMMON_EXAMPLES",env["MEME_EXAMPLES"])).resolve(strict=True)
     def path_in_root(path,*,readonly=False):
         return str(Path("/input/jobs" if readonly else "/jobs")/Path(path).resolve().relative_to(root))
     evidence=Path(env["MEME_JOB_EVIDENCE"]);evidence.mkdir(mode=0o700,exist_ok=True)
@@ -179,12 +207,24 @@ def start_shared_lane(env, job_name, *, real, task):
             MEME_MCP_QUERY_DIR=path_in_root(query_root),
             MEME_MCP_ROSTER_DIR=path_in_root(env["MEME_ROSTER"],readonly=True) if real or task=="copy_trading_modeling" else "/input/examples",
             MEME_MCP_SHARED_DIR="/input/shared" if Path(env["MEME_SHARED"]).resolve()==common_shared else path_in_root(env["MEME_SHARED"],readonly=True),
-            MEME_MCP_EXAMPLES_DIR="/input/examples",MEME_MCP_LISTEN=ip,
+            MEME_MCP_EXAMPLES_DIR="/input/examples" if Path(env["MEME_EXAMPLES"]).resolve()==common_examples else path_in_root(env["MEME_EXAMPLES"],readonly=True),
+            MEME_MCP_LISTEN=ip,
             MEME_MCP_PID_FILE=path_in_root(evidence/"server.pid"))
         if task=="copy_trading_zeroshot":
             data.update({k:env[k] for k in ("MEME_EVIDENCE_PROJECTION","MEME_EVIDENCE_PROJECTION_SHA256") if k in env})
+        source_dir=None
+        if revision:=env.get("MEME_MCP_LANE_SOURCE_COMMIT"):
+            if task!="copy_trading_modeling":raise ValueError("Only a Modeling task-source update may join this immutable MCP")
+            src=evidence.parent/"modeling-mcp-source"
+            digest=materialize_modeling_source(revision,src)
+            source_dir=path_in_root(src,readonly=True)
+            data.update(MEME_MCP_SERVICE_SOURCE_COMMIT=revision,MEME_MCP_SERVICE_SOURCE_SHA256=digest)
+            # Verify the exact module resolution within the existing image,
+            # before admitting a participant or starting real inference.
+            _docker("exec","-w",source_dir,"-e","PYTHONPATH="+source_dir+":/opt/memebench",name,"python","-c",
+                    "import pathlib,sys,tasks.copy_trading_modeling.native_session as s; assert pathlib.Path(s.__file__).is_relative_to(pathlib.Path(sys.argv[1]))",source_dir)
         config.write_text(json.dumps(data)+"\n")
-        launch_lane(name,lane)
+        launch_lane(name,lane,source_dir)
         wait_lane(name,ip)
         env.update(MEME_MCP_CONTAINER=name,MEME_EVIDENCE_NETWORK=network,MEME_MCP_LANE=lane,
             MEME_MCP_LANE_IP=ip,MEME_TASK_MODE=task)

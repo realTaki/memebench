@@ -77,6 +77,38 @@ class SeededModeling(unittest.TestCase):
         self.assertEqual(r.score()['metrics']['scored_cases'],3)
         self.assertEqual(r.dispatch('session_status',{})['phase'],'complete')
         with self.assertRaises(Rejected):r.dispatch('current_signal',{})
+    def test_live_history_advances_only_after_actual_signal_issuance(self):
+        time=[0];r=self.make_session(lambda:time[0]);self.addCleanup(r.files.close);self.addCleanup(r.history.close)
+        def observed(table='trading',**args):
+            page=r.dispatch('history_query',{'table':table,'limit':100,**args})
+            f=r.query_root/page['path'].split('/')[-1]
+            return pq.read_table(f),page
+        future=(T+timedelta(days=100)).isoformat()
+        rows,page=observed(stop=future)
+        self.assertEqual(rows.num_rows,2)
+        self.assertEqual(page['cutoff'],T.isoformat())
+        r.dispatch('seal_fit',{})
+        self.assertEqual(observed(stop=future)[0].num_rows,2)  # first signal not yet sent
+        sig=r.dispatch('current_signal',{})['signal']
+        self.assertEqual(r.history.cutoff,T+timedelta(seconds=1))
+        self.assertEqual(r.history.before_block,101)
+        self.assertEqual(observed(stop=future)[0]['ez_swaps_id'].to_pylist(),['p1','p2','eq'])
+        self.assertEqual(observed('replies',stop=future)[0]['reply_id'].to_pylist(),['p1','p2','eq'])
+        self.assertEqual(r.dispatch('current_signal',{})['signal'],sig)
+        status=r.dispatch('history_catalog',{})
+        self.assertEqual(status['cutoff'],T.isoformat())
+        self.assertEqual(status['history_cutoff'],(T+timedelta(seconds=1)).isoformat())
+        with self.assertRaises(Rejected):r.dispatch('submit_follow',{'ordinal':2,'follow':True})
+        self.assertEqual(r.history.cutoff,T+timedelta(seconds=1))
+        r.dispatch('submit_follow',{'ordinal':1,'follow':False})
+        self.assertEqual(observed(stop=future)[0].num_rows,3)  # next signal not yet sent
+        r.dispatch('current_signal',{})
+        self.assertEqual(observed(stop=future)[0]['ez_swaps_id'].to_pylist(),['p1','p2','eq','future'])
+        self.assertEqual(r.history.before_block,102)
+        # The Agent cannot supply a visibility cutoff, and caller stop can't extend it.
+        with self.assertRaises(ValueError):validate('history_query',{'table':'trading','cutoff':future})
+        with self.assertRaises(ValueError):r.history.advance_bound(T,99)
+
     def test_exact_deadline_and_auto_live(self):
         time=[0];r=self.make_session(lambda:time[0]);self.addCleanup(r.files.close);self.addCleanup(r.history.close)
         time[0]=1800*NS

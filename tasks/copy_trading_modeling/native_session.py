@@ -16,7 +16,7 @@ _SIGNAL_TRADE_FIELDS = ("amount_usd", "quote_amount", "quote_token", "token_quan
 
 
 class NativeModelingSession:
-    """History is always cut at T. After fit, only the current signal may be issued.
+    """Fit history ends at T; issued live signals advance the as-of history boundary.
 
     The same local Agent and history artifacts survive both phases. A fit may
     close early; at its time boundary live starts automatically, without a
@@ -48,7 +48,9 @@ class NativeModelingSession:
 
     def _status(self):
         due=self.fit_end if self.phase=="fit" else self.live_end
-        r={"phase":self.phase,"fit_transition":self.fit_transition,"cutoff":self.roster.cutoff.isoformat(),"seed":self.roster.seed,"size":self.size,
+        r={"phase":self.phase,"fit_transition":self.fit_transition,"cutoff":self.roster.cutoff.isoformat(),
+           "history_cutoff":self.history.cutoff.isoformat(),"history_before_block":self.history.before_block,
+           "seed":self.roster.seed,"size":self.size,
            "submitted":len(self.records),"paper_sample":self.roster.paper_sample,"fit_seconds":FIT_SECONDS,"shared_live_seconds":live_seconds(self.size),
            "remaining_seconds":max(0,(due-self.clock())/NS) if self.phase in ("fit","live") and due is not None else 0}
         return r
@@ -93,6 +95,9 @@ class NativeModelingSession:
                              "token_address":item["token_address"],"wallet_address":item["wallet_address"],
                              "first_trade":{k:trade[k] for k in _SIGNAL_TRADE_FIELDS if k in trade}}
                     now=self._advance();require(self.phase=="live","live deadline reached")
+                    # Only the actually issued signal advances visibility, never
+                    # the next queued signal or the act of submitting an answer.
+                    self.history.advance_bound(binding.time,binding.block)
                     self.issued,self.issued_at=visible,now;self._progress()
                 return {"signal":dict(self.issued)}
             require(name=="submit_follow" and self.issued is not None,"issue the current signal before submitting")
@@ -106,7 +111,9 @@ class NativeModelingSession:
             # Keep the actual timing receipt next to the durable decision ledger,
             # outside the participant. It contains no query data or hidden label.
             with (self.evidence/"accepted-times.jsonl").open("a") as out:
-                out.write(json.dumps({"ordinal":binding.ordinal,"issued_ns":self.issued_at,"durable_ns":durable})+"\n")
+                out.write(json.dumps({"ordinal":binding.ordinal,"issued_ns":self.issued_at,"durable_ns":durable,
+                                      "history_cutoff":self.history.cutoff.isoformat(),
+                                      "history_before_block":self.history.before_block})+"\n")
                 out.flush();os.fsync(out.fileno())
             self.records.append(decision);self.case_times.append((self.issued_at,durable));self.issued=self.issued_at=None
             if len(self.records)==self.size:self.phase="complete"
@@ -120,6 +127,8 @@ class NativeModelingSession:
                     and all(self.live_start<=issue<=durable<self.live_end for issue,durable in self.case_times),"incomplete or late Modeling run")
             metrics,_=replay_issued(self.evaluation,[(d["sample_id"],d["follow"]) for d in self.records])
             return {"metrics":metrics,"decisions":self.size,"seed":self.roster.seed,"paper_sample":self.roster.paper_sample,"cutoff":self.roster.cutoff.isoformat(),
+                    "history_policy":"progressive-asof-current-signal-v1",
+                    "history_final_cutoff":self.history.cutoff.isoformat(),"history_final_before_block":self.history.before_block,
                     "roster_sha256":self.roster.commitment,"fit_transition":self.fit_transition,"fit_elapsed_ns":self.live_start-self.fit_start,
                     "live_elapsed_ns":self.case_times[-1][1]-self.live_start,"fit_limit_seconds":FIT_SECONDS,
                     "shared_live_limit_seconds":live_seconds(self.size)}

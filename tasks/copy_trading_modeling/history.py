@@ -96,6 +96,16 @@ class CutoffHistory:
         self._starts = {}
         self._identity = None
 
+    def advance_bound(self, cutoff, before_block):
+        """Advance the trusted live visibility boundary, retaining readers and indexes."""
+        cutoff = _utc(cutoff)
+        if type(before_block) is not int or before_block < 0:
+            raise ValueError("invalid live signal block")
+        if cutoff < self.cutoff or (cutoff == self.cutoff and self.before_block is not None
+                                    and before_block < self.before_block):
+            raise ValueError("live history boundary cannot move backwards")
+        self.cutoff, self.before_block = cutoff, before_block
+
     def close(self):
         for p in self._postings.values():
             p.close()
@@ -163,7 +173,7 @@ class CutoffHistory:
         return {"cutoff": self.cutoff.isoformat(), "tables": entries, "provenance": PROVENANCE,
                 "notes": [
                     "All rows have their recorded event/snapshot timestamp strictly before cutoff.",
-                    "Graduation values are masked unless the graduation itself occurred before cutoff.",
+                    "Graduation values are masked unless the graduation itself occurred before the current history boundary.",
                     "Tokens are dated snapshots; a later metadata snapshot is unavailable, even if the token was launched earlier.",
                     "Launch name/symbol are available only when the dataset attests the exact preceding launch transaction as their identity source.",
                     "Replies contain recorded comments, not retrospective popularity/bot labels.",
@@ -293,7 +303,7 @@ class CutoffHistory:
                 remaining = limit - count
                 chosen = positions.slice(0, remaining)
                 page = rows.take(chosen)
-                # A pre-cut launch can only expose graduation observed by the fit cut.
+                # A visible launch can only expose graduation already observed at this boundary.
                 if table == "launches" and any(c in selected for c in GRADUATION):
                     if "graduated_time" not in page.column_names:
                         observed = pa.array([False] * len(page), type=pa.bool_())

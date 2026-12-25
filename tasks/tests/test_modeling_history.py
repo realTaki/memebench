@@ -85,6 +85,26 @@ class ModelingHistory(unittest.TestCase):
         self.history.close()
         self.tmp.cleanup()
 
+    def test_advance_reuses_reader_and_enforces_block_and_time(self):
+        first,_=self.history.query('trading',token_address='c')
+        reader=self.history._files['trading']
+        postings=self.history._postings['coin']
+        self.assertEqual(first.num_rows,2)
+        self.history.advance_bound(T+timedelta(seconds=2),11)
+        later,_=self.history.query('trading',token_address='c')
+        self.assertIs(self.history._files['trading'],reader)
+        self.assertIs(self.history._postings['coin'],postings)
+        self.assertEqual(later['ez_swaps_id'].to_pylist(),['p1','p2','eq'])
+        launches,_=self.history.query('launches',columns=['launch_tx_id','graduation_tx_id'])
+        self.assertEqual(launches['launch_tx_id'].to_pylist(),['p1','p2','eq'])
+        self.assertEqual(launches['graduation_tx_id'].to_pylist(),['known',None,'eq'])
+        comments,_=self.history.query('replies',columns=['reply_id'])
+        self.assertEqual(comments['reply_id'].to_pylist(),['p1','p2','eq','future'])
+        self.history.advance_bound(T+timedelta(seconds=2),12)  # same timestamp, next block
+        later,_=self.history.query('trading',token_address='c')
+        self.assertEqual(later.num_rows,4)
+        with self.assertRaises(ValueError):self.history.advance_bound(T+timedelta(seconds=2),11)
+
     def test_all_modalities_strict_before_cut_and_grad_event_mask(self):
         catalog = self.history.tables()
         self.assertEqual({x["table"] for x in catalog["tables"]},

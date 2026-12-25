@@ -29,13 +29,33 @@ async def main():
             assert (await c.call_tool("history_query",{"table":"examples"})).isError
             assert (await c.call_tool("history_query",{"table":"replies","columns":["total_likes"]})).isError
             await call(c,"seal_fit",{})
+            assert (await call(c,"history_query",{"table":"trading","limit":100}))["rows"]==2
+            prior=st["cutoff"]
+            prior_rows=2
             for ordinal in range(1,size+1):
                 v=await call(c,"current_signal",{});assert v["signal"]["ordinal"]==ordinal
+                bound=await call(c,"session_status",{})
+                assert bound["history_cutoff"]==v["signal"]["signal_time"] and bound["history_before_block"]==v["signal"]["signal_block"]
+                assert bound["history_cutoff"]>=prior
+                history=await call(c,"history_query",{"table":"trading","limit":100})
+                assert history["cutoff"]==bound["history_cutoff"] and history["rows"]>=prior_rows
+                if st["seed"]==42 and size==3 and ordinal==2:
+                    assert history["rows"]>prior_rows  # exact A→B fixture row becomes visible only now
+                assert all(row < __import__("datetime").datetime.fromisoformat(bound["history_cutoff"]) for row in pq.read_table(history["path"])["block_timestamp"].to_pylist())
+                assert (await c.call_tool("history_query",{"table":"trading","start":bound["history_cutoff"],"limit":100})).isError
                 assert set(v["signal"])=={"ordinal","signal_time","signal_block","token_address","wallet_address","first_trade"} and "must_not_escape" not in v["signal"]["first_trade"]
                 assert (await call(c,"current_signal",{}))==v
                 assert (await c.call_tool("submit_follow",{"ordinal":ordinal+1,"follow":False})).isError
                 result=await call(c,"submit_follow",{"ordinal":ordinal,"follow":ordinal%2==0})
                 assert result=={"accepted":True,"submitted":ordinal,"complete":ordinal==size}
+                after=await call(c,"session_status",{})
+                assert after["history_cutoff"]==bound["history_cutoff"] and after["history_before_block"]==bound["history_before_block"]
+                if ordinal<size:
+                    # Fresh query after submission, before the next issuance.
+                    unchanged=await call(c,"history_query",{"table":"trading","limit":100})
+                    assert unchanged["cutoff"]==history["cutoff"] and unchanged["rows"]==history["rows"]
+                prior=after["history_cutoff"]
+                prior_rows=history["rows"]
             assert (await call(c,"session_status",{}))["phase"]=="complete"
             assert (await c.call_tool("current_signal",{})).isError
 asyncio.run(main())

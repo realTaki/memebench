@@ -177,6 +177,12 @@ if not zero:
             mounted_fixture=tempfile.TemporaryDirectory(prefix="modeling-synthetic-",dir=env["MEME_SHARED_MCP_JOB_ROOT"])
             for child in fixture_dir.iterdir():shutil.move(str(child),mounted_fixture.name)
             fixture_dir=Path(mounted_fixture.name)
+            if env.get("MEME_SHARED_MCP_COMMON_EXAMPLES"):
+                # Tiny invented oracle examples inside the existing read-only
+                # jobs mount; never copy the real task release.
+                examples_fixture=fixture_dir/"oracle-examples"
+                shutil.copytree(paths[1],examples_fixture)
+                env["MEME_EXAMPLES"]=str(examples_fixture)
         env["MEME_SHARED"]=str(fixture_dir)
     else:
         roster=roster_dir/"roster.json"
@@ -219,17 +225,23 @@ if mcp_commit!=commit:
                 "run_coin_agent.py","run_wallet_agent.py","run_timing_agent.py"}
     changed={f for f in changed if f.removeprefix("tasks/copy_trading_zeroshot/") not in agent_only
              and not f.startswith("tasks/copy_trading_modeling/agent/") and not f.endswith(".md")}
-    # The scorer's host-only source check may be repaired while the MCP's
-    # evaluator image is pinned. All executable scoring logic must still match.
-    scoring_file="tasks/copy_trading_zeroshot/score_run.py"
-    if scoring_file in changed:
-        import ast
-        def evaluator_ast(revision):
-            tree=ast.parse(subprocess.check_output(["git","show",revision+":"+scoring_file],cwd=ROOT,text=True))
-            tree.body=[node for node in tree.body if not isinstance(node,ast.FunctionDef) or node.name!="check_configuration"]
-            return ast.dump(tree)
-        if evaluator_ast(mcp_commit)==evaluator_ast(commit):
-            changed.remove(scoring_file)
+    # Compare the explicit ZeroShot evaluator/data contract, not launcher
+    # or host provenance implementation syntax.
+    from tasks.copy_trading_zeroshot.evaluation_identity import evaluator_identity
+    old_core=evaluator_identity(root=ROOT,commit=mcp_commit)
+    new_core=evaluator_identity(root=ROOT,commit=commit)
+    if old_core!=new_core:
+        difference=sorted(name for name in old_core.keys()|new_core.keys() if old_core.get(name)!=new_core.get(name))
+        raise SystemExit("Shared ZeroShot evaluator source changed: "+str(difference))
+    changed-={"tasks/copy_trading_zeroshot/score_run.py","tasks/copy_trading_zeroshot/evaluation_identity.py"}
+    # Independent task servers can use different Modeling-only Git source while
+    # the original shared image and ZeroShot server stay unchanged. No shared
+    # dependency or changed ZeroShot evaluator is admitted to that old image.
+    if zero:
+        changed={f for f in changed if not f.startswith("tasks/copy_trading_modeling/")}
+    elif changed and all(f.startswith("tasks/copy_trading_modeling/") for f in changed):
+        env["MEME_MCP_LANE_SOURCE_COMMIT"]=commit
+        changed.clear()
     if changed:raise SystemExit("Shared MCP evaluator source changed: "+str(sorted(changed)))
 def tracked_at(revision,paths):
     return subprocess.check_output(["git","ls-tree","-r","--name-only","-z",revision,"--",*paths],cwd=ROOT).decode().split("\0")
@@ -407,6 +419,8 @@ if zero:
                  "--recover-provider-failed","--evidence-projection",a.evidence_projection,*(["--no-paper-sample"] if not a.paper_sample else [])])
 else:
     # One native Harbor task/trial contains the whole fit and live trajectory.
+    modeling_prompt_version="paper-aligned-copy-pnl-v4-modeling-dynamic-t"
+    modeling_protocol="local-query-artifact-native-direct-pnl-v4-modeling-dynamic-t"
     with tempfile.TemporaryDirectory(prefix="native-modeling-",dir=jobs) as directory:
         task=Path(directory)/"harbor"
         shutil.copytree(task_dir,task)
@@ -452,25 +466,34 @@ else:
     name: ${MEME_EVIDENCE_NETWORK:?}
 """)
         native={"job_name":job_name,"jobs_dir":str(jobs),"n_attempts":1,"n_concurrent_trials":1,"retry":{"max_retries":0},
-                "agents":[{"name":"oracle"}] if smoke else [{"import_path":"tasks._harbor.harbor_agent:LunaModelingHarness","model_name":a.model,"kwargs":{"harness":a.agent,"seed":a.seed,"size":size,"runtime_auth_file":auth_rel,"task_instruction_version":TASK_PROMPT_VERSION,"task_instruction_sha256":digest}}],"tasks":[{"path":str(task)}]}
+                "agents":[{"name":"oracle"}] if smoke else [{"import_path":"tasks._harbor.harbor_agent:LunaModelingHarness","model_name":a.model,"kwargs":{"harness":a.agent,"seed":a.seed,"size":size,"runtime_auth_file":auth_rel,"task_instruction_version":modeling_prompt_version,"task_instruction_sha256":digest}}],"tasks":[{"path":str(task)}]}
         native["environment"]={"import_path":"tasks._harbor.persistent:PersistentMCP"}
         native_path=job/"native-job-input.json";native_path.write_text(json.dumps(native,indent=2)+"\n")
         plan={"schema":"memebench-native-modeling-plan-v1","commit":commit,"seed":a.seed,"size":size,"fit_seconds":1800,
               "shared_live_seconds":30*size,"agent_timeout_seconds":1800+30*size,"native_trials":1,"synthetic":smoke,
+              "history_policy":"progressive-asof-current-signal-v1",
               "configuration":str(entry.relative_to(ROOT)),"paper_sample":a.paper_sample,"roster_sha256":env["MEME_ROSTER_SHA256"],
               "artifact_hashes":{str(f.relative_to(task)):hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(task.rglob("*")) if f.is_file()}}
         if not smoke:
-            doc=json.loads(roster.read_text());plan.update(cutoff=doc["cutoff"],ordered_identity_sha256=doc["ordered_identity_sha256"],evaluation_protocol=DIRECT_PROTOCOL,task_instruction_version=TASK_PROMPT_VERSION,task_instruction_sha256=digest)
+            doc=json.loads(roster.read_text());plan.update(cutoff=doc["cutoff"],ordered_identity_sha256=doc["ordered_identity_sha256"],evaluation_protocol=modeling_protocol,task_instruction_version=modeling_prompt_version,task_instruction_sha256=digest)
         if real_native:
             plan["network_policy"]="native-provider-ipv4-https-and-mcp"
         if env.get("MEME_SHARED_MCP_NAME"):
             plan["execution_topology"]="two-agents-shared-mcp"
-            plan["mcp_source_commit"]=mcp_commit
+            plan["mcp_source_commit"]=env.get("MEME_MCP_LANE_SOURCE_COMMIT",mcp_commit)
+            if "MEME_MCP_LANE_SOURCE_COMMIT" in env:
+                plan["mcp_image_source_commit"]=mcp_commit
         (job/"batch-plan.json").write_text(json.dumps(plan,indent=2)+"\n")
         subprocess.run([*evaluator,"-c","import sys;from pathlib import Path;from harbor.models.job.config import JobConfig;from harbor.models.task.task import Task;cfg=JobConfig.model_validate_json(Path(sys.argv[1]).read_text());assert len(cfg.tasks)==1 and cfg.n_concurrent_trials==1;t=Task(cfg.tasks[0].path);import hashlib;kw=cfg.agents[0].kwargs;assert 'task_instruction_sha256' not in kw or hashlib.sha256(t.instruction.encode()).hexdigest()==kw['task_instruction_sha256']",str(native_path)],check=True,cwd=ROOT)
         if a.dry_run:
             print("Dry run verified: "+str(job/"batch-plan.json"));sys.exit(0)
         with start_mcp(env,job_name,real=real_native,task=a.task):
+            if "MEME_MCP_LANE_SOURCE_COMMIT" in env:
+                lane_source=json.loads((evidence/"lane-config.json").read_text())
+                if lane_source["MEME_MCP_SERVICE_SOURCE_COMMIT"]!=plan["mcp_source_commit"]:
+                    raise SystemExit("Modeling lane source receipt differs from its declared Git pin")
+                plan["mcp_service_source_sha256"]=lane_source["MEME_MCP_SERVICE_SOURCE_SHA256"]
+                (job/"batch-plan.json").write_text(json.dumps(plan,indent=2)+"\n")
             run_observed([harbor,"run","-c",str(native_path)],env,task_dir,job)
     trial, = job.glob("*/result.json");rec=json.loads(trial.read_text())
     reward=(rec.get("verifier_result") or {}).get("rewards") or {}
