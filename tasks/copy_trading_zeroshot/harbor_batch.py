@@ -107,7 +107,7 @@ def _instant(value):
     return datetime.fromisoformat(value.replace("Z", "+00:00"))
 
 
-def reconcile_trial(trial, record, *, timeout, expected, synthetic, participant_no_answer=None, reviewed_legacy=False):
+def reconcile_trial(trial, record, *, timeout, expected, synthetic, participant_no_answer=None, reviewed_legacy=False, expected_auth_mode="subscription_oauth"):
     """Use Harbor's phase timestamps and exception, not a second MCP timer."""
     if (record["item"] != expected["item"] or record["sample_id"] != expected["sample_id"]
             or record["release"] != expected["release"] or record["synthetic"] is not synthetic):
@@ -128,7 +128,7 @@ def reconcile_trial(trial, record, *, timeout, expected, synthetic, participant_
     elif (record["status"]=="unanswered" and participant_no_answer is not None
           and 0 <= (finish-start).total_seconds() <= timeout):
         from tasks._harbor.outcome import receipt_is_no_answer
-        if not receipt_is_no_answer(participant_no_answer):
+        if not receipt_is_no_answer(participant_no_answer, expected_auth_mode):
             raise ValueError("Invalid explicit no-answer receipt")
         status,follow="no_answer",False
     else:
@@ -203,12 +203,12 @@ def prior_jobs(job):
     return chain
 
 
-def participant_receipt(directory):
+def participant_receipt(directory, expected_auth_mode="subscription_oauth"):
     path=directory/"agent/inference.json"
     if not path.is_file():return None
     data=json.loads(path.read_text())
     from tasks._harbor.outcome import receipt_is_no_answer
-    return data if receipt_is_no_answer(data) else None
+    return data if receipt_is_no_answer(data,expected_auth_mode) else None
 
 
 def reviewed_legacy_no_answer(job,directory,trial,record,observed):
@@ -504,6 +504,7 @@ def read_verified_prior(jobs, roster, entry, *, current_commit):
     raw=encoded(roster)+b"\n"
     digest=sha256(raw).hexdigest()
     cfg=json.loads((ROOT/entry).read_text())
+    expected_auth_mode=cfg.get("auth_mode","subscription_oauth")
     expected={c["item"]:{**c,"release":roster["release"]} for c in roster["cases"]}
     rows,details,models,invalidated={},[],set(),[]
     prior_projection=None
@@ -547,16 +548,16 @@ def read_verified_prior(jobs, roster, entry, *, current_commit):
                 meter=directory/"artifacts/evidence/provider.jsonl"
                 observed=[json.loads(line) for line in meter.read_text().splitlines()]
                 historical=reviewed_legacy_no_answer(job,directory,result,record,observed)
-                noanswer=historical or participant_receipt(directory)
+                noanswer=historical or participant_receipt(directory,expected_auth_mode)
                 row=reconcile_trial(result,record,timeout=SECONDS,expected=expected[i],synthetic=False,
-                                    participant_no_answer=noanswer,reviewed_legacy=bool(historical))
+                                    participant_no_answer=noanswer,reviewed_legacy=bool(historical),expected_auth_mode=expected_auth_mode)
                 if plan.get("evaluation_protocol") in ("local-query-artifact-native-direct-pnl-v4","local-query-artifact-native-direct-pnl-v5"):
                     prompt_receipt=json.loads((directory/"agent/task-instruction.json").read_text())
                     if any(prompt_receipt.get(k)!=plan.get(k) for k in ("task_instruction_version","task_instruction_sha256")):
                         raise ValueError("Prior trial used a different task instruction")
                     if row["status"]=="answered":
                         actual=json.loads((directory/"agent/inference.json").read_text())
-                        if actual.get("task_instruction_sha256")!=prompt_receipt["task_instruction_sha256"]:
+                        if actual.get("task_instruction_sha256")!=prompt_receipt["task_instruction_sha256"] or actual.get("auth_mode")!=expected_auth_mode:
                             raise ValueError("Prior answer lacks task instruction consumption proof")
                 reward=(result.get("verifier_result") or {}).get("rewards")
                 resource=json.loads((directory/"resources.json").read_text())
@@ -572,13 +573,13 @@ def read_verified_prior(jobs, roster, entry, *, current_commit):
                     elif not returned or not all(isinstance(m,str) and (m=="gpt-6-luna" or m.startswith("gpt-6-luna-20")) for m in returned):
                         raise ValueError("Prior provider identity absent or mismatched")
             except (OSError,ValueError,KeyError,TypeError):
-                if (record.get("status")=="submitted" or participant_receipt(directory) or
+                if (record.get("status")=="submitted" or participant_receipt(directory,expected_auth_mode) or
                     (job/"private/reviewed-no-answer.json").exists() and i in
                     {r["item"] for r in json.loads((job/"private/reviewed-no-answer.json").read_text()).get("reviewed",[])}):
                     raise ValueError(f"Prior ordinal {i} has a sealed answer requiring verifier recovery; do not rerun")
                 continue
             if i in rows:raise ValueError("Duplicate verified ordinal in recovery chain")
-            row["auth_mode"]="subscription_oauth"
+            row["auth_mode"]=expected_auth_mode
             rows[i]=row
             models.update(returned)
             details.append({"item":i,"status":row["status"],"trial_id":result["id"],
@@ -655,7 +656,12 @@ def reconcile_job(job, ordinals, *, roster=None, synthetic=False, entry=None, sh
     profile = json.loads((job / "resources.json").read_text())
     plan_path=job/"batch-plan.json"
     plan=json.loads(plan_path.read_text()) if plan_path.is_file() else {}
-    if not synthetic and entry is not None:check_projection(plan,entry["system"])
+    expected_auth_mode="subscription_oauth"
+    if not synthetic and entry is not None:
+        check_projection(plan,entry["system"])
+        expected_auth_mode=json.loads((ROOT/entry["configuration"]).read_text()).get("auth_mode","subscription_oauth")
+        if entry["system"]["auth_mode"]!=expected_auth_mode or plan.get("auth_mode","subscription_oauth")!=expected_auth_mode:
+            raise ValueError("Native authentication profile differs from job and system receipt")
     resource_review=None
     if not profile["resource_limits_verified"]:
         if synthetic:raise ValueError("Resource profiles not verified")
@@ -698,7 +704,7 @@ def reconcile_job(job, ordinals, *, roster=None, synthetic=False, entry=None, sh
             raise ValueError("Missing individual trial resource receipt")
         timeout = 8 if synthetic and i == 3 else SECONDS
         rows[i] = reconcile_trial(result, record, timeout=timeout, expected=expected[i], synthetic=synthetic,
-                                  participant_no_answer=None if synthetic else participant_receipt(directory))
+                                  participant_no_answer=None if synthetic else participant_receipt(directory,expected_auth_mode),expected_auth_mode=expected_auth_mode)
         exit_code = directory/"agent/exit-code.txt"
         if exit_code.is_file() and exit_code.read_text().strip() != "0" and rows[i]["status"] != "timeout":
             raise ValueError("Agent exit was not successful")
@@ -718,9 +724,9 @@ def reconcile_job(job, ordinals, *, roster=None, synthetic=False, entry=None, sh
                     raise ValueError("Trial used a different task instruction")
                 if rows[i]["status"]=="answered":
                     actual=json.loads((directory/"agent/inference.json").read_text())
-                    if actual.get("task_instruction_sha256")!=prompt_receipt["task_instruction_sha256"]:
+                    if actual.get("task_instruction_sha256")!=prompt_receipt["task_instruction_sha256"] or actual.get("auth_mode")!=expected_auth_mode:
                         raise ValueError("Missing first task block consumption proof")
-            rows[i]["auth_mode"]="subscription_oauth"
+            rows[i]["auth_mode"]=expected_auth_mode
         details.append({"item": i, "status": rows[i]["status"], "trial_id": result["id"],
                         "evidence_sha256": sha256(ev.read_bytes()).hexdigest(),
                         "execution_commit":execution_commit,"job":job.name,

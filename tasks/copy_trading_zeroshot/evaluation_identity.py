@@ -43,6 +43,11 @@ def evaluator_identity(*, root, commit=None):
     names = raw.decode().split("\0")
     files = {}
     for name in sorted(set(names)):
+        # The retired standalone stdio CLI was not imported by the native
+        # Harbor evaluator. Keep historical Git pins; compare runtime sources
+        # only when verifying a historical or current scoring receipt.
+        if name == f"{TASK}/mcp/__main__.py":
+            continue
         if not name or not (name in CORE_PATHS or name.startswith(f"{TASK}/mcp/")
                             and Path(name).suffix in (".py", ".json")):
             continue

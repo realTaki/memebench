@@ -74,7 +74,9 @@ def pi_output_limit(failure):
             and p.get("terminal_event")=="response.incomplete" and p.get("response_status")=="incomplete"
             and p.get("incomplete_reason")=="max_output_tokens" and failure.get("signal_aborted") is False)
 
-def classify(parsed, stderr, rc):
+SUPPORTED_RECEIPT_AUTH_MODES = ("subscription_oauth", "api_key")
+
+def classify(parsed, stderr, rc, expected_auth_mode="subscription_oauth"):
     """Positive infra evidence blocks/resumes; a consumed attempt cannot get a better second chance."""
     parsed=parsed if isinstance(parsed,dict) else {}
     reason=enum(parsed.get("reason"))
@@ -89,7 +91,7 @@ def classify(parsed, stderr, rc):
                       "requested_turns":attempted if type(attempted) is int and attempted>=0 else None,
                       "metered_turns":metered if type(metered) is int and metered>=0 else None})
     limit=any(is_output_limit(n) or any(pi_output_limit(f) for f in n.get("failures",[])) for n in notes)
-    infra=(reason in INFRA_REASONS and not (reason=="provider_error" and limit)) or parsed.get("auth_mode")!="subscription_oauth"
+    infra=(reason in INFRA_REASONS and not (reason=="provider_error" and limit)) or expected_auth_mode not in SUPPORTED_RECEIPT_AUTH_MODES or parsed.get("auth_mode")!=expected_auth_mode
     for n in notes:
         if n["event"]=="pi_relay_failure" or (n["event"]=="simple_provider_diagnostic" and not is_output_limit(n)):infra=True
         for leaf in n.get("leaves",[]):
@@ -120,7 +122,7 @@ def classify(parsed, stderr, rc):
         return "no_answer",reason,notes
     return "no_answer","unclassified_adapter_failure",notes
 
-def receipt_is_no_answer(receipt):
+def receipt_is_no_answer(receipt, expected_auth_mode="subscription_oauth"):
     return (isinstance(receipt,dict) and receipt.get("status")=="no_answer" and
-            receipt.get("follow") is None and receipt.get("auth_mode")=="subscription_oauth" and
+            receipt.get("follow") is None and expected_auth_mode in SUPPORTED_RECEIPT_AUTH_MODES and receipt.get("auth_mode")==expected_auth_mode and
             receipt.get("reason") in NO_ANSWER_REASONS and isinstance(receipt.get("usage"),dict))

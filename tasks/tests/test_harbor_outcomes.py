@@ -6,6 +6,17 @@ class OutcomeTest(unittest.TestCase):
     def setUp(self):
         self.attempt={"status":"error","auth_mode":"subscription_oauth","follow":None,
                       "usage":{"requests":6,"metered_requests":6}}
+    def test_explicit_api_key_attempts_and_receipts_do_not_accept_oauth(self):
+        from tasks._harbor.outcome import receipt_is_no_answer
+        attempt={**self.attempt,"auth_mode":"api_key"}
+        self.assertEqual(classify(attempt,"",1,"api_key")[:2],("no_answer","unclassified_adapter_failure"))
+        self.assertEqual(classify(attempt,"",1,"subscription_oauth")[0],"infrastructure")
+        self.assertEqual(classify(self.attempt,"",1,"api_key")[0],"infrastructure")
+        receipt={"status":"no_answer","follow":None,"reason":"unclassified_adapter_failure","usage":{},"auth_mode":"api_key"}
+        self.assertTrue(receipt_is_no_answer(receipt,"api_key"))
+        self.assertFalse(receipt_is_no_answer(receipt,"subscription_oauth"))
+        self.assertFalse(receipt_is_no_answer({**receipt,"auth_mode":"subscription_oauth"},"api_key"))
+
     def test_ambiguous_consumed_attempt_is_skip(self):
         self.assertEqual(classify(self.attempt,"",1)[:2],("no_answer","unclassified_adapter_failure"))
     def test_explicit_model_failure_even_on_error_exit(self):

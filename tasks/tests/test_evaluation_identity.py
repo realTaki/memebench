@@ -27,6 +27,7 @@ class EvaluationIdentityTest(unittest.TestCase):
         self.write(SCORER, "unchanged scorer\n")
         self.write(f"{TASK}/benchmark.py", "evaluation\n")
         self.write(f"{TASK}/mcp/_data/history.py", "point-in-time data\n")
+        self.write(f"{TASK}/mcp/__main__.py", "retired standalone transport entry\n")
         self.write("tasks/_harbor/run.py", "host launch\n")
         self.write("tasks/copy_trading_modeling/history.py", "modeling evidence\n")
         self.git("add", ".")
@@ -62,6 +63,17 @@ class EvaluationIdentityTest(unittest.TestCase):
         self.write(self.config, '{"new_profile":true}')
         self.assertEqual(expected, evaluator_identity(root=self.root))
         self.verify()
+
+    def test_retired_standalone_cli_is_not_part_of_runtime_identity(self):
+        old_runtime = evaluator_identity(root=self.root, commit=self.commit)
+        self.assertNotIn(f"{TASK}/mcp/__main__.py", old_runtime)
+        (self.root / f"{TASK}/mcp/__main__.py").unlink()
+        self.assertEqual(old_runtime, evaluator_identity(root=self.root))
+        self.verify()
+        # Actual runtime modules still fail when removed or changed.
+        (self.root / f"{TASK}/mcp/_data/history.py").unlink()
+        with self.assertRaisesRegex(ValueError, "history.py"):
+            self.verify()
 
     def test_core_scoring_change_refused(self):
         self.write(SCORER, "modified scorer\n")
