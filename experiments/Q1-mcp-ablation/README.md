@@ -1,6 +1,6 @@
 # Q1: Which MCP information changes copy-trading decisions?
 
-The target native experiment uses **Simple + GPT-6 Luna (Medium)** on the same 200 paper cases (seed
+The target native **ZeroShot** experiment uses **Simple + GPT-6 Luna (Medium)** on the same 200 paper cases (seed
 42). The five intended arms use identical prompts, 18 evidence tool schemas, subscription
 OAuth and a 300-second Harbor Agent phase. The mask must act inside the
 evaluator after the normal evidence policy and before materializing **any**
@@ -59,12 +59,14 @@ For the current arms, retain job/source and projection hash, exact ordered
 roster, complete ledger, usage and submitted/failed/timeout status. Keep
 private per-case logs outside published results.
 
-## Modeling v6: the same scientific question in a persistent session
+## Current Modeling v6 / N500: the same scientific question in a persistent session
 
 Select `--task copy_trading_modeling` with any existing arm `run.sh`. This
-mode uses Simple + Luna, seed 42, its own 200 chronological paper signals,
-1,800 s fit and a shared 6,000 s live budget, one persistent native Agent and
-progressive as-of/keyset history. The common v6 instruction is unchanged.
+mode uses Simple + Luna, seed 42, its own 500 chronological paper signals,
+1,800 s fit and a shared 15,000 s live budget, one persistent native Agent and
+progressive as-of/keyset history. The common v6 template is unchanged;
+the rendered N500 prompt and ordered cohort are pinned in the
+[task-separated experiment design](../README.md).
 The new [Modeling evaluator projection](../../tasks/copy_trading_modeling/evidence_projection.py)
 is applied before participant-visible results or files in **both** phases:
 
@@ -80,17 +82,18 @@ The interventions are **task-specific availability contrasts**, not identical
 feature-count changes across tasks; no-name-symbol may still have indirect
 identity cues, and no-basic-metadata preserves row existence and chronological
 ordering rather than forbidding inference. Modeling retains raw trading and
-transfers unchanged across all arms. Explicit masked plans and evaluator
-receipts bind the same projection SHA; original completed v6 unprojected core
-may be the full arm only with exact matching source, prompt, roster and
-model/Harness evidence. No-model qualification does not constitute a score.
+transfers unchanged across all arms. Every N500 plan and evaluator receipt,
+including the full arm, must bind the explicit projection and source hash.
+Reuse the matching completed N500 Simple + Luna mainline full-evidence job
+as the common full arm for Q1/Q2/Q3 rather than duplicating inference.
+No-model qualification does not constitute a score.
 
 ```sh
 for arm in full no-name-symbol no-comments no-derived-finance no-basic-metadata; do
-  "./$arm/run.sh" --task copy_trading_modeling --shared /path/to/shared-v1 --examples /path/to/examples-v1 --dry-run
+  "./$arm/run.sh" --task copy_trading_modeling --shared /path/to/shared-v1 --examples /path/to/examples-v2 --dry-run
 done
 python ../native_score.py --task copy_trading_modeling --question Q1 \
-  --shared /path/to/shared-v1 --examples /path/to/examples-v1 \
+  --shared /path/to/shared-v1 --examples /path/to/examples-v2 \
   --job full=/private/full --job no-name-symbol=/private/no-name-symbol \
   --job no-comments=/private/no-comments --job no-derived-finance=/private/no-derived-finance \
   --job no-basic-metadata=/private/no-basic-metadata
@@ -98,19 +101,21 @@ python ../native_score.py --task copy_trading_modeling --question Q1 \
 
 Only complete, verified runs enter the paired analysis. A withheld category
 is not a zero observation or a failed question, and a late/incomplete Modeling
-run is not a full 200-decision score.
+run is not a full 500-decision score. A completed N200 arm cannot supply any
+part of its replacement; the new current five-arm contrast requires all
+five complete matching N500 arms.
 
-### Completed native Modeling arms
+### Historical native Modeling N200 observations (not current N500)
 
 | Arm | Verified cases | Follow rate | P&L | ROI | Report |
 | --- | ---: | ---: | ---: | ---: | --- |
 | Full | 200 | 0% | $0.00 | N/A | [Original full control](../../benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-simple-seed42-200.md) |
 | No name/symbol | 200 | 64.5% | +$47.45 | 28.32% | [Arm report](no-name-symbol/native-modeling-v6-result.md) |
-| No comments | Pending | | | | |
-| No derived finance | Pending | | | | |
-| No basic metadata | Pending | | | | |
+| No comments | Not run (N200) | | | | |
+| No derived finance | Not run (N200) | | | | |
+| No basic metadata | Not run (N200) | | | | |
 
-The completed no-name-symbol arm reused the original verified full control, with no duplicate model inference. Its same-roster paired P&L contrast is +$47.45 (case-mix 95% mint-cluster interval +$8.45 to +$99.55); excluding two largest absolute flips leaves +$16.65 as descriptive sensitivity. All 200 initial names/symbols were explicitly null and intended legal signal fields remained present. Distinct executable revisions, recovery/logger and actual peer exposure, and one run per arm prevent causal attribution to the mask alone. The [aggregate](no-name-symbol/native-modeling-v6-result.json) records exact jobs and condition evidence. It is a restricted Q1 result rather than a full-evidence mainline leaderboard point. The full five-arm matched Q1 report waits for the remaining complete arms; ZeroShot is a separate task.
+The historical completed no-name-symbol arm reused the original verified full control, with no duplicate model inference. Its same-roster paired P&L contrast is +$47.45 (case-mix 95% mint-cluster interval +$8.45 to +$99.55); excluding two largest absolute flips leaves +$16.65 as descriptive sensitivity. All 200 initial names/symbols were explicitly null and intended legal signal fields remained present. Distinct executable revisions, recovery/logger and actual peer exposure, and one run per arm prevent causal attribution to the mask alone. The [aggregate](no-name-symbol/native-modeling-v6-result.json) records exact jobs and condition evidence. It is a restricted historical Q1 result rather than a full-evidence mainline leaderboard point. These N200 observations stay archived, not reused as current controls or reported as progress toward the N500 five-arm comparison. ZeroShot is a separate task.
 
 ## Historical V9 results (not Harbor)
 
@@ -127,14 +132,14 @@ are also distinct input conditions.
 
 The current benchmark objective is realized USD P&L. Compare it and ROI
 (undefined at zero investment), gross USD investment, follow-rate difference
-in percentage points, and paired flips versus full across **all 200 matched
-decisions**. The historical follow-rate analysis remains a useful diagnostic. Scale the first copied buy to $1 and mirror subsequent
+in percentage points, and paired flips versus full across **all matched
+decisions (ZeroShot 200; Modeling 500)**. The historical follow-rate analysis remains a useful diagnostic. Scale the first copied buy to $1 and mirror subsequent
 adds and reductions. A secondary identity comparison uses only the pairs
 available before inference, irrespective of observed tool calls.
 
 The paired percentile intervals resample mints with replacement 10,000
 times (seed 42), keeping both arms together. Normalize dollar totals back
-to 200 cases, recompute each ROI as total P&L / total invested, and report
+to the matched task's case count, recompute each ROI as total P&L / total invested, and report
 valid denominators and leave-one-mint influence. These are descriptive,
 unadjusted case-mix intervals, not model-repeat uncertainty or tests of
 four independent effects. Keep raw ledgers, trace files and drafts private;

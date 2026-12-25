@@ -5,7 +5,7 @@
   "model": "gpt-6.3-astra",
   "reasoning_effort": "medium",
   "seed": 42,
-  "count": 200,
+  "count": 500,
   "paper_only": true,
   "auth_mode": "subscription_oauth",
   "tool_count": 8,
@@ -17,20 +17,22 @@
     "version": 1,
     "task": {
       "ref": "takiwang/memebench-copytrading-task",
-      "version": 1
+      "version": 2
     }
   },
-  "readiness": "native-local-configured",
+  "readiness": "native-local-qualified",
   "task_instruction_version": "paper-aligned-copy-pnl-v6-modeling-dynamic-t",
-  "task_instruction_sha256": "b0fde66298e4ea870af2029ab6ffeff1161f704f0912cade01b8ab89953bdf03",
+  "task_instruction_sha256": "267b6ba7667fe6e4fbcba33d0fca3e0c63c7afd3033683e027bacdfc1672f4f8",
   "signal_identity_policy": "launch-tx-initial-metadata-before-signal-v1",
-  "signal_metadata_proof_sha256": "4970d914091f5c98440f15f846e1f11414a90fcf9ef2821798d373e3a161f891",
+  "signal_metadata_proof_sha256": "4f367588460616b7f276da68ecbbdaa1fe8e46c8b282a2bd050093b1d97d7699",
   "evidence_projection_sha256": "b46cc649edc8e5d21759d9ed5b026533d7d751c0a443152a16cecd1ac634d0c9",
   "task": "copy_trading_modeling",
   "fit_seconds": 1800,
-  "shared_live_seconds": 6000,
+  "shared_live_seconds": 15000,
   "task_instruction_template_sha256": "4ead0aa9a2c0d3d9e5c41e567eb7867be1e00bbfb534d69578d1cc3bdb062696",
   "history_policy": "progressive-asof-current-signal-v1",
   "history_pagination_policy": "asof-time-ordered-keyset-v1",
-  "evidence_projection": "full"
+  "evidence_projection": "full",
+  "ordered_identity_sha256": "838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5",
+  "cutoff": "2024-10-17T14:43:57.963000+00:00"
 }

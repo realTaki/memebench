@@ -1,6 +1,6 @@
 # Q3: Does model choice change the follow rate?
 
-Compare GPT-6 Luna, GPT-6.2 Sol and GPT-6.3 Astra, all at Medium.
+Compare GPT-6 Luna, GPT-6.2 Sol and GPT-6.3 Astra, all at Medium. For ZeroShot,
 Keep the Simple agent, revised task prompts and the full set of 18 point-in-time
 MCP tools fixed. Use the same [pinned](../../tasks/copy_trading_zeroshot/README.md#release-check) paper-only queue, seed 42, 200 cases, a
 300-second case budget and the same personal subscription OAuth login.
@@ -57,31 +57,34 @@ checks.
 
 The [completed Astra full-evidence ZeroShot arm](../../benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-astra-simple-seed42-200.md) is the same native benchmark job `copy_trading_zeroshot-f930d1b754c5` (batch SHA-256 `1f2c4439bfe10998b4e09fb0857de41a8eafd4a0bf6115b7203233154e59f0b2`, 64 original accepted decisions plus 136 resumed). Reuse that exact result as `--job astra`; do not duplicate inference. It returned 87/200 follows, +$24.91 realized P&L, 12.12% ROI. The [completed Sol full-evidence ZeroShot arm](../../benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-sol-simple-seed42-200.md) is job `copy_trading_zeroshot-4e0a9c78c87d` (batch SHA-256 `c738812859b77e38f0f0a344444cca85edfbf6926ec80bd4a00f9e5a7304c9c9`, 121 original accepted decisions plus 79 resumed with the same participant/evaluator images). Reuse as `--job sol`. It returned 99/200 follows, +$21.54 P&L and 9.38% ROI. The matched current ZeroShot Luna full arm is not yet verified complete; no three-model aggregate is reported.
 
-## Modeling v6 comparison
+## Current Modeling v6 / N500 comparison
 
 The same three exact models (Luna, Sol, Astra Medium) use the existing native
 Simple Agent profiles for `copy_trading_modeling`. Hold its eight tools,
-full evidence, v6 instruction, 200 chronological seed-42 paper cases, cutoff,
-1,800 s fit and shared 6,000 s live budget fixed. Do not substitute a
+full evidence, v6 instruction, 500 chronological seed-42 paper cases, cutoff,
+1,800 s fit and shared 15,000 s live budget fixed. Do not substitute a
 ZeroShot full control. Default model context capacities belong to their
 respective native profiles; no artificial common truncation or modification
 of the model's own context behavior. Structural offline route validation
 alone is not evidence of successful inference for Sol or Astra.
+Reuse each exact completed N500 mainline Simple arm once, including the
+common Luna full control shared with Q1 and Q2. See the
+[current exact cohort, prompt and evidence gate](../README.md).
 
 ```sh
 for arm in luna sol astra; do
-  "./$arm/run.sh" --task copy_trading_modeling --shared /path/to/shared-v1 --examples /path/to/examples-v1 --dry-run
+  "./$arm/run.sh" --task copy_trading_modeling --shared /path/to/shared-v1 --examples /path/to/examples-v2 --dry-run
 done
 python ../native_score.py --task copy_trading_modeling --question Q3 \
-  --shared /path/to/shared-v1 --examples /path/to/examples-v1 \
+  --shared /path/to/shared-v1 --examples /path/to/examples-v2 \
   --job full=/private/luna --job sol=/private/sol --job astra=/private/astra
 ```
 
-The [completed Astra full-evidence Modeling arm](../../benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-astra-simple-seed42-200.md) is the same native benchmark job `copy_trading_modeling-a516f48d5a21` (batch SHA-256 `cf177f887a18963bdc026b57637b2491641ffba2a72f33fba9e89093439a0112`). Reuse that exact job as `--job astra`; do not duplicate the run to populate Q3.
+### Historical matched Modeling v6 / N200 comparison (not current N500)
 
-The [completed Sol full-evidence Modeling arm](../../benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-sol-simple-seed42-200.md) is the same job `copy_trading_modeling-f304682355b6` (batch SHA-256 `b53753c5aa0ec3e83feb2cf2f4b673eadeb0fcd39023bebc761d5c5c8a28ada7`). Reuse as `--job sol`. The [completed Luna control](../../benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-simple-seed42-200.md) is job `copy_trading_modeling-0163d0af9a1b`, the verified original unprojected v6 full condition. Reuse as `--job full`. No duplicate model inference is needed for any of the three.
+The [completed historical Astra N200 full-evidence arm](../../benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-astra-simple-seed42-200.md) is the native benchmark job `copy_trading_modeling-a516f48d5a21` (batch SHA-256 `cf177f887a18963bdc026b57637b2491641ffba2a72f33fba9e89093439a0112`).
 
-### Completed matched current Modeling comparison
+The [completed historical Sol N200 full-evidence arm](../../benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-sol-simple-seed42-200.md) is job `copy_trading_modeling-f304682355b6` (batch SHA-256 `b53753c5aa0ec3e83feb2cf2f4b673eadeb0fcd39023bebc761d5c5c8a28ada7`). The [historical Luna N200 control](../../benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-simple-seed42-200.md) is job `copy_trading_modeling-0163d0af9a1b`, the verified original unprojected v6 full condition. These three sealed results and their prior aggregate remain historical, not inputs to the current N500 analyzer. All three matching N500 jobs must complete before a new Q3 aggregate is reported.
 
 | Model · Medium | Followed | Capital | Realized P&L | ROI |
 | --- | ---: | ---: | ---: | ---: |

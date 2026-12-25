@@ -62,23 +62,27 @@ statistics. Use the existing Harbor Python environment (PyArrow). It is
 deliberately scoped to the reviewed 600, not unreviewed new jobs. Private
 receipts and row IDs remain local; no data or inference is uploaded.
 
-## Modeling v6 comparison
+## Current Modeling v6 / N500 comparison
 
 Run the same three Harness arms with `--task copy_trading_modeling`, the
 fixed Luna Medium model, full native evidence and the common v6 task
-instruction. The separate seed-42 roster contains 200 chronological paper
-signals, with 1,800 s fitting and a single 6,000 s live deadline for the
+instruction. The separate seed-42 roster contains 500 chronological paper
+signals, with 1,800 s fitting and a single 15,000 s live deadline for the
 persistent Agent. Compare identical task mode, scope, roster, evidence and
 model; fit/live time and native Harness differences remain observed outcomes.
-The three actual completed current Modeling core runs can serve as Q2 arms
-without re-inference, if their verified receipts match these conditions.
+Reuse the three **completed matching N500** mainline Luna jobs as Q2 arms
+without repeating inference solely for the experiment; the same N500
+Simple + Luna full-evidence job also serves Q1 and Q3. See the
+[current exact cohort, prompt and evidence gate](../README.md). The
+N200 comparison below is preserved historically and cannot satisfy any
+N500 arm. No new paired N500 result exists until all three qualify.
 
 ```sh
 for arm in simple-agent pi-agent-session codex-sdk; do
-  "./$arm/run.sh" --task copy_trading_modeling --shared /path/to/shared-v1 --examples /path/to/examples-v1 --dry-run
+  "./$arm/run.sh" --task copy_trading_modeling --shared /path/to/shared-v1 --examples /path/to/examples-v2 --dry-run
 done
 python ../native_score.py --task copy_trading_modeling --question Q2 \
-  --shared /path/to/shared-v1 --examples /path/to/examples-v1 \
+  --shared /path/to/shared-v1 --examples /path/to/examples-v2 \
   --job full=/private/simple --job pi=/private/pi --job codex=/private/codex
 ```
 
@@ -115,14 +119,15 @@ The follow-rate contrasts against Simple are clearer than the economic contrasts
 
 The selected results and original protocol details are in the [Simple](../../benchmarks/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/v9-paper-seed42-200/report.md), [Pi](../../benchmarks/copy_trading_zeroshot/pi-agent-session+GPT-6-Luna-Medium/v9-paper-seed42-200/report.md), and [Codex](../../benchmarks/copy_trading_zeroshot/codex-sdk+GPT-6-Luna-Medium/v9-paper-seed42-200/report.md) reports. The historical comparison reuses those official V9 200-case results; no inference was repeated. It is distinct from the native analysis above. The validated aggregate and interval values are in [results.json](results.json).
 
-## Verified native Modeling v6 comparison (600 decisions)
+## Historical verified native Modeling v6 / N200 comparison (600 decisions)
 
-The three existing complete core runs were independently replayed and paired
+The three earlier complete N200 core runs were independently replayed and paired
 on the separate 200-case Modeling roster (ordered identity SHA-256
 `8e47e6f32f31feaaa30f285ad1322a2263e11f29ebb33689490d204d6cce24f2`,
 fit cutoff `2024-10-17T14:43:57.963000+00:00`). All 600 decisions are actual
 accepted chronological submissions; none are imputed. No inference was
-repeated for this analysis.
+repeated for this analysis. These archived receipts and scores are not the
+current N500 comparison, and must not be mixed with replacement arms.
 
 | Harness (requested Luna Medium) | Followed | Capital | Realized P&L | ROI | Actual fit+live / signal |
 | --- | ---: | ---: | ---: | ---: | ---: |

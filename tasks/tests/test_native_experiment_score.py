@@ -26,6 +26,14 @@ class ScoreFixture(unittest.TestCase):
         self.pack=b'{"schema":"fixture"}'
         self.signal_fields=(s.SIGNAL_IDENTITY_POLICY,sha256(self.pack).hexdigest())
         self.signal_doc=dict(zip(s.SIGNAL_FIELDS,self.signal_fields))
+        self.modeling_dataset={**self.dataset,"task":{**self.dataset["task"],"version":2}}
+        self.modeling_signal_fields=(s.MODELING_SIGNAL_POLICY,s.MODELING_SIGNAL_PROOF_SHA)
+        self.modeling_signal_doc=dict(zip(s.SIGNAL_FIELDS,self.modeling_signal_fields))
+        self.v2_receipt={"dataset":self.modeling_dataset["task"]["ref"],"version":2,"status":"ready",
+                         "files":[{"name":"examples.parquet","sha256_full_download":s.MODELING_SIGNAL_PROOF_SHA,
+                                   "schema_equal_to_verified_local_candidate":True}],
+                         "build_manifest":{"original_values_verified":True,
+                                           "identity_policy":"examples-verified-initial-creation-v2"}}
         self.qsha=sha256("".join(c["sample_id"]+"\n" for c in self.cases).encode()).hexdigest()
         self.full=self.ledger([False,False,False,True,False])
         self.arm=self.ledger([True,True,True,False,False])
@@ -42,8 +50,14 @@ class ScoreFixture(unittest.TestCase):
         template=(root/"tasks/copy_trading_modeling/harbor/instruction.md").read_bytes()
         self.assertEqual(s.MODELING_PROMPT_VERSION,"paper-aligned-copy-pnl-v6-modeling-dynamic-t")
         self.assertEqual(sha256(template).hexdigest(),s.MODELING_TEMPLATE_SHA)
-        rendered=template.decode().replace("{{SEED}}","42").replace("{{SIZE}}","200").replace("{{FIT_SECONDS}}","1800").replace("{{LIVE_SECONDS}}","6000")
+        self.assertEqual(s.N,200)
+        self.assertEqual(s.MODELING_N,500)
+        self.assertEqual(s.MODELING_N,entry.MODELING_N)
+        self.assertEqual(s.MODELING_ORDERED_SHA,"838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5")
+        self.assertEqual(s.MODELING_CUTOFF,"2024-10-17T14:43:57.963000+00:00")
+        rendered=template.decode().replace("{{SEED}}","42").replace("{{SIZE}}","500").replace("{{FIT_SECONDS}}","1800").replace("{{LIVE_SECONDS}}","15000")
         self.assertEqual(sha256(rendered.encode()).hexdigest(),s.MODELING_PROMPT_SHA)
+        self.assertNotEqual(s.MODELING_PROMPT_SHA,"b0fde66298e4ea870af2029ab6ffeff1161f704f0912cade01b8ab89953bdf03")
         configs=[]
         for folder in ("Q1-mcp-ablation","Q2-harness-comparison","Q3-model-comparison"):
             configs.extend((root/"experiments"/folder).glob("*/config.json"))
@@ -60,7 +74,10 @@ class ScoreFixture(unittest.TestCase):
                          dict(zip(s.SIGNAL_FIELDS,(s.SIGNAL_IDENTITY_POLICY,s.SIGNAL_PROOF_SHA))))
         with self.assertRaises(ValueError):s.qualified_modeling_source("2aa8d21084a1d8d0d3016f5c4d9f5f3e185d54fc")
         with self.assertRaises(ValueError):s.qualified_modeling_source("facb651d370fa5594aa4d6aa01a8048408cf2613")
+        with self.assertRaises(ValueError):s.qualified_modeling_source("01036a36642d590ff367e10468d7e3e0f59a5020")
         s.qualified_modeling_source(s.MODELING_MIN_SOURCE)
+        self.assertEqual(s.modeling_signal_identity_proof(s.MODELING_MIN_SOURCE,self.modeling_signal_fields),
+                         self.modeling_signal_doc)
         terra=json.loads(s.git_blob(s.MODELING_MIN_SOURCE,"benchmarks/copy_trading_modeling/simple-agent+GPT-6.1-Terra-Medium/config.json"))
         self.assertEqual((terra["model"],terra["harness"],terra["reasoning_effort"],terra["context_window_tokens"]),
                          (s.TERRA,s.SIMPLE,"medium",500000))
@@ -103,6 +120,7 @@ class ScoreFixture(unittest.TestCase):
                         self.assertIn("--paper-sample",args)
                         self.assertEqual(args[args.index("--seed")+1],"42")
                         self.assertEqual(args[args.index("--size")+1],"200")
+                        self.assertEqual(args[args.index("--examples-version")+1],"1")
                         if question=="Q1-mcp-ablation":
                             self.assertEqual(args[args.index("--evidence-projection")+1],arm)
                         expected+=1
@@ -121,20 +139,75 @@ class ScoreFixture(unittest.TestCase):
                         self.assertIn("benchmarks/copy_trading_modeling/",cmd[cmd.index("--entry")+1])
                         self.assertEqual(cmd[-1],"--dry-run")
                         self.assertEqual(cmd[cmd.index("--seed")+1],"42")
-                        self.assertEqual(cmd[cmd.index("--size")+1],"200")
+                        self.assertEqual(cmd[cmd.index("--size")+1],"500")
+                        self.assertEqual(cmd[cmd.index("--examples-version")+1],"2")
+                        profile=json.loads((root/"experiments"/question/arm/"modeling/config.json").read_text())
+                        self.assertEqual((profile["count"],profile["fit_seconds"],profile["shared_live_seconds"]),(500,1800,15000))
+                        self.assertEqual((profile["ordered_identity_sha256"],profile["cutoff"]),(s.MODELING_ORDERED_SHA,s.MODELING_CUTOFF))
+                        self.assertEqual(profile["task_instruction_sha256"],s.MODELING_PROMPT_SHA)
+                        self.assertEqual(profile["dataset"]["task"]["version"],2)
+                        self.assertEqual(s.pick(profile,s.SIGNAL_FIELDS),self.modeling_signal_fields)
+                        self.assertIn(profile["readiness"],("native-modeling-n500-pending-evidence","native-local-qualified"))
                         if question=="Q1-mcp-ablation":self.assertEqual(cmd[cmd.index("--evidence-projection")+1],arm)
                         count+=1
         self.assertEqual(count,11)
+
+    def test_native_server_qualification_is_explicit_no_model(self):
+        with tempfile.TemporaryDirectory() as tmp,patch.object(entry.os,"execv") as launch:
+            args=["full","--task","copy_trading_modeling","--shared",tmp,"--examples",tmp,
+                  "--qualify-server-roster"]
+            with self.assertRaises(SystemExit):entry.main("Q1-mcp-ablation",args)
+            launch.assert_not_called()
+            entry.main("Q1-mcp-ablation",args+["--dry-run"])
+            cmd=launch.call_args.args[1]
+            self.assertIn("--qualify-server-roster",cmd)
+            self.assertIn("--dry-run",cmd)
+            self.assertEqual(cmd[cmd.index("--seed")+1],"42")
+            self.assertEqual(cmd[cmd.index("--size")+1],"500")
+
+    def test_pending_modeling_evidence_dry_run_only(self):
+        relative=Path("Q1-mcp-ablation/no-comments/modeling/config.json")
+        cfg=json.loads((entry.HERE/relative).read_text())
+        with (tempfile.TemporaryDirectory() as tmp,patch.object(entry.os,"execv") as launch,
+              patch.object(entry,"HERE",Path(tmp)),patch.object(entry,"MODELING_RELEASE_QUALIFIED",False)):
+            p=Path(tmp)/relative;p.parent.mkdir(parents=True)
+            for readiness in ("native-modeling-n500-pending-evidence","native-local-configured","native-local-qualified"):
+                p.write_text(json.dumps({**cfg,"readiness":readiness}))
+                with self.assertRaises(SystemExit):
+                    entry.main("Q1-mcp-ablation",["no-comments","--task","copy_trading_modeling",
+                               "--shared",tmp,"--examples",tmp])
+                launch.assert_not_called()
+
+    def test_versioned_experiment_data_rejects_cross_release(self):
+        relative=Path("Q1-mcp-ablation/full/modeling/config.json")
+        config=json.loads((entry.HERE/relative).read_text())
+        config["dataset"]["task"]["version"]=1
+        with (tempfile.TemporaryDirectory() as tmp,patch.object(entry.os,"execv") as launch,
+              patch.object(entry,"HERE",Path(tmp))):
+            p=Path(tmp)/relative;p.parent.mkdir(parents=True)
+            p.write_text(json.dumps(config))
+            with self.assertRaises(SystemExit):
+                entry.main("Q1-mcp-ablation",["full","--task","copy_trading_modeling",
+                               "--shared",tmp,"--examples",tmp,"--dry-run"])
+            launch.assert_not_called()
+        with patch.object(s,"dataset_identity",return_value=self.modeling_dataset),patch.object(s,"git_blob",return_value=json.dumps(self.v2_receipt).encode()):
+            self.assertEqual(s.modeling_signal_identity_proof(self.commit,self.modeling_signal_fields),self.modeling_signal_doc)
+            with self.assertRaisesRegex(ValueError,"official V2"):s.modeling_signal_identity_proof(self.commit,self.signal_fields)
+        wrong={**self.v2_receipt,"version":1}
+        with patch.object(s,"dataset_identity",return_value=self.modeling_dataset),patch.object(s,"git_blob",return_value=json.dumps(wrong).encode()):
+            with self.assertRaisesRegex(ValueError,"release receipt"):s.modeling_signal_identity_proof(self.commit,self.modeling_signal_fields)
 
     def test_modeling_projection_receipts_and_pairing(self):
         source={"service_source_commit":self.commit}
         doc=dict(zip(s.PROJECTION_FIELDS,("no-name-symbol",s.MODELING_PROJECTION_SHA)))
         with patch.object(s,"git_blob",return_value=None):
-            self.assertEqual(s.modeling_projection_proof({}, {}, source, "full")["evidence_projection"],"full")
+            with self.assertRaises(ValueError):s.modeling_projection_proof({}, {}, source, "full")
             with self.assertRaises(ValueError):s.modeling_projection_proof({}, {}, source, "no-name-symbol")
         with patch.object(s,"git_blob",return_value=b"mask"),patch.object(s,"MODELING_PROJECTION_SHA",sha256(b"mask").hexdigest()):
             bound=dict(zip(s.PROJECTION_FIELDS,("no-name-symbol",s.MODELING_PROJECTION_SHA)))
             self.assertEqual(s.modeling_projection_proof(bound,bound,source,"no-name-symbol"),bound)
+            full=dict(zip(s.PROJECTION_FIELDS,("full",s.MODELING_PROJECTION_SHA)))
+            self.assertEqual(s.modeling_projection_proof(full,full,source,"full"),full)
             with self.assertRaises(ValueError):s.modeling_projection_proof(bound,{},source,"no-name-symbol")
             with self.assertRaises(ValueError):s.modeling_projection_proof(bound,bound,source,"full")
         def arm(name,ledger):
@@ -142,18 +215,56 @@ class ScoreFixture(unittest.TestCase):
             return {"cases":deepcopy(self.cases),"ledger":deepcopy(ledger),"metrics":metrics,
                     "time":{"fit_seconds":1,"live_seconds":2},"provenance":{"cutoff":"time-a",
                     "ordered_identity_sha256":self.qsha,"task_instruction_sha256":s.MODELING_PROMPT_SHA,
-                    **self.signal_doc,"evidence_projection":s.ARMS[name][2],
+                    **self.modeling_signal_doc,"dataset":self.modeling_dataset,"roster_origin":"mcp-server",
+                    "server_roster_admission_sha256":"a"*64,"evidence_projection":s.ARMS[name][2],
                     "progressive_history":{"history_policy":s.MODELING_HISTORY_POLICY,"history_pagination_policy":s.MODELING_PAGINATION_POLICY}}}
         evidence={n:arm(n,self.full if n=="full" else self.arm) for n in s.QUESTIONS["Q2"]}
-        with patch.object(s,"N",self.n),patch.object(s,"dataset_identity",return_value=self.dataset):
+        with (patch.object(s,"MODELING_N",self.n),patch.object(s,"MODELING_ORDERED_SHA",self.qsha),
+              patch.object(s,"MODELING_RELEASE_QUALIFIED",True),
+              patch.object(s,"MODELING_CUTOFF","time-a"),patch.object(s,"dataset_identity",return_value=self.modeling_dataset)):
             report=s.build_modeling_report("Q2",evidence,self.rows)
             self.assertEqual(report["task"],"copy_trading_modeling")
             self.assertEqual(report["all_follow_reference"]["followed_cases"],5)
             self.assertEqual(len(report["contrasts"]),3)
             self.assertNotIn("ledger",report["arms"]["full"])
             self.assertNotIn("cases",report["arms"]["full"])
+            evidence["pi"]["provenance"]["task_instruction_sha256"]="historic-200"
+            with self.assertRaisesRegex(ValueError,"fixed current N500"):s.build_modeling_report("Q2",evidence,self.rows)
+            evidence["pi"]["provenance"]["task_instruction_sha256"]=s.MODELING_PROMPT_SHA
             evidence["pi"]["cases"].reverse()
             with self.assertRaises(ValueError):s.build_modeling_report("Q2",evidence,self.rows)
+
+    def test_modeling_n500_rejects_historical_or_wrong_cohort_before_replay(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            job=Path(tmp)
+            base={"schema":"memebench-native-modeling-plan-v1","synthetic":False,
+                  "evaluation_protocol":s.MODELING_PROTOCOL,
+                  "task_instruction_version":s.MODELING_PROMPT_VERSION,
+                  "task_instruction_sha256":s.MODELING_PROMPT_SHA,
+                  "seed":42,"size":500,"paper_sample":True,"fit_seconds":1800,
+                  "shared_live_seconds":15000,"native_trials":1,
+                  "ordered_identity_sha256":s.MODELING_ORDERED_SHA,"cutoff":s.MODELING_CUTOFF}
+            def save(plan):
+                (job/"batch-plan.json").write_text(json.dumps(plan))
+                (job/"batch-result.json").write_text(json.dumps({"plan":plan,"receipt":{"synthetic":False},
+                                                                 "resource_limits_verified":True}))
+            save({**base,"size":200,"shared_live_seconds":6000,
+                  "task_instruction_sha256":"b0fde66298e4ea870af2029ab6ffeff1161f704f0912cade01b8ab89953bdf03"})
+            with self.assertRaisesRegex(ValueError,"mismatched native Modeling"):s.load_modeling(s.SIMPLE,job)
+            save({**base,"ordered_identity_sha256":"0"*64})
+            with self.assertRaisesRegex(ValueError,"fixed current N500"):s.load_modeling(s.SIMPLE,job)
+            save({**base,"cutoff":"2024-10-18T14:43:57.963000+00:00"})
+            with self.assertRaisesRegex(ValueError,"fixed current N500"):s.load_modeling(s.SIMPLE,job)
+            save(base)
+            with patch.object(s,"MODELING_RELEASE_QUALIFIED",False):
+                with self.assertRaisesRegex(ValueError,"qualified local V2 task dataset"):s.load_modeling(s.SIMPLE,job)
+
+    def test_no_mixed_task_dataset_versions_in_analyzer_cli(self):
+        with (patch("sys.argv",["native_score.py","--question","Q2","--shared","/unused",
+                                "--examples","/unused","--modeling-job","simple-agent=/unused"]),
+              patch.object(s,"verify_files") as verify):
+            with self.assertRaises(SystemExit):s.main()
+            verify.assert_not_called()
 
     def test_pnl_influence_never_changes_primary(self):
         a=deepcopy(self.full);b=deepcopy(self.arm)
@@ -190,30 +301,43 @@ class ScoreFixture(unittest.TestCase):
         prompt=b"model {{SEED}} with {{SIZE}} cases, {{FIT_SECONDS}} fit + {{LIVE_SECONDS}} live"
         digest=sha256(b"model 42 with 5 cases, 1800 fit + 150 live").hexdigest()
         prompt_doc=dict(zip(s.PROMPT_FIELDS,(s.MODELING_PROMPT_VERSION,digest)))
+        projection=b"fixture Modeling projection"
+        projection_digest=sha256(projection).hexdigest()
+        projection_doc=dict(zip(s.PROJECTION_FIELDS,("full",projection_digest)))
         cfg={"harness":s.SIMPLE,"model":s.LUNA,"reasoning_effort":"medium","provider_hosts":["chatgpt.com"]}
         def blob(commit,path,required=True):
-            if path==s.MODELING_PROJECTION_PATH and not required:return None
-            return self.pack if path==s.SIGNAL_PROOF_PATH else prompt if path.endswith("instruction.md") else json.dumps(cfg).encode()
+            if path==s.MODELING_PROJECTION_PATH:return projection
+            if path==s.MODELING_V2_RECEIPT_PATH:return json.dumps(self.v2_receipt).encode()
+            return prompt if path.endswith("instruction.md") else json.dumps(cfg).encode()
         with tempfile.TemporaryDirectory() as tmp:
             job=Path(tmp)
             ids=[i.to_bytes(16,"big") for i in range(1,self.n+1)]
             cohort=sha256(b"".join(ids)).hexdigest()
             cases=[{"ordinal":i+1,"signal_time":f"2024-01-02T00:00:0{i}+00:00","signal_block":100+i,
                     "opaque_id_sha256":sha256(sid).hexdigest()} for i,sid in enumerate(ids)]
-            roster={"seed":42,"size":self.n,"paper_sample":True,"dataset":self.dataset,
-                    "cutoff":"2024-01-01","ordered_identity_sha256":cohort,"cases":cases}
+            roster={"seed":42,"size":self.n,"paper_sample":True,"dataset":self.modeling_dataset,
+                    "canonical_commit":self.commit,"schema":"memebench-copy-trading-modeling-seeded-v1",
+                    "fit_seconds":1800,"shared_live_seconds":150,"cutoff":"2024-01-01","ordered_identity_sha256":cohort,"cases":cases}
             rsha=save(job/"private/roster/roster.json",roster)
+            admission={"schema":"memebench-server-roster-v1","origin":"mcp-server",
+                       "task":"copy_trading_modeling","commit":self.commit,"seed":42,"size":self.n,
+                       "paper_sample":True,"dataset":self.modeling_dataset,"roster_sha256":rsha,
+                       "ordered_identity_sha256":cohort,"identity_field":"ordered_identity_sha256"}
+            admission_path=job/"private/mcp-evidence/roster-admission.json"
+            admission_digest=save(admission_path,admission)
             plan={"schema":"memebench-native-modeling-plan-v1","commit":self.commit,"synthetic":False,
-                  "evaluation_protocol":s.MODELING_PROTOCOL,"history_policy":s.MODELING_HISTORY_POLICY,"history_pagination_policy":s.MODELING_PAGINATION_POLICY,**self.signal_doc,**prompt_doc,"seed":42,"size":5,"paper_sample":True,
+                  "evaluation_protocol":s.MODELING_PROTOCOL,"history_policy":s.MODELING_HISTORY_POLICY,"history_pagination_policy":s.MODELING_PAGINATION_POLICY,**self.modeling_signal_doc,**prompt_doc,**projection_doc,"seed":42,"size":5,"paper_sample":True,
                   "fit_seconds":1800,"shared_live_seconds":150,"native_trials":1,"cutoff":"2024-01-01",
                   "roster_sha256":rsha,"ordered_identity_sha256":cohort,"network_policy":s.NETWORK_POLICY,
+                  "roster_origin":"mcp-server","server_roster_admission_sha256":admission_digest,"dataset":self.modeling_dataset,
                   "execution_topology":"two-agents-shared-mcp","mcp_source_commit":self.commit,
                   "mcp_image_source_commit":"d"*40,"mcp_service_source_sha256":"e"*64,
                   "configuration":"benchmarks/copy_trading_modeling/simple-agent+GPT-6-Luna-Medium/config.json"}
             receipt={"task":"copy_trading_modeling","synthetic":False,"seed":42,"paper_sample":True,
                      "decisions":5,"cutoff":"2024-01-01","roster_sha256":rsha,"fit_limit_seconds":1800,
+                     "server_roster_admission_sha256":admission_digest,
                      "shared_live_limit_seconds":150,"fit_elapsed_ns":30_000_000_000,"live_elapsed_ns":90_000_000_000,
-                     "metrics":{"scored_cases":5,"followed_cases":1},"history_policy":s.MODELING_HISTORY_POLICY,"history_pagination_policy":s.MODELING_PAGINATION_POLICY,**self.signal_doc,
+                     "metrics":{"scored_cases":5,"followed_cases":1},"history_policy":s.MODELING_HISTORY_POLICY,"history_pagination_policy":s.MODELING_PAGINATION_POLICY,**self.modeling_signal_doc,**projection_doc,
                      "history_final_cutoff":cases[-1]["signal_time"],"history_final_before_block":cases[-1]["signal_block"]}
             save(job/"batch-plan.json",plan)
             save(job/"private/mcp-evidence/result.json",receipt)
@@ -232,7 +356,7 @@ class ScoreFixture(unittest.TestCase):
             save(job/"private/mcp-evidence/egress.json",{"provider_https_ipv4":{"chatgpt.com":["192.0.2.1"]},
                  "ipv6":False,"mcp":"same_bridge","other_web":"reject","host_services":"reject",
                  "external_dns":"disabled_by_agent_resolver_and_bridge_policy","scope":"fixture"})
-            save(job/"native-job-input.json",{"agents":[{"model_name":s.LUNA,"kwargs":{"harness":s.SIMPLE,**prompt_doc}}],
+            save(job/"native-job-input.json",{"agents":[{"model_name":s.LUNA,"kwargs":{"harness":s.SIMPLE,"seed":42,"size":self.n,**prompt_doc}}],
                     "n_attempts":1,"n_concurrent_trials":1})
             trial=job/"modeling__fixture"
             save(trial/"result.json",{"id":"trial","verifier_result":{"rewards":{"scored_cases":5}},
@@ -246,10 +370,12 @@ class ScoreFixture(unittest.TestCase):
             save(job/"batch-result.json",{"plan":plan,"receipt":receipt,"resource_limits_verified":True,
                  "trial_id":"trial","provider_usage":{"models":[s.LUNA],"terminal_responses":1},
                  "provider_identity":{"requested_model":s.LUNA,"returned_model":s.LUNA,"transport":"native-direct"}})
-            with (patch.object(s,"N",self.n),patch.object(s,"MODELING_PROMPT_SHA",digest),
+            with (patch.object(s,"MODELING_N",self.n),patch.object(s,"MODELING_PROMPT_SHA",digest),
+                  patch.object(s,"MODELING_ORDERED_SHA",cohort),patch.object(s,"MODELING_CUTOFF",roster["cutoff"]),
+                  patch.object(s,"MODELING_RELEASE_QUALIFIED",True),
+                  patch.object(s,"MODELING_PROJECTION_SHA",projection_digest),
                   patch.object(s,"MODELING_TEMPLATE_SHA",sha256(prompt).hexdigest()),
-                  patch.object(s,"SIGNAL_PROOF_SHA",self.signal_fields[1]),
-                  patch.object(s,"dataset_identity",return_value=self.dataset),patch.object(s,"git_blob",side_effect=blob),
+                  patch.object(s,"dataset_identity",return_value=self.modeling_dataset),patch.object(s,"git_blob",side_effect=blob),
                   patch.object(s,"qualified_modeling_source"),patch.object(s,"evaluator_identity",return_value={"core":"same"}),
                   patch.object(s,"modeling_overlay_source",return_value="e"*64),
                   patch.object(s,"mcp_image_source_fingerprint",return_value="f"*64)):
@@ -258,7 +384,19 @@ class ScoreFixture(unittest.TestCase):
                 self.assertEqual(report["native_agent_phase_seconds"],121)
                 self.assertEqual(report["provider_usage"]["usage"]["input_tokens_reported"],50)
                 self.assertEqual(report["provenance"]["ordered_identity_sha256"],cohort)
-                self.assertEqual(s.pick(report["provenance"],s.SIGNAL_FIELDS),self.signal_fields)
+                self.assertEqual(s.pick(report["provenance"],s.SIGNAL_FIELDS),self.modeling_signal_fields)
+                self.assertEqual(report["provenance"]["server_roster_admission_sha256"],admission_digest)
+                self.assertEqual(report["provenance"]["roster_origin"],"mcp-server")
+                save(admission_path,{**admission,"size":200})
+                with self.assertRaisesRegex(ValueError,"server-owned"):s.load_modeling(s.SIMPLE,job)
+                save(admission_path,admission)
+                wrong_plan={**plan,"roster_origin":"offline-qualification"}
+                previous=json.loads((job/"batch-result.json").read_text())
+                save(job/"batch-plan.json",wrong_plan)
+                save(job/"batch-result.json",{**previous,"plan":wrong_plan})
+                with self.assertRaisesRegex(ValueError,"server-owned"):s.load_modeling(s.SIMPLE,job)
+                save(job/"batch-plan.json",plan)
+                save(job/"batch-result.json",previous)
                 self.assertEqual(report["provenance"]["progressive_history"]["verified_signal_boundaries"],5)
                 self.assertEqual(report["provenance"]["progressive_history"]["history_pagination_policy"],s.MODELING_PAGINATION_POLICY)
                 self.assertEqual(report["provenance"]["mcp_source"]["service_overlay_sha256"],"e"*64)
