@@ -8,6 +8,10 @@ from __future__ import annotations
 
 from bisect import bisect_left
 from datetime import datetime, timezone
+from hashlib import sha256
+from heapq import merge
+from itertools import islice
+import json
 from pathlib import Path
 from uuid import uuid4
 import re
@@ -51,6 +55,10 @@ SPECS = {
 GRADUATION = ("graduated_time", "graduation_block_id", "graduation_tx_id",
               "graduation_sol_amount_raw", "graduation_token_amount_raw")
 PROVENANCE = "recorded_event_or_snapshot_time_only"
+PAGINATION_POLICY = "asof-time-ordered-keyset-v1"
+
+class HistoryCursorError(ValueError):
+    """The continuation is not valid for the current query and issued frontier."""
 
 
 
@@ -95,6 +103,8 @@ class CutoffHistory:
         self._files = {}
         self._postings = {}
         self._starts = {}
+        self._ordered_groups = {}
+        self._frontier_generation = 0
         self._identity = None
 
     def advance_bound(self, cutoff, before_block):
@@ -106,6 +116,7 @@ class CutoffHistory:
                                     and before_block < self.before_block):
             raise ValueError("live history boundary cannot move backwards")
         self.cutoff, self.before_block = cutoff, before_block
+        self._frontier_generation += 1
 
     def close(self):
         for p in self._postings.values():
@@ -115,6 +126,7 @@ class CutoffHistory:
         self._postings.clear()
         self._files.clear()
         self._starts.clear()
+        self._ordered_groups.clear()
 
     def __enter__(self):
         return self
@@ -176,6 +188,8 @@ class CutoffHistory:
                             "token_address_filter": any(c in f.schema_arrow.names for c in token),
                             "wallet_address_filter": any(c in f.schema_arrow.names for c in wallet)})
         return {**self.bounds(), "tables": entries, "provenance": PROVENANCE,
+                "pagination": {"order": ["desc", "asc"], "default": "desc", "count": "all matching as-of rows",
+                               "rows": "returned page rows", "cursor": "same query and issued history frontier"},
                 "notes": [
                     "All rows have their recorded event/snapshot timestamp strictly before history_cutoff.",
                     "Graduation values are masked unless the graduation itself occurred before the current history boundary.",
@@ -210,7 +224,7 @@ class CutoffHistory:
         max_row = starts[bisect_left(minima, high)] if minima is not None else starts[-1]
         return self._postings[kind].groups(address, starts, max_row)
 
-    def _plan(self, table, cursor, limit, columns, wallet_address, token_address, start, stop):
+    def _plan(self, table, limit, columns, wallet_address, token_address, start, stop):
         f = self._file(table)
         stamp, block, approved, token_cols, wallet_cols = SPECS[table]
         schema = f.schema_arrow
@@ -222,14 +236,6 @@ class CutoffHistory:
             raise ValueError("invalid or unavailable history columns")
         if type(limit) is not int or limit < 1:
             raise ValueError("limit must be a positive page size")
-        if cursor is None:
-            first_group, first_offset = 0, 0
-        elif isinstance(cursor, str) and re.fullmatch(r"\d+:\d+", cursor):
-            first_group, first_offset = map(int, cursor.split(":"))
-            if first_group >= f.num_row_groups or first_offset >= f.metadata.row_group(first_group).num_rows:
-                raise ValueError("invalid history cursor")
-        else:
-            raise ValueError("invalid history cursor")
         low = _utc(start) if start is not None else None
         high = min(self.cutoff, _utc(stop)) if stop is not None else self.cutoff
         if low is not None and low >= high:
@@ -257,93 +263,180 @@ class CutoffHistory:
             needed.extend(c for c in ("graduated_time", "graduation_block_id") if c in schema.names)
         needed = list(dict.fromkeys(needed))
         out_schema = pa.schema([public_schema.field(c) for c in selected])
-        return f, stamp, block, selected, needed, out_schema, first_group, first_offset, low, high
+        return f, stamp, block, selected, needed, out_schema, low, high
 
-    def _pages(self, table, *, cursor=None, limit=1000, columns=None,
+    def _group_time_ordered(self, table, f, stamp):
+        """Row-group order is usable only for nonoverlapping timestamp ranges."""
+        if table not in self._ordered_groups:
+            stats = [f.metadata.row_group(g).column(f.schema.names.index(stamp)).statistics
+                     for g in range(f.num_row_groups)]
+            self._ordered_groups[table] = (all(x is not None and x.has_min_max for x in stats)
+                and all(a.max <= b.min for a,b in zip(stats,stats[1:])))
+        return self._ordered_groups[table]
+
+    def _locations(self, f, g, indexed, stamp, block, low, high, token, wallet, token_cols, wallet_cols):
+        """Exact filtered locations; trusted postings and interior RG stats avoid payload reads."""
+        meta = f.metadata.row_group(g)
+        ts = meta.column(f.schema.names.index(stamp)).statistics
+        if ts is not None and ts.has_min_max:
+            if _utc(ts.min) >= high or (low is not None and _utc(ts.max) < low):
+                return range(0)
+        time_all = (ts is not None and ts.has_min_max and ts.null_count == 0
+                    and _utc(ts.max) < high and (low is None or _utc(ts.min) >= low))
+        block_all = self.before_block is None or block is None
+        if not block_all:
+            st = meta.column(f.schema.names.index(block)).statistics
+            if st is not None and st.has_min_max and st.min >= self.before_block:
+                return range(0)
+            block_all = st is not None and st.has_min_max and st.null_count == 0 and st.max < self.before_block
+        # A canonical posting is exactly one address filter. Other filters still
+        # require projected source columns, including intersected coin+wallet.
+        filters = []
+        if token is not None and (indexed is None or wallet is not None):
+            filters.append((token,token_cols))
+        if wallet is not None and indexed is None:
+            filters.append((wallet,wallet_cols))
+        if time_all and block_all and not filters:
+            return indexed if indexed is not None else range(meta.num_rows)
+        cols = ([] if time_all else [stamp]) + ([] if block_all else [block])
+        cols += [c for _,names in filters for c in names]
+        rows = f.read_row_group(g,columns=list(dict.fromkeys(cols)),use_threads=False)
+        if indexed is not None:
+            rows = rows.take(indexed)
+        mask = pa.array([True]*len(rows),type=pa.bool_())
+        if not time_all:
+            mask = pc.and_(mask,pc.fill_null(_before(rows[stamp],high),False))
+            if low is not None:
+                mask = pc.and_(mask,pc.fill_null(pc.greater_equal(rows[stamp],_scalar(low,rows[stamp].type)),False))
+        if not block_all:
+            mask = pc.and_(mask,pc.fill_null(pc.less(rows[block],pa.scalar(self.before_block,type=rows[block].type)),False))
+        for address,names in filters:
+            mask = pc.and_(mask,_address_mask(rows,names,address))
+        locations = pc.indices_nonzero(mask)
+        return indexed.take(locations) if indexed is not None else locations
+
+    def _ranked(self, f, g, valid, stamp, order, after, limit):
+        """Get only the first requested order keys within this RG, without payload columns."""
+        loc = valid if isinstance(valid,pa.Array) else pa.array(valid,type=pa.uint32())
+        ticks = f.read_row_group(g,columns=[stamp],use_threads=False)[stamp].take(loc).cast(pa.int64())
+        if after is not None:
+            tick,rg,row = after
+            desc = order == "desc"
+            compare = pc.less if desc else pc.greater
+            mask = compare(ticks,pa.scalar(tick,type=pa.int64()))
+            tie = pc.equal(ticks,pa.scalar(tick,type=pa.int64()))
+            if g == rg:
+                tie = pc.and_(tie,compare(loc,pa.scalar(row,type=loc.type)))
+            elif (g < rg if desc else g > rg):
+                pass
+            else:
+                tie = pa.array([False]*len(loc),type=pa.bool_())
+            mask = pc.or_(mask,tie)
+            loc,ticks = pc.filter(loc,mask),pc.filter(ticks,mask)
+        if not len(loc):
+            return []
+        keys = pa.table({"tick":ticks,"row":loc})
+        direction = "descending" if order == "desc" else "ascending"
+        idx = pc.sort_indices(keys,sort_keys=[("tick",direction),("row",direction)]).slice(0,limit)
+        return [(x["tick"],g,x["row"]) for x in keys.take(idx).to_pylist()]
+
+    def _payload(self, f, g, offsets, needed, selected, table, out_schema):
+        page = f.read_row_group(g,columns=needed,use_threads=False).take(pa.array(offsets,type=pa.uint32()))
+        # A visible launch can only expose graduation already observed at this boundary.
+        if table == "launches" and any(c in selected for c in GRADUATION):
+            if "graduated_time" not in page.column_names:
+                observed = pa.array([False]*len(page),type=pa.bool_())
+            else:
+                observed = pc.fill_null(_before(page["graduated_time"],self.cutoff),False)
+            if self.before_block is not None:
+                if "graduation_block_id" not in page.column_names:
+                    observed = pa.array([False]*len(page),type=pa.bool_())
+                else:
+                    b = page["graduation_block_id"]
+                    observed = pc.and_(observed,pc.fill_null(pc.less(b,pa.scalar(self.before_block,type=b.type)),False))
+            for field in GRADUATION:
+                if field in page.column_names:
+                    i = page.schema.get_field_index(field)
+                    page = page.set_column(i,field,pc.if_else(observed,page[field],None))
+        if table == "launches" and any(c in selected for c in ("launch_name","launch_symbol")):
+            identities = self._launch_identity()
+            pairs = [identities.get((token,tx),(None,None)) for token,tx in
+                     zip(page["token_address"].to_pylist(),page["launch_tx_id"].to_pylist())]
+            for i,field in enumerate(("launch_name","launch_symbol")):
+                if field in selected:
+                    page = page.append_column(field,pa.array([pair[i] for pair in pairs],type=pa.string()))
+        return page.select(selected).cast(out_schema)
+
+    def _pages(self, table, *, cursor=None, limit=1000, columns=None, order="desc",
                wallet_address=None, token_address=None, start=None, stop=None):
-        (f, stamp, block, selected, needed, out_schema, first_group,
-         first_offset, low, high) = self._plan(table, cursor, limit, columns, wallet_address,
-                                              token_address, start, stop)
-        _, _, _, token_cols, wallet_cols = SPECS[table]
+        f,stamp,block,selected,needed,out_schema,low,high = self._plan(
+            table,limit,columns,wallet_address,token_address,start,stop)
+        if order not in ("asc","desc"):
+            raise ValueError("history order must be asc or desc")
+        # Bind continuation to the actual issued history frontier and every filter
+        # relevant to ordering; changing page size is harmless.
+        signature = sha256(json.dumps([table,selected,wallet_address,token_address,
+            low.isoformat() if low else None,high.isoformat(),self.cutoff.isoformat(),
+            self.before_block,self._frontier_generation,order],separators=(",",":")).encode()).hexdigest()
+        after = None
+        if cursor is not None:
+            m = re.fullmatch(r"([0-9a-f]{64}):(-?\d+):(\d+):(\d+)",cursor) if isinstance(cursor,str) else None
+            if m is None or m.group(1) != signature:
+                raise HistoryCursorError("History cursor belongs to a different query or issued signal; start a fresh query.")
+            after = tuple(map(int,m.groups()[1:]))
+            if after[1]>=f.num_row_groups or after[2]>=f.metadata.row_group(after[1]).num_rows:
+                raise HistoryCursorError("Invalid history cursor; start a fresh query.")
+        _,_,_,token_cols,wallet_cols = SPECS[table]
         token_cols = [c for c in token_cols if c in needed]
         wallet_cols = [c for c in wallet_cols if c in needed]
-        stamp_i = f.schema.names.index(stamp)
-        groups = self._posting_groups(f, token_address, wallet_address, high) if table == "trading" else (
-            (g, None) for g in range(f.num_row_groups))
-        count = 0
-        state = {"next_cursor": None, "schema": out_schema}
+        groups = self._posting_groups(f,token_address,wallet_address,high) if table == "trading" else (
+            (g,None) for g in range(f.num_row_groups))
+        ordered = self._group_time_ordered(table,f,stamp)
+        if ordered and order == "desc":
+            groups = reversed(list(groups))
+        best,total = [],0
+        for g,indexed in groups:
+            valid = self._locations(f,g,indexed,stamp,block,low,high,token_address,wallet_address,token_cols,wallet_cols)
+            total += len(valid)
+            if not len(valid):
+                continue
+            # Nonoverlapping RG timestamps permit metadata-only counting of
+            # everything outside the page/Cursor. Unordered files instead
+            # merge bounded exact chronological candidates from each group.
+            if ordered:
+                if len(best)>=limit+1 or (after is not None and (g>after[1] if order=="desc" else g<after[1])):
+                    continue
+                ranked = self._ranked(f,g,valid,stamp,order,after,limit+1-len(best))
+                best.extend(ranked)
+            else:
+                ranked = self._ranked(f,g,valid,stamp,order,after,limit+1)
+                best = list(islice(merge(best,ranked,reverse=order=="desc"),limit+1))
+        more = len(best)>limit
+        keys = best[:limit]
+        next_cursor = signature+":"+":".join(map(str,keys[-1])) if more else None
+        dtype = f.schema_arrow.field(stamp).type
+        def iso(tick):return pa.scalar(tick,type=dtype).as_py().isoformat()
+        state = {"next_cursor":next_cursor,"schema":out_schema,"total_count":total,
+                 "order":order,"page_min_timestamp":iso(min(x[0] for x in keys)) if keys else None,
+                 "page_max_timestamp":iso(max(x[0] for x in keys)) if keys else None}
 
         def generate():
-            nonlocal count
-            for g, indexed in groups:
-                if g < first_group:
-                    continue
-                meta = f.metadata.row_group(g)
-                stats = meta.column(stamp_i).statistics
-                if stats is not None and stats.has_min_max:
-                    if _utc(stats.min) >= high or (low is not None and _utc(stats.max) < low):
-                        continue
-                off = first_offset if g == first_group else 0
-                rows = f.read_row_group(g, columns=needed, use_threads=False)
-                if indexed is not None:
-                    loc = indexed.filter(pc.greater_equal(indexed, pa.scalar(off, type=indexed.type)))
-                    if not len(loc):
-                        continue
-                    rows = rows.take(loc)
-                else:
-                    rows = rows.slice(off)
-                    loc = None
-                mask = pc.fill_null(_before(rows[stamp], high), False)
-                if low is not None:
-                    mask = pc.and_(mask, pc.fill_null(pc.greater_equal(rows[stamp], _scalar(low, rows[stamp].type)), False))
-                if self.before_block is not None and block is not None:
-                    mask = pc.and_(mask, pc.fill_null(pc.less(rows[block], pa.scalar(self.before_block, type=rows[block].type)), False))
-                if token_address is not None:
-                    mask = pc.and_(mask, _address_mask(rows, token_cols, token_address))
-                if wallet_address is not None:
-                    mask = pc.and_(mask, _address_mask(rows, wallet_cols, wallet_address))
-                positions = pc.indices_nonzero(mask)
-                if not len(positions):
-                    continue
-                remaining = limit - count
-                chosen = positions.slice(0, remaining)
-                page = rows.take(chosen)
-                # A visible launch can only expose graduation already observed at this boundary.
-                if table == "launches" and any(c in selected for c in GRADUATION):
-                    if "graduated_time" not in page.column_names:
-                        observed = pa.array([False] * len(page), type=pa.bool_())
-                    else:
-                        observed = pc.fill_null(_before(page["graduated_time"], self.cutoff), False)
-                    if self.before_block is not None:
-                        if "graduation_block_id" not in page.column_names:
-                            observed = pa.array([False] * len(page), type=pa.bool_())
-                        else:
-                            b = page["graduation_block_id"]
-                            observed = pc.and_(observed, pc.fill_null(pc.less(b, pa.scalar(self.before_block, type=b.type)), False))
-                    for field in GRADUATION:
-                        if field in page.column_names:
-                            i = page.schema.get_field_index(field)
-                            page = page.set_column(i, field, pc.if_else(observed, page[field], None))
-                if table == "launches" and any(c in selected for c in ("launch_name", "launch_symbol")):
-                    identities = self._launch_identity()
-                    pairs = [identities.get((token, tx), (None, None))
-                             for token, tx in zip(page["token_address"].to_pylist(),
-                                                  page["launch_tx_id"].to_pylist())]
-                    for j, field in enumerate(("launch_name", "launch_symbol")):
-                        if field in selected:
-                            page = page.append_column(field, pa.array([pair[j] for pair in pairs], type=pa.string()))
-                count += len(page)
-                yield page.select(selected).cast(out_schema)
-                if count == limit:
-                    last = int(chosen[-1].as_py())
-                    last = int(loc[last].as_py()) if loc is not None else off + last
-                    if last + 1 < meta.num_rows:
-                        state["next_cursor"] = f"{g}:{last+1}"
-                    elif g + 1 < f.num_row_groups:
-                        state["next_cursor"] = f"{g+1}:0"
-                    return
-
-        return generate(), state
+            # Only selected page payloads. Batches bound transient memory even
+            # when a caller deliberately requests a very large page.
+            for start in range(0,len(keys),65536):
+                batch = keys[start:start+65536]
+                per_group = {}
+                for i,(_,g,row) in enumerate(batch):
+                    per_group.setdefault(g,[]).append((i,row))
+                pages,positions = [],[]
+                for g,members in per_group.items():
+                    pages.append(self._payload(f,g,[row for _,row in members],needed,selected,table,out_schema))
+                    positions.extend(i for i,_ in members)
+                page = pa.concat_tables(pages)
+                if positions != list(range(len(batch))):
+                    page = page.take(pc.sort_indices(pa.array(positions,type=pa.int64())))
+                yield page
+        return generate(),state
 
     def query(self, table, **kwargs):
         pages, state = self._pages(table, **kwargs)
@@ -368,6 +461,8 @@ class CutoffHistory:
         finally:
             temporary.unlink(missing_ok=True)
         return {"format": "parquet", "path": "/query/" + output.name, "table": table,
-                "rows": count, "count": count, "columns": state["schema"].names,
+                "rows": count, "count": state["total_count"], "columns": state["schema"].names,
+                "order": state["order"], "page_min_timestamp": state["page_min_timestamp"],
+                "page_max_timestamp": state["page_max_timestamp"], "has_more": state["next_cursor"] is not None,
                 "next_cursor": state["next_cursor"], "bytes": output.stat().st_size,
                 **self.bounds(), "provenance": PROVENANCE}

@@ -139,6 +139,9 @@
 !/copy_trading_modeling/simple-agent+GPT-6-Luna-Medium/
 !/copy_trading_modeling/simple-agent+GPT-6-Luna-Medium/run.sh
 !/copy_trading_modeling/simple-agent+GPT-6-Luna-Medium/config.json
+!/copy_trading_modeling/simple-agent+GPT-6.1-Terra-Medium/
+!/copy_trading_modeling/simple-agent+GPT-6.1-Terra-Medium/run.sh
+!/copy_trading_modeling/simple-agent+GPT-6.1-Terra-Medium/config.json
 !/copy_trading_modeling/pi-agent-session+GPT-6-Luna-Medium/
 !/copy_trading_modeling/pi-agent-session+GPT-6-Luna-Medium/run.sh
 !/copy_trading_modeling/pi-agent-session+GPT-6-Luna-Medium/config.json

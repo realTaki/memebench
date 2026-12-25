@@ -86,7 +86,7 @@ class SeededModeling(unittest.TestCase):
     def test_live_history_advances_only_after_actual_signal_issuance(self):
         time=[0];r=self.make_session(lambda:time[0]);self.addCleanup(r.files.close);self.addCleanup(r.history.close)
         def observed(table='trading',**args):
-            page=r.dispatch('history_query',{'table':table,'limit':100,**args})
+            page=r.dispatch('history_query',{'table':table,'limit':100,'order':'asc',**args})
             f=r.query_root/page['path'].split('/')[-1]
             return pq.read_table(f),page
         future=(T+timedelta(days=100)).isoformat()

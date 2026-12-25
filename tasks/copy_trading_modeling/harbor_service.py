@@ -16,7 +16,7 @@ def build_servers(synthetic, persist, response):
     from .native_mcp import inventory, validate
     from .intake import Binding, resolve_mounts
     from .seeded_roster import SeededRoster, load_seeded_roster, seeded_cutoff, ticks, stamp
-    from .history import CutoffHistory
+    from .history import CutoffHistory, HistoryCursorError
     evidence=Path(os.getenv("MEME_MCP_EVIDENCE_DIR","/evidence"))
     query_root=Path(os.getenv("MEME_MCP_QUERY_DIR","/queries"))
     shared=Path(os.getenv("MEME_MCP_SHARED_DIR","/input/shared"))
@@ -89,6 +89,8 @@ def build_servers(synthetic, persist, response):
             async with limiter:
                 value=await anyio.to_thread.run_sync(lambda:dispatch(name,args))
             return response(value)
+        except HistoryCursorError as exc:
+            return types.CallToolResult(content=[types.TextContent(type="text",text=str(exc))],isError=True)
         except (ValueError,OSError,TypeError,KeyError):
             return types.CallToolResult(content=[types.TextContent(type="text",text="Modeling tool request unavailable or not permitted.")],isError=True)
 

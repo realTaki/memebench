@@ -28,7 +28,7 @@ assert.match(rendered,/Don.t look up data online/);
 assert.match(rendered,/missing or late decisions are not filled with skips/);
 const variant=rendered+'\nHarmless fixture mutation: this line exists solely to test exact delivery.\n';
 
-const jobFor=(harness,text)=>verifyJob({harness,model:'gpt-6-luna',effort:'medium',seed,size,
+const jobFor=(harness,text,model='gpt-6-luna')=>verifyJob({harness,model,effort:'medium',seed,size,
   fit_seconds:fit,shared_live_seconds:live,mcp_url:'http://mcp-server:8000/mcp',
   task_instruction_version:version,task_instruction_sha256:sha(text),task_instruction:text});
 const F='__memebenchModelingPromptFixture';
@@ -36,7 +36,7 @@ const state=()=>globalThis[F];
 const model=`({id:'gpt-6-luna',thinkingLevelMap:{medium:'medium'}})`;
 const moduleData=s=>'data:text/javascript,'+encodeURIComponent(s);
 const external=new Map([
-  ['@earendil-works/pi-ai/models',`export function createModels(){return {setProvider(){},getModel(){return ${model}}}}`],
+  ['@earendil-works/pi-ai/models',`export function createModels(){return {setProvider(){},getModel(_provider,id){return {...${model},id,contextWindow:id==='gpt-6.1-terra'?500000:272000}}}}`],
   ['@earendil-works/pi-ai/providers/openai-codex',`export function openaiCodexProvider(){return {}}`],
   ['@earendil-works/pi-ai/api/openai-codex-responses',`
     export function stream(model,ctx,opts){
@@ -129,6 +129,16 @@ test('Canonical Harbor Modeling instruction reaches each native harness first me
     }
     assert.equal(state().captures.length,6);assert.deepEqual(state().piProviderContexts,[rendered,variant]);
     assert.equal(state().stubbedAuthChecks,2);
+    const terra=jobFor('simple-agent',rendered,'gpt-6.1-terra');
+    const {run: runSimple}=await import(new URL(modules['simple-agent'],base));
+    const terraFinal=await runSimple(terra,{tools:[],async status(){return {phase:'complete',size,submitted:size}}},meter(),prompt(terra));
+    assert.equal(terraFinal.task_instruction_sha256,terra.task_instruction_sha256);
+    assert.equal(state().captures.at(-1).model,'gpt-6.1-terra');
+    assert.equal(state().captures.at(-1).effort,'medium');
+    assert.equal(state().captures.at(-1).text,rendered);
+    assert.throws(()=>jobFor('pi-agent-session',rendered,'gpt-6.1-terra'));
+    console.log('Terra native Simple exact same task handoff and selected context profile');
+
     // Independent adapter-side digest guard: a bad first message must not
     // cross any native provider/SDK boundary, even if the handoff ignored
     // common.prompt(). Pi can receive session.prompt but must reject before

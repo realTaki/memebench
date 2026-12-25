@@ -28,19 +28,22 @@ class Handoff(unittest.TestCase):
         for mode,Agent in (("copy_trading_zeroshot",LunaHarness),("copy_trading_modeling",LunaModelingHarness)):
             task=Task(TASKS/mode/"harbor")
             original=task.instruction.replace("{{SEED}}","42").replace("{{SIZE}}","200").replace("{{FIT_SECONDS}}","1800").replace("{{LIVE_SECONDS}}","6000")
-            for h in ("simple-agent","pi-agent-session","codex-sdk"):
+            profiles=[(h,"gpt-6-luna") for h in ("simple-agent","pi-agent-session","codex-sdk")]
+            if mode=="copy_trading_modeling":profiles.append(("simple-agent","gpt-6.1-terra"))
+            for h,model in profiles:
                 digests=[]
                 for text in (original,original+"\nFixture-only harmless extra line.\n"):
                     with tempfile.TemporaryDirectory() as tmp:
                         expected=sha256(text.encode()).hexdigest()
                         # Exercise the actual Harbor agent run() path without a model/environment.
                         a=object.__new__(Agent)
-                        a.logs_dir=Path(tmp);a.harness=h;a.model_name="gpt-6-luna";a.task_instruction_version="paper-aligned-copy-pnl-v3";a.task_instruction_sha256=expected
+                        a.logs_dir=Path(tmp);a.harness=h;a.model_name=model;a.task_instruction_version="paper-aligned-copy-pnl-v3";a.task_instruction_sha256=expected
                         a.seed=42;a.size=200
                         class Env:
                             async def exec(self,command,cwd=None):
                                 delivered=json.loads(shlex.split(command)[2])
                                 self_outer.assertEqual(delivered["task_instruction"],text)
+                                self_outer.assertEqual(delivered["model"],model)
                                 self_outer.assertEqual(delivered["task_instruction_sha256"],expected)
                                 digests.append(sha256(delivered["task_instruction"].encode()).hexdigest())
                                 receipt={"status":"complete" if mode=="copy_trading_modeling" else "answered","auth_mode":"subscription_oauth","usage":{},"task_instruction_sha256":expected}

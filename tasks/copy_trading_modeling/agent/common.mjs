@@ -9,7 +9,7 @@ export const cwd='/work';
 export const harnesses=['simple-agent','pi-agent-session','codex-sdk'];
 
 export function verifyJob(job) {
-  if (!harnesses.includes(job.harness) || job.model!=='gpt-6-luna' || job.effort!=='medium' ||
+  if (!harnesses.includes(job.harness) || (job.model!=='gpt-6-luna' && !(job.harness==='simple-agent' && job.model==='gpt-6.1-terra')) || job.effort!=='medium' ||
       !Number.isSafeInteger(job.seed) || !Number.isSafeInteger(job.size) || job.size<=0 ||
       job.fit_seconds!==1800 || job.shared_live_seconds!==30*job.size ||
       job.mcp_url!=='http://mcp-server:8000/mcp') throw Error('invalid_job');

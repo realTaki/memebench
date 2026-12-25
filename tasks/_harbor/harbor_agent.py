@@ -9,7 +9,7 @@ class LunaHarness(BaseAgent):
     def __init__(self,*args,harness,runtime_auth_file,task_instruction_version,task_instruction_sha256,**kwargs):
         super().__init__(*args,**kwargs)
         if not (self.model_name=="gpt-6-luna" and harness in ("simple-agent","pi-agent-session","codex-sdk")
-                or harness=="simple-agent" and self.model_name in ("gpt-6.2-sol","gpt-6.3-astra")):
+                or harness=="simple-agent" and self.model_name in ("gpt-6.2-sol","gpt-6.3-astra","gpt-6.1-terra")):
             raise ValueError("Expected an exact native model and harness")
         self.harness=harness
         self.runtime_auth_file=runtime_auth_file
@@ -66,14 +66,15 @@ class LunaModelingHarness(LunaHarness):
     """One native harness session for the full seeded fit/live Harbor trial."""
     def __init__(self,*args,harness,seed,size,**kwargs):
         super().__init__(*args,harness=harness,**kwargs)
-        if self.model_name!="gpt-6-luna":raise ValueError("Modeling currently uses Luna Medium")
+        if self.model_name!="gpt-6-luna" and not (self.model_name=="gpt-6.1-terra" and harness=="simple-agent"):
+            raise ValueError("Modeling uses native Luna Medium or exact Simple Terra Medium")
         self.seed,self.size=seed,size
 
     @staticmethod
     def name(): return "memebench-luna-modeling"
 
     async def run(self, instruction, environment, context):
-        job={**self.instruction_job(instruction),"harness":self.harness,"model":"gpt-6-luna","effort":"medium","seed":self.seed,"size":self.size,
+        job={**self.instruction_job(instruction),"harness":self.harness,"model":self.model_name,"effort":"medium","seed":self.seed,"size":self.size,
              "fit_seconds":1800,"shared_live_seconds":30*self.size,"mcp_url":"http://mcp-server:8000/mcp"}
         # One process and native model context over both phases. Model tools
         # submit their own decisions directly to the trusted MCP service.

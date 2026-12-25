@@ -66,7 +66,8 @@ if a.case is not None and (not smoke or not 1 <= a.case <= size):
     p.error("--case is a single synthetic diagnostic within --size")
 real_native = not smoke and effort=="medium" and (
     a.model=="gpt-6-luna" and a.agent in ("simple-agent","pi-agent-session","codex-sdk")
-    or zero and a.agent=="simple-agent" and a.model in ("gpt-6.2-sol","gpt-6.3-astra"))
+    or zero and a.agent=="simple-agent" and a.model in ("gpt-6.2-sol","gpt-6.3-astra")
+    or not zero and a.agent=="simple-agent" and a.model=="gpt-6.1-terra")
 if a.recover_provider_failed and (not real_native or a.dry_run):
     p.error("Bounded provider recovery belongs to actual native ZeroShot runs")
 if a.resume and (not real_native or a.case is not None):
@@ -297,6 +298,7 @@ agent_inputs = tracked_at(commit,[
     "benchmarks/copy_trading_zeroshot/codex-sdk+GPT-6-Luna-Medium",
     "benchmarks/copy_trading_zeroshot/pi-agent-session+GPT-6-Luna-Medium",
     "benchmarks/copy_trading_modeling/simple-agent+GPT-6-Luna-Medium",
+    "benchmarks/copy_trading_modeling/simple-agent+GPT-6.1-Terra-Medium/config.json",
     "benchmarks/copy_trading_modeling/pi-agent-session+GPT-6-Luna-Medium",
     "benchmarks/copy_trading_modeling/codex-sdk+GPT-6-Luna-Medium","package.json","package-lock.json"])
 agent_inputs = [f for f in agent_inputs if f and "/harbor/" not in f and
@@ -420,8 +422,8 @@ if zero:
                  "--recover-provider-failed","--evidence-projection",a.evidence_projection,*(["--no-paper-sample"] if not a.paper_sample else [])])
 else:
     # One native Harbor task/trial contains the whole fit and live trajectory.
-    modeling_prompt_version="paper-aligned-copy-pnl-v5-modeling-dynamic-t"
-    modeling_protocol="local-query-artifact-native-direct-pnl-v5-modeling-dynamic-t"
+    modeling_prompt_version="paper-aligned-copy-pnl-v6-modeling-dynamic-t"
+    modeling_protocol="local-query-artifact-native-direct-pnl-v6-modeling-dynamic-t"
     with tempfile.TemporaryDirectory(prefix="native-modeling-",dir=jobs) as directory:
         task=Path(directory)/"harbor"
         shutil.copytree(task_dir,task)
@@ -472,7 +474,7 @@ else:
         native_path=job/"native-job-input.json";native_path.write_text(json.dumps(native,indent=2)+"\n")
         plan={"schema":"memebench-native-modeling-plan-v1","commit":commit,"seed":a.seed,"size":size,"fit_seconds":1800,
               "shared_live_seconds":30*size,"agent_timeout_seconds":1800+30*size,"native_trials":1,"synthetic":smoke,
-              "history_policy":"progressive-asof-current-signal-v1",
+              "history_policy":"progressive-asof-current-signal-v1","history_pagination_policy":"asof-time-ordered-keyset-v1",
               "signal_identity_policy":SIGNAL_IDENTITY_POLICY,"signal_metadata_proof_sha256":signal_proof_sha256,
               "configuration":str(entry.relative_to(ROOT)),"paper_sample":a.paper_sample,"roster_sha256":env["MEME_ROSTER_SHA256"],
               "artifact_hashes":{str(f.relative_to(task)):hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(task.rglob("*")) if f.is_file()}}
@@ -502,7 +504,7 @@ else:
     if rec.get("exception_info") or reward.get("scored_cases")!=size:
         raise SystemExit(f"Incomplete Modeling native trial: {trial}")
     receipt=json.loads((evidence/"result.json").read_text())
-    if receipt["decisions"]!=size or receipt["fit_limit_seconds"]!=1800 or receipt["shared_live_limit_seconds"]!=30*size or any(receipt.get(k)!=plan[k] for k in ("signal_identity_policy","signal_metadata_proof_sha256")):
+    if receipt["decisions"]!=size or receipt["fit_limit_seconds"]!=1800 or receipt["shared_live_limit_seconds"]!=30*size or any(receipt.get(k)!=plan[k] for k in ("signal_identity_policy","signal_metadata_proof_sha256","history_pagination_policy")):
         raise SystemExit("Verified Modeling receipt disagrees with the requested cohort")
     result={"plan":plan,"receipt":receipt,"resource_limits_verified":json.loads((job/"resources.json").read_text())["resource_limits_verified"],"trial_id":rec["id"]}
     if real_native:

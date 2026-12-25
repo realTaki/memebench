@@ -24,9 +24,11 @@ async def main():
             assert (await c.call_tool("current_signal",{})).isError
             assert (await c.call_tool("token_market_summary",{})).isError
             for table in ("trading","transfers","launches","replies","tokens"):
-                receipt=await call(c,"history_query",{"table":table,"limit":1}); assert receipt["rows"]==1 and receipt["next_cursor"]
+                receipt=await call(c,"history_query",{"table":table,"limit":1}); assert receipt["rows"]==1 and receipt["count"]==2 and receipt["next_cursor"] and receipt["has_more"] and receipt["order"]=="desc"
+                if table=="trading":fit_history_cursor=receipt["next_cursor"]
                 f=Path(receipt["path"]); assert f.is_file() and pq.read_table(f).num_rows==1
-                page=await call(c,"history_query",{"table":table,"limit":100,"cursor":receipt["next_cursor"]}); assert page["rows"]==1 and page["next_cursor"] is None
+                page=await call(c,"history_query",{"table":table,"limit":100,"cursor":receipt["next_cursor"]}); assert page["rows"]==1 and page["count"]==2 and page["next_cursor"] is None and not page["has_more"]
+                assert page["page_max_timestamp"]<=receipt["page_min_timestamp"]
             assert (await c.call_tool("history_query",{"table":"examples"})).isError
             assert (await c.call_tool("history_query",{"table":"replies","columns":["total_likes"]})).isError
             await call(c,"seal_fit",{})
@@ -35,11 +37,17 @@ async def main():
             prior_rows=2
             for ordinal in range(1,size+1):
                 v=await call(c,"current_signal",{});assert v["signal"]["ordinal"]==ordinal
+                if ordinal==1:
+                    stale=await c.call_tool("history_query",{"table":"trading","limit":1,"cursor":fit_history_cursor})
+                    assert stale.isError and "different query or issued signal" in stale.content[0].text
                 bound=await call(c,"session_status",{})
                 assert bound["history_cutoff"]==v["signal"]["signal_time"] and bound["history_before_block"]==v["signal"]["signal_block"]
                 assert bound["history_cutoff"]>=prior
                 history=await call(c,"history_query",{"table":"trading","limit":100})
                 assert all(history[k]==bound[k] for k in ("cutoff","history_cutoff","history_before_block")) and history["rows"]>=prior_rows
+                assert history["count"]==history["rows"] and not history["has_more"] and history["order"]=="desc"
+                times=pq.read_table(history["path"])["block_timestamp"].to_pylist()
+                assert times==sorted(times,reverse=True) and history["page_max_timestamp"]==max(times).isoformat() and history["page_min_timestamp"]==min(times).isoformat()
                 if st["seed"]==42 and size==3 and ordinal==2:
                     assert history["rows"]>prior_rows  # exact A→B fixture row becomes visible only now
                 assert all(row < __import__("datetime").datetime.fromisoformat(bound["history_cutoff"]) for row in pq.read_table(history["path"])["block_timestamp"].to_pylist())
