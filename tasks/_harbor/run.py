@@ -253,12 +253,16 @@ if mcp_commit!=commit:
     new_core=evaluator_identity(root=ROOT,commit=commit)
     if old_core!=new_core:
         difference=sorted(name for name in old_core.keys()|new_core.keys() if old_core.get(name)!=new_core.get(name))
-        if not (historical_recovery and mcp_commit==CLEAN_MCP_SOURCE
-                and source_equivalence(ORIGINAL_SOURCE,commit,str(entry.relative_to(ROOT)))
-                and set(difference)<={"tasks/copy_trading_zeroshot/harbor_batch.py","tasks/copy_trading_zeroshot/score_run.py"}):
+        from tasks._harbor.rate_limit_recovery import (CLEAN_MCP_SOURCE, ORIGINAL_SOURCE,
+                                                      ORIGINAL_ENTRY, source_equivalence)
+        reviewed_shared=(mcp_commit==CLEAN_MCP_SOURCE
+                         and source_equivalence(ORIGINAL_SOURCE,commit,ORIGINAL_ENTRY)
+                         and set(difference)<={"tasks/copy_trading_zeroshot/harbor_batch.py","tasks/copy_trading_zeroshot/score_run.py"})
+        if not (reviewed_shared and (historical_recovery or not zero)):
             raise SystemExit("Shared ZeroShot evaluator source changed: "+str(difference))
-        # Exact reviewed host receipt/reconciliation changes are not part of
-        # the live clean MCP's tool/data/scoring behavior for this old OAuth arm.
+        # Exact reviewed host receipt/reconciliation changes do not affect
+        # the live clean MCP's tool/data/scoring behavior. Permit this old
+        # OAuth recovery and the other independent Modeling lane only.
         changed-=set(difference)
     changed-={"tasks/copy_trading_zeroshot/score_run.py","tasks/copy_trading_zeroshot/evaluation_identity.py"}
     # Independent task servers can use different Modeling-only Git source while

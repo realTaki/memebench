@@ -5,7 +5,7 @@
   "host_runtime_sha256": {
     "tasks/_harbor/provider_recovery.py": "bcedf6db23f4539a9afabad86c2b7f48ec58575bcc3b7092a89def71167fb2b8",
     "tasks/_harbor/rate_limit_recovery.py": "9a9dd89f41e25538ba60b19b50c1ccfaac3dbd24f24c6f377ac1dbf28419c60d",
-    "tasks/_harbor/run.py": "75dcb26791927458d86b3c71132ca485ba861222106ab65c0b53e3b87e5a8ee4",
+    "tasks/_harbor/run.py": "64f2c60559acbe8a8e79e1b444bff54ff347f495399e60274a7728a0ee2bcb5b",
     "tasks/_harbor/run_shared.sh": "3ae03df639622d5148e4a88016fd71d4cf637f71de7de303cc666416e437b158",
     "tasks/copy_trading_zeroshot/harbor_batch.py": "fd927bfd4981a3e3e9e32736333551d75d6164bb07a27503881bb509acbdf953",
     "tasks/copy_trading_zeroshot/score_run.py": "c7afab3e776e75832cf24ff20c4545ff11c657227b3efa8f74e44ec87f1b6df2",
