@@ -52,6 +52,18 @@ separately in their tracked Dockerfiles:
 uv tool install --with 'pyarrow==27.0.0' 'harbor==0.15.0'
 ```
 
+The Harbor host tool environment is separate from the task MCP runtime. For the ZeroShot transport/projection and Modeling session/history tests on the host, use the project's existing MCP dependency pin in an isolated uv run, rather than importing the task server into Harbor's Python (MCP 2.x changes the low-level server and exception APIs):
+
+```sh
+uv run --no-project --python 3.12 \
+  --with-requirements tasks/copy_trading_zeroshot/agent/requirements-mcp.txt \
+  --with 'pyarrow==27.0.0' --with jsonschema --with Pillow \
+  python -m unittest tasks.tests.test_q1_evidence_projection \
+    tasks.tests.test_modeling_native tasks.tests.test_modeling_history
+```
+
+This tests the same MCP SDK version as the existing task images without changing Harbor's installed dependencies or rebuilding those images. The transport tests intentionally exercise real MCP sessions, not only pure projection functions.
+
 Run from a clean checkout with Docker access (no data or model account needed):
 
 ```sh
