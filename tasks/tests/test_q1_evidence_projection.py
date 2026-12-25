@@ -31,8 +31,8 @@ SAMPLE = {"token_address":"token", "wallet_address":"wallet", "first_buy_block_i
 INITIAL = {"token_address":"token", "name":"TOKEN_NAME","symbol":"TOKEN_SYMBOL",
            "launch_timestamp":"2023-12-31T00:00:00+00:00","launch_block_id":5,
            "launch_tx_id":"launch","creator_address":"creator","pumpfun_pool_address":"pool",
-           "description":None,"twitter":None,"telegram":None,"website":None,"uri":None}
-BASIC_DIRECT = {"launch_timestamp","launch_block_id","launch_tx_id","creator_address","pumpfun_pool_address"}
+           "description":None,"twitter":None,"telegram":None,"website":None,"uri":"ipfs://invented-initial-metadata"}
+BASIC_DIRECT = {"launch_timestamp","launch_block_id","launch_tx_id","creator_address","pumpfun_pool_address","uri"}
 ROWS = {
     "token_metadata": [{"name":"TOKEN_NAME","symbol":"TOKEN_SYMBOL","description":"preserve","launch_block_id":5,
                         "creator_address":"creator","has_website":True,"token_address":"token"},

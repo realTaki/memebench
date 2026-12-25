@@ -158,7 +158,7 @@ from the same seed and size. Harbor keeps one MCP container for a batch and a
 fresh disposable Agent per independent case; the Agent's native analysis environment
 contains Python/NumPy/pandas/scikit-learn/SQLite.
 
-Both tasks deliver available original launch metadata and the observed entry price directly in each signal. The bound decision-time MCP serves ordinary small statistics inline and writes long history pages (or separate chart PNGs) in a case-local read-only `/query` mount, returning paths, columns, count and pagination metadata rather than full histories in model context. Agents choose their own local analysis in `/work`, which is discarded
+Both tasks deliver available original launch metadata and the observed entry price directly in each signal. The optional small verified historical launch supplement is fingerprinted as an evaluator-only source input, never an Agent file or an enumerable candidate list; original shared release data are unchanged. Its SHA-256 is recorded in the plan and evaluator receipt. The bound decision-time MCP serves ordinary small statistics inline and writes long history pages (or separate chart PNGs) in a case-local read-only `/query` mount, returning paths, columns, count and pagination metadata rather than full histories in model context. Agents choose their own local analysis in `/work`, which is discarded
 after the trial. The evaluator holds only the datasets and grading state. The Agent receives its case's requested files and the configured native runtime login; there is no host socket. Real native providers require outbound network access. Query counts/byte sizes/argument pagination and hashes are
 retained, raw files are removed at the trial boundary.
 

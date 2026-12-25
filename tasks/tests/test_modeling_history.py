@@ -47,7 +47,7 @@ def create_fixture(root, cutoff=T):
         "tokens": {"fetched_timestamp": stamps, "created_timestamp": pa.array([ts[0]] * 4, type=STAMP),
                    "token_address": ["c", "d", "d", "f"], "name": ["old1", "old2", "issued d", "future"],
                    "symbol": ["C", "D?", "D", "F"], "identity_source": ["launch_tx", "other", "launch_tx", "launch_tx"],
-                   "identity_launch_tx_id": ["p1", None, "p2", "future"], "update_authority": ["a"] * 4},
+                   "identity_launch_tx_id": ["p1", None, "p2", "future"], "identity_same_slot_later_tx_ids": [[],[],[],["proved-after-create"]], "update_authority": ["a"] * 4},
     }
     for name, cols in fields.items():
         path = root / name
@@ -162,8 +162,8 @@ class ModelingHistory(unittest.TestCase):
         self.assertEqual(narrow["ez_swaps_id"].to_pylist(), ["p2"])
 
     def test_signal_identity_matches_attested_prior_launch_only(self):
-        def at(token, when=T, block=10):
-            return initial_token_metadata(self.root,token,when,before_block=block)
+        def at(token, when=T, block=10, trigger_tx=None):
+            return initial_token_metadata(self.root,token,when,before_block=block,trigger_tx=trigger_tx)
         c=at("c");self.assertEqual((c["name"],c["symbol"]),("old1","C"))
         self.assertEqual(c["creator_address"],"a")
         self.assertEqual(c["launch_block_id"],8)
@@ -172,10 +172,28 @@ class ModelingHistory(unittest.TestCase):
         self.assertEqual((at("d")["name"],at("d")["symbol"]),("issued d","D"))
         for tok in ("unknown","e","f"):
             self.assertIsNone(at(tok)["name"]);self.assertIsNone(at(tok)["symbol"])
-        self.assertIsNone(at("f",T+timedelta(seconds=1),12)["name"]) # exact signal timestamp
-        self.assertIsNone(at("f",T+timedelta(seconds=2),11)["name"]) # exact signal block
+        self.assertEqual(at("f",T+timedelta(seconds=1),12)["name"],"future") # earlier block at equal timestamp
+        self.assertIsNone(at("f",T+timedelta(seconds=2),11)["name"]) # same block, no order proof
+        self.assertIsNone(at("f",T+timedelta(seconds=1),11,"future")["name"]) # creation tx itself
+        self.assertIsNone(at("f",T+timedelta(seconds=1),11,"not-proved")["name"])
+        self.assertIsNone(at("f",T,11,"proved-after-create")["name"]) # later timestamp never qualifies
+        self.assertEqual(at("f",T+timedelta(seconds=1),11,"proved-after-create")["name"],"future")
         self.assertEqual(at("f",T+timedelta(seconds=2),12)["name"],"future")
         self.assertIsNone(at("e",T+timedelta(seconds=2),12)["name"]) # no matching attested launch tx
+
+    def test_supplement_requires_exact_launch_and_order(self):
+        from unittest.mock import patch
+        pack={("e","eq"):{"token_address":"e","launch_tx_id":"eq","launch_block_id":10,
+              "name":"proved issuance","symbol":"E","uri":"ipfs://fixture","identity_same_slot_later_tx_ids":["later"]}}
+        with patch("tasks.copy_trading_zeroshot.mcp._data.initial_token_metadata._supplement",return_value=pack):
+            self.assertIsNone(initial_token_metadata(self.root,"e",T,before_block=10)["name"])
+            self.assertIsNone(initial_token_metadata(self.root,"e",T,before_block=10,trigger_tx="unknown")["name"])
+            direct=initial_token_metadata(self.root,"e",T,before_block=10,trigger_tx="later")
+            self.assertEqual((direct["name"],direct["symbol"],direct["uri"]),("proved issuance","E","ipfs://fixture"))
+            self.assertIsNone(initial_token_metadata(self.root,"c",T-timedelta(seconds=3),before_block=10)["name"])
+            self.assertEqual(initial_token_metadata(self.root,"e",T+timedelta(seconds=1),before_block=11)["name"],"proved issuance")
+            pack[("e","eq")]["launch_block_id"]=11
+            self.assertIsNone(initial_token_metadata(self.root,"e",T+timedelta(seconds=1),before_block=11)["name"])
 
     def test_optional_block_boundary_and_streamed_parquet(self):
         with CutoffHistory(self.root, T, before_block=9) as strict:

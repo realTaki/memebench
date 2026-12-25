@@ -457,7 +457,7 @@ PROJECTION_KEYS=("evidence_projection","evidence_projection_sha256")
 def check_projection(plan, receipt):
     selected={key:plan[key] for key in PROJECTION_KEYS if key in plan}
     observed={key:receipt[key] for key in PROJECTION_KEYS if key in receipt}
-    if plan.get("signal_identity_policy")!=receipt.get("signal_identity_policy"):
+    if any(plan.get(k)!=receipt.get(k) for k in ("signal_identity_policy","signal_metadata_proof_sha256")):
         raise ValueError("Initial signal metadata policy differs from the native plan")
     if selected!=observed or (selected and len(selected)!=len(PROJECTION_KEYS)):
         raise ValueError("MCP evidence projection differs from the native plan")
@@ -739,7 +739,7 @@ def reconcile_job(job, ordinals, *, roster=None, synthetic=False, entry=None, sh
                "status_counts": {status: sum(r["status"] == status for r in ledger) for status in ("answered", "timeout", "no_answer")},
                "cases": sorted(details, key=lambda d: d["item"]),
                "ledger_sha256": sha256((private/"decisions.json").read_bytes()).hexdigest()}
-    summary.update({key:plan[key] for key in (*PROJECTION_KEYS,"signal_identity_policy") if key in plan})
+    summary.update({key:plan[key] for key in (*PROJECTION_KEYS,"signal_identity_policy","signal_metadata_proof_sha256") if key in plan})
     if not synthetic and entry["system"].get("evaluation_protocol") in ("local-query-artifact-native-v2","local-query-artifact-native-direct-v3","local-query-artifact-native-direct-pnl-v4","local-query-artifact-native-direct-pnl-v5"):
         from tasks._harbor.meter import summarize
         summary["evaluation_protocol"]=entry["system"]["evaluation_protocol"]

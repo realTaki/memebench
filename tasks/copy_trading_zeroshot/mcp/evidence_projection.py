@@ -4,10 +4,11 @@ from pathlib import Path
 from ..agent.contract import EvidenceWithheld, project_page
 
 ARMS = ("full", "no-name-symbol", "no-comments", "no-derived-finance", "no-basic-metadata")
-SIGNAL_IDENTITY_POLICY = "launch-tx-initial-metadata-strict-before-signal-v1"
+SIGNAL_IDENTITY_POLICY = "launch-tx-initial-metadata-before-signal-v1"
+SIGNAL_METADATA_SUPPLEMENT = "datasets/launches/launch_identity_supplement.json"
 IDENTITY = frozenset(("name", "symbol"))
 LIFECYCLE = frozenset(("launch_block_id", "launch_timestamp", "launch_tx_id", "creator_address",
-    "pumpfun_pool_address", "is_mutable", "offchain_metadata_immutable", "graduated",
+    "pumpfun_pool_address", "uri", "is_mutable", "offchain_metadata_immutable", "graduated",
     "graduated_time", "graduation_block_id", "seconds_to_graduation",
     "graduation_sol_amount_raw", "graduation_token_amount_raw",
     "has_twitter", "has_telegram", "has_website", "seconds_since_launch",

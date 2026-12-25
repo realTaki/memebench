@@ -23,7 +23,7 @@ TASK_PROMPT_VERSION="paper-aligned-copy-pnl-v5-zeroshot-initial-metadata"
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT))
-from tasks.copy_trading_zeroshot.mcp.evidence_projection import ARMS as PROJECTIONS,projection_sha256,SIGNAL_IDENTITY_POLICY
+from tasks.copy_trading_zeroshot.mcp.evidence_projection import ARMS as PROJECTIONS,projection_sha256,SIGNAL_IDENTITY_POLICY,SIGNAL_METADATA_SUPPLEMENT
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument("--entry", type=Path, required=True, help="model/harness or scripted test config.json")
 p.add_argument("--shared", type=Path, help="local read-only shared release")
@@ -255,12 +255,13 @@ def build_archive(args,revision,names):
         src.stdout.close()
         if build.returncode or src.wait():raise SystemExit("building pinned image failed")
 
-# Only tracked task code and the existing public synthetic fixture enter the image;
-# neither the checkout (which may contain credentials) nor datasets are a build context.
+# Only tracked evaluator sources and the explicit tiny historical identity proof pack
+# enter the MCP image; full datasets and credential directories never enter build context.
 inputs = tracked_at(mcp_commit,["tasks/copy_trading_zeroshot","tasks/copy_trading_modeling","tasks/input_releases.py","kaggle-kit/mount.py",
-        "kaggle-kit/compatibility/synthetic_cases.py","tasks/_harbor/serve.py","tasks/_harbor/Dockerfile","LICENSE"])
+        "kaggle-kit/compatibility/synthetic_cases.py","tasks/_harbor/serve.py","tasks/_harbor/Dockerfile","LICENSE",SIGNAL_METADATA_SUPPLEMENT])
 inputs = [s for s in inputs if s and "/harbor/" not in s and
           (s.endswith((".py",".json","requirements-mcp.txt","Dockerfile")) or s=="LICENSE")]
+signal_proof_sha256=hashlib.sha256(tracked_bytes(mcp_commit,SIGNAL_METADATA_SUPPLEMENT)).hexdigest() if SIGNAL_METADATA_SUPPLEMENT in inputs else None
 # Fingerprint the MCP build inputs to make the stable image tag reproducible.
 h = hashlib.sha256()
 for s in sorted(inputs):
@@ -334,7 +335,7 @@ if zero:
         dataset = Path(directory)/"tasks"
         plan = prepare(task_dir,dataset,ordinals,seed=a.seed,size=size,synthetic=smoke,persistent=True,provider=real_native, agent_image=agent_image, agent_auth=real_native,query_files=real_native,egress=compose_egress(json.loads(env.get("MEME_PROVIDER_ROUTES","{}"))))
         plan["commit"] = commit
-        plan.update(projection,signal_identity_policy=SIGNAL_IDENTITY_POLICY)
+        plan.update(projection,signal_identity_policy=SIGNAL_IDENTITY_POLICY,signal_metadata_proof_sha256=signal_proof_sha256)
         if real_native:
             plan.update(configuration=str(entry.relative_to(ROOT)),requested_model=a.model,harness=a.agent,reasoning_effort=effort)
             digest=hashlib.sha256((task_dir/"instruction.md").read_bytes()).hexdigest()
@@ -402,7 +403,7 @@ if zero:
                         "server_revision":None,"harness":a.agent,"harness_version":
                         "0.174.0" if a.agent=="codex-sdk" else "1.8.0",
                         "reasoning_effort":effort,"auth_mode":"subscription_oauth","evaluation_protocol":DIRECT_PROTOCOL,
-                        "task_instruction_version":TASK_PROMPT_VERSION,"task_instruction_sha256":digest,"signal_identity_policy":SIGNAL_IDENTITY_POLICY,**projection}}
+                        "task_instruction_version":TASK_PROMPT_VERSION,"task_instruction_sha256":digest,"signal_identity_policy":SIGNAL_IDENTITY_POLICY,"signal_metadata_proof_sha256":signal_proof_sha256,**projection}}
                     metadata_path=job/"system.json"
                     metadata_path.write_text(json.dumps(metadata))
                     reconcile+=["--entry",str(metadata_path)]
@@ -472,7 +473,7 @@ else:
         plan={"schema":"memebench-native-modeling-plan-v1","commit":commit,"seed":a.seed,"size":size,"fit_seconds":1800,
               "shared_live_seconds":30*size,"agent_timeout_seconds":1800+30*size,"native_trials":1,"synthetic":smoke,
               "history_policy":"progressive-asof-current-signal-v1",
-              "signal_identity_policy":SIGNAL_IDENTITY_POLICY,
+              "signal_identity_policy":SIGNAL_IDENTITY_POLICY,"signal_metadata_proof_sha256":signal_proof_sha256,
               "configuration":str(entry.relative_to(ROOT)),"paper_sample":a.paper_sample,"roster_sha256":env["MEME_ROSTER_SHA256"],
               "artifact_hashes":{str(f.relative_to(task)):hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(task.rglob("*")) if f.is_file()}}
         if not smoke:
@@ -501,7 +502,7 @@ else:
     if rec.get("exception_info") or reward.get("scored_cases")!=size:
         raise SystemExit(f"Incomplete Modeling native trial: {trial}")
     receipt=json.loads((evidence/"result.json").read_text())
-    if receipt["decisions"]!=size or receipt["fit_limit_seconds"]!=1800 or receipt["shared_live_limit_seconds"]!=30*size or receipt.get("signal_identity_policy")!=plan["signal_identity_policy"]:
+    if receipt["decisions"]!=size or receipt["fit_limit_seconds"]!=1800 or receipt["shared_live_limit_seconds"]!=30*size or any(receipt.get(k)!=plan[k] for k in ("signal_identity_policy","signal_metadata_proof_sha256")):
         raise SystemExit("Verified Modeling receipt disagrees with the requested cohort")
     result={"plan":plan,"receipt":receipt,"resource_limits_verified":json.loads((job/"resources.json").read_text())["resource_limits_verified"],"trial_id":rec["id"]}
     if real_native:

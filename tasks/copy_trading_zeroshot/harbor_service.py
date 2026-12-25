@@ -13,7 +13,7 @@ from mcp.server import Server
 from .harbor_batch import atomic_json, load_case, synthetic_case
 from .mcp.server import create_server, safe_observation
 from .mcp.evidence_projection import validate_projection
-from .mcp._data.initial_token_metadata import SIGNAL_IDENTITY_POLICY
+from .mcp._data.initial_token_metadata import SIGNAL_IDENTITY_POLICY, signal_metadata_proof_sha256
 from .score_run import replay_issued, replay_metrics
 
 def case_initial_metadata(shared, sample, *, fixture):
@@ -21,7 +21,7 @@ def case_initial_metadata(shared, sample, *, fixture):
         return None
     from .mcp._data.initial_token_metadata import initial_token_metadata
     return initial_token_metadata(shared, sample["token_address"], sample["first_buy_timestamp"],
-                                  before_block=sample["first_buy_block_id"])
+                                  before_block=sample["first_buy_block_id"],trigger_tx=sample["first_trade"].get("transaction_id"))
 
 
 def build_servers(fixture, persist, response, shared_task=None):
@@ -74,7 +74,7 @@ def build_servers(fixture, persist, response, shared_task=None):
     answer = {"item": ordinal, "sample_id": sid, "release": release, "synthetic": fixture,
               "seed": seed, "size": size, "roster_sha256": digest,
               "evidence_projection": projection, "evidence_projection_sha256": projection_digest,
-              "signal_identity_policy": SIGNAL_IDENTITY_POLICY,
+              "signal_identity_policy": SIGNAL_IDENTITY_POLICY,"signal_metadata_proof_sha256":signal_metadata_proof_sha256(),
               "status": "unanswered", "follow": None, "submitted_at": None}
     atomic_json(answer_path, answer)
 
