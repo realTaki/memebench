@@ -288,8 +288,9 @@
       const d = entry.dataset;
       const {task, model, harness} = labels(entry);
       const protocol = d.protocol || "v9";
-      const suffix = protocol === "harbor-direct-pnl-v6-dynamic-t" ? " · Modeling v6" :
-        protocol === "harbor-relay" ? " · Harbor relay" : model === "GPT-6 Luna" ? " · V9" : "";
+      // New native results use only their model + harness name. The older
+      // V9 and relay conditions remain visibly distinguished, independent of model.
+      const suffix = protocol === "harbor-relay" ? " · relay old" : protocol === "v9" ? " · V9 old" : "";
       const name = harness + " · " + model.replace(/^GPT-/, "") + suffix;
       const n = number(d.cases);
       const rate = usdRates.get(d.currency);
@@ -329,8 +330,8 @@
     const fx = figure.querySelector("#fx-note");
     if (fx) fx.hidden = x !== "cost" || !points.some(p => p.entry.dataset.currency === "CNY");
     const taskNotes = [];
-    if (!excluded.task.has("ZeroShot")) taskNotes.push("Solid: ZeroShot V9. Open: ZeroShot relay (historical).");
-    if (!excluded.task.has("Modeling")) taskNotes.push("Modeling v6: progressive as-of history and chronological keyset paging. Earlier incompatible conditions retired.");
+    if (!excluded.task.has("ZeroShot")) taskNotes.push("Historical ZeroShot: V9 (solid) and Harbor relay (open).");
+    if (!excluded.task.has("Modeling")) taskNotes.push("Current Modeling: progressive as-of history and chronological keyset paging.");
     taskNote.textContent = "200 seed-42 cases per task; different task rosters. " + taskNotes.join(" ");
     svg.classList.toggle("empty", !points.length && !visibleBaselines.length);
     figure.querySelector("#frontier-key").hidden = !points.length;

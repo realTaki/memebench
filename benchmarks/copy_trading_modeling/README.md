@@ -16,8 +16,9 @@ Default `--seed 42 --size 200 --paper-sample` (use `--no-paper-sample` for all e
 | Harness / model | Scored | Followed | P&L | ROI | Report |
 | --- | ---: | ---: | ---: | ---: | --- |
 | Simple Agent / GPT-6 Luna Medium | 200 | 0 | $0.00 | N/A (no capital) | [Report](native-direct-pnl-v6-dynamic-simple-seed42-200.md) · [Aggregate](native-direct-pnl-v6-dynamic-simple-seed42-200.json) |
+| Pi Agent Session / GPT-6 Luna Medium | 200 | 15 | −$1.89 | −8.08% | [Report](native-direct-pnl-v6-dynamic-pi-seed42-200.md) · [Aggregate](native-direct-pnl-v6-dynamic-pi-seed42-200.json) |
 
-Modeling v6 uses progressive as-of visibility with chronological keyset history pagination. This completed group is distinct from all retired conditions and from ZeroShot. All-follow reference remains separate.
+Modeling v6 uses progressive as-of visibility with chronological keyset history pagination. These completed groups are distinct from all retired conditions and from ZeroShot. All-follow reference remains separate.
 
 ## Simple Agent provider fault recovery (new execution source)
 
