@@ -248,6 +248,10 @@ def main(*, wrap_handles=None):
                 meter["requests"]+=1
                 meter["context_compactions"]+=1
                 record_usage(meter,result["summary_usage"],allow_missing_cache=step5)
+            # HTTP attempts include transient rejected requests; only genuine
+            # measured terminal usage contributes any tokens.
+            turns=2 if "summary_usage" in result else 1
+            meter["requests"]+=max(0,result.get("provider_attempts",turns)-turns)
             record_usage(meter,result["usage"],allow_missing_cache=step5)
             trace_emit(trace,"provider_usage",role=role,usage=snapshot(meter))
             checkpoint["phase"]="provider_output"

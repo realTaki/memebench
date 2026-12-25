@@ -91,6 +91,38 @@ try {
   assert.equal(rows[1].usage.input_tokens,100);assert.equal(rows[1].usage.cached_input_tokens,50);
   console.log('PASS typed 429 HTTP diagnostics, same unconsumed response, rate/reset/request-ID allowlist, UTC+monotonic timing, no secrets/failed token estimate');
 
+  // ZeroShot uses precisely the same bounded HTTP429 classifier as Modeling;
+  // the native SDK sees each actual attempt and the original 300s clock is not restarted.
+  const rateBody={error:{code:'rate_limit_exceeded',type:'requests',message:'temporary rate limit'}};
+  const rateReply=(delay='15',error=rateBody,status=429)=>new Response(JSON.stringify(error),{status,
+    headers:{'content-type':'application/json','retry-after-ms':delay}});
+  const sdkPayload=init=>JSON.parse(new Headers(init.headers).get('content-encoding')==='zstd'?zstdDecompressSync(init.body).toString():init.body);
+  const sdkTerminal=()=>new Response('data: '+JSON.stringify({type:'response.completed',response:terminal})+'\n\n',{headers:{'content-type':'text/event-stream'}});
+  const priorSession=process.env.MEMEBENCH_SESSION_ID;process.env.MEMEBENCH_SESSION_ID='same-session-fixture';
+  try{
+    const attempts=[],meterRows=[];
+    const answer=await invokeSimpleTurn(body,null,'simple_agent','parent',token,async(url,init)=>{
+      assert.equal(String(url),'https://chatgpt.com/backend-api/codex/responses');
+      assert.equal(new Headers(init.headers).get('authorization'),'Bearer '+token);
+      attempts.push({at:performance.now(),body:sdkPayload(init)});return attempts.length===1?rateReply():sdkTerminal();
+    },()=>{},5000,'oauth',r=>meterRows.push(r));
+    assert.equal(attempts.length,2);assert.deepEqual(attempts[0].body,attempts[1].body);
+    assert.equal(attempts[0].body.prompt_cache_key,'same-session-fixture');assert.ok(attempts[1].at-attempts[0].at>=15);
+    assert.equal(answer.provider_attempts,2);assert.equal(answer.output.length,1);assert.deepEqual(answer.output,output);
+    assert.deepEqual(meterRows.map(r=>r.event),['http','http','response.completed']);
+    assert.deepEqual(meterRows.filter(r=>r.event==='http').map(r=>r.status),[429,200]);
+    assert.equal(meterRows[0].usage,null);assert.equal(meterRows[2].usage.input_tokens,100);
+    assert.ok(!JSON.stringify(meterRows).includes(token));
+    let count=0;await assert.rejects(invokeSimpleTurn(body,null,'simple_agent','parent',token,async()=>{count++;return rateReply('1');},()=>{},5000,'oauth',()=>{}),/Incomplete provider Response/);
+    assert.equal(count,4,'one initial attempt + three bounded recoveries');
+    for(const [code,status] of [['insufficient_quota',429],['permission_denied',429],['authentication_error',401],['permission_denied',403],['usage_not_included',429],['GoUsageLimitError',429],['FreeUsageLimitError',429],['organization_quota_exceeded',429]]){
+      count=0;await assert.rejects(invokeSimpleTurn(body,null,'simple_agent','parent',token,async()=>{count++;return rateReply('1',{error:{code,message:secret}},status);},()=>{},5000,'oauth',()=>{}),/Incomplete provider Response/);
+      assert.equal(count,1,'terminal auth/quota is not retried');
+    }
+    count=0;await assert.rejects(invokeSimpleTurn(body,null,'simple_agent','parent',token,async()=>{count++;return rateReply('10000');},()=>{},300,'oauth',()=>{}),/Incomplete provider Response/);
+    assert.equal(count,1,'Retry-After cannot extend the case clock');
+    console.log('PASS ZeroShot 429→one answer, identical native payload/cache key, exact provider wait, three-retry cap, permanent denial and deadline stop; no extra tool submission');
+  }finally{if(priorSession===undefined)delete process.env.MEMEBENCH_SESSION_ID;else process.env.MEMEBENCH_SESSION_ID=priorSession;}
   // Explicit API mode is also still native, with no automatic OAuth/key fallback.
   const api=directReceipt({mode:'api-key',record:()=>{},fetchOnce:async(url)=>{assert.equal(url,'https://api.openai.com/v1/responses');return new Response('ok');}});
   await api.fetch('https://api.openai.com/v1/responses',{method:'POST'});

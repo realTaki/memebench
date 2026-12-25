@@ -11,7 +11,7 @@ import {openaiCodexProvider} from '@earendil-works/pi-ai/providers/openai-codex'
 import {stream as codexStream} from '@earendil-works/pi-ai/api/openai-codex-responses';
 import {cleanEnv,complete,continuePrompt,cwd,newSessionId,toolText,fitTransition,FIT_STEER,FIT_DEADLINE_REASON} from '../../../tasks/copy_trading_modeling/agent/common.mjs';
 import {createNativeLocalTrace,NATIVE_TRACE_PATH} from '../../../tasks/copy_trading_zeroshot/agent/native-local-trace.mjs';
-import {resolveNativeOAuth,directReceipt,measuredUsage} from '../../copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/agent/transport.mjs';
+import {resolveNativeOAuth,directReceipt,measuredUsage,httpFailure,AUTO_RETRIES,MAX_AUTO_DELAY_MS} from '../../copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/agent/transport.mjs';
 import {compactContext,contextConfig,contextBudget,contextEvent} from '../../copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/agent/context.mjs';
 
 const localTool={type:'function',name:'local_shell',description:'Execute a shell command in the persistent local analysis workspace /work. Python, local files, and shell tools are available. Returns output paths and a short preview; inspect files locally as needed.',parameters:{type:'object',properties:{command:{type:'string'}},required:['command'],additionalProperties:false},strict:true};
@@ -19,35 +19,8 @@ const localTool={type:'function',name:'local_shell',description:'Execute a shell
 // The pinned Codex Responses SDK has zero HTTP retries by default. Its
 // generic retry catch can also retry rejected HTTP requests; keep exactly one
 // retry owner here, at the unfinished provider turn (never at MCP submission).
-const AUTO_RETRIES=3, MAX_AUTO_DELAY_MS=60000;
-const PERMANENT_LIMIT=/insufficient_quota|usage_not_included|subscription_sharing_.*usage_limit_exceeded|monthly usage limit|available balance|out of budget|quota exceeded|billing|permission_denied|invalid_api_key|authentication_error/i;
 const NETWORK_FAILURE=/fetch failed|network error|ECONNRESET|ECONNABORTED|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN|socket hang up|connection (?:closed|reset|lost)|other side closed|stream ended without a terminal|stream was interrupted/i;
 const TRANSIENT_STREAM_CODES=new Set(['server_error','internal_server_error','service_unavailable','overloaded','rate_limit_exceeded']);
-function delayFromResponse(headers,error,now){
-  const delays=[];
-  const add=(value,scale)=>{if(value!==null&&value!==undefined&&value!==''&&Number.isFinite(Number(value)))delays.push(Math.max(0,Number(value)*scale));};
-  add(headers.get('retry-after-ms'),1);
-  const after=headers.get('retry-after');
-  if(after!==null&&after!==''){
-    if(Number.isFinite(Number(after)))add(after,1000);
-    else if(Number.isFinite(Date.parse(after)))delays.push(Math.max(0,Date.parse(after)-now));
-  }
-  // The native Codex backend reports its reset as epoch seconds.
-  if(Number.isFinite(Number(error?.resets_at))&&Number(error.resets_at)>0)delays.push(Math.max(0,Number(error.resets_at)*1000-now));
-  add(error?.resets_in_seconds,1000);
-  return delays.length?Math.max(...delays):null;
-}
-async function httpFailure(response){
-  let raw='',error={};
-  try{raw=await response.clone().text();error=JSON.parse(raw)?.error??{};}catch{}
-  const now=Date.now(),delay=delayFromResponse(response.headers,error,now);
-  const status=response.status,description=[error?.code,error?.type,error?.message,raw].join(' ');
-  if(status===429&&(PERMANENT_LIMIT.test(description)||(/usage_limit_reached/i.test(description)&&delay===null)))
-    return {status,kind:'quota_denied',retryable:false};
-  if([408,429,500,502,503,504].includes(status))
-    return {status,kind:status===429?'rate_limited':'provider_unavailable',retryable:true,delay};
-  return {status,kind:'provider_rejected',retryable:false};
-}
 
 // No additional service or model-visible tool. A host operator resumes with
 // SIGCONT or aborts with SIGTERM only while this same Node process is waiting.

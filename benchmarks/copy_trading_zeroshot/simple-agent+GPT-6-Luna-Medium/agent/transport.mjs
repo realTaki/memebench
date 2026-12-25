@@ -216,11 +216,41 @@ export function directReceipt({mode="oauth",step5,fetchOnce=globalThis.fetch,rec
   };
 }
 
+// The same bounded native retry policy used by continuous Modeling.
+export const AUTO_RETRIES=3, MAX_AUTO_DELAY_MS=60000;
+const PERMANENT_LIMIT=/GoUsageLimitError|FreeUsageLimitError|insufficient_quota|usage_not_included|subscription_sharing_.*usage_limit_exceeded|monthly usage limit|available balance|out of budget|quota[ _]exceeded|billing|permission_denied|invalid_api_key|authentication_error|account_deactivated/i;
+function delayFromResponse(headers,error,now){
+  const delays=[];
+  const add=(value,scale)=>{if(value!==null&&value!==undefined&&value!==''&&Number.isFinite(Number(value)))delays.push(Math.max(0,Number(value)*scale));};
+  add(headers.get('retry-after-ms'),1);
+  const after=headers.get('retry-after');
+  if(after!==null&&after!==''){
+    if(Number.isFinite(Number(after)))add(after,1000);
+    else if(Number.isFinite(Date.parse(after)))delays.push(Math.max(0,Date.parse(after)-now));
+  }
+  // The native Codex backend reports its reset as epoch seconds.
+  if(Number.isFinite(Number(error?.resets_at))&&Number(error.resets_at)>0)delays.push(Math.max(0,Number(error.resets_at)*1000-now));
+  add(error?.resets_in_seconds,1000);
+  return delays.length?Math.max(...delays):null;
+}
+export async function httpFailure(response){
+  let raw='',error={};
+  try{raw=await response.clone().text();error=JSON.parse(raw)?.error??{};}catch{}
+  const now=Date.now(),delay=delayFromResponse(response.headers,error,now);
+  const status=response.status,description=[error?.code,error?.type,error?.message,raw].join(' ');
+  if(status===429&&(PERMANENT_LIMIT.test(description)||(/usage_limit_reached/i.test(description)&&delay===null)))
+    return {status,kind:'quota_denied',retryable:false};
+  if([408,429,500,502,503,504].includes(status))
+    return {status,kind:status===429?'rate_limited':'provider_unavailable',retryable:true,delay};
+  return {status,kind:'provider_rejected',retryable:false};
+}
+
 export class ProviderResponseError extends Error {
-  constructor(diagnostic) {
+  constructor(diagnostic, recovery=null) {
     super("Incomplete provider Response");
     this.name = "ProviderResponseError";
     this.diagnostic = Object.freeze(diagnostic);
+    this.recovery = recovery;
   }
 }
 
@@ -245,7 +275,7 @@ export async function invoke(body,variant,role,token,fetchOnce=globalThis.fetch,
   if (!model || model.id!==body.model || model.provider!==provider || model.thinkingLevelMap?.medium!=="medium" ||
       (mode==="api-key" && (model.api!=="openai-responses" || model.baseUrl!==(step5?step5.provider_base_url:"https://api.openai.com/v1")))) throw Error("Exact model/medium unavailable in local provider catalog");
 
-  let terminal, attempts=0;
+  let terminal, attempts=0, recovery=null;
   let httpStatus=null, eventType="absent", responseStatus="absent", incompleteReason="absent", stopReason="absent";
   const diagnostic = (failure, errorName="absent") => ({
     event:"simple_provider_diagnostic",failure,http_status:httpStatus,
@@ -258,7 +288,7 @@ export async function invoke(body,variant,role,token,fetchOnce=globalThis.fetch,
   const receipt=directReceipt({mode,step5,fetchOnce,record});
   try {
     const answer = await selectedStream(model,{messages:[]},{
-      apiKey:token,reasoningEffort:"medium",transport:"sse",
+      apiKey:token,reasoningEffort:"medium",transport:"sse",maxRetries:0,
       timeoutMs:deadlineMs,signal:AbortSignal.timeout(deadlineMs),
       ...(maxTokens?{maxTokens}:{}),
       ...(process.env.MEMEBENCH_SESSION_ID?{sessionId:process.env.MEMEBENCH_SESSION_ID}:{}),
@@ -278,19 +308,20 @@ export async function invoke(body,variant,role,token,fetchOnce=globalThis.fetch,
         const response = await receipt.fetch(url,init);
         httpStatus=Number.isInteger(response.status) && response.status>=100 && response.status<=599 ? response.status : null;
         noteStatus(response.status);
+        if(httpStatus===429)recovery=await httpFailure(response);
         return response;
       },
     }).result();
     stopReason=enumValue(answer.stopReason,STOP_REASONS);
     if (!attempts || answer.stopReason==="error" || answer.stopReason==="aborted" ||
-        terminal?.status!=="completed" || !Array.isArray(terminal.output)) throw new ProviderResponseError(diagnostic("incomplete_response"));
+        terminal?.status!=="completed" || !Array.isArray(terminal.output)) throw new ProviderResponseError(diagnostic("incomplete_response"),!terminal&&eventType==="absent"?recovery:null);
     // The SDK initializes some counters to 0 when usage is absent. Preserve
     // missing vs zero from the provider's terminal event instead of guessing.
     return {output:step5?step5RestoreOutput(body,terminal.output):terminal.output,usage:measuredUsage(terminal.usage),wall_ms:Math.round(performance.now()-started),auth_mode:mode==="oauth"?"subscription_oauth":"api_key"};
   } catch (error) {
     if (error instanceof ProviderResponseError) throw error;
     // Deliberately omit cause: dependency exceptions may contain sensitive text.
-    throw new ProviderResponseError(diagnostic("stream_exception",enumValue(error?.name,ERROR_NAMES)));
+    throw new ProviderResponseError(diagnostic("stream_exception",enumValue(error?.name,ERROR_NAMES)),!terminal&&eventType==="absent"?recovery:null);
   }
 }
 
@@ -308,16 +339,35 @@ export async function invokeSimpleTurn(body,budget,variant,role,token,fetchOnce=
   const config=contextConfig(profile,model??{id:body.model});
   const start=performance.now();
   const emit=record??(row=>appendFileSync(PROVIDER_METER_PATH,JSON.stringify(row)+"\n",{mode:0o600}));
-  function request(payload,maxTokens){
-    const remaining=Math.floor(deadlineMs-(performance.now()-start));
-    if(remaining<1)throw Error('simple_context_case_deadline');
+  let providerAttempts=0;
+  const countedFetch=(url,init)=>{providerAttempts++;return fetchOnce(url,init);};
+  const remaining=()=>Math.floor(deadlineMs-(performance.now()-start));
+  async function request(payload,maxTokens){
     const receipt=maxTokens?row=>emit({...row,purpose:'context_compaction'}):emit;
-    return invoke(payload,variant,role,token,fetchOnce,noteStatus,remaining,mode,receipt,maxTokens);
+    for(let retry=0;;retry++){
+      if(remaining()<1)throw Error('simple_context_case_deadline');
+      try{return await invoke(payload,variant,role,token,countedFetch,noteStatus,remaining(),mode,receipt,maxTokens);}
+      catch(error){
+        // Only the unsealed rejected HTTP429 may retry. The complete payload,
+        // cache/session identity and local tool state remain exactly the same.
+        const failure=error instanceof ProviderResponseError&&error.recovery;
+        if(failure?.status!==429||!failure.retryable||retry>=AUTO_RETRIES)throw error;
+        const delay=failure.delay??Math.min(MAX_AUTO_DELAY_MS,2000*2**retry);
+        if(delay>MAX_AUTO_DELAY_MS||delay>=remaining())throw error;
+        const readyAt=performance.now()+delay;
+        while(performance.now()<readyAt){
+          const wait=Math.ceil(readyAt-performance.now());
+          if(wait>=remaining())throw error;
+          await new Promise(resolve=>setTimeout(resolve,wait));
+        }
+        if(remaining()<1)throw error;
+      }
+    }
   }
   const compacted=await compactContext(body,budget,config,request,options);
   const turn=await request(compacted.body);
   if(compacted.compacted)(options.record??contextEvent)({event:"context.resumed",input_tokens:turn.usage.input});
-  return {...turn,context_budget:contextBudget(turn.usage,compacted.body.input.length+turn.output.length,compacted.body.input.length),
+  return {...turn,provider_attempts:providerAttempts,context_budget:contextBudget(turn.usage,compacted.body.input.length+turn.output.length,compacted.body.input.length),
     ...(compacted.compacted?{compacted_input:compacted.body.input,summary_usage:compacted.summary_usage}:{})};
 }
 
