@@ -175,6 +175,21 @@
           <p class="cost-explainer">Local relay run; same V9 API base rates, accepted attempts only.</p>
           <a href="https://github.com/realTaki/memebench/blob/b5da6fb82d033d24d4e209fb5530768f070137cf/benchmarks/copy_trading_zeroshot/native-local-luna-medium-seed42-200.md#results">View report<span class="sr"> for Pi + historical Harbor relay</span></a>
         </article>
+        <article data-task="ZeroShot" data-protocol="harbor-direct-pnl-v5" data-cases="200" data-arm="pi-agent-session+GPT-6-Luna-Medium+ZeroShot-PnL-v5-Direct" data-copied="103" data-invested="235.88093268941753" data-pnl="26.89787695737279" data-roi="11.403158640545568" data-currency="USD" data-cost="0.28747916" data-time="19.534278790000002" data-time-n="200" data-time-scope="agent-accepted">
+          <h3>Pi</h3>
+          <p>GPT-6 Luna · Medium · Native direct ZeroShot</p>
+          <dl>
+            <div class="primary-stat positive"><dt>Realized P&amp;L</dt><dd>+$26.90</dd></div>
+            <div class="primary-stat positive"><dt>ROI</dt><dd>+11.40%</dd></div>
+            <div><dt>Copies</dt><dd>103 (51.5%)</dd></div>
+            <div><dt>Capital</dt><dd>$235.88</dd></div>
+            <div><dt>Cost/task</dt><dd>0.144¢</dd></div>
+            <div><dt>Time/task</dt><dd>19.53 s</dd></div>
+          </dl>
+          <p class="time-explainer">Native Agent phase: 200 accepted answers. One reviewed interruption recovered; no final timeout or no-answer.</p>
+          <p class="cost-explainer">Reference API base rates for selected attempts; failed-attempt metering is separate.</p>
+          <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-pi-seed42-200.md">View report<span class="sr"> for Pi + native direct ZeroShot</span></a>
+        </article>
         <article data-cases="200" data-arm="codex-sdk+GPT-6-Luna-Medium" data-copied="6" data-invested="25.394751495902888" data-pnl="-4.489685393902479" data-roi="-17.679579950317024" data-currency="USD" data-cost="2.16575262" data-low="2.16575262" data-high="2.16575262" data-time="35.853948335" data-time-n="200" data-time-scope="decision-accepted">
           <h3>Codex</h3>
           <p>GPT-6 Luna · Medium · V9 (historical)</p>

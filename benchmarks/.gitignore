@@ -176,3 +176,7 @@
 # Reviewed native Modeling v6 Codex aggregate and report.
 !/copy_trading_modeling/native-direct-pnl-v6-dynamic-codex-seed42-200.json
 !/copy_trading_modeling/native-direct-pnl-v6-dynamic-codex-seed42-200.md
+
+# Verified native direct v5 ZeroShot Pi report (aggregate only).
+!/copy_trading_zeroshot/native-direct-pnl-v5-pi-seed42-200.md
+!/copy_trading_zeroshot/native-direct-pnl-v5-pi-seed42-200.json

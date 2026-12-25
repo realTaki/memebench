@@ -1,0 +1,408 @@
+{
+  "metrics": {
+    "followed_cases": 103,
+    "gross_buy_usd": 235.88093268941753,
+    "realized_pnl_usd": 26.89787695737279,
+    "return_pct": 11.403158640545568,
+    "scored_cases": 200
+  },
+  "status_counts": {
+    "answered": 200,
+    "timeout": 0,
+    "no_answer": 0
+  },
+  "observations": {
+    "time_scope": "Native Agent execution phase only; excludes setup and verifier.",
+    "selected_time_per_task_seconds": 19.534278790000002,
+    "selected_all_scored_agent_phase": {
+      "attempts": 200,
+      "observed": 200,
+      "missing": 0,
+      "seconds_observed": 3906.855758,
+      "mean_seconds_observed": 19.534278790000002,
+      "median_seconds_observed": 17.3861865
+    },
+    "answered_only_agent_phase": {
+      "attempts": 200,
+      "observed": 200,
+      "missing": 0,
+      "seconds_observed": 3906.855758,
+      "mean_seconds_observed": 19.534278790000002,
+      "median_seconds_observed": 17.3861865
+    },
+    "answered_only_submission_latency": {
+      "attempts": 200,
+      "observed": 200,
+      "missing": 0,
+      "seconds_observed": 3868.6136970000002,
+      "mean_seconds_observed": 19.343068485,
+      "median_seconds_observed": 17.203174
+    },
+    "all_consumed_attempt_agent_phase": {
+      "attempts": 202,
+      "observed": 201,
+      "missing": 1,
+      "seconds_observed": 3920.213675,
+      "mean_seconds_observed": 19.503550621890547,
+      "median_seconds_observed": 17.186292
+    },
+    "all_consumed_agent_seconds_per_scored_task": null,
+    "all_consumed_time_coverage": "Observed phase durations; interrupted attempts may lack end times.",
+    "selected_all_scored_usage": {
+      "attempts": 200,
+      "meter_files_present": 200,
+      "meter_files_missing": 0,
+      "usage": {
+        "http_requests": 0,
+        "terminal_responses": 727,
+        "missing_terminal_responses": 0,
+        "input_tokens_reported": 6636131,
+        "output_tokens_reported": 64530,
+        "cache_metered_responses": 727,
+        "cache_missing_responses": 0,
+        "cache_hit_responses": 653,
+        "cache_metered_input_tokens": 6636131,
+        "cached_input_tokens": 4537766,
+        "cache_token_hit_rate": 0.6837969292649587,
+        "cache_request_hit_rate": 0.8982118294360385,
+        "models": [
+          "gpt-6-luna"
+        ],
+        "incomplete_responses": 0
+      }
+    },
+    "answered_only_usage": {
+      "attempts": 200,
+      "meter_files_present": 200,
+      "meter_files_missing": 0,
+      "usage": {
+        "http_requests": 0,
+        "terminal_responses": 727,
+        "missing_terminal_responses": 0,
+        "input_tokens_reported": 6636131,
+        "output_tokens_reported": 64530,
+        "cache_metered_responses": 727,
+        "cache_missing_responses": 0,
+        "cache_hit_responses": 653,
+        "cache_metered_input_tokens": 6636131,
+        "cached_input_tokens": 4537766,
+        "cache_token_hit_rate": 0.6837969292649587,
+        "cache_request_hit_rate": 0.8982118294360385,
+        "models": [
+          "gpt-6-luna"
+        ],
+        "incomplete_responses": 0
+      }
+    },
+    "all_consumed_attempt_usage": {
+      "attempts": 202,
+      "meter_files_present": 201,
+      "meter_files_missing": 1,
+      "usage": {
+        "http_requests": 0,
+        "terminal_responses": 728,
+        "missing_terminal_responses": 0,
+        "input_tokens_reported": 6641892,
+        "output_tokens_reported": 64681,
+        "cache_metered_responses": 728,
+        "cache_missing_responses": 0,
+        "cache_hit_responses": 654,
+        "cache_metered_input_tokens": 6641892,
+        "cached_input_tokens": 4541222,
+        "cache_token_hit_rate": 0.6837241557074399,
+        "cache_request_hit_rate": 0.8983516483516484,
+        "models": [
+          "gpt-6-luna"
+        ],
+        "incomplete_responses": 0
+      }
+    },
+    "selected_compaction": {
+      "attempts": 200,
+      "native_event_counts": {
+        "compaction_start": {
+          "attempts_reported": 200,
+          "observed_count": 0
+        },
+        "compaction_completed": {
+          "attempts_reported": 200,
+          "observed_count": 0
+        }
+      }
+    },
+    "all_consumed_compaction": {
+      "attempts": 202,
+      "native_event_counts": {
+        "compaction_start": {
+          "attempts_reported": 200,
+          "observed_count": 0
+        },
+        "compaction_completed": {
+          "attempts_reported": 200,
+          "observed_count": 0
+        }
+      }
+    }
+  },
+  "provenance": {
+    "batch_sha256": "1b59dc81b6e7a0d98e20aacc5186a8c164c735ebb687118f67e930fe9534fe9d",
+    "ledger_sha256": "246ca783f07dc8b8a4442bd2f785def0f3ad39fe7db9766e4911e036cb657181",
+    "roster_sha256": "50a0b45b85d24190f6ad956456db0b20a61136398840e7e4a7fa65e6b26408d0",
+    "plan_sha256": "020598c3888a705d5946595aa8b73849d4058e4b9efd18085cbc7c0242dff6bc",
+    "aggregate_sha256": "7452bb38c1affb08a2ad268efd5e1e5d56634f1ce128d5a2553d9335be8c86d5",
+    "code_commit": "86859c78a238f5ff1f9a5e56555060999add9f97",
+    "configuration": {
+      "path": "benchmarks/copy_trading_zeroshot/pi-agent-session+GPT-6-Luna-Medium/config.json",
+      "sha256": "791753cbd39f2c00166c2fa60149bbfd107920d37fb92f0aef221cba94614046"
+    },
+    "task_instruction_version": "paper-aligned-copy-pnl-v5-zeroshot-initial-metadata",
+    "task_instruction_sha256": "0e1c13073630b40771a4c1a2c69f49a6a7363e99f1a26b85c1f1a75b3e01969b",
+    "evaluation_protocol": "local-query-artifact-native-direct-pnl-v5",
+    "evidence_projection": "full",
+    "evidence_projection_sha256": "66092fee3b848af9b48dace8d5802493e4d526abf637d53e3244690f5b40e651",
+    "signal_identity_policy": "launch-tx-initial-metadata-before-signal-v1",
+    "signal_metadata_proof_sha256": "4970d914091f5c98440f15f846e1f11414a90fcf9ef2821798d373e3a161f891",
+    "runtime_configuration": {
+      "provider_hosts": [
+        "chatgpt.com",
+        "auth.openai.com"
+      ]
+    },
+    "native_network_receipts": [
+      {
+        "network_policy": "native-provider-ipv4-https-and-mcp",
+        "provider_hosts": [
+          "chatgpt.com",
+          "auth.openai.com"
+        ],
+        "egress_sha256": "51788e1b8ec33cfca814af81196a2cd5123afe73b92a9956324565c45cf612d6",
+        "external_dns": "disabled_by_agent_resolver_and_bridge_policy",
+        "scope": "direct provider IP+port and internal MCP, not TLS path allowlist",
+        "execution_topology": "two-agents-shared-mcp"
+      },
+      {
+        "network_policy": "native-provider-ipv4-https-and-mcp",
+        "provider_hosts": [
+          "chatgpt.com",
+          "auth.openai.com"
+        ],
+        "egress_sha256": "7fb4753ae43bc64de41f85628d3ac95ad48327976f19354070f30c4dbd46e7ad",
+        "external_dns": "disabled_by_agent_resolver_and_bridge_policy",
+        "scope": "direct provider IP+port and internal MCP, not TLS path allowlist",
+        "execution_topology": "two-agents-shared-mcp"
+      }
+    ],
+    "harness": "pi-agent-session",
+    "harness_version": "1.8.0",
+    "model": "gpt-6-luna",
+    "returned_model": "gpt-6-luna",
+    "server_revision": null,
+    "auth_mode": "subscription_oauth",
+    "provider_usage": {
+      "cache_hit_responses": 653,
+      "cache_metered_input_tokens": 6636131,
+      "cache_metered_responses": 727,
+      "cache_missing_responses": 0,
+      "cache_request_hit_rate": 0.8982118294360385,
+      "cache_token_hit_rate": 0.6837969292649587,
+      "cached_input_tokens": 4537766,
+      "http_requests": 0,
+      "incomplete_responses": 0,
+      "input_tokens_reported": 6636131,
+      "missing_terminal_responses": 0,
+      "models": [
+        "gpt-6-luna"
+      ],
+      "output_tokens_reported": 64530,
+      "terminal_responses": 727
+    },
+    "infrastructure_attempt_count": 1,
+    "infrastructure_attempt_usage": {
+      "cache_hit_responses": 1,
+      "cache_metered_input_tokens": 5761,
+      "cache_metered_responses": 1,
+      "cache_missing_responses": 0,
+      "cache_request_hit_rate": 1.0,
+      "cache_token_hit_rate": 0.5998958514146849,
+      "cached_input_tokens": 3456,
+      "http_requests": 0,
+      "incomplete_responses": 0,
+      "input_tokens_reported": 5761,
+      "missing_terminal_responses": 0,
+      "models": [
+        "gpt-6-luna"
+      ],
+      "output_tokens_reported": 151,
+      "terminal_responses": 1
+    },
+    "execution_commits": [
+      "86859c78a238f5ff1f9a5e56555060999add9f97",
+      "facb651d370fa5594aa4d6aa01a8048408cf2613"
+    ]
+  },
+  "paired_relay": {
+    "categories": {
+      "neither": {
+        "cases": 69,
+        "pnl_if_follow": 7.028467191431938,
+        "capital_if_follow": 116.6057378715267
+      },
+      "relay_only": {
+        "cases": 28,
+        "pnl_if_follow": -4.755099268433492,
+        "capital_if_follow": 49.97138525703899
+      },
+      "both_follow": {
+        "cases": 76,
+        "pnl_if_follow": 8.108543601542015,
+        "capital_if_follow": 170.52745473686971
+      },
+      "current_only": {
+        "cases": 27,
+        "pnl_if_follow": 18.789333355830777,
+        "capital_if_follow": 65.3534779525478
+      }
+    },
+    "relay_metrics": {
+      "scored_cases": 200,
+      "followed_cases": 104,
+      "gross_buy_usd": 220.49883999390872,
+      "realized_pnl_usd": 3.353444333108519,
+      "return_pct": 1.520844433105026
+    },
+    "all_follow": {
+      "scored_cases": 200,
+      "followed_cases": 200,
+      "gross_buy_usd": 402.4580558179832,
+      "realized_pnl_usd": 29.171244880371233,
+      "return_pct": 7.2482695919905495
+    }
+  },
+  "trace_summary": {
+    "sessions": 200,
+    "mcp_case_count": 200,
+    "mcp_calls": 2395,
+    "local_case_count": 73,
+    "local_calls": 100,
+    "query_file_local_case_count": 73,
+    "query_file_local_calls": 100,
+    "explicit_python_case_count": 17,
+    "explicit_python_calls": 24,
+    "file_receipts": 428,
+    "kline_case_count": 18,
+    "kline_calls": 19,
+    "tool_errors": 1,
+    "total_tool_calls": 2695,
+    "total_tool_results": 2695,
+    "max_single_input": 42764,
+    "longest_same_decision": 7,
+    "longest_no_local": 10,
+    "longest_no_mcp": 0,
+    "mcp_tool_counts": {
+      "token_metadata": 162,
+      "token_market_summary": 216,
+      "token_launches": 195,
+      "token_early_buy_signals": 207,
+      "wallet_rolling_returns": 208,
+      "timing_entry_context": 214,
+      "timing_amount_quantity": 208,
+      "token_comment_bot": 202,
+      "wallet_closed_projects": 167,
+      "wallet_history": 94,
+      "token_history": 77,
+      "token_gradual_bundle_evidence": 171,
+      "token_bump_evidence": 174,
+      "wallet_open_positions": 21,
+      "token_replies": 40,
+      "token_ohlcv": 13,
+      "token_transfers": 11,
+      "delegate_specialists": 9,
+      "token_candlestick_chart": 6
+    },
+    "local_read_calls": 76,
+    "local_bash_calls": 24,
+    "python_bash_exit_0": 20,
+    "python_bash_exit_nonzero": 1,
+    "python_bash_exit_unknown": 3,
+    "delegate_specialists_calls": 9
+  },
+  "recovery": {
+    "selected_from_each_execution_commit": {
+      "facb651d370fa5594aa4d6aa01a8048408cf2613": 192,
+      "86859c78a238f5ff1f9a5e56555060999add9f97": 8
+    },
+    "invalidated": [
+      {
+        "actual_provider_requests": 2,
+        "failed_terminal_usage": "not_reported",
+        "item": 193,
+        "job": "copy_trading_zeroshot-13e9b6f20055",
+        "previous_agent_seconds": 13.357917,
+        "reason": "upstream_native_ws_error_without_terminal",
+        "review_sha256": "38a4dcf12e855072da9da5e571de0ccc78b8d8f0d83e859c47ea926f809733f6"
+      }
+    ],
+    "original_prior_jobs": [
+      "copy_trading_zeroshot-13e9b6f20055"
+    ],
+    "pre_agent_canceled_ordinal": 194,
+    "host_correction_commit": "8b2ab435c90e82b3843e2a3d10ad6d0b3e7706cd"
+  },
+  "schema": "memebench-zeroshot-native-direct-report-v1",
+  "seed": 42,
+  "count": 200,
+  "model": "gpt-6-luna",
+  "harness": "pi-agent-session",
+  "reasoning_effort": "medium",
+  "dataset": {
+    "shared": "takiwang/memebench/versions/1",
+    "task": "takiwang/memebench-copytrading-task/versions/1"
+  },
+  "cohort_sha256": "8a0d4213a4d455ad7e883f902b3101816e953be36357193aa5abe0f64161cf51",
+  "report_analyzer_commit": "b9e73f3b8e32fa9138d2b35b975b66b15244f7bf",
+  "cost": {
+    "rates_usd_per_million": {
+      "uncached_input": 0.1,
+      "cached_input": 0.01,
+      "output": 0.5
+    },
+    "rate_observation_date": "2026-12-12",
+    "rate_source": "https://developers.openai.com/api/docs/models/gpt-6-luna",
+    "base_selected_usd": 0.28747916,
+    "base_known_infrastructure_usd": 0.00034056,
+    "base_known_all_consumed_usd": 0.28781972,
+    "scope": "Reference API base cost, not a subscription invoice; unknown provider_error usage and cache-write premiums not included."
+  },
+  "historical": {
+    "relay": {
+      "metrics": {
+        "scored_cases": 200,
+        "followed_cases": 104,
+        "gross_buy_usd": 220.49883999390872,
+        "realized_pnl_usd": 3.353444333108519,
+        "return_pct": 1.520844433105026
+      },
+      "selected_agent_seconds_per_task": 32.59,
+      "selected_input_tokens": 17563007,
+      "selected_output_tokens": 285784,
+      "selected_cached_input_tokens": 13165223,
+      "base_usd": 0.71432263,
+      "exact_ordered_sample_ids_verified": true
+    },
+    "v9": {
+      "metrics": {
+        "followed_cases": 4,
+        "gross_buy_usd": 6.661739130434782,
+        "realized_pnl_usd": 0.311848306976597,
+        "return_pct": 4.681184610665534,
+        "scored_cases": 200
+      },
+      "selected_decision_seconds_per_task": 17.250112405,
+      "selected_input_tokens": 11786503,
+      "selected_output_tokens": 87215,
+      "selected_cached_input_tokens": 1382784,
+      "base_usd": 1.09780724,
+      "scope": "Historical V9 reported 200-case paper prefix; older release/measurement, not a newly verified paired arm."
+    }
+  }
+}

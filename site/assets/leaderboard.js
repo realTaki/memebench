@@ -330,7 +330,7 @@
     const fx = figure.querySelector("#fx-note");
     if (fx) fx.hidden = x !== "cost" || !points.some(p => p.entry.dataset.currency === "CNY");
     const taskNotes = [];
-    if (!excluded.task.has("ZeroShot")) taskNotes.push("Historical ZeroShot: V9 (solid) and Harbor relay (open).");
+    if (!excluded.task.has("ZeroShot")) taskNotes.push("Current ZeroShot: native direct P&L. Historical ZeroShot: V9 (old) and Harbor relay (open).");
     if (!excluded.task.has("Modeling")) taskNotes.push("Current Modeling: progressive as-of history and chronological keyset paging.");
     taskNote.textContent = "200 seed-42 cases per task; different task rosters. " + taskNotes.join(" ");
     svg.classList.toggle("empty", !points.length && !visibleBaselines.length);
