@@ -77,9 +77,19 @@ python ../native_score.py --task copy_trading_modeling --question Q3 \
 
 The [completed Astra full-evidence Modeling arm](../../benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-astra-simple-seed42-200.md) is the same native benchmark job `copy_trading_modeling-a516f48d5a21` (batch SHA-256 `cf177f887a18963bdc026b57637b2491641ffba2a72f33fba9e89093439a0112`). Reuse that exact job as `--job astra`; do not duplicate the run to populate Q3.
 
-Publish paired score contrasts only after all three complete exact native
-jobs. Additional benchmark models are separate unless explicitly added to a
-new Q3 scope.
+The [completed Sol full-evidence Modeling arm](../../benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-sol-simple-seed42-200.md) is the same job `copy_trading_modeling-f304682355b6` (batch SHA-256 `b53753c5aa0ec3e83feb2cf2f4b673eadeb0fcd39023bebc761d5c5c8a28ada7`). Reuse as `--job sol`. The [completed Luna control](../../benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-simple-seed42-200.md) is job `copy_trading_modeling-0163d0af9a1b`, the verified original unprojected v6 full condition. Reuse as `--job full`. No duplicate model inference is needed for any of the three.
+
+### Completed matched current Modeling comparison
+
+| Model · Medium | Followed | Capital | Realized P&L | ROI |
+| --- | ---: | ---: | ---: | ---: |
+| Luna | 0/200 (0%) | $0.00 | $0.00 | N/A |
+| Sol | 153/200 (76.5%) | $256.06 | +$48.38 | 18.89% |
+| Astra | 143/200 (71.5%) | $218.41 | +$55.56 | 25.44% |
+
+The [matched aggregate and paired intervals](native-modeling-v6-matched-results.json) were calculated offline from all 600 accepted decisions: same 200 ordered Modeling signals, cutoff, v6 instruction, full supplied evidence, native Simple harness, progressive history and scoring. The all-follow reference is +$53.49. Sol minus Luna is +$48.38 (paired mint-cluster 95% interval +$9.40 to +$97.47), Astra minus Luna +$55.56 (+$9.00 to +$113.66). Astra minus Sol is +$7.18 (−$13.69 to +$41.62), following five percentage points less: 30 Sol-follow→Astra-skip and 20 Sol-skip→Astra-follow. Omitting the two largest absolute P&L contributions changes Astra-minus-Sol to −$6.11; this is post-hoc sensitivity only and does not change scores.
+
+Intervals describe case-mix uncertainty, not repeat-run variability. The immutable execution source commits, actual provider recovery, and overlapping execution vary; Luna's original non-projected full condition and the later explicit full projection are verified, not pooled with historical fixed-cutoff or ZeroShot runs. These are observed configurations, not an isolated causal model effect. Additional benchmark models remain outside Q3 unless explicitly registered. Historical V9 results below remain separate.
 
 ## Historical matched V9 results (not Harbor)
 
