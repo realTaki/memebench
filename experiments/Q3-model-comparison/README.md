@@ -75,6 +75,8 @@ python ../native_score.py --task copy_trading_modeling --question Q3 \
   --job full=/private/luna --job sol=/private/sol --job astra=/private/astra
 ```
 
+The [completed Astra full-evidence Modeling arm](../../benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-astra-simple-seed42-200.md) is the same native benchmark job `copy_trading_modeling-a516f48d5a21` (batch SHA-256 `cf177f887a18963bdc026b57637b2491641ffba2a72f33fba9e89093439a0112`). Reuse that exact job as `--job astra`; do not duplicate the run to populate Q3.
+
 Publish paired score contrasts only after all three complete exact native
 jobs. Additional benchmark models are separate unless explicitly added to a
 new Q3 scope.
