@@ -74,8 +74,20 @@ if a.resume and (not real_native or a.case is not None):
     p.error("Resume requires an existing exact native ZeroShot job")
 projection={"evidence_projection":a.evidence_projection,"evidence_projection_sha256":projection_sha256() if zero else
             hashlib.sha256((ROOT/"tasks/copy_trading_modeling/evidence_projection.py").read_bytes()).hexdigest()}
+historical_recovery=False
 if a.resume:
     prior=json.loads((a.resume.resolve(strict=True)/"batch-plan.json").read_text())
+    from tasks._harbor.rate_limit_recovery import (REASON, ORIGINAL_SOURCE, CLEAN_MCP_SOURCE,
+                                                  exact_original, source_equivalence, ORIGINAL_ENTRY)
+    review_path=a.resume.resolve(strict=True)/"private/provider-infrastructure-review.json"
+    historical_recovery=review_path.is_file() and json.loads(review_path.read_text()).get("reason")==REASON
+    if historical_recovery:
+        exact_original(a.resume)
+        current_source=subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip()
+        if not source_equivalence(ORIGINAL_SOURCE,current_source,str(entry.relative_to(ROOT))):
+            p.error("Exact historical Luna recovery source proof missing")
+        if a.recover_provider_failed:
+            p.error("Reviewed rate-limit recovery is once-only")
     if prior.get("evaluation_protocol")!=DIRECT_PROTOCOL or prior.get("task_instruction_version")!=TASK_PROMPT_VERSION:
         p.error("Prior treatment, provider route or task instruction is a separate cohort")
     if any(prior.get(key)!=value for key,value in projection.items()):
@@ -150,7 +162,10 @@ if zero:
             prep+=["--previous",str(a.resume.resolve(strict=True)),"--entry",str(entry.relative_to(ROOT))]
         subprocess.run(prep,cwd=ROOT,check=True)
         if a.resume:
-            ordinals=json.loads((private/"resume.json").read_text())["missing"]
+            resume_plan=json.loads((private/"resume.json").read_text())
+            ordinals=resume_plan["missing"]
+            if historical_recovery and (resume_plan["retained"]!=list(range(1,153)) or ordinals!=list(range(153,201))):
+                raise SystemExit("Reviewed historical cohort no longer has exactly 152 retained and 48 missing")
             if not ordinals:raise SystemExit("Original cohort already has all verified decisions")
         env.update(MEME_ROSTER=str(private),MEME_ROSTER_SHA256=hashlib.sha256(roster.read_bytes()).hexdigest())
 
@@ -238,7 +253,13 @@ if mcp_commit!=commit:
     new_core=evaluator_identity(root=ROOT,commit=commit)
     if old_core!=new_core:
         difference=sorted(name for name in old_core.keys()|new_core.keys() if old_core.get(name)!=new_core.get(name))
-        raise SystemExit("Shared ZeroShot evaluator source changed: "+str(difference))
+        if not (historical_recovery and mcp_commit==CLEAN_MCP_SOURCE
+                and source_equivalence(ORIGINAL_SOURCE,commit,str(entry.relative_to(ROOT)))
+                and set(difference)<={"tasks/copy_trading_zeroshot/harbor_batch.py","tasks/copy_trading_zeroshot/score_run.py"}):
+            raise SystemExit("Shared ZeroShot evaluator source changed: "+str(difference))
+        # Exact reviewed host receipt/reconciliation changes are not part of
+        # the live clean MCP's tool/data/scoring behavior for this old OAuth arm.
+        changed-=set(difference)
     changed-={"tasks/copy_trading_zeroshot/score_run.py","tasks/copy_trading_zeroshot/evaluation_identity.py"}
     # Independent task servers can use different Modeling-only Git source while
     # the original shared image and ZeroShot server stay unchanged. No shared
@@ -294,7 +315,8 @@ def build_mcp(args):
 
 # The participant gets only tracked public executable source; no responses,
 # historical results, datasets, local keys, node_modules, or host directories.
-agent_inputs = tracked_at(commit,[
+agent_source=ORIGINAL_SOURCE if historical_recovery else commit
+agent_inputs = tracked_at(agent_source,[
     "tasks/copy_trading_zeroshot","tasks/copy_trading_modeling/agent","tasks/_harbor/participant.py","tasks/_harbor/outcome.py","tasks/_harbor/session-log.mjs","tasks/_harbor/session_log.py","tasks/input_releases.py",
     "benchmarks/copy_trading_zeroshot/_shared",
     "benchmarks/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium",
@@ -306,8 +328,9 @@ agent_inputs = tracked_at(commit,[
     "benchmarks/copy_trading_modeling/simple-agent+GPT-6.1-Terra-Medium/config.json",
     "benchmarks/copy_trading_modeling/pi-agent-session+GPT-6-Luna-Medium",
     "benchmarks/copy_trading_modeling/codex-sdk+GPT-6-Luna-Medium","package.json","package-lock.json",
-    "tasks/_harbor/native_profile.py","tasks/_harbor/native-profile.mjs","tasks/_harbor/native-models.json","tasks/_harbor/step5-provider.mjs",
-    *[str(profile_path(task,harness,model)) for task in TASKS for harness in HARNESSES for model in MODELS]])
+    *([] if historical_recovery else ["tasks/_harbor/native_profile.py","tasks/_harbor/native-profile.mjs",
+        "tasks/_harbor/native-models.json","tasks/_harbor/step5-provider.mjs",
+        *[str(profile_path(task,harness,model)) for task in TASKS for harness in HARNESSES for model in MODELS]])])
 agent_inputs = [f for f in agent_inputs if f and "/harbor/" not in f and
     not any(x in f for x in ("/v8-","/v9-","/fixture/","/reports/","/test_preflight.py",".test.mjs")) and (f.endswith((".py",".json",".mjs",".sh",".Dockerfile")) or (f.startswith("tasks/copy_trading_modeling/agent/") and f.endswith((".txt",".md"))))]
 agent_inputs = participant_sources(agent_inputs)
@@ -315,13 +338,15 @@ agent_inputs = participant_sources(agent_inputs)
 agent_inputs += ["tasks/_harbor/participant.py"]
 agent_hash=hashlib.sha256()
 for name in sorted(set(agent_inputs)):
-    agent_hash.update(name.encode()+b"\0"+hashlib.sha256(tracked_bytes(commit,name)).digest())
-agent_hash.update(tracked_bytes(commit,"tasks/_harbor/agent.Dockerfile"))
+    agent_hash.update(name.encode()+b"\0"+hashlib.sha256(tracked_bytes(agent_source,name)).digest())
+agent_hash.update(tracked_bytes(agent_source,"tasks/_harbor/agent.Dockerfile"))
 agent_target={"codex-sdk":"luna-codex","pi-agent-session":"luna-pi","simple-agent":"luna-simple"}.get(a.agent,"oracle") if real_native else "oracle"
 agent_image={"luna-codex":"memebench-agent:codex","luna-pi":"memebench-agent:pi","luna-simple":"memebench-agent:simple"}.get(agent_target,"memebench-agent:local")
+if historical_recovery:
+    agent_image="memebench-agent:simple-luna-recovery-86859c78"
 agent_hash.update(str(os.getuid()).encode()+b":"+str(os.getgid()).encode()+b":"+agent_target.encode())
 def build_agent(args):
-    build_archive([*args,"-f","tasks/_harbor/agent.Dockerfile","--target",agent_target,"--build-arg",f"AGENT_UID={os.getuid()}","--build-arg",f"AGENT_GID={os.getgid()}","-"],commit,[*agent_inputs,"tasks/_harbor/agent.Dockerfile"])
+    build_archive([*args,"-f","tasks/_harbor/agent.Dockerfile","--target",agent_target,"--build-arg",f"AGENT_UID={os.getuid()}","--build-arg",f"AGENT_GID={os.getgid()}","-"],agent_source,[*agent_inputs,"tasks/_harbor/agent.Dockerfile"])
 
 agent_dockerfile = ROOT/"tasks/_harbor/agent.Dockerfile"
 if not a.dry_run:
@@ -344,6 +369,14 @@ if zero:
         dataset = Path(directory)/"tasks"
         plan = prepare(task_dir,dataset,ordinals,seed=a.seed,size=size,synthetic=smoke,persistent=True,provider=real_native, agent_image=agent_image, agent_auth=real_native,query_files=real_native,egress=compose_egress(json.loads(env.get("MEME_PROVIDER_ROUTES","{}"))))
         plan["commit"] = commit
+        if historical_recovery:
+            plan.update(agent_source_commit=agent_source,agent_source_sha256=agent_hash.hexdigest(),
+                        historical_recovery_original_job=a.resume.resolve(strict=True).name,
+                        historical_recovery_review_sha256=hashlib.sha256(
+                            (a.resume/"private/provider-infrastructure-review.json").read_bytes()).hexdigest(),
+                        historical_recovery_clean_mcp_source=CLEAN_MCP_SOURCE)
+            if not a.dry_run:
+                plan["agent_image_id"]=meta(agent_image,"{{.Id}}")
         plan.update(projection,signal_identity_policy=SIGNAL_IDENTITY_POLICY,signal_metadata_proof_sha256=signal_proof_sha256)
         if real_native:
             plan.update(configuration=str(entry.relative_to(ROOT)),requested_model=a.model,harness=a.agent,reasoning_effort=effort)
@@ -387,6 +420,13 @@ if zero:
         if a.dry_run:
             print("Dry run verified: "+str(job/"batch-plan.json"))
         else:
+            if historical_recovery:
+                marker=a.resume.resolve(strict=True)/"private/ordinary-rate-recovery-dispatched.json"
+                with marker.open("x") as f:
+                    json.dump({"job":str(job),"agent_source_commit":agent_source,
+                               "plan_sha256":hashlib.sha256((job/"batch-plan.json").read_bytes()).hexdigest(),
+                               "review_sha256":plan["historical_recovery_review_sha256"]},f,indent=2)
+                    f.write("\n")
             try:
                 with start_mcp(env,job_name,real=real_native):
                     run_observed([harbor,"run","-c",str(native_path)],env,task_dir,job,expected_trials=len(ordinals))

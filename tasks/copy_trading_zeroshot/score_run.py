@@ -60,7 +60,7 @@ def evaluate(data, decisions, meta, *, task_dataset=None, release_commit=None):
     check_configuration(meta)
     if release_commit is not None:
         from .harbor_batch import verify_resume_revision
-        verify_resume_revision(release_commit,meta["code_commit"])
+        verify_resume_revision(release_commit,meta["code_commit"],meta["configuration"]["path"])
     from .release import dataset_identity, ranked, receipt, verify_files
     from .mcp._data._history_layout import dataset_directory
     proof = None

@@ -178,9 +178,13 @@ RESUME_CHANGES = {
 }
 
 
-def verify_resume_revision(original, current):
+def verify_resume_revision(original, current, configuration=None):
     if original == current:
         return
+    if configuration is not None:
+        from tasks._harbor.rate_limit_recovery import source_equivalence
+        if source_equivalence(original,current,configuration):
+            return
     subprocess.run(["git","merge-base","--is-ancestor",original,current],cwd=ROOT,check=True)
     changes=set(subprocess.check_output(["git","diff","--name-only",original,current],cwd=ROOT,text=True).splitlines())
     # Separate Modeling task instructions/fit deadline and documentation/site
@@ -447,13 +451,18 @@ def reviewed_provider_failure(job,directory,trial,record):
     required={directory.name+"/result.json",directory.name+"/resources.json",directory.name+"/agent/diagnostic.txt",
               directory.name+"/agent/exit-code.txt",relative+"result.json",relative+"provider.jsonl",
               relative+"query-events.jsonl",relative+"query-audit.jsonl","stopped.json"}
-    if next_trial is not None:required.add(next_trial+"/result.json")
+    from tasks._harbor.rate_limit_recovery import REASON, reviewed_status, valid_429, empty_successor_files
+    rate=r.get("reason")==REASON
+    empty_next=rate and r.get("next_trial_pre_agent_empty") is True
+    if next_trial is not None:
+        if empty_next:required.update(str(f.relative_to(job)) for f in empty_successor_files(job,next_trial))
+        else:required.add(next_trial+"/result.json")
     if set(r["artifact_hashes"])!=required or any(sha256((job/f).read_bytes()).hexdigest()!=h for f,h in r["artifact_hashes"].items()):
         raise ValueError("Original provider failure evidence changed")
     meter=job/(relative+"provider.jsonl")
     rows=[json.loads(l) for l in meter.read_text().splitlines()]
     terms=[x for x in rows if x["event"] in ("response.completed","response.done","response.incomplete","response.failed")]
-    next_result=json.loads((job/next_trial/"result.json").read_text()) if next_trial is not None else {}
+    next_result=json.loads((job/next_trial/"result.json").read_text()) if next_trial is not None and not empty_next else {}
     diagnostics=(directory/"agent/diagnostic.txt").read_text()
     requested=json.loads((job/"batch-plan.json").read_text()).get("requested_model","gpt-6-luna")
     ws = r.get("reason")=="upstream_native_ws_error_without_terminal"
@@ -465,6 +474,9 @@ def reviewed_provider_failure(job,directory,trial,record):
              and len(terms)==r["actual_http_requests"]
              and all(x.get("status")==200 for x in rows if x["event"]=="http")
              and exact_provider_models(terms,requested) and provider_fault_diagnostic(diagnostics))
+    if rate:
+        reviewed_status(job,r,trial)
+        valid=valid_429(rows,requested,diagnostics,receipt=r)
     if (record["status"]!="unanswered" or record.get("follow") is not None or record.get("submitted_at") is not None
         or r.get("decision")!="invalid_infrastructure_diagnostic_retry_once"
         or r.get("failed_terminal_usage")!="not_reported" or not valid
@@ -473,7 +485,7 @@ def reviewed_provider_failure(job,directory,trial,record):
     phase=trial["agent_execution"]
     return {"item":record["item"],"job":job.name,"trial":directory.name,"trial_id":trial["id"],
             "reason":r["reason"],"review_sha256":sha256(path.read_bytes()).hexdigest(),
-            "actual_provider_requests":len(rows) if ws else len(terms),"previous_agent_seconds":(_instant(phase["finished_at"])-_instant(phase["started_at"])).total_seconds(),
+            "actual_provider_requests":len(rows) if ws else r["actual_http_requests"] if rate else len(terms),"previous_agent_seconds":(_instant(phase["finished_at"])-_instant(phase["started_at"])).total_seconds(),
             "meter_path":str(meter),"failed_terminal_usage":"not_reported"}
 
 
@@ -517,8 +529,13 @@ def read_verified_prior(jobs, roster, entry, *, current_commit):
         if projection!=prior_projection:raise ValueError("Mixed evidence projection across resumed jobs")
         if plan["queue_sha256"]!=roster["queue_sha256"] or plan["roster_sha256"]!=digest:
             raise ValueError("Prior plan differs from the sealed roster")
-        verify_resume_revision(roster["commit"],plan["commit"])
-        verify_resume_revision(plan["commit"],current_commit)
+        from tasks._harbor.rate_limit_recovery import source_equivalence, exact_original, REASON
+        if source_equivalence(plan["commit"],current_commit,entry):
+            exact_original(job)
+            if json.loads((job/"private/provider-infrastructure-review.json").read_text()).get("reason")!=REASON:
+                raise ValueError("Missing explicit reviewed historical recovery")
+        verify_resume_revision(roster["commit"],plan["commit"],entry)
+        verify_resume_revision(plan["commit"],current_commit,entry)
         native=json.loads((job/"native-job-input.json").read_text())["agents"]
         if (len(native)!=1 or native[0].get("model_name")!=cfg["model"] or
                 native[0].get("kwargs",{}).get("harness")!=cfg["harness"]):
@@ -598,7 +615,7 @@ def prepare_resume(previous, output, entry, shared, examples, seed, size, curren
     roster=json.loads(raw)
     if (roster["seed"],roster["size"],roster["paper_only"])!=(seed,size,paper_only):
         raise ValueError("Resume must retain the original seed, size and sample scope")
-    verify_resume_revision(roster["commit"],current_commit)
+    verify_resume_revision(roster["commit"],current_commit,entry)
     if encoded(preflight(shared,examples,roster["commit"],seed,size,paper_only))+b"\n"!=raw:
         raise ValueError("Preflight no longer reproduces the original exact roster")
     rows,details,models,invalidated=read_verified_prior(jobs,roster,entry,current_commit=current_commit)
@@ -772,6 +789,11 @@ def reconcile_job(job, ordinals, *, roster=None, synthetic=False, entry=None, sh
                "cases": sorted(details, key=lambda d: d["item"]),
                "ledger_sha256": sha256((private/"decisions.json").read_bytes()).hexdigest()}
     summary.update({key:plan[key] for key in (*PROJECTION_KEYS,"signal_identity_policy","signal_metadata_proof_sha256") if key in plan})
+    if plan.get("historical_recovery_review_sha256"):
+        summary["historical_recovery_source"]={key:plan[key] for key in (
+            "commit","agent_source_commit","agent_source_sha256","agent_image_id",
+            "historical_recovery_original_job","historical_recovery_review_sha256",
+            "historical_recovery_clean_mcp_source","mcp_source_commit")}
     if not synthetic and entry["system"].get("evaluation_protocol") in ("local-query-artifact-native-v2","local-query-artifact-native-direct-v3","local-query-artifact-native-direct-pnl-v4","local-query-artifact-native-direct-pnl-v5"):
         from tasks._harbor.meter import summarize
         summary["evaluation_protocol"]=entry["system"]["evaluation_protocol"]

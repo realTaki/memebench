@@ -26,12 +26,18 @@ def require(condition,message):
     if not condition:
         raise ValueError(message)
 
-def review(job):
+def review(job, *, ordinary_status=None):
     job=Path(job).resolve(strict=True)
+    rate=ordinary_status is not None
+    if rate:
+        from tasks._harbor.rate_limit_recovery import exact_original, STATUS_NAME, quota_permits, valid_429, REASON
+        exact_original(job)
+        require(Path(ordinary_status).resolve(strict=True)==job/"private"/STATUS_NAME,
+                "Expected explicit native ordinary-usage recovery status")
     stopped=load(job/"stopped.json")
     name=stopped.get("trial","")
     require(re.fullmatch(r"case-\d+__[a-zA-Z0-9]+",name) and
-            stopped.get("error")=="RuntimeError" and stopped.get("provider_status")==[] and
+            stopped.get("error")=="RuntimeError" and stopped.get("provider_status")==([429] if rate else []) and
             stopped.get("model_mismatch") is False,"Unverified stop or subscription/model rejection")
     plan=load(job/"batch-plan.json")
     requested=plan.get("requested_model","gpt-6-luna")
@@ -61,7 +67,11 @@ def review(job):
     diagnostic=d/"agent/diagnostic.txt"
     ws=(plan.get("harness")=="pi-agent-session" and not http
         and native_ws_unsealed_failure(events,requested,diagnostic.read_text()))
-    require(ws or (http and terms and len(http)==len(terms)==len({x.get("request") for x in http}) and
+    if rate:
+        quota_permits(load(ordinary_status),phase["finished_at"])
+        valid_429(events,requested,diagnostic.read_text(),receipt={"actual_http_requests":len(http),
+                  "completed_terminals":len(terms),"failed_terminals":0})
+    require(rate or ws or (http and terms and len(http)==len(terms)==len({x.get("request") for x in http}) and
             [x.get("request") for x in http]==[x.get("request") for x in terms] and
             all(x.get("status")==200 for x in http) and
             exact_provider_models(terms,requested) and
@@ -80,7 +90,7 @@ def review(job):
         for percent in (h.get("quota") or {}).values():
             require(float(percent)<100,"Provider quota exhausted")
     diagnostic=d/"agent/diagnostic.txt"
-    require(provider_fault_diagnostic(diagnostic.read_text()),
+    require(rate or provider_fault_diagnostic(diagnostic.read_text()),
             "Adapter did not confirm provider error")
     events_q=rows(evidence/"query-events.jsonl")
     dispatch={x["request"] for x in events_q if x["event"]=="dispatch"}
@@ -92,30 +102,44 @@ def review(job):
     # final ordinal. Never restart if another ordinal already consumed inference.
     later=[p for p in job.glob("case-*__*") if int(p.name.split("__")[0][5:])>item]
     require(len(later)<=1,"Unexpected subsequent trial directories")
-    nxt=None
+    nxt=None; empty_next=False
     if later:
         nxt=later[0]
-        next_result=load(nxt/"result.json")
-        require(int(nxt.name.split("__")[0][5:])==item+1 and
-                next_result.get("agent_execution") is None and
-                (next_result.get("exception_info") or {}).get("exception_type")=="CancelledError" and
-                not (nxt/"artifacts/evidence/provider.jsonl").exists(),
-                "Successor already ran or cancellation not verified")
+        if rate and not (nxt/"result.json").exists():
+            from tasks._harbor.rate_limit_recovery import empty_successor_files
+            empty_successor_files(job,nxt.name)
+            empty_next=True
+        else:
+            next_result=load(nxt/"result.json")
+            require(int(nxt.name.split("__")[0][5:])==item+1 and
+                    next_result.get("agent_execution") is None and
+                    (next_result.get("exception_info") or {}).get("exception_type")=="CancelledError" and
+                    not (nxt/"artifacts/evidence/provider.jsonl").exists(),
+                    "Successor already ran or cancellation not verified")
     files=[d/"result.json",d/"resources.json",d/"agent/exit-code.txt",diagnostic,
            evidence/"result.json",meter,evidence/"query-events.jsonl",evidence/"query-audit.jsonl",job/"stopped.json"]
-    if nxt:files.append(nxt/"result.json")
+    if nxt:files.extend(empty_successor_files(job,nxt.name) if empty_next else [nxt/"result.json"])
     doc={"schema":"memebench-provider-failure-review-v1","item":item,"trial":name,
-         "trial_id":result["id"],"reason":"upstream_native_ws_error_without_terminal" if ws else "upstream_http_200_response_failed_terminal",
+         "trial_id":result["id"],"reason":REASON if rate else "upstream_native_ws_error_without_terminal" if ws else "upstream_http_200_response_failed_terminal",
          "decision":"invalid_infrastructure_diagnostic_retry_once","failed_terminal_usage":"not_reported",
-         "actual_http_requests":len(http),"completed_terminals":len(terms) if ws else len(terms)-1,
-         "failed_terminals":0 if ws else 1,**({"observed_provider_attempts":len(events)} if ws else {}),
+         "actual_http_requests":len(http),"completed_terminals":len(terms) if ws or rate else len(terms)-1,
+         "failed_terminals":0 if ws or rate else 1,**({"observed_provider_attempts":len(events)} if ws else {}),
          "meter_path":str(meter),"native_verifier":"unanswered",
          "next_trial_cancelled_before_agent":nxt.name if nxt else None,
          "reported_usage":summarize([meter]),
          "artifact_hashes":{str(f.relative_to(job)):sha256(f.read_bytes()).hexdigest() for f in files},
          "note":"Automatic bounded review: upstream failed terminal; preserve original attempt and report known/unknown usage separately. Same protocol, no valid case rerun."}
+    if rate:
+        doc["next_trial_pre_agent_empty"]=empty_next
+        doc["ordinary_status_sha256"]=sha256(Path(ordinary_status).read_bytes()).hexdigest()
+        doc["note"]="Explicit operator review after affirmative native ordinary-usage status; original HTTP429 failed terminal usage unknown, same model and ordinal once only."
     atomic_json(path,doc)
     return {"item":item,"review_sha256":sha256(path.read_bytes()).hexdigest(),"actual_http_requests":len(http)}
 
 if __name__=="__main__":
-    print(json.dumps(review(Path(sys.argv[1])),sort_keys=True))
+    import argparse
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("job",type=Path)
+    p.add_argument("--ordinary-status",type=Path,help="Explicit exact historical HTTP429 recovery; affirmative native account receipt required")
+    a=p.parse_args()
+    print(json.dumps(review(a.job,ordinary_status=a.ordinary_status),sort_keys=True))
