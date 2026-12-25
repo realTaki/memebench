@@ -51,6 +51,12 @@ A read-only evaluator-side replay verified that the **same ordered 200-case coho
 
 Interpretation: an anomalously conservative observed decision policy under the new common task, with no identified engineering fall-through. Its exact motivation is unknown. Keep the genuine zero result in the leaderboard and compare against other **same-version** groups as they complete; do not rerun solely because the strategy followed nothing or use post-hoc exclusions to change the primary score.
 
+## Post-run participant archive audit (2026-12-24)
+
+The exact execution image built from `69217e8` also contained four historical ZeroShot aggregate JSON files in the benchmark configuration directories: a prior results summary for Simple, Pi and Codex, plus the Codex run summary. The inspected files contained aggregate economic metrics, model/configuration provenance, timing and usage counts, not individual case labels or outcomes. The retained local-tool receipts show no explicit access to those paths, but they are incomplete and cannot establish that the Agent never read the files. This is potential prior aggregate-result exposure, not evidence that the model used future per-case data.
+
+The participant archive was corrected in [`59ce4d0`](https://github.com/realTaki/memebench/commit/59ce4d00807ff0bf78ca267a71903e1704412ad8); an actual production-Dockerfile qualification inspected 34 benchmark source/profile files, including eight profiles and zero historical result files. The original 200 accepted decisions, scores, timing and raw proof hashes are unchanged. Later runs with the cleaned archive have a different recorded execution input condition; the original all-skip result is not automatically an exact repeat of that condition.
+
 ## Reproducibility and evidence
 
 - Execution source: [`69217e8be50943685b4704186349c2994386633c`](https://github.com/realTaki/memebench/commit/69217e8be50943685b4704186349c2994386633c)

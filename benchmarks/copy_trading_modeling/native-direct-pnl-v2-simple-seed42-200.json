@@ -217,5 +217,20 @@
     "native_instruction_receipt_sha256": "69a032bf53b4ba6546fc7c67e62a866bd1bb1689379c8402c019545892075a5a",
     "native_inference_receipt_sha256": "4f2a1aad964533af250aee6cea8b07cab72116ba0e8d84789c4f465caacae08c"
   },
-  "scope": "One native direct subscription run with revised P&L prompt. Independent verifier succeeded. Aggregate only; no raw case data, credentials or sessions. Historical different-prompt results not pooled."
+  "scope": "One native direct subscription run with revised P&L prompt. Independent verifier succeeded. Aggregate only; no raw case data, credentials or sessions. Historical different-prompt results not pooled.",
+  "participant_archive_audit": {
+    "original_source_commit": "69217e8be50943685b4704186349c2994386633c",
+    "historical_aggregate_json_files_present": 4,
+    "individual_case_labels_or_outcomes_found": false,
+    "explicit_path_matches_in_retained_local_tool_receipts": 0,
+    "actual_file_read_status": "unknown_incomplete_trajectory_receipts",
+    "clean_archive_source_commit": "59ce4d00807ff0bf78ca267a71903e1704412ad8",
+    "clean_archive_qualification": {
+      "actual_benchmark_files": 34,
+      "profiles": 8,
+      "historical_result_files": 0,
+      "model_calls": 0
+    },
+    "scope": "Potential aggregate-result visibility only; actual use unverified. Preserve original scores and proof hashes. The cleaned participant archive changes execution input condition."
+  }
 }
