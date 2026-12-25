@@ -75,6 +75,7 @@ if a.resume and (not real_native or a.case is not None):
 projection={"evidence_projection":a.evidence_projection,"evidence_projection_sha256":projection_sha256() if zero else
             hashlib.sha256((ROOT/"tasks/copy_trading_modeling/evidence_projection.py").read_bytes()).hexdigest()}
 historical_recovery=False
+transport_recovery=None
 if a.resume:
     prior=json.loads((a.resume.resolve(strict=True)/"batch-plan.json").read_text())
     from tasks._harbor.rate_limit_recovery import (REASON, ORIGINAL_SOURCE, CLEAN_MCP_SOURCE,
@@ -167,6 +168,45 @@ if zero:
             if historical_recovery and (resume_plan["retained"]!=list(range(1,153)) or ordinals!=list(range(153,201))):
                 raise SystemExit("Reviewed historical cohort no longer has exactly 152 retained and 48 missing")
             if not ordinals:raise SystemExit("Original cohort already has all verified decisions")
+            # A reviewed, unsealed tool-transport attempt is a host recovery,
+            # not a new participant treatment. Bind the exact original image
+            # and evaluator from the verified trial, and allow only its
+            # remaining independent cases in the original shared topology.
+            from tasks._harbor.provider_recovery import (REVIEWED_TOOL_TRANSPORT_REASON,
+                reviewed_transport_source_transition)
+            reviews=[r for r in resume_plan["invalidated_infrastructure_attempts"]
+                     if r["reason"]==REVIEWED_TOOL_TRANSPORT_REASON]
+            if reviews:
+                if len(reviews)!=1 or historical_recovery or a.recover_provider_failed:
+                    raise SystemExit("Expected one explicit tool-transport recovery")
+                review=reviews[0]
+                previous=a.resume.resolve(strict=True)
+                trial=previous/review["trial"]
+                from resources import verified
+                original_resources=json.loads((trial/"resources.json").read_text())
+                original_source=prior["commit"]
+                original_mcp=prior.get("mcp_source_commit")
+                entry_name=str(entry.relative_to(ROOT))
+                original_profile=subprocess.check_output(["git","show",f"{original_source}:{entry_name}"],cwd=ROOT)
+                review_path=previous/"private/reviewed-infrastructure.json"
+                if not (review["job"]==previous.name and prior["configuration"]==entry_name
+                        and a.agent=="simple-agent" and prior["requested_model"]==a.model
+                        and prior["reasoning_effort"]==effort and original_profile==entry.read_bytes()
+                        and reviewed_transport_source_transition(ROOT,original_source,commit)
+                        and reviewed_transport_source_transition(ROOT,original_mcp,commit)
+                        and env.get("MEME_SHARED_MCP_NAME")
+                        and env.get("MEME_SHARED_MCP_SOURCE")==original_mcp
+                        and verified(original_resources)
+                        and all(x.get("kernel_cgroup") is not None for x in original_resources.values())
+                        and resume_plan["retained"]==list(range(1,review["item"]))
+                        and ordinals==list(range(review["item"],size+1))
+                        and hashlib.sha256(review_path.read_bytes()).hexdigest()==review["review_sha256"]):
+                    raise SystemExit("Reviewed tool-transport recovery source/profile/trials differ")
+                marker=previous/"private/tool-transport-recovery-dispatched.json"
+                if marker.exists():
+                    raise SystemExit("Reviewed tool-transport recovery already dispatched")
+                transport_recovery={"review":review,"original_source":original_source,
+                    "mcp_source":original_mcp,"resources":original_resources,"marker":marker}
         env.update(MEME_ROSTER=str(private),MEME_ROSTER_SHA256=hashlib.sha256(roster.read_bytes()).hexdigest())
 
 if not zero:
@@ -264,6 +304,9 @@ if mcp_commit!=commit:
         # the live clean MCP's tool/data/scoring behavior. Permit this old
         # OAuth recovery and the other independent Modeling lane only.
         changed-=set(difference)
+    if (transport_recovery and old_core==new_core
+            and reviewed_transport_source_transition(ROOT,mcp_commit,commit)):
+        changed.discard("tasks/copy_trading_zeroshot/harbor_batch.py")
     changed-={"tasks/copy_trading_zeroshot/score_run.py","tasks/copy_trading_zeroshot/evaluation_identity.py"}
     # Independent task servers can use different Modeling-only Git source while
     # the original shared image and ZeroShot server stay unchanged. No shared
@@ -319,7 +362,8 @@ def build_mcp(args):
 
 # The participant gets only tracked public executable source; no responses,
 # historical results, datasets, local keys, node_modules, or host directories.
-agent_source=ORIGINAL_SOURCE if historical_recovery else commit
+agent_source=(ORIGINAL_SOURCE if historical_recovery else
+              transport_recovery["original_source"] if transport_recovery else commit)
 agent_inputs = tracked_at(agent_source,[
     "tasks/copy_trading_zeroshot","tasks/copy_trading_modeling/agent","tasks/_harbor/participant.py","tasks/_harbor/outcome.py","tasks/_harbor/session-log.mjs","tasks/_harbor/session_log.py","tasks/input_releases.py",
     "benchmarks/copy_trading_zeroshot/_shared",
@@ -358,8 +402,22 @@ if not a.dry_run:
         if env.get("MEME_SHARED_MCP_NAME"):
             lock=stack.enter_context((Path(env["MEME_SHARED_MCP_JOB_ROOT"])/".image-build.lock").open("a"))
             fcntl.flock(lock,fcntl.LOCK_EX)
-        ensure_image("memebench-mcp:local", h.hexdigest(), build_mcp)
-        ensure_image(agent_image, agent_hash.hexdigest(), build_agent)
+        if transport_recovery:
+            # The stopped trial's immutable participant and physical evaluator
+            # must still exist. Never silently rebuild or substitute either.
+            original=transport_recovery["resources"]
+            if not (meta(agent_image,"{{.Id}}")==original["main"]["image_id"]
+                    and meta(agent_image,'{{index .Config.Labels "'+LABEL+'"}}')==agent_hash.hexdigest()
+                    and meta("memebench-mcp:local","{{.Id}}")==original["mcp-server"]["image_id"]
+                    and meta("memebench-mcp:local",'{{index .Config.Labels "'+LABEL+'"}}')==h.hexdigest()):
+                raise SystemExit("Reviewed tool-transport recovery requires its original immutable images")
+            running=json.loads(subprocess.check_output(["docker","inspect",env["MEME_SHARED_MCP_NAME"]],text=True))[0]
+            if not (running["State"]["Running"] and running["Id"]==original["mcp-server"]["container_id"]
+                    and running["Image"]==original["mcp-server"]["image_id"]):
+                raise SystemExit("Reviewed tool-transport recovery requires its original physical evaluator")
+        else:
+            ensure_image("memebench-mcp:local", h.hexdigest(), build_mcp)
+            ensure_image(agent_image, agent_hash.hexdigest(), build_agent)
 
 def harbor_cmd(path):
     cmd = [harbor,"run","-p",str(path),"-a",a.agent,"-n","1","-r","0","--job-name",job_name,"-o",str(jobs)]
@@ -381,6 +439,15 @@ if zero:
                         historical_recovery_clean_mcp_source=CLEAN_MCP_SOURCE)
             if not a.dry_run:
                 plan["agent_image_id"]=meta(agent_image,"{{.Id}}")
+        if transport_recovery:
+            original=transport_recovery["resources"]
+            plan.update(agent_source_commit=agent_source,agent_source_sha256=agent_hash.hexdigest(),
+                        agent_image_id=original["main"]["image_id"],
+                        transport_recovery_original_job=transport_recovery["review"]["job"],
+                        transport_recovery_review_sha256=transport_recovery["review"]["review_sha256"],
+                        transport_recovery_mcp_source=transport_recovery["mcp_source"],
+                        transport_recovery_mcp_image_id=original["mcp-server"]["image_id"],
+                        transport_recovery_mcp_container_id=original["mcp-server"]["container_id"])
         plan.update(projection,signal_identity_policy=SIGNAL_IDENTITY_POLICY,signal_metadata_proof_sha256=signal_proof_sha256)
         if real_native:
             plan.update(configuration=str(entry.relative_to(ROOT)),requested_model=a.model,harness=a.agent,reasoning_effort=effort)
@@ -430,6 +497,13 @@ if zero:
                     json.dump({"job":str(job),"agent_source_commit":agent_source,
                                "plan_sha256":hashlib.sha256((job/"batch-plan.json").read_bytes()).hexdigest(),
                                "review_sha256":plan["historical_recovery_review_sha256"]},f,indent=2)
+                    f.write("\n")
+            if transport_recovery:
+                with transport_recovery["marker"].open("x") as f:
+                    json.dump({"job":str(job),"agent_source_commit":agent_source,
+                               "agent_image_id":plan["agent_image_id"],
+                               "plan_sha256":hashlib.sha256((job/"batch-plan.json").read_bytes()).hexdigest(),
+                               "review_sha256":plan["transport_recovery_review_sha256"]},f,indent=2)
                     f.write("\n")
             try:
                 with start_mcp(env,job_name,real=real_native):
