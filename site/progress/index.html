@@ -7,7 +7,8 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Research progress · MEMEBench</title>
-  <link rel="stylesheet" href="../assets/site.css?v=de5724ddc2c8">
+  <link rel="stylesheet" href="../assets/site.css?v=9bffb98ffdf0">
+  <script src="../assets/progress-plots.js?v=df3e407c8ca1" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -18,13 +19,19 @@
   <main id="main" tabindex="-1" class="column progress">
     <header id="experiments" class="title">
       <h1>Native Harbor research progress</h1>
-      <p>Current verified results only. ZeroShot and Modeling have separate 200-case seed-42 paper cohorts. The research tests evidence, Harness, model and repeatability; each completed group links to its report.</p>
+      <p>Current verified results only. ZeroShot uses 200 cases; Modeling moves to a new 500-case chronological cohort. Each cohort has independent seed-42 scoring. The research tests evidence, Harness, model and repeatability; each completed group links to its report.</p>
     </header>
     <input class="sr" type="radio" name="progress-task" id="progress-zeroshot" aria-label="ZeroShot progress" checked>
     <input class="sr" type="radio" name="progress-task" id="progress-modeling" aria-label="Modeling progress">
     <div class="selectors progress-task-switch" aria-label="Task">
       <label for="progress-zeroshot">ZeroShot</label>
       <label for="progress-modeling">Modeling</label>
+    </div>
+    <input class="sr" type="radio" name="modeling-cohort" id="modeling-500" aria-label="Modeling 500 cases" checked>
+    <input class="sr" type="radio" name="modeling-cohort" id="modeling-200" aria-label="Modeling 200 cases legacy">
+    <div class="selectors progress-cohort-switch" aria-label="Modeling cohort">
+      <label for="modeling-500">500 cases · current</label>
+      <label for="modeling-200">200 cases · old</label>
     </div>
     <div class="progress-mode-content">
     <nav class="contents" aria-label="On this page">
@@ -36,7 +43,7 @@
       <a href="#scoring">Scoring</a>
     </nav>
     <section id="core">
-      <div class="scope"><b>Current benchmark</b><span data-progress-task="ZeroShot">7/12 ZeroShot groups verified</span><span data-progress-task="Modeling">12/12 Modeling groups verified</span></div>
+      <div class="scope"><b>Current benchmark</b><span data-progress-task="ZeroShot">7/12 ZeroShot groups verified</span><span data-progress-task="Modeling" data-progress-cohort="500">Modeling 500 · 0/12 groups verified</span><span data-progress-task="Modeling" data-progress-cohort="200">12/12 Modeling 200 · old groups verified</span></div>
       <h2>Baseline coverage</h2>
       <div data-progress-task="ZeroShot">
       <p>7 of 12 groups verified. Fresh Agent per signal, 300-second deadline; native v5. Each cell links to its current report; the top value is total realized P&amp;L, below is follow count.</p>
@@ -52,10 +59,10 @@
       </table>
       <p class="note"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/all-follow-paper-seed42-200.md">Same-roster all-follow reference</a>: +$29.17 P&amp;L, $402.46 capital, 7.25% ROI (200/200 follows, no model). Pending groups have no score.</p>
       </div>
-      <div data-progress-task="Modeling">
-      <p>12 of 12 groups verified. One persistent Agent, up to 1,800 s fit and a shared 6,000 s live budget; native v6 progressive history. Each cell links to its current report; the top value is total realized P&amp;L, below is follow count.</p>
-      <table class="dense core-matrix">
-        <caption>Modeling · verified native benchmark results</caption>
+      <div data-progress-task="Modeling" data-progress-cohort="200">
+      <p>12 of 12 old 200-case groups verified. One persistent Agent, up to 1,800 s fit and a shared 6,000 s live budget; native v6 progressive history. Each cell links to its current report; the top value is total realized P&amp;L, below is follow count.</p>
+      <table data-count="200" class="dense core-matrix">
+        <caption>Modeling 200 · legacy · verified native benchmark results</caption>
         <thead><tr><th scope="col">Model · Medium</th><th scope="col">Simple</th><th scope="col">Pi</th><th scope="col">Codex</th></tr></thead>
         <tbody>
           <tr><th scope="row">GPT-6 Luna</th><td data-status="complete"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-simple-seed42-200.md">$0.00</a><small>0/200</small></td><td data-status="complete"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-pi-seed42-200.md">−$1.89</a><small>15/200</small></td><td data-status="complete"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-codex-seed42-200.md">+$2.05</a><small>5/200</small></td></tr>
@@ -64,11 +71,25 @@
           <tr><th scope="row">GPT-6.3 Astra</th><td data-status="complete"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-astra-simple-seed42-200.md">+$55.56</a><small>143/200</small></td><td data-status="complete"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-astra-pi-seed42-200.md">+$51.17</a><small>62/200</small></td><td data-status="complete"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-astra-codex-seed42-200.md">+$43.58</a><small>95/200</small></td></tr>
         </tbody>
       </table>
-      <p class="note"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/all-follow-paper-seed42-200.md">Same-roster all-follow reference</a>: +$53.49 P&amp;L, $333.83 capital, 16.02% ROI (200/200 follows, no model). Pending groups have no score.</p>
+      <p class="note"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/all-follow-paper-seed42-200.md">Old 200-case all-follow reference</a>: +$53.49 P&amp;L, $333.83 capital, 16.02% ROI (200/200 follows, no model). Pending groups have no score.</p>
+      </div>
+          <div data-progress-task="Modeling" data-progress-cohort="500">
+      <p>0 of 12 current groups verified. New chronological cohort: 500 signals, fit up to 1,800 s, shared live up to 15,000 s.</p>
+      <table data-count="500" class="dense core-matrix">
+        <caption>Modeling 500 · current native benchmark</caption>
+        <thead><tr><th scope="col">Model · Medium</th><th scope="col">Simple</th><th scope="col">Pi</th><th scope="col">Codex</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">GPT-6 Luna</th><td data-status="pending">Pending</td><td data-status="pending">Pending</td><td data-status="pending">Pending</td></tr>
+          <tr><th scope="row">GPT-6.1 Terra</th><td data-status="pending">Pending</td><td data-status="pending">Pending</td><td data-status="pending">Pending</td></tr>
+          <tr><th scope="row">GPT-6.2 Sol</th><td data-status="pending">Pending</td><td data-status="pending">Pending</td><td data-status="pending">Pending</td></tr>
+          <tr><th scope="row">GPT-6.3 Astra</th><td data-status="pending">Pending</td><td data-status="pending">Pending</td><td data-status="pending">Pending</td></tr>
+        </tbody>
+      </table>
+      <p class="note"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/all-follow-paper-seed42-500.md">500-case all-follow reference</a>: +$67.33 P&amp;L, $1,054.72 capital, 6.38% ROI (500/500 follows, no model); this is not the old 200-case baseline.</p>
       </div>
     </section>
     <section id="q1">
-      <div class="scope"><b>Q1 · Evidence</b><span data-progress-task="ZeroShot">ZeroShot 0/5</span><span data-progress-task="Modeling">Modeling 2/5</span></div>
+      <div class="scope"><b>Q1 · Evidence</b><span data-progress-task="ZeroShot">ZeroShot 0/5</span><span data-progress-task="Modeling" data-progress-cohort="500">Modeling 500 · 0/5</span><span data-progress-task="Modeling" data-progress-cohort="200">Modeling 200 · old 2/5</span></div>
       <h2>Which clues change the decision?</h2>
       <p>Simple + GPT-6 Luna Medium; compare full supplied evidence with one category withheld at a time. The evaluator implements task-specific masks; the Agent may still derive indirect clues from the remaining evidence.</p>
       <div data-progress-task="ZeroShot">
@@ -84,9 +105,9 @@
         </tbody>
       </table>
       </div>
-      <div data-progress-task="Modeling">
-      <table class="dense">
-        <caption>Modeling · 2/5 verified</caption>
+      <div data-progress-task="Modeling" data-progress-cohort="200">
+      <table data-count="200" class="dense">
+        <caption>Modeling 200 · legacy · 2/5 verified</caption>
         <thead><tr><th scope="col">Arm / report</th><th scope="col">Follows /200</th><th scope="col">Capital</th><th scope="col">P&amp;L</th><th scope="col">ROI</th></tr></thead>
         <tbody>
           <tr data-task="Modeling" data-arm="full" data-status="complete"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-simple-seed42-200.md">Full evidence</a></th><td>0 (0%)</td><td>$0.00</td><td>$0.00</td><td>N/A</td></tr>
@@ -101,13 +122,28 @@
       <p>No current ZeroShot Luna Simple control or masked arm has completed; no evidence effect can yet be estimated.</p>
       <p class="note"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q1-mcp-ablation/README.md#native-harbor-readiness-and-reproduction">ZeroShot protocol</a></p>
       </div>
-      <div data-progress-task="Modeling">
+      <div data-progress-task="Modeling" data-progress-cohort="200">
       <p>The name/symbol mask followed 129/200 versus 0/200 on full evidence (+64.5 percentage points), with +$47.45 realized P&amp;L. One matched observed contrast; execution source, recovery/logger and peer exposure differ. Other masks remain pending, so no whole-experiment conclusion is asserted.</p>
       <p class="note"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q1-mcp-ablation/README.md#modeling-v6-the-same-scientific-question-in-a-persistent-session">Modeling protocol and current reports</a></p>
       </div>
+          <div data-progress-task="Modeling" data-progress-cohort="500">
+      <p>All five current 500-case evidence arms are pending. Prior 200-case results are separate.</p>
+      <table data-count="500" class="dense">
+        <caption>Modeling 500 · 0/5 verified</caption>
+        <thead><tr><th scope="col">Arm / report</th><th scope="col">Follows /500</th><th scope="col">Capital</th><th scope="col">P&amp;L</th><th scope="col">ROI</th></tr></thead>
+        <tbody>
+          <tr data-task="Modeling" data-arm="full" data-status="pending"><th scope="row">Full evidence</th><td colspan="4">Pending</td></tr>
+          <tr data-task="Modeling" data-arm="no-name-symbol" data-status="pending"><th scope="row">No name/symbol</th><td colspan="4">Pending</td></tr>
+          <tr data-task="Modeling" data-arm="no-comments" data-status="pending"><th scope="row">No comments</th><td colspan="4">Pending</td></tr>
+          <tr data-task="Modeling" data-arm="no-derived-finance" data-status="pending"><th scope="row">No derived finance</th><td colspan="4">Pending</td></tr>
+          <tr data-task="Modeling" data-arm="no-basic-metadata" data-status="pending"><th scope="row">No basic metadata</th><td colspan="4">Pending</td></tr>
+        </tbody>
+      </table>
+      <p class="note"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q1-mcp-ablation/README.md">Evidence experiment design</a></p>
+      </div>
     </section>
     <section id="q2">
-      <div class="scope"><b>Q2 · Harness</b><span data-progress-task="ZeroShot">ZeroShot 1/3</span><span data-progress-task="Modeling">Modeling 3/3</span></div>
+      <div class="scope"><b>Q2 · Harness</b><span data-progress-task="ZeroShot">ZeroShot 1/3</span><span data-progress-task="Modeling" data-progress-cohort="500">Modeling 500 · 0/3</span><span data-progress-task="Modeling" data-progress-cohort="200">Modeling 200 · old 3/3</span></div>
       <h2>Same model. Different trades?</h2>
       <p>Hold GPT-6 Luna Medium, full evidence and each task's ordered cohort fixed; compare the native Simple, Pi and Codex SDK Harnesses.</p>
       <div data-progress-task="ZeroShot">
@@ -121,9 +157,9 @@
         </tbody>
       </table>
       </div>
-      <div data-progress-task="Modeling">
-      <table class="dense">
-        <caption>Modeling · 3/3 verified</caption>
+      <div data-progress-task="Modeling" data-progress-cohort="200">
+      <table data-count="200" class="dense">
+        <caption>Modeling 200 · legacy · 3/3 verified</caption>
         <thead><tr><th scope="col">Arm / report</th><th scope="col">Follows /200</th><th scope="col">Capital</th><th scope="col">P&amp;L</th><th scope="col">ROI</th></tr></thead>
         <tbody>
           <tr data-task="Modeling" data-arm="simple" data-status="complete"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-simple-seed42-200.md">Simple</a></th><td>0 (0%)</td><td>$0.00</td><td>$0.00</td><td>N/A</td></tr>
@@ -136,13 +172,27 @@
       <p>Only Pi is verified in the current ZeroShot Luna condition. Simple and Codex are pending; no three-Harness contrast is claimed.</p>
       <p class="note"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q2-harness-comparison/README.md#reproduce-the-native-entry">ZeroShot protocol</a></p>
       </div>
-      <div data-progress-task="Modeling">
+      <div data-progress-task="Modeling" data-progress-cohort="200">
       <p>Simple skipped every signal, Pi followed 15 and Codex followed five. All three total P&amp;L observations are below the all-follow reference (+$53.49); every paired P&amp;L interval crosses zero. ROI is unstable at low capital and undefined at zero capital.</p>
+      <div hidden data-contrasts="[{&quot;label&quot;:&quot;Pi \u2212 Simple&quot;,&quot;delta&quot;:-1.8908181908664496,&quot;lo&quot;:-6.528470105102852,&quot;hi&quot;:2.4210294077189074,&quot;from&quot;:0,&quot;to&quot;:15},{&quot;label&quot;:&quot;Codex \u2212 Simple&quot;,&quot;delta&quot;:2.0452498116816655,&quot;lo&quot;:-1.2037206521041184,&quot;hi&quot;:7.635059969829873,&quot;from&quot;:0,&quot;to&quot;:5},{&quot;label&quot;:&quot;Codex \u2212 Pi&quot;,&quot;delta&quot;:3.936068002548115,&quot;lo&quot;:-1.7898559648292143,&quot;hi&quot;:11.101673559154346,&quot;from&quot;:13,&quot;to&quot;:3}]"></div>
       <p class="note"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q2-harness-comparison/README.md#verified-native-modeling-v6-comparison-600-decisions">Modeling analysis</a> · <a href="https://github.com/realTaki/memebench/blob/main/experiments/Q2-harness-comparison/native-modeling-results.json">Matched aggregate and intervals</a></p>
+      </div>
+          <div data-progress-task="Modeling" data-progress-cohort="500">
+      <p>All three current 500-case Luna harnesses are pending.</p>
+      <table data-count="500" class="dense">
+        <caption>Modeling 500 · 0/3 verified</caption>
+        <thead><tr><th scope="col">Arm / report</th><th scope="col">Follows /500</th><th scope="col">Capital</th><th scope="col">P&amp;L</th><th scope="col">ROI</th></tr></thead>
+        <tbody>
+          <tr data-task="Modeling" data-arm="simple" data-status="pending"><th scope="row">Simple</th><td colspan="4">Pending</td></tr>
+          <tr data-task="Modeling" data-arm="pi" data-status="pending"><th scope="row">Pi</th><td colspan="4">Pending</td></tr>
+          <tr data-task="Modeling" data-arm="codex" data-status="pending"><th scope="row">Codex</th><td colspan="4">Pending</td></tr>
+        </tbody>
+      </table>
+      <p class="note"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q2-harness-comparison/README.md">Harness experiment design</a></p>
       </div>
     </section>
     <section id="q3">
-      <div class="scope"><b>Q3 · Model</b><span data-progress-task="ZeroShot">ZeroShot 2/3</span><span data-progress-task="Modeling">Modeling 3/3</span></div>
+      <div class="scope"><b>Q3 · Model</b><span data-progress-task="ZeroShot">ZeroShot 2/3</span><span data-progress-task="Modeling" data-progress-cohort="500">Modeling 500 · 0/3</span><span data-progress-task="Modeling" data-progress-cohort="200">Modeling 200 · old 3/3</span></div>
       <h2>Does model choice change follow rate?</h2>
       <p>Hold Simple, full evidence and the ordered task cohort fixed; compare the three registered Medium models Luna, Sol and Astra. Terra is a separate benchmark comparator, not a Q3 arm.</p>
       <div data-progress-task="ZeroShot">
@@ -156,9 +206,9 @@
         </tbody>
       </table>
       </div>
-      <div data-progress-task="Modeling">
-      <table class="dense">
-        <caption>Modeling · 3/3 verified</caption>
+      <div data-progress-task="Modeling" data-progress-cohort="200">
+      <table data-count="200" class="dense">
+        <caption>Modeling 200 · legacy · 3/3 verified</caption>
         <thead><tr><th scope="col">Arm / report</th><th scope="col">Follows /200</th><th scope="col">Capital</th><th scope="col">P&amp;L</th><th scope="col">ROI</th></tr></thead>
         <tbody>
           <tr data-task="Modeling" data-arm="luna" data-status="complete"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-simple-seed42-200.md">GPT-6 Luna</a></th><td>0 (0%)</td><td>$0.00</td><td>$0.00</td><td>N/A</td></tr>
@@ -171,15 +221,29 @@
       <p>Sol and Astra have current verified Simple results; Luna remains pending. No matched three-model contrast is claimed.</p>
       <p class="note"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q3-model-comparison/README.md#direct-native-harbor-rerun">ZeroShot protocol and current reports</a></p>
       </div>
-      <div data-progress-task="Modeling">
+      <div data-progress-task="Modeling" data-progress-cohort="200">
       <p>Astra minus Sol is +$7.18 (paired 95% case-mix interval −$13.69 to +$41.62), following five percentage points less. Removing the two largest absolute flip contributions changes the contrast to −$6.11; this post-hoc sensitivity does not change the official all-case score.</p>
+      <div hidden data-contrasts="[{&quot;label&quot;:&quot;Sol \u2212 Luna&quot;,&quot;delta&quot;:48.37507051565487,&quot;lo&quot;:9.397912446748624,&quot;hi&quot;:97.46934814912503,&quot;from&quot;:0,&quot;to&quot;:153},{&quot;label&quot;:&quot;Astra \u2212 Luna&quot;,&quot;delta&quot;:55.55539154143165,&quot;lo&quot;:8.995095215396184,&quot;hi&quot;:113.66087237704559,&quot;from&quot;:0,&quot;to&quot;:143},{&quot;label&quot;:&quot;Astra \u2212 Sol&quot;,&quot;delta&quot;:7.180321025776784,&quot;lo&quot;:-13.693662758836936,&quot;hi&quot;:41.61960471475052,&quot;from&quot;:30,&quot;to&quot;:20}]"></div>
       <p class="note"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q3-model-comparison/README.md#completed-matched-current-modeling-comparison">Modeling analysis</a> · <a href="https://github.com/realTaki/memebench/blob/main/experiments/Q3-model-comparison/native-modeling-v6-matched-results.json">Matched aggregate and intervals</a></p>
+      </div>
+          <div data-progress-task="Modeling" data-progress-cohort="500">
+      <p>All three current 500-case model arms are pending.</p>
+      <table data-count="500" class="dense">
+        <caption>Modeling 500 · 0/3 verified</caption>
+        <thead><tr><th scope="col">Arm / report</th><th scope="col">Follows /500</th><th scope="col">Capital</th><th scope="col">P&amp;L</th><th scope="col">ROI</th></tr></thead>
+        <tbody>
+          <tr data-task="Modeling" data-arm="luna" data-status="pending"><th scope="row">GPT-6 Luna</th><td colspan="4">Pending</td></tr>
+          <tr data-task="Modeling" data-arm="sol" data-status="pending"><th scope="row">GPT-6.2 Sol</th><td colspan="4">Pending</td></tr>
+          <tr data-task="Modeling" data-arm="astra" data-status="pending"><th scope="row">GPT-6.3 Astra</th><td colspan="4">Pending</td></tr>
+        </tbody>
+      </table>
+      <p class="note"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q3-model-comparison/README.md">Model experiment design</a></p>
       </div>
     </section>
     <section id="q4">
-      <div class="scope"><b>Q4 · Repeatability</b><span data-progress-task="ZeroShot">ZeroShot 0/9 independent repetitions</span><span data-progress-task="Modeling">Modeling 0/9 independent repetitions</span></div>
+      <div class="scope"><b>Q4 · Repeatability</b><span data-progress-task="ZeroShot">ZeroShot 0/9 independent repetitions</span><span data-progress-task="Modeling" data-progress-cohort="500">Modeling 500 · 0/9 independent repetitions</span><span data-progress-task="Modeling" data-progress-cohort="200">Modeling 200 · old 0/9 independent repetitions</span></div>
       <h2>How stable are decisions when repeated?</h2>
-      <p>Three independent runs per Luna Medium Harness on the same 200-case task cohort. Conditions must be frozen before launch; no repetition has started. No prior benchmark is automatically counted as a Q4 repetition.</p>
+      <p>Three independent runs per Luna Medium Harness on the selected fixed cohort. Conditions must be frozen before launch; no repetition has started. No prior benchmark is automatically counted as a Q4 repetition.</p>
       <div data-progress-task="ZeroShot">
       <table class="dense">
         <caption>ZeroShot · completed / planned independent repetitions</caption>
@@ -193,9 +257,9 @@
       </table>
       <p class="note"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q4-repeatability/README.md">Q4 design and admission checks</a> · <a href="https://github.com/realTaki/memebench/blob/main/experiments/Q4-repeatability/manifest.json">Frozen design manifest</a></p>
       </div>
-      <div data-progress-task="Modeling">
-      <table class="dense">
-        <caption>Modeling · completed / planned independent repetitions</caption>
+      <div data-progress-task="Modeling" data-progress-cohort="200">
+      <table data-count="200" class="dense">
+        <caption>Modeling 200 · legacy · completed / planned independent repetitions</caption>
         <thead><tr><th scope="col">Harness</th><th scope="col">Repeats</th></tr></thead>
         <tbody>
           <tr><th scope="row">Simple</th><td>0/3</td></tr>
@@ -206,6 +270,20 @@
       </table>
       <p class="note"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q4-repeatability/README.md">Q4 design and admission checks</a> · <a href="https://github.com/realTaki/memebench/blob/main/experiments/Q4-repeatability/manifest.json">Frozen design manifest</a></p>
       </div>
+          <div data-progress-task="Modeling" data-progress-cohort="500">
+      <p>Nine independent current 500-case repetitions planned; none complete.</p>
+      <table data-count="500" class="dense">
+        <caption>Modeling 500 · completed / planned independent repetitions</caption>
+        <thead><tr><th scope="col">Harness</th><th scope="col">Repeats</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Simple</th><td>0/3</td></tr>
+          <tr><th scope="row">Pi</th><td>0/3</td></tr>
+          <tr><th scope="row">Codex</th><td>0/3</td></tr>
+        </tbody>
+        <tfoot><tr><th scope="row">Total</th><td>0/9</td></tr></tfoot>
+      </table>
+      <p class="note"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q4-repeatability/README.md">Repeatability experiment design</a></p>
+      </div>
     </section>
     <details id="methods">
       <summary>Shared settings, uncertainty and reproduction</summary>
@@ -215,7 +293,7 @@
       <p><a href="https://github.com/realTaki/memebench/blob/main/experiments/README.md">Experiment entries</a> · <a href="https://github.com/realTaki/memebench/blob/main/tasks/copy_trading_zeroshot/README.md#release-check">ZeroShot data and run instructions</a></p>
       </div>
       <div data-progress-task="Modeling">
-      <p>Fit once (up to 1,800 s), then eight tools and a shared 6,000-second live deadline. Q1–Q3 reuse only matching verified benchmark controls; counts overlap. Published paired Q2/Q3 intervals use 10,000 mint-cluster bootstrap draws over 185 mints, reflecting case-mix uncertainty rather than repeat-run variability or causal ranking. Q4 measures independent repeat variation.</p>
+      <p>Fit once (up to 1,800 s), then progressive history and a shared live deadline: 15,000 s for current 500, 6,000 s for old 200. Q1–Q3 reuse only matching verified benchmark controls; counts overlap. Published paired Q2/Q3 intervals use 10,000 mint-cluster bootstrap draws over 185 mints, reflecting case-mix uncertainty rather than repeat-run variability or causal ranking. Q4 measures independent repeat variation.</p>
       <p><a href="https://github.com/realTaki/memebench/blob/main/experiments/README.md">Experiment entries</a> · <a href="https://github.com/realTaki/memebench/blob/main/tasks/copy_trading_modeling/README.md">Modeling data and run instructions</a></p>
       </div>
     </details>

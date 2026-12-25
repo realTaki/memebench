@@ -7,8 +7,8 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Copy trading leaderboard · MEMEBench</title>
-  <link rel="stylesheet" href="assets/site.css?v=de5724ddc2c8">
-  <script src="assets/leaderboard.js?v=09e9f79c4503" defer></script>
+  <link rel="stylesheet" href="assets/site.css?v=9bffb98ffdf0">
+  <script src="assets/leaderboard.js?v=86f73e374c4e" defer></script>
 </head>
 <body class="leaderboard">
   <a class="skip" href="#main">Skip to content</a>
@@ -62,11 +62,11 @@
           </aside>
         </div>
         <figcaption>
-          <span id="task-note">200 seed-42 cases per task; different task rosters. Older ZeroShot runs are marked historical.</span>
+          <span id="task-note">Separate seed-42 cohorts: ZeroShot 200; Modeling current 500 and old 200. No mixed-cohort comparison.</span>
           <span id="measure"></span>
           <span id="omitted" role="status"></span>
           <span id="baseline-key" class="baseline-key" hidden></span>
-          <span id="frontier-key" class="frontier-key" hidden><strong>Pareto frontier.</strong> Within each task’s current protocol, no shown current point is at least as far left and as high, while improving one of the two.</span>
+          <span id="frontier-key" class="frontier-key" hidden><strong>Pareto frontier.</strong> Within the selected current cohort, no shown current point is at least as far left and as high, while improving one of the two.</span>
         </figcaption>
       </figure>
       <div id="runs" class="scorecard">
@@ -401,7 +401,7 @@
         </article>
         <article data-task="Modeling" data-protocol="harbor-direct-pnl-v6-dynamic-t" data-cases="200" data-arm="simple-agent+GPT-6-Luna-Medium+Modeling-PnL-v6-Dynamic-T" data-copied="0" data-invested="0" data-pnl="0" data-roi="" data-currency="USD" data-cost="0.23062758" data-time="3.33100013625" data-total-time-per-task="3.39087223389" data-total-seconds="678.174446778" data-time-n="200" data-time-scope="live-only" data-fit-seconds="11.974419528" data-live-seconds="666.20002725">
           <h3>Simple Agent</h3>
-          <p>GPT-6 Luna · Medium</p>
+          <p>GPT-6 Luna · Medium · 200 cases (old)</p>
           <dl>
             <div class="primary-stat"><dt>Realized P&amp;L</dt><dd>$0.00</dd></div>
             <div class="primary-stat"><dt>ROI</dt><dd>N/A</dd></div>
@@ -416,7 +416,7 @@
         </article>
         <article data-task="Modeling" data-protocol="harbor-direct-pnl-v6-dynamic-t" data-cases="200" data-arm="pi-agent-session+GPT-6-Luna-Medium+Modeling-PnL-v6-Dynamic-T" data-copied="15" data-invested="23.402450667045922" data-pnl="-1.8908181908664496" data-roi="-8.079573450523275" data-currency="USD" data-cost="0.27140513" data-time="3.58255057955" data-total-time-per-task="3.683561660455" data-total-seconds="736.712332091" data-time-n="200" data-time-scope="live-only" data-fit-seconds="20.202216181" data-live-seconds="716.510115910">
           <h3>Pi</h3>
-          <p>GPT-6 Luna · Medium</p>
+          <p>GPT-6 Luna · Medium · 200 cases (old)</p>
           <dl>
             <div class="primary-stat negative"><dt>Realized P&amp;L</dt><dd>−$1.89</dd></div>
             <div class="primary-stat negative"><dt>ROI</dt><dd>−8.08%</dd></div>
@@ -431,7 +431,7 @@
         </article>
         <article data-task="Modeling" data-protocol="harbor-direct-pnl-v6-dynamic-t" data-cases="200" data-arm="codex-sdk+GPT-6-Luna-Medium+Modeling-PnL-v6-Dynamic-T" data-copied="5" data-invested="5" data-pnl="2.0452498116816655" data-roi="40.90499623363331" data-currency="USD" data-cost="0.01223791" data-time="1.516265741865" data-total-time-per-task="1.657570130945" data-total-seconds="331.514026189" data-time-n="200" data-time-scope="live-only" data-fit-seconds="28.260877816" data-live-seconds="303.253148373">
           <h3>Codex</h3>
-          <p>GPT-6 Luna · Medium</p>
+          <p>GPT-6 Luna · Medium · 200 cases (old)</p>
           <dl>
             <div class="primary-stat positive"><dt>Realized P&amp;L</dt><dd>+$2.05</dd></div>
             <div class="primary-stat positive"><dt>ROI</dt><dd>+40.90%</dd></div>
@@ -446,7 +446,7 @@
         </article>
         <article data-task="Modeling" data-protocol="harbor-direct-pnl-v6-dynamic-t" data-cases="200" data-arm="simple-agent+GPT-6.1-Terra-Medium+Modeling-PnL-v6-Dynamic-T" data-copied="152" data-invested="253.6003424293216" data-pnl="62.58058309397551" data-roi="24.676852757569407" data-currency="USD" data-cost="4.74411145" data-time="19.482561607885" data-total-time-per-task="19.561851246165" data-total-seconds="3912.370249233" data-time-n="200" data-time-scope="live-only" data-fit-seconds="15.857927656" data-live-seconds="3896.512321577">
           <h3>Simple Agent</h3>
-          <p>GPT-6.1 Terra · Medium</p>
+          <p>GPT-6.1 Terra · Medium · 200 cases (old)</p>
           <dl>
             <div class="primary-stat positive"><dt>Realized P&amp;L</dt><dd>+$62.58</dd></div>
             <div class="primary-stat positive"><dt>ROI</dt><dd>+24.68%</dd></div>
@@ -461,7 +461,7 @@
         </article>
         <article data-task="Modeling" data-protocol="harbor-direct-pnl-v6-dynamic-t" data-cases="200" data-arm="pi-agent-session+GPT-6.1-Terra-Medium+Modeling-PnL-v6-Dynamic-T" data-copied="188" data-invested="316.9172970364746" data-pnl="52.19723365971674" data-roi="16.470301289269567" data-currency="USD" data-cost="1.89941535" data-time="6.219657350385001" data-total-time-per-task="6.301137361205" data-total-seconds="1260.227472241" data-time-n="200" data-time-scope="live-only" data-fit-seconds="16.296002164" data-live-seconds="1243.931470077">
           <h3>Pi</h3>
-          <p>GPT-6.1 Terra · Medium</p>
+          <p>GPT-6.1 Terra · Medium · 200 cases (old)</p>
           <dl>
             <div class="primary-stat positive"><dt>Realized P&amp;L</dt><dd>+$52.20</dd></div>
             <div class="primary-stat positive"><dt>ROI</dt><dd>+16.47%</dd></div>
@@ -476,7 +476,7 @@
         </article>
         <article data-task="Modeling" data-protocol="harbor-direct-pnl-v6-dynamic-t" data-cases="200" data-arm="codex-sdk+GPT-6.1-Terra-Medium+Modeling-PnL-v6-Dynamic-T" data-copied="68" data-invested="102.2303175420019" data-pnl="17.96946165329373" data-roi="17.57742916714592" data-currency="USD" data-cost="0.3456327" data-time="11.60673594703" data-total-time-per-task="11.970966330480001" data-total-seconds="2394.193266096" data-time-n="200" data-time-scope="live-only" data-fit-seconds="72.84607669" data-live-seconds="2321.347189406">
           <h3>Codex</h3>
-          <p>GPT-6.1 Terra · Medium</p>
+          <p>GPT-6.1 Terra · Medium · 200 cases (old)</p>
           <dl>
             <div class="primary-stat positive"><dt>Realized P&amp;L</dt><dd>+$17.97</dd></div>
             <div class="primary-stat positive"><dt>ROI</dt><dd>+17.58%</dd></div>
@@ -491,7 +491,7 @@
         </article>
         <article data-task="Modeling" data-protocol="harbor-direct-pnl-v6-dynamic-t" data-cases="200" data-arm="simple-agent+GPT-6.3-Astra-Medium+Modeling-PnL-v6-Dynamic-T" data-copied="143" data-invested="218.41249988308388" data-pnl="55.55539154143165" data-roi="25.43599453839429" data-currency="USD" data-cost="22.0011396" data-time="13.66701409614" data-total-time-per-task="14.078247665230002" data-total-seconds="2815.649533046" data-time-n="200" data-time-scope="live-only" data-fit-seconds="82.246713818" data-live-seconds="2733.402819228">
           <h3>Simple Agent</h3>
-          <p>GPT-6.3 Astra · Medium</p>
+          <p>GPT-6.3 Astra · Medium · 200 cases (old)</p>
           <dl>
             <div class="primary-stat positive"><dt>Realized P&amp;L</dt><dd>+$55.56</dd></div>
             <div class="primary-stat positive"><dt>ROI</dt><dd>+25.44%</dd></div>
@@ -506,7 +506,7 @@
         </article>
         <article data-task="Modeling" data-protocol="harbor-direct-pnl-v6-dynamic-t" data-cases="200" data-arm="simple-agent+GPT-6.2-Sol-Medium+Modeling-PnL-v6-Dynamic-T" data-copied="153" data-invested="256.05989456420974" data-pnl="48.37507051565487" data-roi="18.89209186701602" data-currency="USD" data-cost="9.9636179" data-time="14.00165412344" data-total-time-per-task="16.617099881135" data-total-seconds="3323.419976227" data-time-n="200" data-time-scope="live-only" data-fit-seconds="523.089151539" data-live-seconds="2800.330824688">
           <h3>Simple Agent</h3>
-          <p>GPT-6.2 Sol · Medium</p>
+          <p>GPT-6.2 Sol · Medium · 200 cases (old)</p>
           <dl>
             <div class="primary-stat positive"><dt>Realized P&amp;L</dt><dd>+$48.38</dd></div>
             <div class="primary-stat positive"><dt>ROI</dt><dd>+18.89%</dd></div>
@@ -521,7 +521,7 @@
         </article>
         <article data-task="Modeling" data-protocol="harbor-direct-pnl-v6-dynamic-t" data-cases="200" data-arm="pi-agent-session+GPT-6.3-Astra-Medium+Modeling-PnL-v6-Dynamic-T" data-copied="62" data-invested="77.1544520092327" data-pnl="51.17415364299633" data-roi="66.32689664735429" data-currency="USD" data-cost="13.9089164" data-time="5.41708670417" data-total-time-per-task="5.759784419855" data-total-seconds="1151.956883971" data-time-n="200" data-time-scope="live-only" data-fit-seconds="68.539543137" data-live-seconds="1083.417340834">
           <h3>Pi</h3>
-          <p>GPT-6.3 Astra · Medium</p>
+          <p>GPT-6.3 Astra · Medium · 200 cases (old)</p>
           <dl>
             <div class="primary-stat positive"><dt>Realized P&amp;L</dt><dd>+$51.17</dd></div>
             <div class="primary-stat positive"><dt>ROI</dt><dd>+66.33%</dd></div>
@@ -536,7 +536,7 @@
         </article>
         <article data-task="Modeling" data-protocol="harbor-direct-pnl-v6-dynamic-t" data-cases="200" data-arm="codex-sdk+GPT-6.3-Astra-Medium+Modeling-PnL-v6-Dynamic-T" data-copied="95" data-invested="163.77415622328638" data-pnl="43.578737042740556" data-roi="26.609043848973453" data-currency="USD" data-cost="3.2030684" data-time="3.49904595496" data-total-time-per-task="5.000674373504999" data-total-seconds="1000.134874701" data-time-n="200" data-time-scope="live-only" data-fit-seconds="300.325683709" data-live-seconds="699.809190992">
           <h3>Codex</h3>
-          <p>GPT-6.3 Astra · Medium</p>
+          <p>GPT-6.3 Astra · Medium · 200 cases (old)</p>
           <dl>
             <div class="primary-stat positive"><dt>Realized P&amp;L</dt><dd>+$43.58</dd></div>
             <div class="primary-stat positive"><dt>ROI</dt><dd>+26.61%</dd></div>
@@ -551,7 +551,7 @@
         </article>
         <article data-task="Modeling" data-protocol="harbor-direct-pnl-v6-dynamic-t" data-cases="200" data-arm="pi-agent-session+GPT-6.2-Sol-Medium+Modeling-PnL-v6-Dynamic-T" data-copied="166" data-invested="271.68901541821987" data-pnl="36.367331054321994" data-roi="13.385646452559211" data-currency="USD" data-cost="11.1213022" data-time="11.726742038005" data-total-time-per-task="18.16717243865" data-total-seconds="3633.43448773" data-time-n="200" data-time-scope="live-only" data-fit-seconds="1288.086080129" data-live-seconds="2345.348407601">
           <h3>Pi</h3>
-          <p>GPT-6.2 Sol · Medium</p>
+          <p>GPT-6.2 Sol · Medium · 200 cases (old)</p>
           <dl>
             <div class="primary-stat positive"><dt>Realized P&amp;L</dt><dd>+$36.37</dd></div>
             <div class="primary-stat positive"><dt>ROI</dt><dd>+13.39%</dd></div>
@@ -566,7 +566,7 @@
         </article>
         <article data-task="Modeling" data-protocol="harbor-direct-pnl-v6-dynamic-t" data-cases="200" data-arm="codex-sdk+GPT-6.2-Sol-Medium+Modeling-PnL-v6-Dynamic-T" data-copied="156" data-invested="244.01447857580393" data-pnl="45.62771633405374" data-roi="18.698774187646958" data-currency="USD" data-cost="1.0247619" data-time="2.327583097925" data-total-time-per-task="6.06374484215" data-total-seconds="1212.74896843" data-time-n="200" data-time-scope="live-only" data-fit-seconds="747.232348845" data-live-seconds="465.516619585">
           <h3>Codex</h3>
-          <p>GPT-6.2 Sol · Medium</p>
+          <p>GPT-6.2 Sol · Medium · 200 cases (old)</p>
           <dl>
             <div class="primary-stat positive"><dt>Realized P&amp;L</dt><dd>+$45.63</dd></div>
             <div class="primary-stat positive"><dt>ROI</dt><dd>+18.70%</dd></div>
@@ -595,7 +595,7 @@
           <a href="https://github.com/realTaki/memebench/blob/b5b71ec49e925a17ed21495d6e0facda06881ef6/benchmarks/copy_trading_zeroshot/all-follow-paper-seed42-200.md">View reference report</a>
         </article>
         <article data-task="Modeling" data-cases="200" data-copied="200" data-invested="333.8314741399629" data-pnl="53.48731828352951" data-roi="16.02225147324015" data-profitable="100" data-loss="99" data-flat="1">
-          <h3>Modeling · All-follow</h3>
+          <h3>Modeling · 200 cases (old) · All-follow</h3>
           <p>Fixed seed-42 paper cohort · no model inference</p>
           <dl>
             <div class="primary-stat positive"><dt>Realized P&amp;L</dt><dd>+$53.49</dd></div>
@@ -605,6 +605,18 @@
             <div><dt>Profit / loss / flat</dt><dd>100 / 99 / 1</dd></div>
           </dl>
           <a href="https://github.com/realTaki/memebench/blob/b5b71ec49e925a17ed21495d6e0facda06881ef6/benchmarks/copy_trading_modeling/all-follow-paper-seed42-200.md">View reference report</a>
+        </article>
+        <article data-task="Modeling" data-cases="500" data-copied="500" data-invested="1054.7161855088777" data-pnl="67.33285591864579" data-roi="6.383978632712377" data-profitable="227" data-loss="265" data-flat="8">
+          <h3>Modeling · 500 cases · All-follow</h3>
+          <p>New independent seed-42 paper cohort · no model inference</p>
+          <dl>
+            <div class="primary-stat positive"><dt>Realized P&amp;L</dt><dd>+$67.33</dd></div>
+            <div class="primary-stat positive"><dt>ROI</dt><dd>+6.38%</dd></div>
+            <div><dt>Copies</dt><dd>500 (100%)</dd></div>
+            <div><dt>Capital</dt><dd>$1,054.72</dd></div>
+            <div><dt>Profit / loss / flat</dt><dd>227 / 265 / 8</dd></div>
+          </dl>
+          <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/all-follow-paper-seed42-500.md">View reference report</a>
         </article>
       </section>
     </section>

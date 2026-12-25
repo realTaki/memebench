@@ -1,0 +1,40 @@
+{
+  "schema": "memebench.copy-trading.all-follow-baseline.v1",
+  "baseline": "always-follow",
+  "task": "copy_trading_modeling",
+  "dataset": {
+    "ref": "takiwang/memebench",
+    "task": {
+      "ref": "takiwang/memebench-copytrading-task",
+      "version": 1
+    },
+    "version": 1
+  },
+  "scoring": "wallet-coin-replay-gross-buy-v1",
+  "model_calls": 0,
+  "roster": {
+    "seed": 42,
+    "paper_sample": true,
+    "size": 500,
+    "cutoff": "2024-10-17T14:43:57.963Z",
+    "ordered_identity_sha256": "838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5",
+    "roster_sha256": "4a81adf3a6ecc8d3921a94d666d0777c1a248d8f3f46e72b0d421cd18891f5a5",
+    "scope": "New complete chronological 500-case cohort, not concatenated old decisions."
+  },
+  "metrics": {
+    "scored_cases": 500,
+    "followed_cases": 500,
+    "gross_buy_usd": 1054.7161855088777,
+    "realized_pnl_usd": 67.33285591864579,
+    "return_pct": 6.383978632712377,
+    "profitable_cases": 227,
+    "losing_cases": 265,
+    "flat_cases": 8
+  },
+  "source": {
+    "scorer_checkout_commit": "fc3f69d6b56ad498dfe410519901317f9a23e805",
+    "scorer_path": "tasks/copy_trading_zeroshot/score_run.py",
+    "scorer_function": "replay_metrics"
+  },
+  "scope": "Deterministic verified canonical replay; all-follow is not a model/harness run or a Pareto point. Only same 500-case cohort is comparable."
+}

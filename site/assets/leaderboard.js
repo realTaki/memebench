@@ -15,7 +15,7 @@
   const baselineKey = figure.querySelector("#baseline-key");
   const metric = {copied: "Copies", invested: "Capital", cost: "estimated cost per task (US cents)", time: "Answer time per task (seconds)", pnl: "P&L", roi: "ROI"};
   const captions = {
-    copied: "Copies count the buys the agent chose to follow out of 200.",
+    copied: "Copies count the buys the agent chose to follow in the selected cohort.",
     invested: "Capital includes the first $1 and every additional buy in the replay.",
     cost: "Cost/task is an API estimate in US cents, not an invoice. The frontier uses base estimates.",
     time: "Seconds per answer: ZeroShot Agent time; Modeling live time only (fit excluded). Setup and verification are excluded."
@@ -30,11 +30,13 @@
   const resetFilters = figure.querySelector("#show-all");
   const filterStatus = figure.querySelector("#filter-status");
   const emptySelection = figure.querySelector(".empty-selection");
-  const excluded = {task: new Set(["Modeling"]), model: new Set(), harness: new Set()};
+  const taskKeys = ["ZeroShot · 200", "Modeling · 500", "Modeling · 200 old"];
+  const taskFor = entry => entry.dataset.task === "Modeling" ? (entry.dataset.cases === "500" ? taskKeys[1] : taskKeys[2]) : taskKeys[0];
+  const excluded = {task: new Set(taskKeys.slice(1)), model: new Set(), harness: new Set()};
   const labels = entry => {
     const harness = entry.querySelector("h3").textContent.trim();
     return {
-      task: entry.dataset.task || "ZeroShot",
+      task: taskFor(entry),
       model: entry.querySelector("h3 + p")?.textContent.split(" · ")[0] || "Unknown model",
       harness: harness === "Simple" ? "Simple Agent" : harness
     };
@@ -146,7 +148,7 @@
   }
 
   function initLegend(list, values, type) {
-    for (const value of [...new Set(values)].sort(type === "task" ? (a, b) => b.localeCompare(a) : undefined)) {
+    for (const value of (type === "task" ? taskKeys : [...new Set(values)].sort())) {
       const item = document.createElement("li");
       const button = document.createElement("button");
       button.type = "button";
@@ -162,9 +164,14 @@
       label.textContent = value;
       button.append(label);
       button.addEventListener("click", () => {
-        const enabled = excluded[type].delete(value);
-        if (!enabled) excluded[type].add(value);
-        button.setAttribute("aria-pressed", String(enabled));
+        if (type === "task") {
+          excluded.task = new Set(taskKeys.filter(key => key !== value));
+          for (const control of taskLegend.querySelectorAll("button")) control.setAttribute("aria-pressed", String(control.textContent === value));
+        } else {
+          const enabled = excluded[type].delete(value);
+          if (!enabled) excluded[type].add(value);
+          button.setAttribute("aria-pressed", String(enabled));
+        }
         update();
       });
       item.append(button);
@@ -283,13 +290,20 @@
     baselineKey.hidden = true;
     svg.replaceChildren();
     svg.setAttribute("aria-label", metric[y] + " by " + metric[x] + ". Select an agent to see its report.");
+    // A verified current 500-case arm replaces its own older 200-case point.
+    // Original report files remain in the repository.
+    const currentModeling = new Set(runs.filter(entry => entry.dataset.task === "Modeling" && entry.dataset.cases === "500").map(entry => { const {model,harness} = labels(entry); return model + ":" + harness; }));
     for (const entry of runs) {
       const d = entry.dataset;
+      if (d.task === "Modeling" && d.cases === "200") {
+        const {model,harness} = labels(entry);
+        if (currentModeling.has(model + ":" + harness)) continue;
+      }
       const {task, model, harness} = labels(entry);
       const protocol = d.protocol || "v9";
       // New native results use only their model + harness name. The older
       // V9 and relay conditions remain visibly distinguished, independent of model.
-      const suffix = protocol === "harbor-relay" ? " · relay old" : protocol === "v9" ? " · V9 old" : "";
+      const suffix = protocol === "harbor-relay" ? " · relay old" : protocol === "v9" ? " · V9 old" : task === taskKeys[2] ? " · 200 old" : "";
       const historical = suffix !== "";
       const name = harness + " · " + model.replace(/^GPT-/, "") + suffix;
       const n = number(d.cases);
@@ -314,13 +328,13 @@
     points = candidates.filter(p => !excluded.task.has(p.task) && !excluded.model.has(p.model) && !excluded.harness.has(p.harness))
       .sort((u, v) => v.b - u.b);
     const visibleBaselines = baselineEntries
-      .filter(entry => !excluded.task.has(entry.dataset.task))
-      .map(entry => ({entry, task: entry.dataset.task, b: number(entry.dataset[y]), cost: null}))
+      .filter(entry => !excluded.task.has(taskFor(entry)))
+      .map(entry => ({entry, task: taskFor(entry), b: number(entry.dataset[y]), cost: null}))
       .filter(p => p.b !== null);
-    resetFilters.hidden = Object.values(excluded).every(set => set.size === 0);
+    resetFilters.hidden = excluded.model.size === 0 && excluded.harness.size === 0;
     emptySelection.hidden = points.length > 0 || visibleBaselines.length > 0;
     emptySelection.textContent = candidates.length ? "No runs match these filters." : "No runs have both selected metrics.";
-    const status = points.length ? "Showing " + points.length + " of " + candidates.length + " plottable runs." : visibleBaselines.length ? "Reference only; no qualified scored runs in this selection." : emptySelection.textContent;
+    const status = points.length ? "Showing " + points.length + " of " + candidates.filter(p=>!excluded.task.has(p.task)).length + " plottable runs in this cohort." : visibleBaselines.length ? "Reference only; no qualified scored runs in this selection." : emptySelection.textContent;
     if (filterStatus.textContent !== status) filterStatus.textContent = status;
     const omissionNotes = [];
     if (omitted.length) omissionNotes.push("Missing comparable " + metric[x] + " or " + metric[y] + ": " + omitted.join(", ") + ".");
@@ -329,10 +343,11 @@
     figure.querySelector("#measure").textContent = captions[x] + (points.length ? " Hover or select a point for details." : "");
     const fx = figure.querySelector("#fx-note");
     if (fx) fx.hidden = x !== "cost" || !points.some(p => p.entry.dataset.currency === "CNY");
-    const taskNotes = [];
-    if (!excluded.task.has("ZeroShot")) taskNotes.push("Current ZeroShot: native direct P&L. Historical ZeroShot: V9 (old) and Harbor relay (open).");
-    if (!excluded.task.has("Modeling")) taskNotes.push("Current Modeling: progressive as-of history and chronological keyset paging.");
-    taskNote.textContent = "200 seed-42 cases per task; different task rosters. " + taskNotes.join(" ");
+    taskNote.textContent = !excluded.task.has(taskKeys[0])
+      ? "ZeroShot · 200 seed-42 cases. Native current and older V9/relay runs."
+      : !excluded.task.has(taskKeys[1])
+        ? "Modeling · current 500 chronological cases; new independent cohort. All-follow only until results are verified."
+        : "Modeling · old 200 chronological cases, retained until the matching 500-case result replaces each. No current Pareto frontier.";
     svg.classList.toggle("empty", !points.length && !visibleBaselines.length);
     const currentPoints = points.filter(p => !p.historical);
     figure.querySelector("#frontier-key").hidden = !currentPoints.length;
@@ -462,12 +477,12 @@
   if (!plot || !svg || !detail || !closeButton || !taskLegend || !taskNote || !baselineKey || !modelLegend || !harnessLegend ||
       !resetFilters || !filterStatus || !emptySelection || !runs.length) return;
   const series = runs.map(labels);
-  initLegend(taskLegend, [...series.map(p => p.task), ...baselineEntries.map(e => e.dataset.task)], "task");
+  initLegend(taskLegend, [...series.map(p => p.task), ...baselineEntries.map(taskFor)], "task");
   initLegend(modelLegend, series.map(p => p.model), "model");
   initLegend(harnessLegend, series.map(p => p.harness), "harness");
   resetFilters.addEventListener("click", () => {
-    const disabled = [...figure.querySelectorAll('.legend-toggle[aria-pressed="false"]')];
-    for (const set of Object.values(excluded)) set.clear();
+    const disabled = [...modelLegend.querySelectorAll('.legend-toggle[aria-pressed="false"]'), ...harnessLegend.querySelectorAll('.legend-toggle[aria-pressed="false"]')];
+    excluded.model.clear(); excluded.harness.clear();
     for (const button of disabled) button.setAttribute("aria-pressed", "true");
     disabled[0]?.focus({preventScroll: true});
     update();
