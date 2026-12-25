@@ -196,5 +196,151 @@
     "timeout": 0,
     "no_answer": 0,
     "explicit_no_follow": 12
+  },
+  "chronology_sensitivity": {
+    "schema": "memebench-retrospective-fixed-ordinal-quartiles-v1",
+    "scope": "Exploratory retrospective within-run sensitivity only, not registered Q3 arm, not leaderboard, no new inference or causal/p-value claim. First47 split selected post hoc to isolate the observed all-follow suffix; fixed ordinal quartiles are an additional exploratory chronology control. Official 200-case score unchanged.",
+    "batch_sha256": "a0d92aa7b8a64960f42131045191e899f6c7e1736721054b8b606094dc543278",
+    "ordered_identity_sha256": "8e47e6f32f31feaaa30f285ad1322a2263e11f29ebb33689490d204d6cce24f2",
+    "method": "Use existing experiments.native_score.load_modeling(s.PI, job, s.TERRA, include_private=True), load_replay and score_subset on same ordered cases. For each fixed 50-case ordinal block, retain actual k follows and set the uniform random same-count expectation for additive P&L and gross buy capital to k/n times that block all-follow replay; sum across blocks. ROI ratio E[P&L]/E[capital] is not E[ROI]. No stochastic simulation, no outcome fitting or model rerun.",
+    "first47_post_hoc": {
+      "ordinals": [
+        1,
+        47
+      ],
+      "n": 47,
+      "follow": 35,
+      "skip": 12,
+      "actual_pnl_usd": -1.3280726780720302,
+      "actual_capital_usd": 56.43105026903404,
+      "actual_roi_pct": -2.3534431341264557,
+      "all_follow_pnl_usd": -0.03798805425925951,
+      "all_follow_capital_usd": 73.3452273725223,
+      "uniform_same_count_expected_pnl_usd": -0.028288976576044313,
+      "uniform_same_count_expected_capital_usd": 54.61878634124001,
+      "actual_minus_expected_pnl_usd": -1.2997837014959859,
+      "actual_minus_expected_capital_usd": 1.812263927794028
+    },
+    "suffix153_post_hoc": {
+      "ordinals": [
+        48,
+        200
+      ],
+      "n": 153,
+      "follow": 153,
+      "skip": 0,
+      "actual_pnl_usd": 53.52530633778877,
+      "actual_capital_usd": 260.4862467674406,
+      "actual_roi_pct": 20.548227402414685,
+      "all_follow_pnl_usd": 53.52530633778877,
+      "all_follow_capital_usd": 260.4862467674406,
+      "uniform_same_count_expected_pnl_usd": 53.52530633778877,
+      "uniform_same_count_expected_capital_usd": 260.4862467674406,
+      "actual_minus_expected_pnl_usd": 0.0,
+      "actual_minus_expected_capital_usd": 0.0
+    },
+    "fixed_ordinal_quartiles": [
+      {
+        "ordinals": [
+          1,
+          50
+        ],
+        "n": 50,
+        "follow": 38,
+        "skip": 12,
+        "actual_pnl_usd": 3.1711288170545275,
+        "actual_capital_usd": 59.43105026903404,
+        "actual_roi_pct": 5.335811503749939,
+        "all_follow_pnl_usd": 4.461213440867298,
+        "all_follow_capital_usd": 76.3452273725223,
+        "uniform_same_count_expected_pnl_usd": 3.3905222150591467,
+        "uniform_same_count_expected_capital_usd": 58.02237280311695,
+        "actual_minus_expected_pnl_usd": -0.2193933980046192,
+        "actual_minus_expected_capital_usd": 1.408677465917087
+      },
+      {
+        "ordinals": [
+          51,
+          100
+        ],
+        "n": 50,
+        "follow": 50,
+        "skip": 0,
+        "actual_pnl_usd": 44.32316648097653,
+        "actual_capital_usd": 78.27509449483738,
+        "actual_roi_pct": 56.62486486541369,
+        "all_follow_pnl_usd": 44.32316648097653,
+        "all_follow_capital_usd": 78.27509449483738,
+        "uniform_same_count_expected_pnl_usd": 44.32316648097653,
+        "uniform_same_count_expected_capital_usd": 78.27509449483738,
+        "actual_minus_expected_pnl_usd": 0.0,
+        "actual_minus_expected_capital_usd": 0.0
+      },
+      {
+        "ordinals": [
+          101,
+          150
+        ],
+        "n": 50,
+        "follow": 50,
+        "skip": 0,
+        "actual_pnl_usd": 3.836924686491598,
+        "actual_capital_usd": 68.09814024863361,
+        "actual_roi_pct": 5.634404511610119,
+        "all_follow_pnl_usd": 3.836924686491598,
+        "all_follow_capital_usd": 68.09814024863361,
+        "uniform_same_count_expected_pnl_usd": 3.836924686491598,
+        "uniform_same_count_expected_capital_usd": 68.09814024863361,
+        "actual_minus_expected_pnl_usd": 0.0,
+        "actual_minus_expected_capital_usd": 0.0
+      },
+      {
+        "ordinals": [
+          151,
+          200
+        ],
+        "n": 50,
+        "follow": 50,
+        "skip": 0,
+        "actual_pnl_usd": 0.8660136751940822,
+        "actual_capital_usd": 111.11301202396959,
+        "actual_roi_pct": 0.7793989735488978,
+        "all_follow_pnl_usd": 0.8660136751940822,
+        "all_follow_capital_usd": 111.11301202396959,
+        "uniform_same_count_expected_pnl_usd": 0.8660136751940822,
+        "uniform_same_count_expected_capital_usd": 111.11301202396959,
+        "actual_minus_expected_pnl_usd": 0.0,
+        "actual_minus_expected_capital_usd": 0.0
+      }
+    ],
+    "quartile_aggregate": {
+      "actual_pnl_usd": 52.19723365971674,
+      "actual_capital_usd": 316.9172970364746,
+      "all_follow_pnl_usd": 53.48731828352951,
+      "all_follow_capital_usd": 333.8314741399629,
+      "uniform_same_count_expected_pnl_usd": 52.41662705772136,
+      "uniform_same_count_expected_capital_usd": 315.5086195705575,
+      "actual_minus_expected_pnl_usd": -0.2193933980046192,
+      "actual_minus_expected_capital_usd": 1.408677465917087,
+      "uniform_ratio_of_expectations_roi_pct": 16.613374027329662
+    },
+    "global_same_count_reference": {
+      "ordinals": [
+        1,
+        200
+      ],
+      "n": 200,
+      "follow": 188,
+      "skip": 12,
+      "actual_pnl_usd": 52.19723365971674,
+      "actual_capital_usd": 316.9172970364746,
+      "actual_roi_pct": 16.470301289269567,
+      "all_follow_pnl_usd": 53.48731828352951,
+      "all_follow_capital_usd": 333.8314741399629,
+      "uniform_same_count_expected_pnl_usd": 50.278079186517736,
+      "uniform_same_count_expected_capital_usd": 313.8015856915651,
+      "actual_minus_expected_pnl_usd": 1.9191544731990007,
+      "actual_minus_expected_capital_usd": 3.1157113449095277
+    }
   }
 }

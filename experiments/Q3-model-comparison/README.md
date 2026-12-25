@@ -93,6 +93,10 @@ The [matched aggregate and paired intervals](native-modeling-v6-matched-results.
 
 Intervals describe case-mix uncertainty, not repeat-run variability. The immutable execution source commits, actual provider recovery, and overlapping execution vary; Luna's original non-projected full condition and the later explicit full projection are verified, not pooled with historical fixed-cutoff or ZeroShot runs. These are observed configurations, not an isolated causal model effect. Additional benchmark models remain outside Q3 unless explicitly registered. Historical V9 results below remain separate.
 
+### Separate exploratory chronology diagnostic (outside Q3)
+
+The [Terra Pi Modeling report](../../benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-terra-pi-seed42-200.md#retrospective-chronology-sensitivity-not-a-ranking-result) illustrates why same-count global selection can be confounded by chronology. On its original sealed 200-case run, all 12 skips were early and the last 153 were all followed; the observed P&L advantage over global 188-of-200 uniform selection was +$1.9192, but a fixed quartile same-count expectation changed that to −$0.2194 with $1.4087 more capital. This is a separate retrospective example using Terra/Pi, **not** a registered Q3 Simple-model arm or a change to any official score.
+
 ## Historical matched V9 results (not Harbor)
 
 The original three-model comparison covers the same 200 paper cases in each
