@@ -1,0 +1,508 @@
+{
+  "metrics": {
+    "followed_cases": 99,
+    "gross_buy_usd": 229.49119395168265,
+    "realized_pnl_usd": 21.536537237129306,
+    "return_pct": 9.384472173543895,
+    "scored_cases": 200
+  },
+  "status_counts": {
+    "answered": 200,
+    "timeout": 0,
+    "no_answer": 0
+  },
+  "observations": {
+    "time_scope": "Native Agent execution phase only; excludes setup and verifier.",
+    "selected_time_per_task_seconds": 55.78487652,
+    "selected_all_scored_agent_phase": {
+      "attempts": 200,
+      "observed": 200,
+      "missing": 0,
+      "seconds_observed": 11156.975304,
+      "mean_seconds_observed": 55.78487652,
+      "median_seconds_observed": 48.028779
+    },
+    "answered_only_agent_phase": {
+      "attempts": 200,
+      "observed": 200,
+      "missing": 0,
+      "seconds_observed": 11156.975304,
+      "mean_seconds_observed": 55.78487652,
+      "median_seconds_observed": 48.028779
+    },
+    "answered_only_submission_latency": {
+      "attempts": 200,
+      "observed": 200,
+      "missing": 0,
+      "seconds_observed": 11123.254409,
+      "mean_seconds_observed": 55.616272044999995,
+      "median_seconds_observed": 47.8687865
+    },
+    "all_consumed_attempt_agent_phase": {
+      "attempts": 202,
+      "observed": 201,
+      "missing": 1,
+      "seconds_observed": 11163.832194,
+      "mean_seconds_observed": 55.54145370149254,
+      "median_seconds_observed": 47.910853
+    },
+    "all_consumed_agent_seconds_per_scored_task": null,
+    "all_consumed_time_coverage": "Observed phase durations; interrupted attempts may lack end times.",
+    "selected_all_scored_usage": {
+      "attempts": 200,
+      "meter_files_present": 200,
+      "meter_files_missing": 0,
+      "usage": {
+        "http_requests": 1320,
+        "terminal_responses": 1320,
+        "missing_terminal_responses": 0,
+        "input_tokens_reported": 14094741,
+        "output_tokens_reported": 242993,
+        "cache_metered_responses": 1320,
+        "cache_missing_responses": 0,
+        "cache_hit_responses": 1218,
+        "cache_metered_input_tokens": 14094741,
+        "cached_input_tokens": 9979599,
+        "cache_token_hit_rate": 0.7080370614827189,
+        "cache_request_hit_rate": 0.9227272727272727,
+        "models": [
+          "gpt-6.2-sol"
+        ],
+        "incomplete_responses": 0,
+        "http_status_counts": {
+          "200": 1320
+        },
+        "successful_http_without_terminal": 0
+      }
+    },
+    "answered_only_usage": {
+      "attempts": 200,
+      "meter_files_present": 200,
+      "meter_files_missing": 0,
+      "usage": {
+        "http_requests": 1320,
+        "terminal_responses": 1320,
+        "missing_terminal_responses": 0,
+        "input_tokens_reported": 14094741,
+        "output_tokens_reported": 242993,
+        "cache_metered_responses": 1320,
+        "cache_missing_responses": 0,
+        "cache_hit_responses": 1218,
+        "cache_metered_input_tokens": 14094741,
+        "cached_input_tokens": 9979599,
+        "cache_token_hit_rate": 0.7080370614827189,
+        "cache_request_hit_rate": 0.9227272727272727,
+        "models": [
+          "gpt-6.2-sol"
+        ],
+        "incomplete_responses": 0,
+        "http_status_counts": {
+          "200": 1320
+        },
+        "successful_http_without_terminal": 0
+      }
+    },
+    "all_consumed_attempt_usage": {
+      "attempts": 202,
+      "meter_files_present": 201,
+      "meter_files_missing": 1,
+      "usage": {
+        "http_requests": 1321,
+        "terminal_responses": 1321,
+        "missing_terminal_responses": 0,
+        "input_tokens_reported": 14099789,
+        "output_tokens_reported": 243071,
+        "cache_metered_responses": 1321,
+        "cache_missing_responses": 0,
+        "cache_hit_responses": 1219,
+        "cache_metered_input_tokens": 14099789,
+        "cached_input_tokens": 9982671,
+        "cache_token_hit_rate": 0.7080014459790852,
+        "cache_request_hit_rate": 0.9227857683573051,
+        "models": [
+          "gpt-6.2-sol"
+        ],
+        "incomplete_responses": 0,
+        "http_status_counts": {
+          "200": 1321
+        },
+        "successful_http_without_terminal": 0
+      }
+    },
+    "selected_compaction": {
+      "attempts": 200,
+      "native_event_counts": {
+        "compaction_start": {
+          "attempts_reported": 0,
+          "observed_count": null
+        },
+        "compaction_completed": {
+          "attempts_reported": 200,
+          "observed_count": 0
+        }
+      },
+      "simple_context_events": {
+        "meter_files_present": 200,
+        "observed_completed": 0,
+        "observed_failed": 0
+      }
+    },
+    "all_consumed_compaction": {
+      "attempts": 202,
+      "native_event_counts": {
+        "compaction_start": {
+          "attempts_reported": 0,
+          "observed_count": null
+        },
+        "compaction_completed": {
+          "attempts_reported": 200,
+          "observed_count": 0
+        }
+      },
+      "simple_context_events": {
+        "meter_files_present": 201,
+        "observed_completed": 0,
+        "observed_failed": 0
+      }
+    }
+  },
+  "provenance": {
+    "batch_sha256": "c738812859b77e38f0f0a344444cca85edfbf6926ec80bd4a00f9e5a7304c9c9",
+    "ledger_sha256": "d5514bb5a71bc02765392a51b012f7d5b670ff71ffeb375f7437cb50e25a1730",
+    "roster_sha256": "089629b35fedfaf851dc55f65930f79c66bc84fcbe89e032a29c7085635c24a1",
+    "plan_sha256": "3d0f6cd0de1922d241c8aa2c6a792fc60e150cbc15d419e06d1a9b93f691c33f",
+    "aggregate_sha256": "597e886fac3abe47ac9747e4f251ac5db3eb10393a573126a81fd8672a9ef069",
+    "code_commit": "11ec9116469548df60a78fe5c9cf96de77dbd673",
+    "configuration": {
+      "path": "benchmarks/copy_trading_zeroshot/simple-agent+GPT-6.2-Sol-Medium/config.json",
+      "sha256": "1f2398f8d74f113da9ca7bb10204583526f46deef9150a1264cb793b888d8003"
+    },
+    "task_instruction_version": "paper-aligned-copy-pnl-v5-zeroshot-initial-metadata",
+    "task_instruction_sha256": "0e1c13073630b40771a4c1a2c69f49a6a7363e99f1a26b85c1f1a75b3e01969b",
+    "evaluation_protocol": "local-query-artifact-native-direct-pnl-v5",
+    "evidence_projection": "full",
+    "evidence_projection_sha256": "66092fee3b848af9b48dace8d5802493e4d526abf637d53e3244690f5b40e651",
+    "signal_identity_policy": "launch-tx-initial-metadata-before-signal-v1",
+    "signal_metadata_proof_sha256": "4970d914091f5c98440f15f846e1f11414a90fcf9ef2821798d373e3a161f891",
+    "runtime_configuration": {
+      "provider_hosts": [
+        "chatgpt.com",
+        "auth.openai.com"
+      ],
+      "context_window_tokens": 500000,
+      "context_reserve_tokens": 16384
+    },
+    "native_network_receipts": [
+      {
+        "network_policy": "native-provider-ipv4-https-and-mcp",
+        "provider_hosts": [
+          "chatgpt.com",
+          "auth.openai.com"
+        ],
+        "egress_sha256": "2e55d0600651414b67a9a48623dcfcb4f781b07d4deeabad3118deae47149c67",
+        "external_dns": "disabled_by_agent_resolver_and_bridge_policy",
+        "scope": "direct provider IP+port and internal MCP, not TLS path allowlist",
+        "execution_topology": "two-agents-shared-mcp"
+      },
+      {
+        "network_policy": "native-provider-ipv4-https-and-mcp",
+        "provider_hosts": [
+          "chatgpt.com",
+          "auth.openai.com"
+        ],
+        "egress_sha256": "b131f0b8f48b40f15b51f73ee0f67f1b7c1f9d6852f8f16debd4bd2ad0849d93",
+        "external_dns": "disabled_by_agent_resolver_and_bridge_policy",
+        "scope": "direct provider IP+port and internal MCP, not TLS path allowlist",
+        "execution_topology": "two-agents-shared-mcp"
+      }
+    ],
+    "harness": "simple-agent",
+    "harness_version": "1.8.0",
+    "model": "gpt-6.2-sol",
+    "returned_model": "gpt-6.2-sol",
+    "server_revision": null,
+    "auth_mode": "subscription_oauth",
+    "provider_usage": {
+      "cache_hit_responses": 1218,
+      "cache_metered_input_tokens": 14094741,
+      "cache_metered_responses": 1320,
+      "cache_missing_responses": 0,
+      "cache_request_hit_rate": 0.9227272727272727,
+      "cache_token_hit_rate": 0.7080370614827189,
+      "cached_input_tokens": 9979599,
+      "http_requests": 1320,
+      "http_status_counts": {
+        "200": 1320
+      },
+      "incomplete_responses": 0,
+      "input_tokens_reported": 14094741,
+      "missing_terminal_responses": 0,
+      "models": [
+        "gpt-6.2-sol"
+      ],
+      "output_tokens_reported": 242993,
+      "successful_http_without_terminal": 0,
+      "terminal_responses": 1320
+    },
+    "infrastructure_attempt_count": 1,
+    "infrastructure_attempt_usage": {
+      "cache_hit_responses": 1,
+      "cache_metered_input_tokens": 5048,
+      "cache_metered_responses": 1,
+      "cache_missing_responses": 0,
+      "cache_request_hit_rate": 1.0,
+      "cache_token_hit_rate": 0.6085578446909667,
+      "cached_input_tokens": 3072,
+      "http_requests": 1,
+      "http_status_counts": {
+        "200": 1
+      },
+      "incomplete_responses": 0,
+      "input_tokens_reported": 5048,
+      "missing_terminal_responses": 0,
+      "models": [
+        "gpt-6.2-sol"
+      ],
+      "output_tokens_reported": 78,
+      "successful_http_without_terminal": 0,
+      "terminal_responses": 1
+    },
+    "execution_commits": [
+      "11ec9116469548df60a78fe5c9cf96de77dbd673",
+      "d1e9152fb60a044290f06516937643af13c9cab5"
+    ],
+    "resources": {
+      "selected_200_exact_agent_cpu": 1,
+      "selected_200_exact_agent_memory_bytes": 6442450944,
+      "selected_200_exact_mcp_cpu": 2,
+      "selected_200_exact_mcp_memory_bytes": 8589934592,
+      "selected_swap_zero": true,
+      "same_participant_and_shared_mcp_images": true,
+      "same_physical_shared_mcp": true,
+      "sources": [
+        {
+          "job": "copy_trading_zeroshot-c188de3942c0",
+          "selected_receipts": 121,
+          "whole_job_resource_receipts": 122,
+          "whole_job_expected": 200,
+          "whole_job_flag": false,
+          "resource_sha256": "fcfb7b6583f588284d8167a2aa57a81df6a68a2900f50d41e4e5ad9a97216a90"
+        },
+        {
+          "job": "copy_trading_zeroshot-4e0a9c78c87d",
+          "selected_receipts": 79,
+          "whole_job_resource_receipts": 79,
+          "whole_job_expected": 79,
+          "whole_job_flag": true,
+          "resource_sha256": "98ebd9db68125670a38873ceb51c06501898650f155700d24f0186a2a34d1f95"
+        }
+      ]
+    }
+  },
+  "foregone_replay": {
+    "skipped_profitable_cases": 45,
+    "skipped_losing_cases": 56,
+    "skipped_flat_cases": 0,
+    "missed_positive_pnl_usd": 37.77231286834148,
+    "avoided_negative_pnl_usd": 30.137605225099552,
+    "foregone_gross_buy_usd": 172.96686186630058,
+    "pnl_difference_vs_all_follow_usd": -7.634707643241928
+  },
+  "same_roster_all_follow": {
+    "scored_cases": 200,
+    "followed_cases": 200,
+    "gross_buy_usd": 402.4580558179832,
+    "realized_pnl_usd": 29.171244880371233,
+    "return_pct": 7.2482695919905495,
+    "profitable_cases": 92,
+    "losing_cases": 106,
+    "flat_cases": 2
+  },
+  "trace_summary": {
+    "selected_inference_and_evaluator_boolean_matches": 200,
+    "mcp_case_count": 200,
+    "completed_mcp_tool_calls": 2402,
+    "mcp_tool_counts": {
+      "timing_entry_context": 214,
+      "wallet_rolling_returns": 212,
+      "token_market_summary": 208,
+      "token_early_buy_signals": 162,
+      "wallet_closed_projects": 306,
+      "wallet_history": 345,
+      "token_gradual_bundle_evidence": 147,
+      "wallet_open_positions": 89,
+      "token_bump_evidence": 139,
+      "token_history": 144,
+      "token_replies": 67,
+      "token_comment_bot": 60,
+      "token_metadata": 51,
+      "token_ohlcv": 139,
+      "timing_amount_quantity": 31,
+      "token_launches": 70,
+      "token_transfers": 18
+    },
+    "query_artifact_receipts": 1108,
+    "query_artifact_case_count": 198,
+    "query_artifact_tool_counts": {
+      "wallet_closed_projects": 306,
+      "wallet_history": 345,
+      "wallet_open_positions": 89,
+      "token_history": 144,
+      "token_replies": 67,
+      "token_ohlcv": 139,
+      "token_transfers": 18
+    },
+    "local_case_count": 187,
+    "local_calls": 569,
+    "matched_local_tool_results": 569,
+    "local_tool_counts": {
+      "local_shell": 569
+    },
+    "local_tool_errors": {
+      "local_shell": 13
+    },
+    "local_query_path_case_count": null,
+    "python_case_count": 187,
+    "python_calls": 484,
+    "kline_case_count": 129,
+    "kline_calls": 139,
+    "longest_same_decision_streak": 7,
+    "longest_no_local_streak": 2,
+    "longest_no_mcp_streak": 0,
+    "local_literal_path_observation": "Simple native command body retained as shape/digest, literal query linkage unobserved.",
+    "read_shaped_calls": 446,
+    "read_shaped_cases": 187,
+    "read_shaped_and_query_artifact_same_case": 187,
+    "local_shell_exit_codes": {
+      "0": 556,
+      "1": 12,
+      "2": 1
+    },
+    "local_nonzero_case_count": 12
+  },
+  "recovery": {
+    "selected_count_original": 121,
+    "selected_count_resumed": 79,
+    "original_job": "copy_trading_zeroshot-c188de3942c0",
+    "resumed_job": "copy_trading_zeroshot-4e0a9c78c87d",
+    "selected_execution_commit_counts": {
+      "d1e9152fb60a044290f06516937643af13c9cab5": 121,
+      "11ec9116469548df60a78fe5c9cf96de77dbd673": 79
+    },
+    "participant_source_commit": "d1e9152fb60a044290f06516937643af13c9cab5",
+    "participant_source_sha256": "a5268242dd3d6ed382f662c16503cdd1ad9a62c3330205561571ce813cf2b16e",
+    "participant_image_id": "sha256:729fdb461bbeb19e06b0ed7f0851a6d0c0ec0a0fdcfe1a3ca1d7ec3f2e744274",
+    "shared_mcp_source_commit": "7f4726d55d34fc1e7b481d303f9ac233b6d7f209",
+    "shared_mcp_image_id": "sha256:73d2aa1d96bf0d49280416822057e27c93d9157dd8de550ecf1856ae5c120de9",
+    "before_agent_canceled_item": 123,
+    "canceled_attempt_meter_present": false,
+    "invalidated_before_submission": {
+      "item": 122,
+      "reason": "native_tool_transport_read_error_after_completed_provider",
+      "review_sha256": "a7996472d789daa0342a4fd02cc7970cafb6b32d96e9e06ddca7e1b5ad3eaf1e",
+      "observed_agent_seconds": 6.85689,
+      "metered_input_tokens": 5048,
+      "metered_cached_input_tokens": 3072,
+      "metered_output_tokens": 78,
+      "native_http_200": 1
+    },
+    "selected_native_http_status_counts": {
+      "200": 1320
+    },
+    "scope": "Only original accepted 121 plus missing 79 resumed are official primary scores. One original #122 reviewed infrastructure attempt invalidated before any submission, separate consumed metering; #123 canceled before Agent and provider, no fabricated time or usage. Original participant image and shared evaluator preserved."
+  },
+  "cost": {
+    "base_known_infrastructure_usd": 0.0050392,
+    "base_known_all_consumed_usd": 11.6632131,
+    "rates_usd_per_million": {
+      "uncached_input": 2,
+      "cached_input": 0.1,
+      "output": 10
+    },
+    "rate_observation_date": "2026-12-12",
+    "rate_source": "https://developers.openai.com/api/docs/models/gpt-6.2-sol",
+    "reference_rates_sha256": "13feb85b20d146751535492fee3e690dbda199be301d24ac0375eea3beab20ae",
+    "base_selected_usd": 11.6581739,
+    "base_per_task_usd": 0.0582908695,
+    "max_metered_input_per_request": 34908,
+    "scope": "Base reference API equivalent on measured successful terminal responses; rejected-request usage and cache-write TTL unobserved, not an actual subscription bill. No long-context requests."
+  },
+  "schema": "memebench-zeroshot-native-direct-report-v1",
+  "seed": 42,
+  "count": 200,
+  "model": "gpt-6.2-sol",
+  "harness": "simple-agent",
+  "reasoning_effort": "medium",
+  "dataset": {
+    "ref": "takiwang/memebench",
+    "version": 1,
+    "task": {
+      "ref": "takiwang/memebench-copytrading-task",
+      "version": 1
+    }
+  },
+  "cohort_sha256": "8a0d4213a4d455ad7e883f902b3101816e953be36357193aa5abe0f64161cf51",
+  "report_analyzer_commit": "ce8829f852ab9689d95ea243f900ebe5a50ab25a",
+  "experiment_reuse": {
+    "question": "Q3",
+    "arm": "sol",
+    "scope": "Reuse the same exact full evidence Simple v5 ZeroShot benchmark result. No duplicate inference."
+  },
+  "resource_snapshots": {
+    "same_physical_shared_mcp": true,
+    "snapshots": [
+      {
+        "utc": "2026-12-25T16:45:55.596238+00:00",
+        "sha256": "4555c5ec294ecff573c9dba22a23bd16ee8b43997ab1571557d44810a0512cd9",
+        "memory_current_bytes": 8464605184,
+        "memory_peak_bytes": 8589950976,
+        "memory_max_bytes": 8589934592,
+        "memory_swap_current_bytes": 0,
+        "memory_max_events": 207074,
+        "oom_events": 0,
+        "oom_kill_events": 0,
+        "memory_pressure_full_seconds_cumulative": 61.765731,
+        "io_pressure_full_seconds_cumulative": 229.625458,
+        "cpu_periods": 139054,
+        "cpu_throttled_periods": 3713,
+        "cpu_throttled_seconds_cumulative": 461.366112,
+        "cpu_throttled_period_fraction": 0.026701856832597407
+      },
+      {
+        "utc": "2026-12-25T18:22:49.918248+00:00",
+        "sha256": "ec688fe53f1f81ea2ceb4b39d906308acb2f3aeacfac1b62432a41275be264d2",
+        "memory_current_bytes": 4934508544,
+        "memory_peak_bytes": 8589955072,
+        "memory_max_bytes": 8589934592,
+        "memory_swap_current_bytes": 0,
+        "memory_max_events": 263912,
+        "oom_events": 0,
+        "oom_kill_events": 0,
+        "memory_pressure_full_seconds_cumulative": 80.578194,
+        "io_pressure_full_seconds_cumulative": 274.126503,
+        "cpu_periods": 174975,
+        "cpu_throttled_periods": 4753,
+        "cpu_throttled_seconds_cumulative": 596.246496,
+        "cpu_throttled_period_fraction": 0.02716388055436491
+      },
+      {
+        "utc": "2026-12-25T18:23:29.947854+00:00",
+        "sha256": "3628185a53816cdec709ca9870e81196e426bfa0e1dd1ed6cdbff812c1229bd3",
+        "memory_current_bytes": 4911767552,
+        "memory_peak_bytes": 8589955072,
+        "memory_max_bytes": 8589934592,
+        "memory_swap_current_bytes": 0,
+        "memory_max_events": 263912,
+        "oom_events": 0,
+        "oom_kill_events": 0,
+        "memory_pressure_full_seconds_cumulative": 80.578194,
+        "io_pressure_full_seconds_cumulative": 274.127774,
+        "cpu_periods": 175115,
+        "cpu_throttled_periods": 4753,
+        "cpu_throttled_seconds_cumulative": 596.246496,
+        "cpu_throttled_period_fraction": 0.027142163720983353
+      }
+    ],
+    "scope": "Instantaneous and lifetime cumulative cgroup samples. Resource-pressure counters not per-question attribution; observed cap events and no sampled OOM/OOM-kill; no causal inference for transport fault."
+  }
+}

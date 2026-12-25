@@ -220,6 +220,10 @@
 !/copy_trading_zeroshot/native-direct-pnl-v5-astra-pi-seed42-200.json
 !/copy_trading_zeroshot/native-direct-pnl-v5-astra-codex-seed42-200.md
 !/copy_trading_zeroshot/native-direct-pnl-v5-astra-codex-seed42-200.json
+!/copy_trading_zeroshot/native-direct-pnl-v5-sol-pi-seed42-200.md
+!/copy_trading_zeroshot/native-direct-pnl-v5-sol-pi-seed42-200.json
+!/copy_trading_zeroshot/native-direct-pnl-v5-sol-simple-seed42-200.md
+!/copy_trading_zeroshot/native-direct-pnl-v5-sol-simple-seed42-200.json
 
 # Step-5 direct Responses profiles (runtime key is never tracked).
 !/copy_trading_zeroshot/simple-agent+Step-5-Medium/

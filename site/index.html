@@ -400,6 +400,36 @@
           <p class="cost-explainer">Short-context base reference rates on SDK turn aggregates, not a subscription bill; individual wire request lengths/HTTP status and cache-write TTL fees are unobserved.</p>
           <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-astra-codex-seed42-200.md">View report<span class="sr"> for Codex + GPT-6.3 Astra ZeroShot</span></a>
         </article>
+        <article data-task="ZeroShot" data-protocol="harbor-direct-pnl-v5" data-cases="200" data-arm="pi-agent-session+GPT-6.2-Sol-Medium+ZeroShot-PnL-v5-Direct" data-copied="91" data-invested="187.34856103148968" data-pnl="27.249863320556745" data-roi="14.545008069731889" data-currency="USD" data-cost="9.2215052" data-time="53.67466848" data-time-n="200" data-time-scope="agent-accepted">
+          <h3>Pi</h3>
+          <p>GPT-6.2 Sol · Medium</p>
+          <dl>
+            <div class="primary-stat positive"><dt>Realized P&amp;L</dt><dd>+$27.25</dd></div>
+            <div class="primary-stat positive"><dt>ROI</dt><dd>+14.55%</dd></div>
+            <div><dt>Copies</dt><dd>91 (45.5%)</dd></div>
+            <div><dt>Capital</dt><dd>$187.35</dd></div>
+            <div><dt>Cost/task</dt><dd>4.611¢</dd></div>
+            <div><dt>Time/task</dt><dd>53.67 s</dd></div>
+          </dl>
+          <p class="time-explainer">All 200 answered; no timeout or no-answer. Mean native Agent phase, setup/verifier excluded.</p>
+          <p class="cost-explainer">Base reference API rates on selected measured terminal tokens, not a subscription bill; rejected-request usage and cache-write TTL fees unobserved.</p>
+          <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-sol-pi-seed42-200.md">View report<span class="sr"> for Pi + GPT-6.2 Sol ZeroShot</span></a>
+        </article>
+        <article data-task="ZeroShot" data-protocol="harbor-direct-pnl-v5" data-cases="200" data-arm="simple-agent+GPT-6.2-Sol-Medium+ZeroShot-PnL-v5-Direct" data-copied="99" data-invested="229.49119395168265" data-pnl="21.536537237129306" data-roi="9.384472173543895" data-currency="USD" data-cost="11.6581739" data-time="55.78487652" data-time-n="200" data-time-scope="agent-accepted">
+          <h3>Simple Agent</h3>
+          <p>GPT-6.2 Sol · Medium</p>
+          <dl>
+            <div class="primary-stat positive"><dt>Realized P&amp;L</dt><dd>+$21.54</dd></div>
+            <div class="primary-stat positive"><dt>ROI</dt><dd>+9.38%</dd></div>
+            <div><dt>Copies</dt><dd>99 (49.5%)</dd></div>
+            <div><dt>Capital</dt><dd>$229.49</dd></div>
+            <div><dt>Cost/task</dt><dd>5.829¢</dd></div>
+            <div><dt>Time/task</dt><dd>55.78 s</dd></div>
+          </dl>
+          <p class="time-explainer">All 200 answered (121 original + 79 resumed). One reviewed unsubmitted infrastructure attempt metered separately; setup/verifier excluded.</p>
+          <p class="cost-explainer">Base reference API rates on selected measured terminal tokens, not a subscription bill; rejected-request usage and cache-write TTL fees unobserved.</p>
+          <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-sol-simple-seed42-200.md">View report<span class="sr"> for Simple Agent + GPT-6.2 Sol ZeroShot</span></a>
+        </article>
         <article data-task="Modeling" data-protocol="harbor-direct-pnl-v6-dynamic-t" data-cases="200" data-arm="simple-agent+GPT-6-Luna-Medium+Modeling-PnL-v6-Dynamic-T" data-copied="0" data-invested="0" data-pnl="0" data-roi="" data-currency="USD" data-cost="0.23062758" data-time="3.33100013625" data-total-time-per-task="3.39087223389" data-total-seconds="678.174446778" data-time-n="200" data-time-scope="live-only" data-fit-seconds="11.974419528" data-live-seconds="666.20002725">
           <h3>Simple Agent</h3>
           <p>GPT-6 Luna · Medium</p>
