@@ -60,10 +60,14 @@ class FullProjection(unittest.TestCase):
 class ExactCondition(unittest.TestCase):
     def test_frozen_code_and_images_remain_strict(self):
         identity = {"source_sha256": "source", "mcp_source_sha256": "mcp", "agent_image_id": "image",
-                    "evidence_projection": "full", "commit": "commit-a", "roster_sha256": "document-a"}
-        runs = [{"identity": identity | {"commit": f"commit-{i}", "roster_sha256": f"document-{i}"},
+                    "evidence_projection": "full", "commit": "commit-a", "roster_sha256": "document-a",
+                    "dataset":{"task":{"version":2}},"roster_origin":"mcp-server",
+                    "server_roster_admission_sha256":"proof-a"}
+        runs = [{"identity": identity | {"commit": f"commit-{i}", "roster_sha256": f"document-{i}",
+                                         "server_roster_admission_sha256":f"proof-{i}"},
                  "cases": ["same case"]} for i in range(3)]
-        keys = ("source_sha256", "mcp_source_sha256", "agent_image_id", "evidence_projection")
+        keys = ("source_sha256", "mcp_source_sha256", "agent_image_id", "evidence_projection",
+                "dataset","roster_origin")
         q4.verify_frozen_identities(runs, identity, keys)
         for key in keys:
             with self.subTest(key=key):
@@ -126,7 +130,17 @@ class NativeExecution(unittest.TestCase):
             put(job/"private/mcp-evidence/lane-config.json", lane | {"MEME_SIZE":"200"})
             with self.assertRaisesRegex(ValueError,"lane/roster binding"):
                 validate()
-            put(job/"private/mcp-evidence/lane-config.json", lane)
+            # New actual server-owned roster is written by the evaluator
+            # after lane-config serialization, so its initial digest is empty.
+            plan["roster_origin"]="mcp-server"
+            server_lane=lane|{"MEME_ROSTER_ORIGIN":"server","MEME_ROSTER_SHA256":"",
+                              "MEME_MCP_ROSTER_DIR":f"/jobs/{rel}/roster"}
+            put(job/"private/mcp-evidence/lane-config.json",server_lane)
+            validate()
+            put(job/"private/mcp-evidence/lane-config.json",server_lane|{"MEME_MCP_ROSTER_DIR":f"/input/jobs/{rel}/roster"})
+            with self.assertRaisesRegex(ValueError,"lane/roster binding"):
+                validate()
+            put(job/"private/mcp-evidence/lane-config.json",server_lane)
             resources["services"]["main"]["kernel_cgroup"] = None
             put(job/"resources.json",resources)
             with self.assertRaisesRegex(ValueError,"resources differ"):
@@ -212,27 +226,90 @@ class TaskCohort(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError,"Wrong real cohort"):
                     q4.freeze_identity(job,task,config)
 
-    def test_task_specific_metadata_pack_preserves_zeroshot_pin(self):
+    def test_versioned_parquet_proof_preserves_zeroshot_pin(self):
         model=q4.DESIGN["conditions"][self.modeling]
         zproof=q4.DESIGN["signal_metadata_proof_sha256"]
+        mproof=model["signal_metadata_proof_sha256"]
         policy=q4.DESIGN["signal_identity_policy"]
         self.assertEqual(q4.design_value(self.zero,"signal_metadata_proof_sha256"),zproof)
-        plan={"commit":"participant-source","mcp_image_source_commit":"actual-mcp-source",
+        self.assertEqual(q4.design_value(self.zero,"dataset")["task"]["version"],1)
+        self.assertEqual(model["dataset"]["task"]["version"],2)
+        self.assertEqual(mproof,"4f367588460616b7f276da68ecbbdaa1fe8e46c8b282a2bd050093b1d97d7699")
+        zero={"commit":"participant-source","mcp_image_source_commit":"actual-mcp-source",
               "signal_identity_policy":policy,"signal_metadata_proof_sha256":zproof}
-        with patch.dict(model,{"signal_metadata_proof_sha256":None}):
-            with self.assertRaisesRegex(ValueError,"proof pack is not frozen"):
-                q4.verify_signal_metadata(self.modeling,plan,plan)
-        # Model-specific proof override; actual manifest is not mutated.
-        proof=sha256(b"verified extended metadata").hexdigest()
-        with patch.dict(model,{"signal_metadata_proof_sha256":proof}), patch.object(q4,"source_bytes",return_value=b"verified extended metadata") as source:
-            exact=plan|{"signal_metadata_proof_sha256":proof}
-            q4.verify_signal_metadata(self.modeling,exact,exact)
-            source.assert_called_once_with("actual-mcp-source",q4.DESIGN["signal_metadata_proof_path"])
+        model_plan=zero|{"signal_metadata_proof_sha256":mproof,"dataset":model["dataset"]}
+        with patch.object(q4,"source_bytes") as source:
+            q4.verify_signal_metadata(self.modeling,model_plan,model_plan)
+            source.assert_not_called() # No V2 private JSON/Git proof pack.
+            with self.assertRaisesRegex(ValueError,"exact numbered task dataset"):
+                q4.verify_signal_metadata(self.modeling,model_plan|{"dataset":q4.DESIGN["dataset"]},model_plan)
             with self.assertRaisesRegex(ValueError,"frozen task condition"):
-                q4.verify_signal_metadata(self.modeling,plan,plan)
+                q4.verify_signal_metadata(self.modeling,model_plan,zero)
             with self.assertRaisesRegex(ValueError,"frozen task condition"):
-                q4.verify_signal_metadata(self.zero,exact,exact)
+                q4.verify_signal_metadata(self.zero,model_plan,model_plan)
+        # Real historical V1 proof still bound to the immutable MCP Git bytes.
+        with patch.object(q4,"source_bytes",return_value=b"wrong V1 proof"):
+            with self.assertRaisesRegex(ValueError,"proof pack bytes differ"):
+                q4.verify_signal_metadata(self.zero,zero,zero)
         self.assertEqual(q4.design_value(self.zero,"signal_metadata_proof_sha256"),zproof)
+
+    def test_task_mount_exact_release_and_digest(self):
+        shared=Path("shared")
+        examples=Path("examples")
+        from tasks.copy_trading_zeroshot import release
+        m=q4.DESIGN["conditions"][self.modeling]
+        def identity(v):
+            d=q4.DESIGN["dataset"]
+            return d|{"task":d["task"]|{"version":v}}
+        with patch.object(q4,"dataset_identity",side_effect=identity), patch.object(release,"EXAMPLES_V2_SHA256",m["signal_metadata_proof_sha256"],create=True):
+            for task,version in ((self.zero,1),(self.modeling,2)):
+                with patch.object(q4,"verify_files",return_value=version) as verify:
+                    self.assertEqual(q4.verify_task_mount(task,shared,examples),version)
+                    verify.assert_called_once_with(shared,examples)
+                with patch.object(q4,"verify_files",return_value=3-version):
+                    with self.assertRaisesRegex(ValueError,"exact Q4 task release"):
+                        q4.verify_task_mount(task,shared,examples)
+            with patch.object(q4,"verify_files",return_value=2), patch.object(release,"EXAMPLES_V2_SHA256","wrong"):
+                with self.assertRaisesRegex(ValueError,"full-file digest differs"):
+                    q4.verify_task_mount(self.modeling,shared,examples)
+
+    def test_actual_server_roster_admission_and_tamper_rejection(self):
+        # Use the actual shared native verifier accepting the immutable
+        # server-written roster and admission. This is not a new runner.
+        for task in (self.zero,self.modeling):
+            with self.subTest(task=task),TemporaryDirectory() as td:
+                job=Path(td)
+                zero=task==self.zero
+                size=q4.design_value(task,"size")
+                dataset=q4.design_value(task,"dataset")
+                commit=q4.DESIGN.get("server_roster_source_commit") or subprocess.check_output(
+                    ["git","rev-parse","HEAD"],cwd=q4.ROOT,text=True).strip()
+                identity_key="queue_sha256" if zero else "ordered_identity_sha256"
+                roster={"commit" if zero else "canonical_commit":commit,"seed":42,"size":size,
+                        "paper_only" if zero else "paper_sample":True,"dataset":dataset,
+                        identity_key:"b"*64,"cases":[{"ordinal":i} for i in range(1,size+1)]}
+                roster_path=job/("private/roster.json" if zero else "private/roster/roster.json")
+                evidence=job/"private/mcp-evidence"
+                put(roster_path,roster)
+                roster_hash=sha256(roster_path.read_bytes()).hexdigest()
+                admission={"schema":"memebench-server-roster-v1","origin":"mcp-server","task":task,
+                           "commit":commit,"seed":42,"size":size,"paper_sample":True,"dataset":dataset,
+                           "roster_sha256":roster_hash,"ordered_identity_sha256":"b"*64,"identity_field":identity_key}
+                put(evidence/"roster-admission.json",admission)
+                put(evidence/"lane-config.json",{"MEME_ROSTER_ORIGIN":"server","MEME_ROSTER_COMMIT":commit})
+                digest=sha256((evidence/"roster-admission.json").read_bytes()).hexdigest()
+                plan={"commit":commit,"roster_origin":"mcp-server","roster_sha256":roster_hash,
+                      "dataset":dataset,"server_roster_admission_sha256":digest}
+                receipt={"server_roster_admission_sha256":digest}
+                self.assertEqual(q4.verify_server_roster(task,job,plan,receipt,roster),
+                                 {"roster_origin":"mcp-server","server_roster_admission_sha256":digest})
+                with self.assertRaisesRegex(ValueError,"admission or input dataset differs"):
+                    q4.verify_server_roster(task,job,plan,receipt|{"server_roster_admission_sha256":"bad"},roster)
+                with self.assertRaisesRegex(ValueError,"Missing actual MCP server"):
+                    q4.verify_server_roster(task,job,plan|{"roster_origin":None},receipt,roster)
+                put(evidence/"roster-admission.json",admission|{"size":size+1})
+                with self.assertRaisesRegex(ValueError,"admission digest or cohort changed"):
+                    q4.verify_server_roster(task,job,plan,receipt,roster)
 
     def test_exact_modeling_roster_and_reference(self):
         m=q4.DESIGN["conditions"][self.modeling]

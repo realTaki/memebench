@@ -9,13 +9,15 @@ between models or Harnesses.
 [manifest.json](manifest.json) records the owner-approved design: Luna Medium
 with Simple, Pi and Codex SDK, separately on ZeroShot and Modeling. Each of the
 six model/Harness/task combinations has **three** genuinely independent runs
-on its own fixed seed-42 paper cohort (the two pinned private V1 datasets).
-ZeroShot retains **200 questions per repetition**. Modeling now uses **500**
+on its own fixed seed-42 paper cohort. Both use the pinned shared [V1](https://www.kaggle.com/datasets/takiwang/memebench/versions/1) data.
+ZeroShot retains **200 questions per repetition** on the original [task V1](https://www.kaggle.com/datasets/takiwang/memebench-copytrading-task/versions/1). Modeling uses **500**
 questions per repetition, a 30-minute fresh fit and 250 minutes of shared live
-time (15,000 seconds). Never mix the two task cohorts.
+time (15,000 seconds) on the verified numbered [task V2](https://www.kaggle.com/datasets/takiwang/memebench-copytrading-task/versions/2). Never mix the two task cohorts.
 Both tasks use the verified launch-time metadata policy. ZeroShot retains its
-existing v5 proof-pack pin; the 500-question Modeling proof pack is a separate
-qualified pin, not presumed equivalent until verified. ZeroShot uses
+existing v5 proof-pack pin. Modeling V2 stores initial metadata in the versioned
+Parquet itself, with the [verified full-file SHA-256](../../docs/kaggle-task-metadata-v2/verification.json)
+`4f367588460616b7f276da68ecbbdaa1fe8e46c8b282a2bd050093b1d97d7699`.
+No roster-specific proof sidecar is required for V2. ZeroShot uses
 `local-query-artifact-native-direct-pnl-v5` and
 `paper-aligned-copy-pnl-v5-zeroshot-initial-metadata`; Modeling uses
 `local-query-artifact-native-direct-pnl-v6-modeling-dynamic-t` and
@@ -25,8 +27,8 @@ summaries are returned through MCP, while detailed history remains in local
 files. Modeling advances history to each issued signal's time/block after its
 seeded fit cutoff and uses chronological as-of keyset pagination
 (`asof-time-ordered-keyset-v1`) for history pages. The manifest pins both prompts/templates (including
-rendered seed-42/N500 Modeling) and the exact evaluator-only historical
-launch proof pack.
+rendered seed-42/N500 Modeling), release identity and the corresponding exact
+metadata proof (original V1 pack or actual V2 Parquet digest).
 
 Budget **18 independent groups**: nine ZeroShot groups (1,800 questions)
 and nine Modeling groups (4,500 questions). The existing 200-question Modeling
@@ -60,25 +62,35 @@ Use the clean participant archive and native session logger in each task's
 qualified source recorded in the manifest. ZeroShot v5 retains `ffda4eb`
 (runtime and proof pack from `5821bf7`) from the paired native no-model
 qualification. The earlier Modeling pagination source `01036a3` qualified
-the v6 protocol, not the new 500-question execution condition. Modeling's
-minimum execution/effective MCP sources and proof-pack digest in the manifest
-remain null until actual no-model 500-question
-native qualification verifies the new roster/prompt/time condition and the
-immutable source pins are recorded separately; the analyzer refuses Modeling admission before
-that evidence exists. The minimum source is not a claimed live receipt:
-freeze each combination's actual qualified execution and
-MCP source from its launch receipts, with the same artifact contract for all
-repeats. Freeze the actual signal identity policy and proof-pack SHA-256
-from the evaluator image; it must match the committed pack bytes and native
-job plan, receipt and published aggregate provenance. No raw proof records
-need to appear in the Q4 report.
+the v6 protocol, not the new 500-question execution condition. The numbered
+V2 data release is now independently verified, including every original
+row and initial metadata field's as-of legality. The actual dual-lane native
+no-model qualification at `eb9d40ba230a145dbc68583b16a49c53f34d23f5`
+verified Modeling's 500-question V2 and ZeroShot's original 200-question V1
+server-owned roster/prompt/time conditions. The manifest records both exact
+qualification plan, admission and roster digests and sets the minimum
+Modeling execution and effective MCP sources to that qualified commit.
+ZeroShot's original V1 dataset, cohort, proof and minimum source stay intact;
+new source at or after the server-roster transition requires its actual
+server admission. The minimum source is not a completed model run or Q4
+repetition: freeze each combination's
+actual qualified execution and MCP source from its launch receipts, and use
+the same artifact contract for all repeats. Freeze the actual signal identity
+policy and metadata digest, matching the native job plan, receipt, and
+published aggregate where applicable. ZeroShot V1 uses the original committed
+pack bytes. Modeling V2 requires the exact official Parquet and full digest
+checked by the canonical release verifier, not a Git JSON file. The independent
+MCP server roster admission also binds the actual cohort, source, input release
+and roster SHA; its individual digest may vary per run with the source stamp
+while the stable ordered identity and treatment must remain exact. No raw proof
+records need to appear in the Q4 report.
 ZeroShot writes one visible session log per case
 (`private/agent-telemetry/case-*/session.jsonl`); Modeling writes one
 fit/live session log (`private/session.jsonl`). The native job retention
 receipt records the selected pattern. A timeout can have a partial log;
 that does not change its task score.
 A core run with a different prompt, model, code, evidence projection, roster,
-identity policy/proof pack, logging/participant archive condition or execution
+identity policy/metadata proof, logging/participant archive condition or execution
 condition is not R1.
 Modeling must use the same seeded fit cutoff/ordered live signals each time,
 perform a new fit, and advance history to each issued signal boundary. The
@@ -100,9 +112,13 @@ Reuse the existing `benchmarks/<task>/<model+Harness>/` profile and its canonica
 `tasks/_harbor/run.py` entry unchanged. Do not construct a Q4 runner or add
 artificial strategy/tool limits. Use `--seed 42 --size 200 --paper-sample`
 for ZeroShot or `--seed 42 --size 500 --paper-sample` for Modeling, with
-the pinned dataset mounts. A no-model `--dry-run` before start
-provides the real task descriptors, prompt digest and roster commitment. Run
-each approved repetition with a separate native job directory. Record its
+shared V1 and the exact respective task examples V1 or V2 mount (the native
+entry accepts `--examples-version 1` or `--examples-version 2` to declare
+the expected version). An offline `--dry-run` verifies descriptors and
+prompt; `--dry-run --qualify-server-roster` verifies actual native MCP-owned
+admission when the shared capacity is available. Do not treat an offline
+host-generated descriptor as the actual server admission. Run each approved
+repetition with a separate native job directory. Record its
 actual job ID, fresh-context/workspace/MCP evidence, peer overlap, and whether
 R1 is a previously completed exact core run. A timeout or no-answer remains a
 measured status; unresolved infrastructure failures/incomplete Modeling are
@@ -118,7 +134,8 @@ contains `configuration` (manifest path), `seed`, task-specific `size`,
 `task_instruction_sha256`, `ordered_identity_sha256` (ZeroShot
 `queue_sha256`; Modeling its named ordered digest), `execution_topology`
 (`two-agents-shared-mcp` with the actual coordinator receipt), `network_policy`,
-`signal_identity_policy` and `signal_metadata_proof_sha256`,
+`signal_identity_policy` and `signal_metadata_proof_sha256`, the exact `dataset` object and
+`roster_origin` (fresh server-owned runs use `mcp-server`),
 `evidence_projection` (must be `full`), `evidence_projection_sha256`,
 `agent_image_id`, `mcp_image_id` and `resource_condition` (actual
 native resource host fields), plus for Modeling
@@ -138,7 +155,7 @@ native `result.json`, the peer plan and actual shared MCP resource receipts;
 do not invent a peer's finish time if its native job has not closed.
 Different peer job IDs and overlap durations are allowed under the same
 predeclared configuration. Independent trial/container IDs, actual images,
-private evaluator lane paths, and Modeling fit/live clock receipts are checked
+private evaluator lane paths, individual server-roster admission digests, and Modeling fit/live clock receipts are checked
 against the original artifacts instead of relying only on operator booleans.
 Do not include credentials or raw conversation or data in this record.
 
@@ -148,7 +165,10 @@ Use existing native batch results, private decision ledgers and matching
 trusted roster. Run `python experiments/Q4-repeatability/test_analysis.py` for the offline
 condition-admission regressions. The analysis validates their identity and calls the same
 `score_run.replay_metrics` scorer for every repetition and an all-follow
-counterfactual over the exact cohort. It does not call a model.
+counterfactual over the exact cohort. It does not call a model. For Modeling use `--task copy_trading_modeling`
+and point `--examples` to the verified V2 directory; the analyzer rejects a
+V1 Modeling mount, a V2 ZeroShot mount, and missing or altered server roster
+admission on the new execution path.
 
 ```sh
 # Use existing Harbor Python environment with pyarrow.

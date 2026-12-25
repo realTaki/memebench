@@ -97,13 +97,20 @@ def verify_prompt(task, plan):
 
 
 def verify_signal_metadata(task, plan, receipt):
-    """Bind the issued metadata to the immutable evaluator proof pack."""
+    """Bind issued metadata to its exact release: V1 Git pack or V2 Parquet."""
     policy = design_value(task,"signal_identity_policy")
     proof = design_value(task,"signal_metadata_proof_sha256")
     need(isinstance(proof,str) and len(proof)==64, "Q4 metadata proof pack is not frozen")
     for record in (plan, receipt):
         need(record.get("signal_identity_policy")==policy and record.get("signal_metadata_proof_sha256")==proof,
              "Signal identity policy/proof pack differs from the frozen task condition")
+    if design_value(task,"metadata_proof_kind")=="versioned-examples-parquet":
+        # V2's proof is the actual numbered Parquet byte digest, not a private
+        # source sidecar. verify_task_mount below calls the canonical release
+        # verifier, which reads the full V2 digest before any score replay.
+        need(plan.get("dataset")==design_value(task,"dataset"),
+             "V2 metadata proof requires the exact numbered task dataset")
+        return {"signal_identity_policy":policy, "signal_metadata_proof_sha256":proof}
     # The launcher hashes the immutable pack included in the actual evaluator
     # image; a shared Modeling lane can have a separate service-source pin.
     source = plan.get("mcp_image_source_commit",plan.get("mcp_source_commit",plan["commit"]))
@@ -114,6 +121,54 @@ def verify_signal_metadata(task, plan, receipt):
     need(sha256(raw).hexdigest()==proof, "Pinned evaluator proof pack bytes differ from the task receipt")
     return {"signal_identity_policy":policy, "signal_metadata_proof_sha256":proof}
 
+
+
+def verify_task_mount(task, shared, examples):
+    version = design_value(task,"dataset")["task"]["version"]
+    actual_version = verify_files(shared,examples)
+    need(actual_version==version and dataset_identity(actual_version)==design_value(task,"dataset"),
+         "Mounted dataset is not the exact Q4 task release")
+    if version==2:
+        from tasks.copy_trading_zeroshot.release import EXAMPLES_V2_SHA256
+        need(EXAMPLES_V2_SHA256==design_value(task,"signal_metadata_proof_sha256"),
+             "Canonical V2 full-file digest differs from frozen Q4 proof")
+    return version
+
+
+def verify_server_roster(task, job, plan, receipt, roster):
+    """Verify actual MCP-authored roster and admission; never redraw it."""
+    origin = plan.get("roster_origin")
+    lane, _ = read(job/"private/mcp-evidence/lane-config.json")
+    required = design_value(task,"roster_origin") == "mcp-server"
+    transition = DESIGN.get("server_roster_source_commit")
+    if transition is not None:
+        required = required or subprocess.run(["git","merge-base","--is-ancestor",transition,plan["commit"]],
+                                              cwd=ROOT,check=False).returncode==0
+    if origin != "mcp-server":
+        need(not required and origin is None and plan.get("server_roster_admission_sha256") is None
+             and receipt.get("server_roster_admission_sha256") is None and lane.get("MEME_ROSTER_ORIGIN") is None,
+             "Missing actual MCP server roster admission")
+        return {"roster_origin":"legacy-host"}
+    # The native helper verifies the roster bytes against admission content.
+    # This is the same authority used by the Harbor host and MCP, not a Q4 sampler.
+    from tasks._harbor.server_roster import read_admission
+    zero = task.endswith("zeroshot")
+    binding = roster["commit" if zero else "canonical_commit"]
+    need(binding==plan["commit"] and lane.get("MEME_ROSTER_ORIGIN")=="server"
+         and lane.get("MEME_ROSTER_COMMIT")==binding,
+         "Server roster commit/lane identity differs")
+    env={"MEME_ROSTER_ORIGIN":"server","MEME_ROSTER_COMMIT":binding,
+         "MEME_ROSTER":str(job/"private" if zero else job/"private/roster"),
+         "MEME_JOB_EVIDENCE":str(job/"private/mcp-evidence"),
+         "MEME_SEED":str(DESIGN["seed"]),"MEME_SIZE":str(design_value(task,"size")),
+         "MEME_PAPER_SAMPLE":"1" if DESIGN["paper_sample"] else "0",
+         "MEME_ROSTER_SHA256":plan["roster_sha256"]}
+    proof=read_admission(env,task)
+    digest=env["MEME_SERVER_ROSTER_ADMISSION_SHA256"]
+    need(digest==plan.get("server_roster_admission_sha256")==receipt.get("server_roster_admission_sha256")
+         and proof["dataset"]==roster["dataset"]==plan.get("dataset")==design_value(task,"dataset"),
+         "Server roster admission or input dataset differs")
+    return {"roster_origin":"mcp-server","server_roster_admission_sha256":digest}
 
 
 def verify_full_projection(task, plan, receipt):
@@ -174,13 +229,21 @@ def native_execution(job, task, plan, retention, trial_ids):
          "Missing actual shared coordinator receipt")
     lane, _ = read(job / "private/mcp-evidence/lane-config.json")
     rel = f"{job.parent.name}/{job.name}/private"
+    server_owned=plan.get("roster_origin")=="mcp-server"
+    # A fresh server-owned lane is saved before the sampler writes its roster,
+    # so its config has an empty initial digest and its roster mount is writable
+    # only to the trusted evaluator. The sealed hash is verified separately.
+    roster_path=("/jobs/" if server_owned else "/input/jobs/")+rel+("" if zero else "/roster")
+    lane_hash=lane.get("MEME_ROSTER_SHA256")
+    need((lane_hash in ("",plan["roster_sha256"]) if server_owned else lane_hash==plan["roster_sha256"])
+         and lane.get("MEME_MCP_ROSTER_DIR")==roster_path
+         and (not server_owned or lane.get("MEME_ROSTER_ORIGIN")=="server"),
+         "MCP private lane/roster binding differs")
     need(lane.get("MEME_TASK") == task and lane.get("MEME_PERSISTENT") == ("1" if zero else "0")
          and lane.get("MEME_INPUT_MODE") == "local-release" and lane.get("MEME_SEED") == str(DESIGN["seed"])
          and lane.get("MEME_SIZE") == str(design_value(task,"size")) and lane.get("MEME_PAPER_SAMPLE") == "1"
-         and lane.get("MEME_ROSTER_SHA256") == plan["roster_sha256"]
          and lane.get("MEME_MCP_EVIDENCE_DIR") == f"/jobs/{rel}/mcp-evidence"
-         and lane.get("MEME_MCP_QUERY_DIR") == f"/jobs/{rel}/query-files"
-         and lane.get("MEME_MCP_ROSTER_DIR") == f"/input/jobs/{rel}" + ("" if zero else "/roster"),
+         and lane.get("MEME_MCP_QUERY_DIR") == f"/jobs/{rel}/query-files",
          "MCP private lane/roster binding differs")
     pid_path = job / "private/mcp-evidence/server.pid"
     need(pid_path.is_file() and pid_path.read_text().strip().isdigit() and int(pid_path.read_text().strip()) > 1,
@@ -280,7 +343,8 @@ def verify_peer_policy(peers, policy):
 def verify_frozen_identities(runs, condition, frozen_keys):
     first = runs[0]["identity"]
     need(all(first[k] == condition[k] for k in frozen_keys), "Run differs from the prelaunch freeze")
-    keys = set(first) - {"commit", "mcp_source_commit", "mcp_image_source_commit", "roster_sha256"}
+    keys = set(first) - {"commit", "mcp_source_commit", "mcp_image_source_commit", "roster_sha256",
+                         "server_roster_admission_sha256"}
     need(all(all(r["identity"][k] == first[k] for k in keys) and r["cases"] == runs[0]["cases"] for r in runs),
          "Repetitions differ in source/profile/prompt/roster/model/condition")
 
@@ -390,7 +454,7 @@ def freeze_identity(job, task, config):
         need(all(system.get(k)==common[k] for k in ("signal_identity_policy","signal_metadata_proof_sha256")),
              "ZeroShot published system proof identity disagrees with native receipt")
         need(agg["code_commit"]==plan["commit"] and agg["configuration"]["sha256"]==profile_hash
-             and agg["dataset"]==DESIGN["dataset"] and agg["metrics"]==b["metrics"], "Aggregate provenance mismatch")
+             and agg["dataset"]==design_value(task,"dataset") and agg["metrics"]==b["metrics"], "Aggregate provenance mismatch")
         need(system["harness"]==profile["harness"] and system["requested_model"]==profile["model"]
              and system["reasoning_effort"]==profile["reasoning_effort"]
              and system["auth_mode"]==DESIGN["auth_mode"], "Harness/provider mismatch")
@@ -398,6 +462,9 @@ def freeze_identity(job, task, config):
         need(not b.get("resumed") and not b.get("invalidated_infrastructure_attempts"),
              "Repeatability requires fresh repetitions; preserve a recovered run separately")
         roster, roster_hash=read(job/"private/roster.json")
+        common.update(verify_server_roster(task,job,plan,b,roster))
+        need(common.get("server_roster_admission_sha256")==system.get("server_roster_admission_sha256"),
+             "ZeroShot published server admission differs from native receipt")
         ledger, ledger_hash=read(job/"private/decisions.json")
         need(ledger_hash==b["ledger_sha256"] and roster_hash==plan["roster_sha256"],"Private receipt hash mismatch")
         ordered=roster["queue_sha256"]
@@ -422,6 +489,7 @@ def freeze_identity(job, task, config):
         need(b["provider_identity"]["requested_model"]==profile["model"]
              and b["provider_identity"]["transport"]=="native-direct", "Modeling native provider mismatch")
         roster,roster_hash=read(job/"private/roster/roster.json")
+        common.update(verify_server_roster(task,job,plan,rec,roster))
         need(roster_hash==plan["roster_sha256"]==rec["roster_sha256"],"Modeling roster hash mismatch")
         ledger_path=job/"private/mcp-evidence/ledger/decisions.jsonl"
         raw=ledger_path.read_bytes();ledger_hash=sha256(raw).hexdigest()
@@ -437,8 +505,10 @@ def freeze_identity(job, task, config):
             need(case["ordinal"]==row["ordinal"]==index and sha256(bytes.fromhex(row["sample_id"])).hexdigest()==case["opaque_id_sha256"]
                  and type(row["follow"]) is bool, "Modeling ledger does not match issued case")
             row["status"]="answered"
-    need(roster["dataset"]==DESIGN["dataset"]==dataset_identity() and len(cases)==len(ledger)==size,
-         "Wrong dataset or incomplete ledger")
+    expected_dataset=design_value(task,"dataset")
+    need(roster["dataset"]==expected_dataset and len(cases)==len(ledger)==size,
+         "Wrong task dataset or incomplete ledger")
+    common["dataset"]=expected_dataset
     need(len(set(trials))==len(trials) and len(trials)==(size if task.endswith("zeroshot") else 1),
          "Missing independent native trial identities")
     need(returned is None and profile["harness"]=="codex-sdk"
@@ -527,7 +597,8 @@ def main():
     frozen_keys=("seed","size","paper_sample","profile_sha256","source_sha256","mcp_source_sha256","task_instruction_sha256",
                  "ordered_identity_sha256","execution_topology","network_policy",
                  "signal_identity_policy","signal_metadata_proof_sha256","evidence_projection",
-                 "evidence_projection_sha256","agent_image_id","mcp_image_id","resource_condition")
+                 "evidence_projection_sha256","agent_image_id","mcp_image_id","resource_condition",
+                 "dataset","roster_origin")
     if a.task == "copy_trading_modeling":
         frozen_keys += ("history_policy","history_pagination_policy","mcp_image_source_sha256","mcp_service_source_sha256")
     verify_frozen_identities(runs, condition, frozen_keys)
@@ -546,7 +617,7 @@ def main():
         peers=actual_peer_overlap(a.jobs[i-1].resolve(), r["actual_execution"])
         need(record["peer_overlap"]==peers, "Declared peer overlap differs from actual native job stamps")
         verify_peer_policy(peers, condition["peer_load_policy"])
-    verify_files(a.shared,a.examples)
+    verify_task_mount(a.task,a.shared,a.examples)
     import pyarrow.parquet as pq
     locations=defaultdict(list);rows=[None]*design_value(a.task,"size")
     for i,c in enumerate(runs[0]["cases"]):locations[c["row_group"]].append((i,c["offset"]))

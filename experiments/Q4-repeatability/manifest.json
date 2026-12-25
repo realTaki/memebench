@@ -44,11 +44,10 @@
       "evaluation_protocol": "local-query-artifact-native-direct-pnl-v6-modeling-dynamic-t",
       "task_instruction_version": "paper-aligned-copy-pnl-v6-modeling-dynamic-t",
       "history_policy": "progressive-asof-current-signal-v1",
-      "minimum_execution_source_commit": null,
+      "minimum_execution_source_commit": "eb9d40ba230a145dbc68583b16a49c53f34d23f5",
       "history_pagination_policy": "asof-time-ordered-keyset-v1",
       "size": 500,
-      "qualification_status": "pending_native_500_qualification",
-      "roster_reference_source_commit": "fc3f69d6b56ad498dfe410519901317f9a23e805",
+      "qualification_status": "verified_native_500_server_roster_no_model",
       "ordered_identity_sha256": "838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5",
       "cutoff": "2024-10-17T14:43:57.963000+00:00",
       "all_follow_reference": {
@@ -58,9 +57,23 @@
         "realized_pnl_usd": 67.33285591864579,
         "return_pct": 6.383978632712377
       },
-      "minimum_mcp_source_commit": null,
-      "roster_reference_sha256": "4a81adf3a6ecc8d3921a94d666d0777c1a248d8f3f46e72b0d421cd18891f5a5",
-      "signal_metadata_proof_sha256": null
+      "minimum_mcp_source_commit": "eb9d40ba230a145dbc68583b16a49c53f34d23f5",
+      "signal_metadata_proof_sha256": "4f367588460616b7f276da68ecbbdaa1fe8e46c8b282a2bd050093b1d97d7699",
+      "dataset": {
+        "ref": "takiwang/memebench",
+        "version": 1,
+        "task": {
+          "ref": "takiwang/memebench-copytrading-task",
+          "version": 2
+        }
+      },
+      "signal_metadata_proof_path": null,
+      "metadata_proof_kind": "versioned-examples-parquet",
+      "task_dataset_url": "https://www.kaggle.com/datasets/takiwang/memebench-copytrading-task/versions/2",
+      "task_dataset_release_receipt_commit": "1dc5e2eb014ac154af6edec541eaf541863f7c50",
+      "roster_origin": "mcp-server",
+      "baseline_reference_source_commit": "fc3f69d6b56ad498dfe410519901317f9a23e805",
+      "baseline_reference_roster_sha256": "4a81adf3a6ecc8d3921a94d666d0777c1a248d8f3f46e72b0d421cd18891f5a5"
     }
   },
   "priority": [
@@ -73,5 +86,42 @@
   "minimum_execution_source_commit": "ffda4ebe1a6ada6de3c6d4a626faec8acd984f92",
   "signal_identity_policy": "launch-tx-initial-metadata-before-signal-v1",
   "signal_metadata_proof_path": "datasets/launches/launch_identity_supplement.json",
-  "signal_metadata_proof_sha256": "4970d914091f5c98440f15f846e1f11414a90fcf9ef2821798d373e3a161f891"
+  "signal_metadata_proof_sha256": "4970d914091f5c98440f15f846e1f11414a90fcf9ef2821798d373e3a161f891",
+  "server_roster_source_commit": "eb9d40ba230a145dbc68583b16a49c53f34d23f5",
+  "server_roster_qualification": {
+    "copy_trading_modeling": {
+      "source_commit": "eb9d40ba230a145dbc68583b16a49c53f34d23f5",
+      "job": "copy_trading_modeling-cd78ee069625",
+      "plan_sha256": "3acda1daf51111f14cacad836ce0f67140b51b17b1db51749edb2931e8fb5261",
+      "admission_sha256": "e78fecd10252509c67e5adc44235799a60c2f80a61cb6ad39b1f5b67a5d00940",
+      "roster_sha256": "8f75c57d8e2cf170ac8db89a36d520c585f7e65e29552738308184ec1d423021",
+      "ordered_identity_sha256": "838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5",
+      "dataset": {
+        "ref": "takiwang/memebench",
+        "version": 1,
+        "task": {
+          "ref": "takiwang/memebench-copytrading-task",
+          "version": 2
+        }
+      },
+      "scope": "actual native no-model admission; not a completed Q4 repetition"
+    },
+    "copy_trading_zeroshot": {
+      "source_commit": "eb9d40ba230a145dbc68583b16a49c53f34d23f5",
+      "job": "copy_trading_zeroshot-3db1217e0ac4",
+      "plan_sha256": "23af0e7e0a1de4363860e497bdbb6402ee9dcd02d3400ee1a27fa1129129d8d6",
+      "admission_sha256": "c43ae2625e1627a02b1ae5f617e09fe7a315ce88c6e09177c1eec8639734ee9e",
+      "roster_sha256": "30f5a642487fa58d15d0c5ec5cd5ca8fcf4c45e534e30bfe7182543c2e9e793e",
+      "ordered_identity_sha256": "8a0d4213a4d455ad7e883f902b3101816e953be36357193aa5abe0f64161cf51",
+      "dataset": {
+        "ref": "takiwang/memebench",
+        "version": 1,
+        "task": {
+          "ref": "takiwang/memebench-copytrading-task",
+          "version": 1
+        }
+      },
+      "scope": "actual native no-model admission; not a completed Q4 repetition"
+    }
+  }
 }
