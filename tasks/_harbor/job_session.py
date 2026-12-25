@@ -89,7 +89,10 @@ def materialize_modeling_source(commit, destination):
     if not re.fullmatch(r"[a-f0-9]{40}",commit):
         raise ValueError("Expected an immutable Modeling source commit")
     root=Path(__file__).resolve().parents[2]
-    entries=subprocess.check_output(["git","ls-tree","-r","-z",commit,"--","tasks/copy_trading_modeling"],cwd=root).split(b"\0")
+    # These two checked-identical shared Python modules are resolved by the
+    # Modeling package relative to its source root, including the no-model oracle.
+    entries=subprocess.check_output(["git","ls-tree","-r","-z",commit,"--","tasks/copy_trading_modeling",
+                                      "kaggle-kit/mount.py","kaggle-kit/compatibility/synthetic_cases.py"],cwd=root).split(b"\0")
     names=[]
     for entry in entries:
         if not entry:continue
