@@ -14,8 +14,7 @@ the evaluator.
 - Use the same role-scoped schemas, point-in-time cutoff and tool response
   policy, including pagination, chart handling and any suppression of unlicensed
   or private data. The package's unrestricted trusted inspection API is not an
-  additional contestant tool. Freeze the same tool-call/page/response budgets
-  before measuring either participant.
+  additional contestant tool. Use the canonical task-defined time/resource budgets, not additional Harness-specific tool limits.
 - If Timing uses training Q25 thresholds, fit only on the matching training
   segment and pin the same profile for every participant. Mark the threshold
   unavailable if no profile is supplied. Do not fit on held-out observations
@@ -31,31 +30,7 @@ the evaluator.
 
 ## Adapter boundary and reporting
 
-Both the [built-in modern client](../tasks/copy_trading_zeroshot/agent/README.md) and
-external agents consume the same role-scoped MCP tools and observation, not
-Python objects or filesystem mounts. For each issued case, a trusted supervisor
-starts one MCP service per role with the same opaque run binding:
-
-```sh
-python -B -m tasks.copy_trading_zeroshot.mcp --dataset /trusted/data --seed 42 --role coin --run-binding "$RUN_BINDING"
-```
-
-The launch selects an observed case from the pinned dataset and seed. Replace
-`coin` with the other role names for that same case. Only the
-private supervisor maps the opaque binding to the case; it is neither a case ID
-nor authentication. Install the pinned [MCP SDK dependency](../tasks/copy_trading_zeroshot/agent/requirements-mcp.txt)
-for the services and clients.
-
-The service uses stdio, with no network listener by default. Give the answering
-runtime only the protocol streams through a trusted relay; do not give it a
-generic command to launch a trusted service with its own arguments. Mount the
-code and data read-only only under a dedicated service identity or container.
-Keep the evaluator, raw Parquet, outcome fields, model credentials and privilege
-sockets out of the answering runtime. A same-user direct stdio run is a smoke
-test, not a filesystem or credential boundary. The MCP client reads the one
-`memebench://case/observation` resource and calls only discovered role tools;
-it cannot select a case, change the cutoff or invoke grading. External harnesses
-can use any MCP client that supports this resource and structured tool output.
+Use the [current native Harbor entry](../tasks/_harbor/README.md) for each [model/Harness profile](../benchmarks/README.md#run-a-configuration). The same trusted MCP service and read-only release serve the two task protocols. Only the Agent container runs its own native model/Harness and local analysis tools; it receives the case observation and role-scoped MCP tools (or the chronological Modeling session). The evaluator alone selects and seals the roster, controls as-of time and scores the decisions. Raw Parquet data, outcome fields and host privilege sockets are never mounted in the Agent. Native model login is a runtime-only Agent mount, and provider calls go directly to the declared provider rather than through an MCP or model relay. The earlier standalone stdio launcher is not a live execution entry; reproduce an old published result at its pinned Git revision.
 
 Verify frozen predictions with the same evaluator and score definition.
 Keep attempted, valid, failed, timeout, runtime and usage receipts on the

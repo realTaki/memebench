@@ -5,8 +5,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {createLocalTrace} from './local-trace.mjs';
 import {observePiProvider} from './provider-observation.mjs';
-import {existsSync} from 'node:fs';
-import {createSessionLog,SESSION_PATH} from '../../../tasks/_harbor/session-log.mjs';
+import {createSessionLog} from '../../../tasks/_harbor/session-log.mjs';
 import {createNativeLocalTrace,NATIVE_TRACE_PATH} from '../../../tasks/copy_trading_zeroshot/agent/native-local-trace.mjs';
 import {toolHint, providerHint, createProviderDiagnostic, failureLayer} from './diagnostics.mjs';
 import {spawn} from 'node:child_process';
@@ -16,20 +15,14 @@ import path from 'node:path';
 import {createInterface} from 'node:readline';
 import {fileURLToPath} from 'node:url';
 import {createAgentSession, DefaultResourceLoader, ModelRuntime, SessionManager, SettingsManager} from '@earendil-works/pi-coding-agent';
-import {InMemoryCredentialStore, createAssistantMessageEventStream} from '@earendil-works/pi-ai';
+import {InMemoryCredentialStore} from '@earendil-works/pi-ai';
 
 const roles = ['coin','wallet','timing'];
 const ASTRA_63='gpt-6.3-astra';
 const TERRA_61='gpt-6.1-terra';
 const arm = {model:'gpt-6-luna',effort:'medium',harness:'pi-agent-session'};
 const here = path.dirname(fileURLToPath(import.meta.url));
-const instructionTest=process.argv.length===3 && process.argv[2]==='--self-test-instruction';
-const test = instructionTest || ([3,4].includes(process.argv.length) && process.argv[2] === '--self-test');
-assert.ok(test || process.argv.length === 2);
-if(test && process.argv.length === 4) {
-  assert.ok(['gpt-6-luna','gpt-6.2-sol',ASTRA_63,TERRA_61].includes(process.argv[3]),'unsupported self-test model');
-  arm.model=process.argv[3];
-}
+assert.equal(process.argv.length,2);
 const delegation = {
   type:'object',
   properties:{
@@ -50,29 +43,13 @@ const delegation = {
   required:['tasks'],
   additionalProperties:false,
 };
-function mock(model,role,turn) {
-  const names = {main:'delegate_specialists',coin:'token_comment_bot',wallet:'wallet_rolling_returns',timing:'timing_amount_quantity'};
-  const content = turn === 0 ? [{type:'toolCall',id:'mock_'+role,name:names[role],arguments:role==='main'?{tasks:roles.map(r=>({role:r,prompt:'Assess '+r}))}:{}}] :
-    [{type:'text',text:role==='main'?'{"prediction":false}':'Assessment from '+role}];
-  const msg = {role:'assistant',api:model.api,provider:model.provider,model:model.id,content,
-    stopReason:turn === 0 ? 'toolUse':'stop', timestamp:Date.now(),
-    usage:{input:0,output:0,cacheRead:0,cacheWrite:0,totalTokens:0,cost:{input:0,output:0,cacheRead:0,cacheWrite:0,total:0}}};
-  const stream = createAssistantMessageEventStream();
-  stream.push({type:'start',partial:msg}); stream.push({type:'done',reason:msg.stopReason,message:msg}); stream.end(msg); return stream;
-}
-
 async function main() {
   const caseStarted=performance.now();
-  let job;
-  if (test && !instructionTest) {const task_instruction='Offline native Pi fixture';job={...arm,task_instruction,task_instruction_sha256:createHash('sha256').update(task_instruction).digest('hex')};}
-  else {
-    let input = ''; for await (const chunk of process.stdin) {input += chunk; assert.ok(input.length <= 32768);}
-    job=JSON.parse(input);
-    if (instructionTest) job={...job,...arm};
-    if (['gpt-6.2-sol',ASTRA_63,TERRA_61].includes(job.model)) arm.model=job.model;
-    for (const [k,v] of Object.entries(arm)) assert.equal(job[k],v,'unexpected arm '+k);
-    if(!test)assert.ok(typeof job.mcp_config==='string' && path.isAbsolute(job.mcp_config));
-  }
+  let inputText=''; for await(const chunk of process.stdin){inputText+=chunk;assert.ok(inputText.length<=32768);}
+  const job=JSON.parse(inputText);
+  if(['gpt-6.2-sol',ASTRA_63,TERRA_61].includes(job.model))arm.model=job.model;
+  for(const [k,v] of Object.entries(arm))assert.equal(job[k],v,'unexpected arm '+k);
+  assert.ok(typeof job.mcp_config==='string'&&path.isAbsolute(job.mcp_config));
   const taskInstruction=job.task_instruction;
   const hasInstruction=Object.hasOwn(job,'task_instruction')||Object.hasOwn(job,'task_instruction_sha256');
   const sha256=text=>createHash('sha256').update(text,'utf8').digest('hex');
@@ -80,7 +57,6 @@ async function main() {
     assert.ok(typeof taskInstruction==='string'&&taskInstruction.trim().length>0,'Missing task instruction');
     assert.equal(sha256(taskInstruction),job.task_instruction_sha256,'Task instruction hash mismatch');
   }
-  if(instructionTest)assert.ok(hasInstruction,'Instruction self-test requires task input');
   assert.ok(hasInstruction,'Harbor task instruction and SHA-256 are required');
   let instructionHandoff;
   const caseSeconds=job.case_timeout_seconds??300;
@@ -107,22 +83,21 @@ async function main() {
     assert.ok(exact.reasoning && (!exact.thinkingLevelMap || exact.thinkingLevelMap[arm.effort]===arm.effort),
       'Exact requested effort is absent from the pinned Pi catalog');
   }
-  const harbor=!test;
-  const nativeTrace=createNativeLocalTrace(harbor?NATIVE_TRACE_PATH:null);
-  const sessionLog=harbor||existsSync(SESSION_PATH)?createSessionLog():undefined;
+  const nativeTrace=createNativeLocalTrace(NATIVE_TRACE_PATH);
+  const sessionLog=createSessionLog();
   sessionLog?.start(job,taskInstruction);let logStatus='failed';
   // Native Pi owns OAuth inside the runtime Agent. Harbor supplies the existing
   // login only at container runtime, never in the image. No dummy credentials,
   // proxy endpoint, custom API service, or paid API-key fallback.
-  const credentials=test||openaiKey?new InMemoryCredentialStore():undefined;
+  const credentials=openaiKey?new InMemoryCredentialStore():undefined;
   const scratch = await mkdtemp(path.join(tmpdir(),'memebench-pi-'));
-  const sessions=[], turns=new Map(), reports=new Map();
+  const sessions=[];
   const nativeEvents={read:0,bash:0,write:0,edit:0,compaction_start:0,compaction_completed:0};
   // Python sees the owner config; the model receives no command lines, paths, environment or labels.
   const childEnv={...process.env};
   for(const name of Object.keys(childEnv))
     if(/(?:API_KEY|ACCESS_TOKEN|AUTH_TOKEN|SECRET|PASSWORD)$/i.test(name))delete childEnv[name];
-  const child=spawn(process.env.PYTHON || 'python3',[path.join(here,'relay.py'),test?'--self-test':job.mcp_config],
+  const child=spawn(process.env.PYTHON || 'python3',[path.join(here,'relay.py'),job.mcp_config],
     {cwd:path.resolve(here,'../../..'),env:childEnv,stdio:['pipe','pipe','inherit']});
   const completion = new Promise(resolve=>{child.on('error',()=>resolve(-1));child.on('close',resolve);});
   child.stdin.on('error',()=>{});
@@ -227,23 +202,21 @@ async function main() {
       state.unmetered=0;
       const modelRuntime=await ModelRuntime.create({modelsPath:null,modelsStorePath:path.join(scratch,'catalog'),
         refreshOnCreate:false,allowModelNetwork:false,...(credentials?{credentials}:{})});
-      if(harbor&&!openaiKey)await modelRuntime.refresh({allowNetwork:false,providers:['openai-codex']});
+      if(!openaiKey)await modelRuntime.refresh({allowNetwork:false,providers:['openai-codex']});
       if(openaiKey)await modelRuntime.setRuntimeApiKey('openai',apiKey);
       const model=openaiKey?modelRuntime.getModel(provider,arm.model):codexModel(modelRuntime,arm.model);
       if([ASTRA_63,TERRA_61].includes(arm.model)) {
         assert.ok(model.id===arm.model && model.provider==='openai-codex' && model.api==='openai-codex-responses' &&
           model.baseUrl==='https://chatgpt.com/backend-api' && model.reasoning && model.thinkingLevelMap?.medium==='medium',
           'Expected the exact Codex Medium transport');
-        if(!test)assert.ok(modelRuntime.isUsingOAuth(provider),'Pi requires an openai-codex OAuth login');
+        assert.ok(modelRuntime.isUsingOAuth(provider),'Pi requires an openai-codex OAuth login');
       }
       assert.ok(model,'Pi catalog lacks '+provider+'/'+arm.model+'; use an entitled catalog/account');
-      if(harbor&&!openaiKey)assert.ok(modelRuntime.isUsingOAuth('openai-codex'),'Pi requires the runtime native OAuth login');
-      if(test) modelRuntime.hasConfiguredAuth=()=>true;
+      if(!openaiKey)assert.ok(modelRuntime.isUsingOAuth('openai-codex'),'Pi requires the runtime native OAuth login');
       let compacting=false;
       const actual=modelRuntime.streamSimple.bind(modelRuntime);
       modelRuntime.streamSimple=(m,ctx,opts={})=>{
         if(relayFailure || specialistFailures.length)throw Error('Case transport or specialist failure');
-        const t=turns.get(role)??0; turns.set(role,t+1);
         assert.equal(m.id,arm.model); assert.equal(m.provider,provider);
         if(timedOut)throw Error('Case deadline reached');
         if(hasInstruction&&role==='main'&&t===0){
@@ -256,10 +229,9 @@ async function main() {
           instructionHandoff={task_instruction_sha256:sha256(actualPrompt.slice(0,taskInstruction.length)),
             first_user_message_sha256:sha256(actualPrompt)};
         }
-        if(test) return mock(m,role,t);
         ++started;++state.unmetered;let counted=false;
         const providerDiagnostic=createProviderDiagnostic(t+1,opts.signal);
-        const observation=observePiProvider({enabled:harbor});
+        const observation=observePiProvider({enabled:true});
         state.provider=providerDiagnostic;
         return actual(m,ctx,{...opts,
           ...(openaiKey?{apiKey,fetch:async(url,options)=>{
@@ -289,8 +261,8 @@ async function main() {
             phase='payload-validated';return body;}});
       };
       const settingsManager=SettingsManager.inMemory();
-      // Native Pi defaults; temporary cwd is only for offline mock tests.
-      const cwd=test?scratch:'/work';
+      // Native Pi defaults in the isolated Harbor Agent workspace.
+      const cwd='/work';
       const loader=new DefaultResourceLoader({cwd,agentDir:scratch,settingsManager});
       await loader.reload();
       const names=['read','bash','edit','write',...tools.map(t=>t.name)];
@@ -363,7 +335,7 @@ async function main() {
         const prompt=obs.system+'\n\n'+taskPrompt.trim()+obs.user;
         const analysis=await answer(state,s,prompt);
         const report={role,analysis};
-        trace.report(role,report);reports.set(role,report);roleStages.set(role,'report-ready');
+        trace.report(role,report);roleStages.set(role,'report-ready');
         return report;
       } catch(error) {
         const info=failureInfo(state,error);
@@ -390,12 +362,8 @@ async function main() {
     if(timedOut)throw Error('Case deadline reached');
     if(relayFailure || specialistFailures.length)throw Error('Case transport or specialist failure');
     if(hasInstruction)assert.ok(instructionHandoff,'Missing native Pi instruction handoff');
-    if(test){
-      assert.deepEqual(Object.fromEntries(turns),{main:2,coin:2,wallet:2,timing:2});
-      for(const r of roles)assert.equal(reports.get(r).analysis,'Assessment from '+r);
-    }
     logStatus='answered';trace.finish('decided',out.prediction,usage());
-    console.log(JSON.stringify(test?{follow:out.prediction,auth_mode:authMode,sessions:sessions.length,consulted_specialists:reports.size,native_tools:4,model_requests:0,...(instructionTest?instructionHandoff:{})}:{status:'decided',auth_mode:authMode,follow:out.prediction,usage:usage(),native_events:nativeEvents,...(hasInstruction?instructionHandoff:{})}));
+    console.log(JSON.stringify({status:'decided',auth_mode:authMode,follow:out.prediction,usage:usage(),native_events:nativeEvents,...(hasInstruction?instructionHandoff:{})}));
   } catch(error) {
     logStatus=timedOut?'timeout':'failed';
     trace.finish(timedOut?'timeout':'error',timedOut?false:null,usage());

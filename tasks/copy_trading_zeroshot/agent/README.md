@@ -8,21 +8,9 @@ This baseline combines a coordinator with optional Coin, Wallet and Timing analy
 | Wallet | `wallet_rolling_returns`, `wallet_closed_projects`, `wallet_open_positions`, `wallet_history` |
 | Timing | `timing_amount_quantity`, `timing_entry_context` |
 
-## Try one case offline
+## Try a case offline
 
-From the repository root:
-
-```sh
-python -m pip install -r tasks/copy_trading_zeroshot/agent/requirements-mcp.txt
-python -m tasks.copy_trading_zeroshot.synthetic_example
-```
-
-The [synthetic example](../synthetic_example.py) starts three real MCP connections,
-runs `simple_agent` with scripted model responses, then scores the decision on the
-operator side. The coordinator weighs a suspicious Coin signal
-against favorable Wallet and Timing reports. Its `false` prediction scores
-`correct: true`. The demo uses no dataset,
-credentials or model calls. This is a wiring demonstration, not a benchmark score.
+Use the [native Harbor synthetic qualification](../../../README.md#quickstart-no-dataset-or-account). It uses invented data and scripted decisions, not real model inference. The older standalone stdio demo is no longer an execution entry.
 
 ## Native Harbor execution
 

@@ -97,21 +97,7 @@ python -m tasks.copy_trading_zeroshot.queue --seed 42 --count 500 --paper-only
 
 Omit `--paper-only` to sample the full eligible pool. For separate Kaggle mounts, use `--dataset SHARED_MOUNT --task-dataset TASK_MOUNT`. The sampler filters first (including the 16-prior-project rule), then draws without replacement. For identical tasks in identical order, pin the dataset version, seed, count, and filter across agents. The JSON Lines contain the decision-time samples, without labels or paper flags.
 
-Resume after 120 completed tasks by appending `--offset 120` to the original command. Keep `--count 500`: the first emitted line is original item 121 and the remaining 380 follow in the original order. The Python API takes the same `offset=120`. The MCP launcher always uses the original one-based item number (121 here).
-
-In a trusted Python runner, draw the queue **once**, then process each issued sample in order with the existing task tools:
-
-```python
-from tasks.copy_trading_zeroshot import CopyTrading
-from tasks.copy_trading_zeroshot.queue import task_queue
-
-task = CopyTrading.from_dataset(".")
-for sample in task_queue(task, seed=42, count=500, paper_only=True):
-    tools = task.for_sample(sample)  # bound to this wallet, token, and cutoff
-    # Supply this sample and its tools to your agent here.
-```
-
-For the existing standalone MCP launcher, pass the same queue settings and the same one-based `--item` to each role. For example, `python -m tasks.copy_trading_zeroshot.mcp --dataset . --role coin --seed 42 --count 500 --paper-only --item 7` binds the coin server to line 7. Launch wallet and timing with the same item. The standalone launcher reconstructs the queue at startup; the Python loop reuses a single draw for a batch.
+Resume after 120 completed tasks by appending `--offset 120` to the original command. Keep `--count 500`: the first emitted line is original item 121 and the remaining 380 follow in the original order. The Python API takes the same `offset=120`. Current benchmark runs and recovery use the [native Harbor entry](../_harbor/README.md#zeroshot-native-batch), not this read-only queue-inspection command. The trusted Harbor supervisor owns the exact roster and role bindings.
 
 ## What an agent can see
 
@@ -137,17 +123,7 @@ Implementation comments cite differences from the paper near each calculation. S
 
 ## Run via MCP
 
-Download the canonical Kaggle data on the trusted side, then [launch one MCP
-service per role](../../docs/benchmark-comparison.md#adapter-boundary-and-reporting).
-Both [our reference agent](agent/README.md) and external agents like Hermes
-connect to those services. The evaluator, not the agent, selects and scores
-cases. For the separate three-class outcome experiment pass `--prediction-protocol source_outcome3_v2` to `agent run`. On the trusted side
-score its JSON with `evaluation.verify_report(sample_id, report, prediction_protocol="source_outcome3_v2")`.
-External adapters can submit the enum directly via `evaluation.verify(sample_id, outcome, prediction_protocol="source_outcome3_v2")`.
-The v2 agent report also carries an independent Boolean `follow` under the local historical economic protocol `fixed_usd_source_return_v1`. Its fixed-dollar aggregation is separate from the trade-by-trade primary evaluation above.
-The operator, not the agent, pins the protocol. The three-class result exposes the predicted class and the canonical
-class to the trusted operator only; do not pass it back to the answering agent. The standalone role entry points remain
-Boolean diagnostic votes.
+Select the [current native Harbor model/Harness profile](../../benchmarks/README.md#run-a-configuration). The trusted MCP container owns the released read-only data, role bindings and the scorer; the independent Agent container gets only current evidence via MCP. Each completed or timed-out decision is graded against the fixed economic replay objective. Other earlier standalone role-server and three-class outcome execution methods remain in their historical Git revisions; they are not current benchmark launch entries.
 
 ## Evaluation population and isolation
 

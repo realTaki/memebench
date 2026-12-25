@@ -85,6 +85,30 @@ See Harbor documentation for resource, prompt and timing conditions, private run
 
 Historical Step-5, AGY and other non-Harbor configurations retain their scores and source/provenance pins, without obsolete launch code. Step-5 is not a current native entry: Step Plan documents Chat Completions and Messages ([official subscription documentation](https://platform.stepfun.com/docs/zh/step-plan/overview)), while the existing native GPT adapters use Codex Responses. A verified subscription route and compatible native adapter are needed before admitting an arm; no paid API or proxy substitution. The removed legacy executables remain in [Git history at c7d3fc8](https://github.com/realTaki/memebench/tree/c7d3fc899e70eadd0dfff3911b4e5439c02be3d9); use **each result's original pinned execution revision**, not the current native runtime, for exact historical reproduction. No new legacy run or comparison is admitted.
 
+
+### Current native entry qualification
+
+The full matrix was preflighted at [6fc94c6](https://github.com/realTaki/memebench/commit/6fc94c62210d52e6abee822fcbe26ab763998a92) using the actual private V1 releases, seed 42, N=200 and the normal paper sample:
+
+| GPT Medium | ZeroShot Simple / Pi / Codex SDK | Modeling Simple / Pi / Codex SDK |
+|---|---|---|
+| Luna | 3/3 dry runs passed | 3/3 passed |
+| Terra | 3/3 passed | 3/3 passed |
+| Sol | 3/3 passed | 3/3 passed |
+| Astra | 3/3 passed | 3/3 passed |
+
+All 24 selected the exact model and Harness in Harbor JobConfig, with 4,800 roster positions in total (2,400 independent ZeroShot trial descriptors and 12 Modeling jobs each with 200 signals). The two common roster fingerprints are ZeroShot `8a0d4213a4d455ad7e883f902b3101816e953be36357193aa5abe0f64161cf51` and Modeling `8e47e6f32f31feaaa30f285ad1322a2263e11f29ebb33689490d204d6cce24f2`. All use the same proven initial-metadata pack, `4970d914091f5c98440f15f846e1f11414a90fcf9ef2821798d373e3a161f891`; Modeling uses `asof-time-ordered-keyset-v1`. These were **no-inference** dry runs, not fresh scored comparisons. Local native SDK synthetic checks also verified the exact four model IDs and Medium routing including the pinned Codex SDK command arguments, Pi native session and Simple provider payload. No new model request was made.
+
+Step-5 native Harbor readiness remains separate:
+
+| Step-5 Medium | ZeroShot | Modeling | Missing |
+|---|---|---|---|
+| Simple | Not admitted | Not admitted | Verified Step Plan access and native Chat Completions/Messages adapter |
+| Pi | Not admitted | Not admitted | Verified Step Plan access and exact supported native model/provider descriptor |
+| Codex SDK | Not admitted | Not admitted | Step Plan does not document the native Responses route used by this SDK; no compatible subscription endpoint has been verified |
+
+Historical Step-5 results remain available, but do not establish current native Harbor readiness. The ordinary paid API is not a subscription fallback.
+
 ## Batch01 archive
 
 These four reports used an earlier MCP toolset. The frozen

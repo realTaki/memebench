@@ -9,16 +9,17 @@ Directory names describe the two protocols. Published V1 scorecards retain their
 
 - **Contribute a run:** Start with a small common blind subset and a pinned protocol. A full sweep is optional. See [CONTRIBUTING.md](CONTRIBUTING.md) and the [comparison contract](docs/benchmark-comparison.md).
 
-**Data access:** New contributions target [shared MEMEBench data V1](https://www.kaggle.com/datasets/takiwang/memebench/versions/1) and [CopyTrading examples V1](https://www.kaggle.com/datasets/takiwang/memebench-copytrading-task/versions/1) with [verified issuance identities](tasks/copy_trading_zeroshot/README.md#release-check). Both V1 datasets are currently private: a GitHub fork grants code access, not dataset access. Obtain authorized access to both dataset versions (or use existing verified local copies); if either is unavailable, use the synthetic example below. Version 8 is for archival reproductions at their original commit. See [citation guidance and data-release gates](docs/data-release.md).
+**Data access:** New contributions target [shared MEMEBench data V1](https://www.kaggle.com/datasets/takiwang/memebench/versions/1) and [CopyTrading examples V1](https://www.kaggle.com/datasets/takiwang/memebench-copytrading-task/versions/1) with [verified issuance identities](tasks/copy_trading_zeroshot/README.md#release-check). Both V1 datasets are currently private: a GitHub fork grants code access, not dataset access. Obtain authorized access to both dataset versions (or use existing verified local copies); if either is unavailable, use the synthetic Harbor qualification below. Version 8 is for archival reproductions at their original commit. See [citation guidance and data-release gates](docs/data-release.md).
 
 ## Quickstart: no dataset or account
 
 ```sh
-python3 -m pip install -r tasks/copy_trading_zeroshot/agent/requirements-mcp.txt pyarrow
-python3 -m tasks.copy_trading_zeroshot.synthetic_example
+uv tool install --with 'pyarrow==27.0.0' 'harbor==0.15.0'
+tasks/_harbor/tests/copy_trading_zeroshot/run.sh
+tasks/_harbor/tests/copy_trading_modeling/run.sh
 ```
 
-This [synthetic example](tasks/copy_trading_zeroshot/agent/README.md#try-one-case-offline) exercises the three role-bound MCP connections, the coordinating agent, and the separate scorer using a scripted model. It downloads no benchmark data, makes no model requests, and is not a benchmark result.
+These [synthetic native Harbor qualifications](tasks/_harbor/README.md) exercise the actual task orchestration, MCP and scorer using invented cases and scripted participants. They download no benchmark dataset, make no model requests, and are not benchmark results.
 
 ## Run with authorized benchmark data
 

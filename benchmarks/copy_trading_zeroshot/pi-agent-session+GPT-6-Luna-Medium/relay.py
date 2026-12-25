@@ -2,9 +2,7 @@
 import json
 from pathlib import Path
 import sys
-import tempfile
 import time
-from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
@@ -91,26 +89,16 @@ async def serve(handles):
 
 def main():
     args=sys.argv[1:]
-    with tempfile.TemporaryDirectory(prefix="memebench-pi-relay-") as tmp:
-        if args == ["--self-test"]:
-            binding = uuid4().hex
-            config = Path(tmp) / "roles.json"
-            config.write_text(json.dumps({"roles": {r: {"transport": "stdio", "command": sys.executable,
-                "args": ["-m", "tasks.copy_trading_zeroshot.synthetic_example", "--bridge", r, binding]}
-                for r in ROLE_TOOLS}}))
-            config.chmod(0o600)
-        elif len(args) == 1:
-            config = Path(args[0])
-        else:
-            raise ValueError("Expected owner-provided MCP config")
-        try:
-            with_roles(config, tuple(ROLE_TOOLS), ROLE_TOOLS,
-                       serve)
-        except Exception as error:
-            print("Pi relay lifecycle diagnostic: " + json.dumps({
-                "stage": "relay_lifecycle", "kinds": failure_kinds(error),
-            }, sort_keys=True), file=sys.stderr, flush=True)
-            raise SystemExit(1) from None
+    if len(args)!=1 or args[0].startswith("--"):
+        raise ValueError("Expected the Harbor-issued MCP config")
+    config=Path(args[0])
+    try:
+        with_roles(config, tuple(ROLE_TOOLS), ROLE_TOOLS, serve)
+    except Exception as error:
+        print("Pi relay lifecycle diagnostic: " + json.dumps({
+            "stage": "relay_lifecycle", "kinds": failure_kinds(error),
+        }, sort_keys=True), file=sys.stderr, flush=True)
+        raise SystemExit(1) from None
 
 
 if __name__ == "__main__":
