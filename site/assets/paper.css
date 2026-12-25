@@ -1,0 +1,105 @@
+/* MEMEBench working-draft paper page (site/papers/index.html). Builds on site.css. */
+.paper-draft { --measure: 54rem; }
+.paper-draft section { margin-top: 2.4rem; }
+
+/* Title block */
+.paper-head { margin-block: clamp(1.6rem, 4vw, 3rem) 1.6rem; padding-bottom: 1.4rem; border-bottom: 1px solid var(--rule); }
+.paper-head h1 { font-size: clamp(1.7rem, 3.8vw, 2.5rem); line-height: 1.15; }
+.paper-head .status { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem .7rem; margin: 0 0 .9rem; font-size: .9rem; color: var(--quiet); }
+.paper-head .badge {
+  display: inline-block; padding: .18rem .6rem; border-radius: 999px;
+  background: #fff4d6; color: #7a4b00; border: 1px solid #f0d38a;
+  font-size: .78rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+}
+.paper-head .authors { margin-top: .8rem; font-size: 1rem; font-style: italic; }
+.paper-head .actions { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem 1.2rem; margin-top: 1.2rem; }
+.pdf-button {
+  display: inline-block; padding: .55rem 1.05rem; border-radius: .6rem;
+  background: var(--accent); color: #fff; font-weight: 600; font-size: .98rem; text-decoration: none;
+}
+.pdf-button:hover { background: #034c9b; color: #fff; text-decoration: none; }
+.paper-head .earlier { font-size: .92rem; color: var(--quiet); }
+
+/* Abstract */
+.paper-draft .abstract h2 { font-size: 1.25rem; }
+.paper-draft .abstract p { font-size: 1rem; }
+.paper-draft .keywords { font-size: .93rem; color: var(--quiet); }
+
+/* Contents */
+.paper-draft .toc { margin-top: 1.8rem; padding: 1rem 1.3rem 1.1rem; background: var(--paper); border: 1px solid var(--rule); border-radius: .9rem; }
+.paper-draft .toc h2 { font-size: 1.05rem; margin-bottom: .4rem; letter-spacing: -.01em; }
+.paper-draft .toc ol { margin: 0; padding-left: 1.3rem; list-style: none; }
+.paper-draft .toc > ol { padding-left: 0; }
+.paper-draft .toc li { margin-block: .18rem; font-size: .95rem; }
+.paper-draft .toc ol ol { margin-top: .15rem; }
+.paper-draft .toc ol ol li { font-size: .9rem; color: var(--quiet); }
+.paper-draft .toc a { text-decoration: none; }
+.paper-draft .toc a:hover { text-decoration: underline; }
+
+/* Section headings */
+.paper-draft section > h2 { font-size: clamp(1.35rem, 3vw, 1.7rem); padding-bottom: .35rem; border-bottom: 1px solid var(--rule); }
+.paper-draft h3 { font-size: 1.15rem; letter-spacing: -.015em; }
+.paper-draft .secno { color: var(--quiet); font-weight: 600; margin-right: .3em; }
+.paper-draft li { margin-block: .3rem; }
+.paper-draft .reading { padding: .7rem .95rem; background: var(--faint); border-left: 3px solid var(--line); border-radius: .3rem; font-size: .95rem; }
+.paper-draft code { font-size: .88em; padding: .05em .3em; background: var(--faint); border-radius: .25rem; overflow-wrap: anywhere; }
+
+/* Equations */
+.paper-draft .math { font-family: "Latin Modern Math", "STIX Two Math", "Cambria Math", "Times New Roman", serif; font-style: italic; }
+.paper-draft .math sub, .paper-draft .math sup { font-style: normal; font-size: .72em; }
+.paper-draft .equations { margin: 1.1rem 0; padding: .6rem 1rem; background: var(--paper); border: 1px solid var(--rule); border-radius: .6rem; overflow-x: auto; }
+.paper-draft .eqrow { display: flex; align-items: baseline; flex-wrap: wrap; gap: .25rem 1.6rem; padding-block: .3rem; }
+.paper-draft .eq { white-space: nowrap; }
+.paper-draft .eqno { margin-left: auto; color: var(--quiet); font-size: .92rem; }
+
+/* Tables */
+.paper-draft .tablewrap { margin: 1.4rem 0; overflow-x: auto; }
+.paper-draft table { margin-block: 0; font-size: .9rem; background: var(--paper); }
+.paper-draft caption { padding: .2rem 0 .55rem; }
+.paper-draft caption strong { color: var(--ink); }
+.paper-draft th, .paper-draft td { text-align: left; vertical-align: top; padding: .45rem .55rem; white-space: normal; }
+.paper-draft th:first-child, .paper-draft td:first-child { padding-left: .4rem; }
+.paper-draft .a-l { text-align: left; }
+.paper-draft .a-c { text-align: center; }
+.paper-draft .a-r { text-align: right; white-space: nowrap; }
+.paper-draft tbody th, .paper-draft tfoot th { text-align: left; }
+.paper-draft tfoot th, .paper-draft tfoot td { background: var(--faint); font-weight: 600; }
+.paper-draft .tbd {
+  display: inline-block; padding: 0 .38em; border: 1px dashed var(--line); border-radius: .3rem;
+  color: var(--skipped); font-size: .82em; font-weight: 600; letter-spacing: .02em; white-space: nowrap;
+}
+
+/* Architecture figure (HTML rendering of Fig. 1) */
+.paper-draft figure.arch { margin: 1.6rem 0; padding: 1.2rem 1.3rem 1rem; background: var(--paper); border: 1px solid var(--rule); border-radius: 1rem; }
+.paper-draft .arch-grid { display: grid; grid-template-columns: minmax(0, 3fr) auto minmax(0, 1.3fr); gap: .6rem .7rem; align-items: stretch; font-size: .86rem; line-height: 1.4; }
+.paper-draft .arch-net { grid-column: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: .5rem; align-items: center; padding: 1.5rem .7rem .7rem; border: 1.5px dashed var(--line); border-radius: .8rem; position: relative; }
+.paper-draft .arch-net-label { position: absolute; top: .35rem; left: .8rem; font-size: .76rem; color: var(--quiet); }
+.paper-draft .arch-box { padding: .55rem .7rem; border: 1px solid var(--rule); border-radius: .55rem; background: var(--faint); }
+.paper-draft .arch-agent { border-color: #b9cdf0; background: #eef4fd; }
+.paper-draft .arch-mcp { border-color: #b7dccf; background: #edf7f3; }
+.paper-draft .arch-arrows { display: flex; flex-direction: column; gap: .2rem; text-align: center; font-size: .76rem; color: var(--quiet); }
+.paper-draft .arch-mount { grid-column: 2; align-self: center; }
+.paper-draft .arch-data { grid-column: 3; align-self: center; }
+.paper-draft .arch-score { grid-column: 1; }
+.paper-draft .arch-back { grid-column: 2; align-self: center; }
+.paper-draft .arch-ver { grid-column: 3; }
+.paper-draft .arch-zs { grid-column: 1; }
+.paper-draft .arch-md { grid-column: 2 / 4; }
+.paper-draft .arch-note { color: var(--quiet); font-size: .8rem; }
+.paper-draft figure.arch figcaption { margin-top: .9rem; font-size: .88rem; }
+
+/* References and citation */
+.paper-draft ol.refs { padding-left: 2.2rem; font-size: .93rem; }
+.paper-draft ol.refs li { margin-block: .45rem; padding-left: .25rem; color: #333d50; }
+.paper-draft ol.refs li:target { background: #fff4d6; border-radius: .25rem; }
+.paper-draft #citation { margin-top: 2.8rem; padding: 1rem 1.3rem 1.1rem; background: var(--paper); border: 1px solid var(--rule); border-radius: .9rem; }
+.paper-draft #citation h2 { font-size: 1.2rem; border: 0; padding: 0; }
+.paper-draft #citation p { font-size: .95rem; }
+
+@media (max-width: 700px) {
+  .paper-draft .arch-grid { grid-template-columns: 1fr; }
+  .paper-draft .arch-net { grid-template-columns: 1fr; }
+  .paper-draft .arch-mount, .paper-draft .arch-data, .paper-draft .arch-score,
+  .paper-draft .arch-back, .paper-draft .arch-ver, .paper-draft .arch-zs, .paper-draft .arch-md { grid-column: 1; }
+  .paper-draft .eqno { margin-left: .6rem; }
+}

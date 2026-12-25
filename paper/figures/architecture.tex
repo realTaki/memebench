@@ -1,0 +1,32 @@
+\begin{figure*}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\small,
+  box/.style={draw, rounded corners=2pt, align=center, inner sep=4pt, minimum height=1.15cm},
+  arr/.style={-{Stealth[length=2mm]}, thick},
+  lbl/.style={font=\scriptsize, align=center, inner sep=1pt}
+]
+\node[box, fill=blue!6, minimum width=4.3cm] (agent) at (0,0) {\textbf{Agent container} (\texttt{main})\\[-1pt]\scriptsize 1 vCPU / 6 GiB\\[-2pt]\scriptsize model + harness, local \texttt{/work}\\[-2pt]\scriptsize no dataset, no host socket};
+\node[box, fill=orange!10, minimum width=4.6cm] (mcp) at (8.8,0) {\textbf{MCP and evaluator}\\[-1pt]\scriptsize \texttt{mcp-server}, 2 vCPU / 8 GiB\\[-2pt]\scriptsize cutoff filter, evidence masks\\[-2pt]\scriptsize seals decisions, scores after stop};
+\node[box, fill=gray!10, minimum width=3.3cm] (data) at (14.3,0) {\textbf{Private releases}\\[-1pt]\scriptsize shared data V1\\[-2pt]\scriptsize task examples V1\\[-2pt]\scriptsize (+ private roster)};
+\node[box, fill=green!8, minimum width=4.6cm] (ver) at (8.8,-2.6) {\textbf{Separate verifier}\\[-1pt]\scriptsize 1 vCPU / 1 GiB, aggregate result only};
+\node[box, fill=gray!5, minimum width=4.3cm] (out) at (0,-2.6) {\textbf{Scorecard}\\[-1pt]\scriptsize \texttt{results.json}, \texttt{code\_commit}, receipts, SHA-256};
+
+\draw[arr] ([yshift=3mm]agent.east) -- node[lbl, above=1pt] {MCP calls,\\ decision} ([yshift=3mm]mcp.west);
+\draw[arr] ([yshift=-3mm]mcp.west) -- node[lbl, below=1pt] {signal, summaries,\\ \texttt{/query} files} ([yshift=-3mm]agent.east);
+\draw[arr] (data.west) -- node[lbl, below=1pt] {read-only\\ mount} (mcp.east);
+\draw[arr] (mcp.south) -- node[lbl, right=2pt] {after agent stops} (ver.north);
+\draw[arr] (ver.west) -- (out.east);
+
+\begin{scope}[on background layer]
+\node[draw, dashed, rounded corners=3pt, fit=(agent)(mcp), inner sep=9pt, label={[font=\scriptsize]above:private Docker network}] {};
+\end{scope}
+
+\node[box, fill=blue!3, minimum width=4.3cm, minimum height=0.95cm] (zs) at (0,-4.75) {\textbf{ZeroShot}\\[-1pt]\scriptsize fresh agent per case, 300 s per case};
+\node[box, fill=blue!3, text width=8.6cm, minimum height=0.95cm] (md) at (8.6,-4.75) {\textbf{Modeling}\\[-1pt]\scriptsize one persistent agent; fit $\le$ 1{,}800 s; live $\le 30N$ s;\ history advances per signal};
+\end{tikzpicture}%
+}
+\caption{MEMEBench native Harbor execution. The agent reaches evidence only through the evaluator-owned MCP container, which enforces the decision-time cutoff; the dataset is mounted read-only on the trusted side only. Scoring happens after the agent stops, and a separate verifier receives only the aggregate result. The lower row contrasts how the two protocols use the agent container.}
+\label{fig:arch}
+\end{figure*}

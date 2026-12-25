@@ -1,0 +1,10 @@
+# LaTeX build artifacts (paper/build.sh regenerates them)
+*.aux
+*.log
+*.out
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.synctex.gz
+*.toc
