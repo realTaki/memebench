@@ -8,9 +8,14 @@ between models or Harnesses.
 
 [manifest.json](manifest.json) records the owner-approved design: Luna Medium
 with Simple, Pi and Codex SDK, separately on ZeroShot and Modeling. Each of the
-six model/Harness/task combinations has **three** genuinely independent runs of
-the same seed-42, 200-example paper cohort (the two pinned private V1 datasets).
-Both tasks retain the same verified v5 initial metadata evidence. ZeroShot uses
+six model/Harness/task combinations has **three** genuinely independent runs
+on its own fixed seed-42 paper cohort (the two pinned private V1 datasets).
+ZeroShot retains **200 questions per repetition**. Modeling now uses **500**
+questions per repetition, a 30-minute fresh fit and 250 minutes of shared live
+time (15,000 seconds). Never mix the two task cohorts.
+Both tasks use the verified launch-time metadata policy. ZeroShot retains its
+existing v5 proof-pack pin; the 500-question Modeling proof pack is a separate
+qualified pin, not presumed equivalent until verified. ZeroShot uses
 `local-query-artifact-native-direct-pnl-v5` and
 `paper-aligned-copy-pnl-v5-zeroshot-initial-metadata`; Modeling uses
 `local-query-artifact-native-direct-pnl-v6-modeling-dynamic-t` and
@@ -20,26 +25,30 @@ summaries are returned through MCP, while detailed history remains in local
 files. Modeling advances history to each issued signal's time/block after its
 seeded fit cutoff and uses chronological as-of keyset pagination
 (`asof-time-ordered-keyset-v1`) for history pages. The manifest pins both prompts/templates (including
-rendered seed-42/N200 Modeling) and the exact evaluator-only historical
+rendered seed-42/N500 Modeling) and the exact evaluator-only historical
 launch proof pack.
 
-A first **completed matching task condition** official run may be reused as repetition 1;
-if all six qualify, only 12 extra runs (2,400 decisions) are needed. Otherwise
-run unmatched first repetitions as well. Earlier groups were retired or
-belong to distinct conditions: none can be reused across a protocol change.
-Pre-v6 Modeling runs (including v5 cursor behavior) cannot be R1 for
-v6. Terra Medium is a separate comparator and is not a Q4 repetition. No Q4 runs have
-started here. Launch only after current core and Q1–Q3 finish and the actual
-execution inputs are frozen. Prioritize Modeling + Simple + Luna first;
-never force follows or change prompts based on scores.
+Budget **18 independent groups**: nine ZeroShot groups (1,800 questions)
+and nine Modeling groups (4,500 questions). The existing 200-question Modeling
+groups cannot be R1 for the 500-question condition. If a later official group
+has the exact new condition and meets every source, fresh-run and load gate,
+it may be explicitly reviewed as repetition 1; otherwise all 18 groups remain
+new. Earlier groups and ablation arms cannot be relabeled as Q4 repetitions.
+The pre-freeze audit at `fff17e4` established no automatic R1 reuse; this
+larger Modeling cohort does not alter the ZeroShot eligibility rules.
+No Q4 runs have started. Launch only after current core and Q1–Q3 finish
+and the actual execution inputs are frozen. Prioritize Modeling + Simple +
+Luna first; never force follows or change prompts based on scores.
 
-The pre-freeze audit at `fff17e4` found **0/6 automatically reusable** first
-repetitions: ZeroShot Simple and Codex had no complete current-protocol group;
-ZeroShot Pi had a recovered cohort. The three valid Modeling results used
-older source and evaluator image/overlay conditions, and their actual peer
-job has no closed finish stamp in the native result. Budget 18 new groups
-unless a later, explicit exact-condition freeze proves reuse; do not relabel
-older official results or ablation arms as Q4 repetitions.
+The 500-question Modeling roster uses the same UTC cutoff
+`2024-10-17T14:43:57.963Z`; at the pinned release it includes all 200 original
+questions. Its independently calculated all-follow reference (canonical
+source `fc3f69d`, seed 42) is **$1,054.7162 invested, +$67.3329 net P&L,
+6.38398% ROI**, with 227 winning, 265 losing and 8 flat trades.
+The analyzer recomputes this reference with the existing scorer and checks
+the fixed roster identity, rather than scaling the 200-question result.
+The earlier 200-question all-follow reference was $333.8315 invested,
++$53.4873 net P&L, 16.02225% ROI. It remains a different condition.
 
 For a combination, freeze the profile bytes, task instruction digest, relevant
 execution source and MCP source, ordered roster identity, resource/network
@@ -50,10 +59,14 @@ Q4 commit does not by itself change the runtime.
 Use the clean participant archive and native session logger in each task's
 qualified source recorded in the manifest. ZeroShot v5 retains `ffda4eb`
 (runtime and proof pack from `5821bf7`) from the paired native no-model
-qualification. Modeling v6 has its separately qualified pagination source `01036a3` (3/3
-no-model cases using the actual mounted evaluator overlay).
-The minimum source is not a claimed
-live receipt: freeze each combination's actual qualified execution and
+qualification. The earlier Modeling pagination source `01036a3` qualified
+the v6 protocol, not the new 500-question execution condition. Modeling's
+minimum execution/effective MCP sources and proof-pack digest in the manifest
+remain null until actual no-model 500-question
+native qualification verifies the new roster/prompt/time condition and the
+immutable source pins are recorded separately; the analyzer refuses Modeling admission before
+that evidence exists. The minimum source is not a claimed live receipt:
+freeze each combination's actual qualified execution and
 MCP source from its launch receipts, with the same artifact contract for all
 repeats. Freeze the actual signal identity policy and proof-pack SHA-256
 from the evaluator image; it must match the committed pack bytes and native
@@ -85,8 +98,9 @@ unmeasured operating-system activity or unrelated services.
 
 Reuse the existing `benchmarks/<task>/<model+Harness>/` profile and its canonical
 `tasks/_harbor/run.py` entry unchanged. Do not construct a Q4 runner or add
-artificial strategy/tool limits. Use the canonical `--seed 42 --size 200
---paper-sample` and pinned dataset mounts. A no-model `--dry-run` before start
+artificial strategy/tool limits. Use `--seed 42 --size 200 --paper-sample`
+for ZeroShot or `--seed 42 --size 500 --paper-sample` for Modeling, with
+the pinned dataset mounts. A no-model `--dry-run` before start
 provides the real task descriptors, prompt digest and roster commitment. Run
 each approved repetition with a separate native job directory. Record its
 actual job ID, fresh-context/workspace/MCP evidence, peer overlap, and whether
@@ -97,8 +111,9 @@ receipts rather than silently choosing a favorable rerun.
 
 Before new repetitions, save the frozen condition under private `processing/`;
 read the actual image IDs from the qualified no-model build, then attach each
-repetition's native receipts after completion and before publication. The record contains `configuration` (manifest path),
-`profile_sha256` (Git blob bytes), `source_sha256` and
+repetition's native receipts after completion and before publication. The record
+contains `configuration` (manifest path), `seed`, task-specific `size`,
+`paper_sample`, `profile_sha256` (Git blob bytes), `source_sha256` and
 `mcp_source_sha256` (analysis module's `source_signature(commit, configuration)`),
 `task_instruction_sha256`, `ordered_identity_sha256` (ZeroShot
 `queue_sha256`; Modeling its named ordered digest), `execution_topology`

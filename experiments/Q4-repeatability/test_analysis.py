@@ -1,6 +1,7 @@
 """Q4-only offline admission regressions; no models, release or Docker calls."""
 import importlib.util
 import json
+import subprocess
 from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -89,7 +90,7 @@ class NativeExecution(unittest.TestCase):
             put(job/"harbor__test/result.json", trial)
             rel = f"modeling/{job.name}/private"
             lane = {"MEME_TASK":"copy_trading_modeling", "MEME_PERSISTENT":"0", "MEME_INPUT_MODE":"local-release",
-                    "MEME_SEED":"42", "MEME_SIZE":"200", "MEME_PAPER_SAMPLE":"1", "MEME_ROSTER_SHA256":"roster",
+                    "MEME_SEED":"42", "MEME_SIZE":"500", "MEME_PAPER_SAMPLE":"1", "MEME_ROSTER_SHA256":"roster",
                     "MEME_MCP_EVIDENCE_DIR": f"/jobs/{rel}/mcp-evidence",
                     "MEME_MCP_QUERY_DIR": f"/jobs/{rel}/query-files", "MEME_MCP_ROSTER_DIR": f"/input/jobs/{rel}/roster"}
             put(job/"private/mcp-evidence/lane-config.json", lane)
@@ -120,6 +121,9 @@ class NativeExecution(unittest.TestCase):
                 validate()
             put(job/"harbor__test/result.json", trial)
             put(job/"private/mcp-evidence/lane-config.json", lane | {"MEME_MCP_QUERY_DIR":"/other/session"})
+            with self.assertRaisesRegex(ValueError,"lane/roster binding"):
+                validate()
+            put(job/"private/mcp-evidence/lane-config.json", lane | {"MEME_SIZE":"200"})
             with self.assertRaisesRegex(ValueError,"lane/roster binding"):
                 validate()
             put(job/"private/mcp-evidence/lane-config.json", lane)
@@ -164,6 +168,110 @@ class ActualPeerCondition(unittest.TestCase):
             put(root/"zero/peer-a/result.json", {"started_at": "2026-12-25T01:00:00Z", "finished_at": None})
             with self.assertRaisesRegex(ValueError, "Missing actual native"):
                 q4.actual_peer_overlap(job, actual)
+
+
+class TaskCohort(unittest.TestCase):
+    modeling="copy_trading_modeling"
+    zero="copy_trading_zeroshot"
+
+    def test_task_sizes_and_pending_500_qualification(self):
+        m=q4.DESIGN["conditions"][self.modeling]
+        z=q4.DESIGN["conditions"][self.zero]
+        self.assertEqual((m["size"],m["fit_seconds"],m["shared_live_seconds"]), (500,1800,15000))
+        self.assertEqual((z["size"],z["case_timeout_seconds"]), (200,300))
+        commit=subprocess.check_output(["git","rev-parse","HEAD"],cwd=q4.ROOT,text=True).strip()
+        mplan={"commit":commit,"task_instruction_version":m["task_instruction_version"],
+               "task_instruction_sha256":m["task_instruction_sha256"]}
+        zplan={"commit":commit,"task_instruction_version":q4.DESIGN["task_instruction_version"],
+               "task_instruction_sha256":z["task_instruction_sha256"]}
+        q4.verify_prompt(self.zero,zplan)
+        if m["minimum_execution_source_commit"] is None:
+            self.assertIsNone(m["minimum_mcp_source_commit"])
+            with self.assertRaisesRegex(ValueError,"not yet qualified"):
+                q4.verify_prompt(self.modeling,mplan)
+        else:
+            self.assertIsNotNone(m["minimum_mcp_source_commit"])
+            q4.verify_prompt(self.modeling,mplan)
+        # Hypothetical test-only pending/future qualification: no receipt or
+        # actual source qualification is created or claimed by the test.
+        with patch.dict(m,{"minimum_execution_source_commit":None}):
+            with self.assertRaisesRegex(ValueError,"not yet qualified"):
+                q4.verify_prompt(self.modeling,mplan)
+        with patch.dict(m,{"minimum_execution_source_commit":commit}):
+            q4.verify_prompt(self.modeling,mplan)
+            with self.assertRaisesRegex(ValueError,"frozen instruction"):
+                q4.verify_prompt(self.modeling,mplan|{"task_instruction_sha256":"b0fde66298e4ea870af2029ab6ffeff1161f704f0912cade01b8ab89953bdf03"})
+
+    def test_wrong_task_size_cannot_admit_historical_group(self):
+        with TemporaryDirectory() as td:
+            job=Path(td)
+            for task,wrong_size in ((self.modeling,200),(self.zero,500)):
+                config=q4.DESIGN["conditions"][task]["configurations"][0]
+                put(job/"batch-plan.json",{"configuration":config,"synthetic":False,"seed":42,"size":wrong_size,"paper_sample":True})
+                put(job/"batch-result.json",{})
+                with self.assertRaisesRegex(ValueError,"Wrong real cohort"):
+                    q4.freeze_identity(job,task,config)
+
+    def test_task_specific_metadata_pack_preserves_zeroshot_pin(self):
+        model=q4.DESIGN["conditions"][self.modeling]
+        zproof=q4.DESIGN["signal_metadata_proof_sha256"]
+        policy=q4.DESIGN["signal_identity_policy"]
+        self.assertEqual(q4.design_value(self.zero,"signal_metadata_proof_sha256"),zproof)
+        plan={"commit":"participant-source","mcp_image_source_commit":"actual-mcp-source",
+              "signal_identity_policy":policy,"signal_metadata_proof_sha256":zproof}
+        with patch.dict(model,{"signal_metadata_proof_sha256":None}):
+            with self.assertRaisesRegex(ValueError,"proof pack is not frozen"):
+                q4.verify_signal_metadata(self.modeling,plan,plan)
+        # Model-specific proof override; actual manifest is not mutated.
+        proof=sha256(b"verified extended metadata").hexdigest()
+        with patch.dict(model,{"signal_metadata_proof_sha256":proof}), patch.object(q4,"source_bytes",return_value=b"verified extended metadata") as source:
+            exact=plan|{"signal_metadata_proof_sha256":proof}
+            q4.verify_signal_metadata(self.modeling,exact,exact)
+            source.assert_called_once_with("actual-mcp-source",q4.DESIGN["signal_metadata_proof_path"])
+            with self.assertRaisesRegex(ValueError,"frozen task condition"):
+                q4.verify_signal_metadata(self.modeling,plan,plan)
+            with self.assertRaisesRegex(ValueError,"frozen task condition"):
+                q4.verify_signal_metadata(self.zero,exact,exact)
+        self.assertEqual(q4.design_value(self.zero,"signal_metadata_proof_sha256"),zproof)
+
+    def test_exact_modeling_roster_and_reference(self):
+        m=q4.DESIGN["conditions"][self.modeling]
+        roster={k:m[k] for k in ("size","fit_seconds","shared_live_seconds","ordered_identity_sha256","cutoff")}
+        roster.update(seed=42,paper_sample=True)
+        plan=dict(roster);receipt={"cutoff":roster["cutoff"]}
+        q4.verify_modeling_roster_condition(plan,receipt,roster)
+        for wrong in ({"ordered_identity_sha256":"wrong"},{"size":200},{"shared_live_seconds":6000},{"cutoff":"wrong"}):
+            with self.assertRaisesRegex(ValueError,"cutoff/roster"):
+                q4.verify_modeling_roster_condition(plan|wrong,receipt,roster|wrong)
+        expected=m["all_follow_reference"]
+        q4.verify_all_follow_reference(self.modeling,expected)
+        with self.assertRaisesRegex(ValueError,"all-follow replay differs"):
+            q4.verify_all_follow_reference(self.modeling,expected|{"realized_pnl_usd":53.48731828352951})
+
+    def test_500_live_clock_and_per_signal_receipts(self):
+        m=q4.DESIGN["conditions"][self.modeling]
+        commit=subprocess.check_output(["git","rev-parse","HEAD"],cwd=q4.ROOT,text=True).strip()
+        plan={"commit":commit,"configuration":m["configurations"][0],
+              "history_policy":m["history_policy"],"history_pagination_policy":m["history_pagination_policy"]}
+        cases=[{"ordinal":i,"signal_time":f"time-{i}","signal_block":i} for i in range(1,501)]
+        timings=[{"ordinal":c["ordinal"],"history_cutoff":c["signal_time"],
+                 "history_before_block":c["signal_block"],"durable_ns":10**9+c["ordinal"]*10**6} for c in cases]
+        receipt={"history_policy":m["history_policy"],"history_pagination_policy":m["history_pagination_policy"],
+                 "history_final_cutoff":"time-500","history_final_before_block":500,
+                 "fit_elapsed_ns":10**9,"live_elapsed_ns":500*10**6,
+                 "fit_limit_seconds":1800,"shared_live_limit_seconds":15000,"fit_transition":"sealed"}
+        with TemporaryDirectory() as td:
+            job=Path(td)
+            p=job/"private/mcp-evidence/accepted-times.jsonl";p.parent.mkdir(parents=True)
+            p.write_text("".join(json.dumps(t)+"\n" for t in timings))
+            put(job/"private/mcp-evidence/progress.json",{"phase":"complete","submitted":500,"fit_transition":"sealed",
+                "fit_start_ns":0,"live_start_ns":10**9,"live_deadline_ns":10**9+15000*10**9})
+            q4.verify_modeling_history(job,plan,receipt,{"cases":cases})
+            with self.assertRaisesRegex(ValueError,"fit/live time budget"):
+                q4.verify_modeling_history(job,plan,receipt|{"shared_live_limit_seconds":6000},{"cases":cases})
+            p.write_text("".join(json.dumps(t)+"\n" for t in timings[:200]))
+            with self.assertRaisesRegex(ValueError,"Incomplete dynamic history"):
+                q4.verify_modeling_history(job,plan,receipt,{"cases":cases[:200]})
 
 
 class FollowOverlap(unittest.TestCase):

@@ -83,7 +83,7 @@ def verify_prompt(task, plan):
     if task == "copy_trading_modeling":
         # Native run.py renders these four placeholders from the fixed cohort.
         raw = (raw.decode().replace("{{SEED}}", str(DESIGN["seed"]))
-               .replace("{{SIZE}}", str(DESIGN["size"]))
+               .replace("{{SIZE}}", str(design_value(task,"size")))
                .replace("{{FIT_SECONDS}}", str(condition["fit_seconds"]))
                .replace("{{LIVE_SECONDS}}", str(condition["shared_live_seconds"]))).encode()
     need(sha256(raw).hexdigest() == plan["task_instruction_sha256"],
@@ -96,22 +96,22 @@ def verify_prompt(task, plan):
          "Execution source predates the task-specific qualified prompt/evaluator and session logging condition")
 
 
-def verify_signal_metadata(plan, receipt):
+def verify_signal_metadata(task, plan, receipt):
     """Bind the issued metadata to the immutable evaluator proof pack."""
-    policy = DESIGN["signal_identity_policy"]
-    proof = DESIGN["signal_metadata_proof_sha256"]
+    policy = design_value(task,"signal_identity_policy")
+    proof = design_value(task,"signal_metadata_proof_sha256")
     need(isinstance(proof,str) and len(proof)==64, "Q4 metadata proof pack is not frozen")
     for record in (plan, receipt):
         need(record.get("signal_identity_policy")==policy and record.get("signal_metadata_proof_sha256")==proof,
-             "Signal identity policy/proof pack differs from the frozen v5 condition")
+             "Signal identity policy/proof pack differs from the frozen task condition")
     # The launcher hashes the immutable pack included in the actual evaluator
     # image; a shared Modeling lane can have a separate service-source pin.
     source = plan.get("mcp_image_source_commit",plan.get("mcp_source_commit",plan["commit"]))
     try:
-        raw = source_bytes(source, DESIGN["signal_metadata_proof_path"])
+        raw = source_bytes(source, design_value(task,"signal_metadata_proof_path"))
     except subprocess.CalledProcessError as exc:
-        raise ValueError("Pinned evaluator source does not contain the v5 proof pack") from exc
-    need(sha256(raw).hexdigest()==proof, "Pinned evaluator proof pack bytes differ from the v5 receipt")
+        raise ValueError("Pinned evaluator source does not contain the task proof pack") from exc
+    need(sha256(raw).hexdigest()==proof, "Pinned evaluator proof pack bytes differ from the task receipt")
     return {"signal_identity_policy":policy, "signal_metadata_proof_sha256":proof}
 
 
@@ -147,7 +147,7 @@ def utc_stamp(value):
 def native_execution(job, task, plan, retention, trial_ids):
     """Read actual native resource, trial, image and private state receipts."""
     zero = task.endswith("zeroshot")
-    expected = DESIGN["size"] if zero else 1
+    expected = design_value(task,"size") if zero else 1
     native, _ = read(job / "native-job-input.json")
     need(native.get("job_name") == job.name and native.get("n_attempts") == 1
          and native.get("n_concurrent_trials") == 1 and native.get("retry", {}).get("max_retries") == 0,
@@ -176,7 +176,7 @@ def native_execution(job, task, plan, retention, trial_ids):
     rel = f"{job.parent.name}/{job.name}/private"
     need(lane.get("MEME_TASK") == task and lane.get("MEME_PERSISTENT") == ("1" if zero else "0")
          and lane.get("MEME_INPUT_MODE") == "local-release" and lane.get("MEME_SEED") == str(DESIGN["seed"])
-         and lane.get("MEME_SIZE") == str(DESIGN["size"]) and lane.get("MEME_PAPER_SAMPLE") == "1"
+         and lane.get("MEME_SIZE") == str(design_value(task,"size")) and lane.get("MEME_PAPER_SAMPLE") == "1"
          and lane.get("MEME_ROSTER_SHA256") == plan["roster_sha256"]
          and lane.get("MEME_MCP_EVIDENCE_DIR") == f"/jobs/{rel}/mcp-evidence"
          and lane.get("MEME_MCP_QUERY_DIR") == f"/jobs/{rel}/query-files"
@@ -285,6 +285,17 @@ def verify_frozen_identities(runs, condition, frozen_keys):
          "Repetitions differ in source/profile/prompt/roster/model/condition")
 
 
+def verify_modeling_roster_condition(plan, receipt, roster):
+    task="copy_trading_modeling"
+    size=design_value(task,"size")
+    need(roster["ordered_identity_sha256"]==plan["ordered_identity_sha256"]==design_value(task,"ordered_identity_sha256")
+         and roster["cutoff"]==plan["cutoff"]==receipt["cutoff"]==design_value(task,"cutoff")
+         and (roster["seed"],roster["size"],roster["paper_sample"])==(DESIGN["seed"],size,DESIGN["paper_sample"])
+         and roster["fit_seconds"]==plan["fit_seconds"]==design_value(task,"fit_seconds")
+         and roster["shared_live_seconds"]==plan["shared_live_seconds"]==design_value(task,"shared_live_seconds"),
+         "Modeling cutoff/roster mismatch")
+
+
 def verify_modeling_history(job, plan, receipt, roster):
     """Keep only dynamic-as-of runs; check the actual per-signal history receipts."""
     task = "copy_trading_modeling"
@@ -297,7 +308,7 @@ def verify_modeling_history(job, plan, receipt, roster):
     cases = roster["cases"]
     raw = (job / "private/mcp-evidence/accepted-times.jsonl").read_text()
     timings = [json.loads(line) for line in raw.splitlines()]
-    need(len(timings) == len(cases) == DESIGN["size"], "Incomplete dynamic history receipts")
+    need(len(timings) == len(cases) == design_value(task,"size"), "Incomplete dynamic history receipts")
     for actual, case in zip(timings, cases, strict=True):
         need((actual["ordinal"], actual["history_cutoff"], actual["history_before_block"]) ==
              (case["ordinal"], case["signal_time"], case["signal_block"]),
@@ -307,8 +318,12 @@ def verify_modeling_history(job, plan, receipt, roster):
          "Final Modeling history boundary differs from the issued roster")
     progress, _ = read(job / "private/mcp-evidence/progress.json")
     fit = receipt["fit_elapsed_ns"]; live = receipt["live_elapsed_ns"]
+    condition=DESIGN["conditions"][task]
+    need(receipt["fit_limit_seconds"]==condition["fit_seconds"]
+         and receipt["shared_live_limit_seconds"]==condition["shared_live_seconds"],
+         "Incorrect Modeling fit/live time budget")
     fit_limit, live_limit = receipt["fit_limit_seconds"] * 10**9, receipt["shared_live_limit_seconds"] * 10**9
-    need(progress["phase"] == "complete" and progress["submitted"] == DESIGN["size"]
+    need(progress["phase"] == "complete" and progress["submitted"] == design_value(task,"size")
          and progress["fit_transition"] == receipt["fit_transition"] in ("sealed", "fit_deadline")
          and 0 <= fit <= fit_limit and (receipt["fit_transition"] != "fit_deadline" or fit == fit_limit)
          and 0 <= live <= live_limit and progress["live_start_ns"] - progress["fit_start_ns"] == fit
@@ -334,9 +349,10 @@ def verify_modeling_history(job, plan, receipt, roster):
 def freeze_identity(job, task, config):
     plan, _ = read(job / "batch-plan.json")
     b, batch_hash = read(job / "batch-result.json")
+    size=design_value(task,"size")
     need(plan.get("configuration") == config, f"{job.name}: profile mismatch")
     need(plan["synthetic"] is False and (plan["seed"],plan["size"],plan["paper_sample"])
-         == (DESIGN["seed"],DESIGN["size"],DESIGN["paper_sample"]), "Wrong real cohort")
+         == (DESIGN["seed"],size,DESIGN["paper_sample"]), "Wrong real cohort")
     need(plan["evaluation_protocol"] == design_value(task, "evaluation_protocol")
          and plan["task_instruction_version"] == design_value(task, "task_instruction_version"), "Protocol or prompt mismatch")
     verify_prompt(task, plan)
@@ -348,10 +364,12 @@ def freeze_identity(job, task, config):
     need(profile["model"] == DESIGN["model"] and profile["reasoning_effort"] == DESIGN["reasoning_effort"],
          "Model/effort differs from the Q4 design")
     mcp_commit = plan.get("mcp_source_commit", plan["commit"])
-    need(subprocess.run(["git", "merge-base", "--is-ancestor",
-                         design_value(task, "minimum_execution_source_commit"), mcp_commit],
+    condition=DESIGN["conditions"][task]
+    mcp_minimum=condition.get("minimum_mcp_source_commit",design_value(task,"minimum_execution_source_commit"))
+    need(isinstance(mcp_minimum,str) and len(mcp_minimum)==40,"Q4 MCP source is not yet qualified")
+    need(subprocess.run(["git", "merge-base", "--is-ancestor", mcp_minimum, mcp_commit],
                         cwd=ROOT, check=False).returncode == 0,
-         "MCP evaluator source predates the qualified v5 condition")
+         "MCP evaluator source predates the qualified task condition")
     profile_hash = sha256(source_bytes(plan["commit"], config)).hexdigest()
     common = {"commit": plan["commit"], "mcp_source_commit": mcp_commit,
               "source_sha256": source_signature(plan["commit"], config),
@@ -365,10 +383,10 @@ def freeze_identity(job, task, config):
               "network_policy":plan.get("network_policy")}
     usage = b.get("provider_usage",{})
     if task=="copy_trading_zeroshot":
-        need(b["synthetic"] is False and b["scored_cases"]==DESIGN["size"]
+        need(b["synthetic"] is False and b["scored_cases"]==size
              and b["official_cohort"] is True, "Incomplete or nonofficial ZeroShot receipt")
         agg, _ = read(job/"aggregate.json"); system=agg["system"]
-        common.update(verify_signal_metadata(plan,b))
+        common.update(verify_signal_metadata(task,plan,b))
         need(all(system.get(k)==common[k] for k in ("signal_identity_policy","signal_metadata_proof_sha256")),
              "ZeroShot published system proof identity disagrees with native receipt")
         need(agg["code_commit"]==plan["commit"] and agg["configuration"]["sha256"]==profile_hash
@@ -383,7 +401,7 @@ def freeze_identity(job, task, config):
         ledger, ledger_hash=read(job/"private/decisions.json")
         need(ledger_hash==b["ledger_sha256"] and roster_hash==plan["roster_sha256"],"Private receipt hash mismatch")
         ordered=roster["queue_sha256"]
-        need(ordered==plan["queue_sha256"]==COHORTS[200][1],"Different ZeroShot roster")
+        need(ordered==plan["queue_sha256"]==COHORTS[size][1],"Different ZeroShot roster")
         trials=[case["trial_id"] for case in b["cases"]]
         returned=system["returned_model"]; metrics=b["metrics"]
         cases=roster["cases"]
@@ -395,10 +413,11 @@ def freeze_identity(job, task, config):
     else:
         need(b["plan"]==plan and b["resource_limits_verified"] is True,"Modeling receipt disagrees with plan")
         rec=b["receipt"]
-        common.update(verify_signal_metadata(plan,rec))
+        common.update(verify_signal_metadata(task,plan,rec))
         common.update(verify_full_projection(task, plan, rec))
-        need(not rec["synthetic"] and rec["decisions"]==DESIGN["size"]
-             and rec["fit_limit_seconds"]==1800 and rec["shared_live_limit_seconds"]==6000,
+        need(not rec["synthetic"] and rec["decisions"]==size
+             and rec["fit_limit_seconds"]==design_value(task,"fit_seconds")
+             and rec["shared_live_limit_seconds"]==design_value(task,"shared_live_seconds"),
              "Incomplete or wrong Modeling fit/live receipt")
         need(b["provider_identity"]["requested_model"]==profile["model"]
              and b["provider_identity"]["transport"]=="native-direct", "Modeling native provider mismatch")
@@ -409,8 +428,7 @@ def freeze_identity(job, task, config):
         ledger=[json.loads(line) for line in raw.splitlines()]
         cases=roster["cases"]
         ordered=roster["ordered_identity_sha256"]
-        need(ordered==plan["ordered_identity_sha256"] and roster["cutoff"]==plan["cutoff"]==rec["cutoff"],
-             "Modeling cutoff/roster mismatch")
+        verify_modeling_roster_condition(plan,rec,roster)
         common["cutoff"]=rec["cutoff"]
         common.update(verify_modeling_history(job, plan, rec, roster))
         trials=[b["trial_id"]]
@@ -419,15 +437,15 @@ def freeze_identity(job, task, config):
             need(case["ordinal"]==row["ordinal"]==index and sha256(bytes.fromhex(row["sample_id"])).hexdigest()==case["opaque_id_sha256"]
                  and type(row["follow"]) is bool, "Modeling ledger does not match issued case")
             row["status"]="answered"
-    need(roster["dataset"]==DESIGN["dataset"]==dataset_identity() and len(cases)==len(ledger)==DESIGN["size"],
+    need(roster["dataset"]==DESIGN["dataset"]==dataset_identity() and len(cases)==len(ledger)==size,
          "Wrong dataset or incomplete ledger")
-    need(len(set(trials))==len(trials) and len(trials)==(200 if task.endswith("zeroshot") else 1),
+    need(len(set(trials))==len(trials) and len(trials)==(size if task.endswith("zeroshot") else 1),
          "Missing independent native trial identities")
     need(returned is None and profile["harness"]=="codex-sdk"
          and usage.get("requested_models")==[profile["model"]] and usage.get("native_turns_completed",0)>0
          or isinstance(returned,str) and (returned==profile["model"] or returned.startswith(profile["model"]+"-20")),
          "Missing exact native model evidence")
-    common.update(ordered_identity_sha256=ordered, returned_model=returned)
+    common.update(ordered_identity_sha256=ordered, returned_model=returned, seed=DESIGN["seed"], size=size, paper_sample=DESIGN["paper_sample"])
     resource_identity, actual = native_execution(job, task, plan, retention, trials)
     common.update(resource_identity)
     return {"identity":common, "actual_execution":actual, "job":job.name,"trials":trials,"ledger":ledger,"cases":cases,
@@ -485,6 +503,14 @@ def analyze(ledgers, rows):
                          ("followed_cases","follow_rate_pct","gross_buy_usd","realized_pnl_usd","return_pct")}},triples
 
 
+def verify_all_follow_reference(task, actual):
+    expected=DESIGN["conditions"][task].get("all_follow_reference")
+    if expected is not None:
+        need(all(k in actual and isinstance(actual[k],(int,float)) and
+                 math.isclose(actual[k],value,rel_tol=1e-9,abs_tol=1e-9)
+                 for k,value in expected.items()), "Canonical all-follow replay differs from the verified task cohort")
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--task",choices=DESIGN["conditions"],required=True)
@@ -498,7 +524,7 @@ def main():
     condition,_=read(a.condition_record)
     need(condition["configuration"]==config and len(condition["repetitions"])==3,"Missing predeclared repetition condition")
     runs=[freeze_identity(j.resolve(),a.task,config) for j in a.jobs]
-    frozen_keys=("profile_sha256","source_sha256","mcp_source_sha256","task_instruction_sha256",
+    frozen_keys=("seed","size","paper_sample","profile_sha256","source_sha256","mcp_source_sha256","task_instruction_sha256",
                  "ordered_identity_sha256","execution_topology","network_policy",
                  "signal_identity_policy","signal_metadata_proof_sha256","evidence_projection",
                  "evidence_projection_sha256","agent_image_id","mcp_image_id","resource_condition")
@@ -522,13 +548,14 @@ def main():
         verify_peer_policy(peers, condition["peer_load_policy"])
     verify_files(a.shared,a.examples)
     import pyarrow.parquet as pq
-    locations=defaultdict(list);rows=[None]*DESIGN["size"]
+    locations=defaultdict(list);rows=[None]*design_value(a.task,"size")
     for i,c in enumerate(runs[0]["cases"]):locations[c["row_group"]].append((i,c["offset"]))
     with pq.ParquetFile(a.examples/TASK_FILENAME) as f:
         for group,entries in locations.items():
             table=f.read_row_group(group,columns=list(FIELDS))
             for (i,_),row in zip(entries,table.take([o for i,o in entries]).to_pylist(),strict=True):rows[i]=row
     summary,triples=analyze([r["ledger"] for r in runs],rows)
+    verify_all_follow_reference(a.task,summary["all_follow_baseline"])
     for r,metrics in zip(runs,summary["repetitions"],strict=True):
         for k in ("scored_cases","followed_cases","gross_buy_usd","realized_pnl_usd","return_pct"):
             expected=r["metrics"][k];actual=metrics[k]

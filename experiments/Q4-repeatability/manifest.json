@@ -4,7 +4,6 @@
   "evaluation_protocol": "local-query-artifact-native-direct-pnl-v5",
   "task_instruction_version": "paper-aligned-copy-pnl-v5-zeroshot-initial-metadata",
   "seed": 42,
-  "size": 200,
   "paper_sample": true,
   "repetitions": 3,
   "dataset": {
@@ -28,31 +27,47 @@
       ],
       "task_instruction_template_sha256": "0e1c13073630b40771a4c1a2c69f49a6a7363e99f1a26b85c1f1a75b3e01969b",
       "task_instruction_sha256": "0e1c13073630b40771a4c1a2c69f49a6a7363e99f1a26b85c1f1a75b3e01969b",
-      "session_log_pattern": "private/agent-telemetry/case-*/session.jsonl"
+      "session_log_pattern": "private/agent-telemetry/case-*/session.jsonl",
+      "size": 200
     },
     "copy_trading_modeling": {
       "fit_seconds": 1800,
-      "shared_live_seconds": 6000,
+      "shared_live_seconds": 15000,
       "configurations": [
         "benchmarks/copy_trading_modeling/simple-agent+GPT-6-Luna-Medium/config.json",
         "benchmarks/copy_trading_modeling/pi-agent-session+GPT-6-Luna-Medium/config.json",
         "benchmarks/copy_trading_modeling/codex-sdk+GPT-6-Luna-Medium/config.json"
       ],
       "task_instruction_template_sha256": "4ead0aa9a2c0d3d9e5c41e567eb7867be1e00bbfb534d69578d1cc3bdb062696",
-      "task_instruction_sha256": "b0fde66298e4ea870af2029ab6ffeff1161f704f0912cade01b8ab89953bdf03",
+      "task_instruction_sha256": "267b6ba7667fe6e4fbcba33d0fca3e0c63c7afd3033683e027bacdfc1672f4f8",
       "session_log_pattern": "private/session.jsonl",
       "evaluation_protocol": "local-query-artifact-native-direct-pnl-v6-modeling-dynamic-t",
       "task_instruction_version": "paper-aligned-copy-pnl-v6-modeling-dynamic-t",
       "history_policy": "progressive-asof-current-signal-v1",
-      "minimum_execution_source_commit": "01036a36642d590ff367e10468d7e3e0f59a5020",
-      "history_pagination_policy": "asof-time-ordered-keyset-v1"
+      "minimum_execution_source_commit": null,
+      "history_pagination_policy": "asof-time-ordered-keyset-v1",
+      "size": 500,
+      "qualification_status": "pending_native_500_qualification",
+      "roster_reference_source_commit": "fc3f69d6b56ad498dfe410519901317f9a23e805",
+      "ordered_identity_sha256": "838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5",
+      "cutoff": "2024-10-17T14:43:57.963000+00:00",
+      "all_follow_reference": {
+        "scored_cases": 500,
+        "followed_cases": 500,
+        "gross_buy_usd": 1054.7161855088777,
+        "realized_pnl_usd": 67.33285591864579,
+        "return_pct": 6.383978632712377
+      },
+      "minimum_mcp_source_commit": null,
+      "roster_reference_sha256": "4a81adf3a6ecc8d3921a94d666d0777c1a248d8f3f46e72b0d421cd18891f5a5",
+      "signal_metadata_proof_sha256": null
     }
   },
   "priority": [
     {
       "task": "copy_trading_modeling",
       "harness": "simple-agent",
-      "reason": "Earlier pre-v6 Modeling groups cannot be R1. Measure progressive as-of history with chronological keyset pagination and verified initial metadata, without retuning."
+      "reason": "Run fresh 500-question Modeling with progressive as-of history and verified initial metadata; earlier 200-question groups cannot be R1."
     }
   ],
   "minimum_execution_source_commit": "ffda4ebe1a6ada6de3c6d4a626faec8acd984f92",
