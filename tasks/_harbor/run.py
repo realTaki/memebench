@@ -16,7 +16,8 @@ import sys
 from resources import run_observed
 from zeroshot_job import prepare
 from job_session import start_mcp
-from image_inputs import participant_sources
+from image_inputs import (participant_sources, native_agent_image_ref,
+                          ensure_source_agent_image, verify_source_agent_resources)
 from network import validate_provider_hosts,provider_routes,compose_egress
 from native_profile import native_supported,profile_path,MODELS,HARNESSES,TASKS,validate_native_auth
 
@@ -505,10 +506,16 @@ for name in sorted(set(agent_inputs)):
     agent_hash.update(name.encode()+b"\0"+hashlib.sha256(tracked_bytes(agent_source,name)).digest())
 agent_hash.update(tracked_bytes(agent_source,"tasks/_harbor/agent.Dockerfile"))
 agent_target={"codex-sdk":"luna-codex","pi-agent-session":"luna-pi","simple-agent":"luna-simple"}.get(a.agent,"oracle") if real_native else "oracle"
-agent_image={"luna-codex":"memebench-agent:codex","luna-pi":"memebench-agent:pi","luna-simple":"memebench-agent:simple"}.get(agent_target,"memebench-agent:local")
+legacy_agent_image={"luna-codex":"memebench-agent:codex","luna-pi":"memebench-agent:pi","luna-simple":"memebench-agent:simple"}.get(agent_target,"memebench-agent:local")
 if historical_recovery:
-    agent_image="memebench-agent:simple-luna-recovery-86859c78"
+    legacy_agent_image="memebench-agent:simple-luna-recovery-86859c78"
 agent_hash.update(str(os.getuid()).encode()+b":"+str(os.getgid()).encode()+b":"+agent_target.encode())
+agent_image=(native_agent_image_ref(legacy_agent_image,agent_hash.hexdigest(),
+    prior=prior if a.resume else None,
+    reviewed=bool(historical_recovery or transport_recovery or codex_completion_recovery))
+    if real_native else legacy_agent_image)
+source_addressed=agent_image!=legacy_agent_image
+bound_agent_id=None
 def build_agent(args):
     build_archive([*args,"-f","tasks/_harbor/agent.Dockerfile","--target",agent_target,"--build-arg",f"AGENT_UID={os.getuid()}","--build-arg",f"AGENT_GID={os.getgid()}","-"],agent_source,[*agent_inputs,"tasks/_harbor/agent.Dockerfile"])
 
@@ -541,7 +548,13 @@ if not a.dry_run or a.qualify_server_roster:
                         and meta("memebench-mcp:local",'{{index .Config.Labels "'+LABEL+'"}}')==h.hexdigest()):
                     raise SystemExit("Reviewed Codex recovery requires its original physical evaluator")
             ensure_image("memebench-mcp:local", h.hexdigest(), build_mcp)
-            ensure_image(agent_image, agent_hash.hexdigest(), build_agent)
+            if source_addressed:
+                bound_agent_id=ensure_source_agent_image(agent_image,legacy_agent_image,agent_hash.hexdigest(),
+                    meta=meta,build=build_agent,
+                    tag=lambda image_id,ref:subprocess.run(["docker","tag",image_id,ref],check=True),
+                    required_id=prior["agent_image_id"] if a.resume else None)
+            else:
+                ensure_image(agent_image, agent_hash.hexdigest(), build_agent)
 
 # For every fresh actual cohort the MCP service, not this host runner,
 # owns the sole deterministic queue. Start it before any timed Agent exists.
@@ -562,6 +575,16 @@ def bind_roster(plan,doc):
     elif a.dry_run:
         plan["roster_origin"]="offline-qualification"
     return plan
+
+def bind_agent_image(plan):
+    if source_addressed:
+        plan.update(agent_image_ref=agent_image,agent_source_commit=agent_source,
+                    agent_source_sha256=agent_hash.hexdigest())
+        if bound_agent_id is not None:plan["agent_image_id"]=bound_agent_id
+
+def verify_agent_image():
+    if source_addressed:
+        verify_source_agent_resources(json.loads((job/"resources.json").read_text()),bound_agent_id)
 
 def harbor_cmd(path):
     cmd = [harbor,"run","-p",str(path),"-a",a.agent,"-n","1","-r","0","--job-name",job_name,"-o",str(jobs)]
@@ -636,6 +659,7 @@ if zero:
         if env.get("MEME_SHARED_MCP_NAME"):
             plan["execution_topology"]="two-agents-shared-mcp"
             plan["mcp_source_commit"]=mcp_commit
+        bind_agent_image(plan)
         (job/"batch-plan.json").write_text(json.dumps(plan,indent=2)+"\n")
         native = {"job_name":job_name,"jobs_dir":str(jobs),"n_attempts":1,"n_concurrent_trials":1,
                   "retry":{"max_retries":0},
@@ -684,6 +708,7 @@ if zero:
             try:
                 with active_mcp():
                     run_observed([harbor,"run","-c",str(native_path)],env,task_dir,job,expected_trials=len(ordinals))
+                    verify_agent_image()
             except SystemExit:
                 # Sidecar context has already exited. Only a positively
                 # reviewed provider failure can initiate another native job.
@@ -792,6 +817,7 @@ else:
             plan["mcp_source_commit"]=env.get("MEME_MCP_LANE_SOURCE_COMMIT",mcp_commit)
             if "MEME_MCP_LANE_SOURCE_COMMIT" in env:
                 plan["mcp_image_source_commit"]=mcp_commit
+        bind_agent_image(plan)
         (job/"batch-plan.json").write_text(json.dumps(plan,indent=2)+"\n")
         subprocess.run([*evaluator,"-c","import sys;from pathlib import Path;from harbor.models.job.config import JobConfig;from harbor.models.task.task import Task;cfg=JobConfig.model_validate_json(Path(sys.argv[1]).read_text());assert len(cfg.tasks)==1 and cfg.n_concurrent_trials==1;t=Task(cfg.tasks[0].path);import hashlib;kw=cfg.agents[0].kwargs;assert 'task_instruction_sha256' not in kw or hashlib.sha256(t.instruction.encode()).hexdigest()==kw['task_instruction_sha256']",str(native_path)],check=True,cwd=ROOT)
         if a.dry_run:
@@ -805,6 +831,7 @@ else:
                 plan["mcp_service_source_sha256"]=lane_source["MEME_MCP_SERVICE_SOURCE_SHA256"]
                 (job/"batch-plan.json").write_text(json.dumps(plan,indent=2)+"\n")
             run_observed([harbor,"run","-c",str(native_path)],env,task_dir,job)
+            verify_agent_image()
     trial, = job.glob("*/result.json");rec=json.loads(trial.read_text())
     reward=(rec.get("verifier_result") or {}).get("rewards") or {}
     if rec.get("exception_info") or reward.get("scored_cases")!=size:

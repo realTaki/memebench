@@ -11,12 +11,12 @@ Both tasks use the same resource ceilings, regardless of the host capacity:
 | Container | Stable local image | vCPU ceiling | RAM ceiling |
 | --- | --- | ---: | ---: |
 | MCP and evaluator (read-only datasets) | `memebench-mcp:local` | 2 | 8 GiB (8192 MiB) |
-| Agent | `memebench-agent:simple`, `:pi`, `:codex` | 1 | 6 GiB (6144 MiB) |
+| Agent | `memebench-agent:<harness>-<source-sha256>` | 1 | 6 GiB (6144 MiB) |
 | Separate post-run verifier | Ephemeral | 1 | 1 GiB (1024 MiB) |
 
 Participant and MCP swap ceilings equal their RAM limits (no additional swap).
 Harbor's native agent parameters and the Compose container limits agree.
-The launcher builds the common Agent runtime with the selected harness layer once per configuration (Simple/Pi share their SDK layer; Codex has its own CLI layer). Each harness has its own stable local tag; Docker shares the identical underlying dependency layers. It reuses the selected image throughout a batch. No per-question installs, downloads or image builds. Build and container setup time are separate from Harbor’s 300-second Agent phase. The separate
+The launcher builds the common Agent runtime with the selected harness layer once per configuration (Simple/Pi share their SDK layer; Codex has its own CLI layer). Each fresh native run binds its existing task descriptor to the complete participant source fingerprint and records the actual image ID. An existing matching local image may be aliased to that source tag; different sources use different tags, and a running peer's old tag is never repointed. Docker shares the identical underlying dependency layers. The launcher verifies that every observed trial used the bound image. Explicit legacy recoveries retain their original image routes. No per-question installs, downloads or image builds. Build and container setup time are separate from Harbor’s 300-second Agent phase. The separate
 verifier starts after the participant stops and does not share its budget.
 
 Default standalone runs one trial at a time on a specified host. An explicit
