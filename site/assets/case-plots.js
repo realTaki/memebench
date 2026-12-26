@@ -5,13 +5,14 @@ document.querySelectorAll(".case-plots").forEach(root => {
   tip.className = "case-tip";
   tip.hidden = true;
   grid.append(tip);
-  const plots = Array.from(grid.querySelectorAll(".waffle"), panel => ({
+  const plots = Array.from(grid.querySelectorAll(".waffle:not([data-pending])"), panel => ({
     name: panel.querySelector("b").textContent,
     svg: panel.querySelector("svg"),
     cursor: panel.querySelector(".cursor"),
     copied: new Set(Array.from(panel.querySelectorAll("[data-case]"), dot => Number(dot.dataset.case)))
   }));
-  const columns = 20, rows = 10, pitch = 12;
+  if (!plots.length) { tip.remove(); return; }
+  const columns = Number(root.dataset.columns || 20), rows = Number(root.dataset.rows || 10), pitch = 12;
   let current = 1;
 
   function clear() {
@@ -25,10 +26,14 @@ document.querySelectorAll(".case-plots").forEach(root => {
     current = n;
     const x = ((n - 1) % columns + .5) * pitch;
     const y = (Math.floor((n - 1) / columns) + .5) * pitch;
-    for (const plot of plots) plot.cursor.setAttribute("transform", `translate(${x} ${y})`);
+    const aligned = root.dataset.matched !== "false" ? plots : plots.filter(plot => plot.svg === svg);
+    for (const plot of aligned) plot.cursor.setAttribute("transform", `translate(${x} ${y})`);
 
-    const names = plots.filter(plot => plot.copied.has(n)).map(plot => plot.name);
-    tip.value = `#${n} · ${names.join(" + ") || "All skipped"}`;
+    const names = aligned.filter(plot => plot.copied.has(n)).map(plot => plot.name);
+    // The restored cursor addresses display-only synthetic positions derived
+    // from joint aggregate counts, never actual case ordinals.
+    const count = Array.from({length:columns*rows},(_,i)=>i+1).filter(k=>aligned.every(plot=>plot.copied.has(k)===plot.copied.has(n))).length;
+    tip.value = `${names.join(" + ") || "All skipped"} · ${count} / ${columns*rows}`;
     tip.hidden = false;
     const point = new DOMPoint(x, y).matrixTransform(transform);
     const bounds = grid.getBoundingClientRect();

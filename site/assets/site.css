@@ -159,36 +159,36 @@ code { font-size: .9em; }
 .chart .selectors { width: fit-content; font-size: .9rem; }
 .selectors label { display: grid; place-items: center; cursor: pointer; padding: .5rem .95rem; min-height: 42px; border-radius: .7rem; }
 .selectors label:hover { color: var(--accent); }
-#follow:focus-visible ~ .selectors [for="follow"], #dollars:focus-visible ~ .selectors [for="dollars"],
+:is(#follow,[data-metric="follow"]):focus-visible ~ .selectors :is([for="follow"],[data-metric="follow"]), :is(#dollars,[data-metric="dollars"]):focus-visible ~ .selectors :is([for="dollars"],[data-metric="dollars"]),
 #agent:focus-visible ~ .selectors [for="agent"], #scorer:focus-visible ~ .selectors [for="scorer"] { outline: 2px solid var(--accent); outline-offset: 2px; }
-#follow:checked ~ .second-view, #dollars:checked ~ .first-view, #agent:checked ~ .second-view, #scorer:checked ~ .first-view,
+:is(#follow,[data-metric="follow"]):checked ~ .second-view, :is(#dollars,[data-metric="dollars"]):checked ~ .first-view, #agent:checked ~ .second-view, #scorer:checked ~ .first-view,
 #scorer:checked ~ .timeline .private-label, #agent:checked ~ .timeline .scored-label { display: none; }
 /* Q1: fixed scales of 0–16% followed and 0–32 decisions changed. */
-#changes { font-variant-numeric: tabular-nums; }
-#changes table { table-layout: fixed; margin: 0; }
-#changes th, #changes td { text-align: left; vertical-align: middle; }
-#changes th:first-child { width: 24%; }
-#changes th:nth-child(2), #changes td:nth-child(2) { width: 37%; padding-right: 4%; }
-#changes td { padding-block: .72rem; }
-#changes svg { display: block; width: 100%; height: 1.15rem; margin-top: .2rem; fill: var(--ink); }
-#changes svg rect:not([class]) { fill: #465b7e; }
-#changes .separator { stroke: var(--paper); vector-effect: non-scaling-stroke; }
-#changes .base { stroke: var(--ink); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
-#changes .lost { color: var(--loss); fill: var(--loss); }
-#changes .added { color: var(--accent); fill: var(--accent); }
-#changes figcaption, #changes .parts { display: flex; align-items: baseline; flex-wrap: wrap; }
-#changes figcaption { justify-content: space-between; gap: .3rem .8rem; margin-top: .6rem; }
-#changes .parts { gap: 0 .42em; color: var(--quiet); }
-#changes .parts b { color: var(--ink); }
-#changes .parts span:not(.sr) { font-size: .93em; }
-#changes .key-item::before { content: ""; display: inline-block; width: .65em; height: .65em; margin-right: .35em; background: currentColor; }
-#changes .key-item + .key-item { margin-left: 1em; }
+:is(#changes,.original-changes) { font-variant-numeric: tabular-nums; }
+:is(#changes,.original-changes) table { table-layout: fixed; margin: 0; }
+:is(#changes,.original-changes) th, :is(#changes,.original-changes) td { text-align: left; vertical-align: middle; }
+:is(#changes,.original-changes) th:first-child { width: 24%; }
+:is(#changes,.original-changes) th:nth-child(2), :is(#changes,.original-changes) td:nth-child(2) { width: 37%; padding-right: 4%; }
+:is(#changes,.original-changes) td { padding-block: .72rem; }
+:is(#changes,.original-changes) svg { display: block; width: 100%; height: 1.15rem; margin-top: .2rem; fill: var(--ink); }
+:is(#changes,.original-changes) svg rect:not([class]) { fill: #465b7e; }
+:is(#changes,.original-changes) .separator { stroke: var(--paper); vector-effect: non-scaling-stroke; }
+:is(#changes,.original-changes) .base { stroke: var(--ink); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+:is(#changes,.original-changes) .lost { color: var(--loss); fill: var(--loss); }
+:is(#changes,.original-changes) .added { color: var(--accent); fill: var(--accent); }
+:is(#changes,.original-changes) figcaption, :is(#changes,.original-changes) .parts { display: flex; align-items: baseline; flex-wrap: wrap; }
+:is(#changes,.original-changes) figcaption { justify-content: space-between; gap: .3rem .8rem; margin-top: .6rem; }
+:is(#changes,.original-changes) .parts { gap: 0 .42em; color: var(--quiet); }
+:is(#changes,.original-changes) .parts b { color: var(--ink); }
+:is(#changes,.original-changes) .parts span:not(.sr) { font-size: .93em; }
+:is(#changes,.original-changes) .key-item::before { content: ""; display: inline-block; width: .65em; height: .65em; margin-right: .35em; background: currentColor; }
+:is(#changes,.original-changes) .key-item + .key-item { margin-left: 1em; }
 @media (max-width: 525px) {
-  #changes table { font-size: clamp(.81rem, 3.66vw, .94rem); }
-  #changes th:first-child { width: 27%; }
-  #changes th:nth-child(2), #changes td:nth-child(2) { width: 35%; padding-right: 3%; }
-  #changes .parts { column-gap: .28em; }
-  #changes figcaption { font-size: .84rem; }
+  :is(#changes,.original-changes) table { font-size: clamp(.81rem, 3.66vw, .94rem); }
+  :is(#changes,.original-changes) th:first-child { width: 27%; }
+  :is(#changes,.original-changes) th:nth-child(2), :is(#changes,.original-changes) td:nth-child(2) { width: 35%; padding-right: 3%; }
+  :is(#changes,.original-changes) .parts { column-gap: .28em; }
+  :is(#changes,.original-changes) figcaption { font-size: .84rem; }
 }
 
 .series-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 5.8%; padding: 1.28rem .25rem .8rem; }
@@ -410,7 +410,7 @@ path.up, path.down { stroke: currentColor; }
   padding: .25rem 1rem; font-size: .9rem; font-weight: 550; border-radius: .7rem; cursor: pointer;
 }
 .axis-controls input:not(:checked) + span:hover { color: var(--ink); background: #e8edf5; }
-#follow:checked ~ .selectors [for="follow"], #dollars:checked ~ .selectors [for="dollars"],
+:is(#follow,[data-metric="follow"]):checked ~ .selectors :is([for="follow"],[data-metric="follow"]), :is(#dollars,[data-metric="dollars"]):checked ~ .selectors :is([for="dollars"],[data-metric="dollars"]),
 #agent:checked ~ .selectors [for="agent"], #scorer:checked ~ .selectors [for="scorer"],
 .axis-controls :checked + span {
   background: var(--paper); color: var(--accent); font-weight: 650;
@@ -573,112 +573,6 @@ path.up, path.down { stroke: currentColor; }
   .series-legend ul { gap: .28rem; }
 }
 
-/* Progress comparison figures: restore compact paper-style charts and shared axes. */
-.progress .research-figure { font-variant-numeric: tabular-nums; margin-block: 1.35rem 1rem; }
-.progress .research-caption { font-size: .86rem; color: var(--quiet); margin-top: .55rem; }
-.progress .research-core { padding: 1.1rem 1.6rem .8rem; }
-.progress .visual-core-complete { display: flex; align-items: center; gap: .3rem .75rem; margin-bottom: .45rem; flex-wrap: wrap; }
-.progress .visual-core-complete strong { color: var(--accent); font-size: 1.5rem; letter-spacing: -.04em; }
-.progress .visual-core-complete svg { width: min(14rem,57%); height: 1rem; }
-.progress .visual-core-complete span { font-size: .86rem; color: var(--quiet); }
-.progress .visual-core-matrix { table-layout: fixed; border-collapse: separate; border-spacing: .24rem; margin: .35rem 0; }
-.progress .visual-core-matrix caption { display: none; }
-.progress .visual-core-matrix th, .progress .visual-core-matrix td { border: 0; text-align: center; white-space: normal; padding: .35rem .45rem; font-size: .9rem; vertical-align: middle; }
-.progress .visual-core-matrix th:first-child { width: 26%; text-align: left; padding-left: 0; }
-.progress .visual-core-matrix td { background: var(--faint); border-radius: .35rem; }
-.progress .visual-core-matrix td a { font-weight: 650; text-decoration: none; font-size: .99rem; }
-.progress .visual-core-matrix .visual-core-bar { display: block; width: 100%; height: .85rem; margin-top: .15rem; }
-.progress .visual-core-matrix .visual-pending-cell { background: transparent; border: 1px dashed var(--rule); font-size: .82rem; color: var(--quiet); }
-.progress .visual-follow-dot { fill: var(--accent); }
-.progress .visual-skip-dot { fill: var(--faint); stroke: var(--skipped); stroke-width: .92; }
-.progress .visual-pending-tile { fill: var(--faint); stroke: var(--line); stroke-width: .75; }
-.progress .visual-grid-track { stroke: var(--rule); stroke-width: 7; }
-.progress .visual-grid-tick { stroke: #d5dce7; stroke-width: .7; stroke-dasharray: 2 2; }
-.progress .visual-zero-line,.progress .visual-reference-tick { stroke: #525d70; stroke-width: 1.2; vector-effect: non-scaling-stroke; }
-.progress .visual-rate-fill { fill: #465b7e; }
-.progress .visual-gain { fill: var(--gain); color: var(--gain); }
-.progress .visual-loss { fill: var(--loss); color: var(--loss); }
-.progress .visual-zero { fill: var(--quiet); color: var(--quiet); }
-.progress .evidence-grid { display: grid; }
-.progress .evidence-row { display: grid; grid-template-columns: minmax(6rem, .77fr) minmax(0,1fr) minmax(0,1fr); gap: 1rem; align-items: center; padding: .65rem 0; border-bottom: 1px solid var(--rule); }
-.progress .evidence-head { padding: .1rem 0 .55rem; font-size: .86rem; color: var(--ink); }
-.progress .evidence-label { font-size: .99rem; font-weight: 500; overflow-wrap: anywhere; }
-.progress .evidence-value { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .45rem; }
-.progress .evidence-value span { color: var(--quiet); font-size: .8rem; }
-.progress .evidence-measure svg, .progress .evidence-flips svg { display: block; width: 100%; height: 1.15rem; margin-top: .2rem; }
-.progress .evidence-missing { color: var(--quiet); font-size: .85rem; }
-.progress .waiting-row { padding-block: .58rem; }
-.progress .research-tabs { display: inline-flex; gap: .1rem; padding: .18rem; border-radius: .9rem; background: var(--faint); border: 1px solid var(--rule); }
-.progress .research-tab { border: 0; background: none; border-radius: .69rem; padding: .5rem .8rem; color: var(--quiet); font: inherit; font-size: .88rem; cursor: pointer; white-space: nowrap; }
-.progress .research-tab[aria-pressed="true"] { background: var(--paper); color: var(--accent); font-weight: 650; box-shadow: 0 1px 4px #1d345824; }
-.progress .research-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.progress .research-figure [hidden] { display: none !important; }
-.progress .research-comparison .series-grid { gap: 5.8%; padding-block: 1.1rem .7rem; }
-.progress .research-series-label { display: block; color: var(--ink); font-size: 1.01rem; font-weight: 650; line-height: 1.35; }
-.progress a.research-series-label { text-decoration-color: #bed1e7; }
-.progress .research-count strong { font-size: 1.8rem; letter-spacing: -.045em; }
-.progress .research-waffle-empty .research-count strong { color: var(--line); }
-.progress .research-empty-grid { display: grid; place-items: center; width: 100%; aspect-ratio: 2; min-height: 2.5rem; border: 1px dashed var(--line); color: var(--quiet); border-radius: .45rem; font-size: .82rem; }
-.progress [data-progress-cohort="500"] .research-empty-grid { aspect-ratio: 25 / 20; }
-.progress .research-key { margin: .2rem 0 0; }
-.progress .research-key small { color: var(--quiet); font-size: .8rem; }
-.progress .research-economic { display: grid; padding: 1rem 0 0; gap: .65rem; }
-.progress .research-economic-row { display: grid; grid-template-columns: minmax(6.7rem, .74fr) minmax(0,2fr) minmax(4.9rem,.6fr); align-items: center; gap: .65rem; }
-.progress .research-economic-row svg { display: block; width: 100%; height: 1.75rem; }
-.progress .research-value { text-align: right; white-space: nowrap; font-size: .99rem; }
-.progress .research-bar-missing { color: var(--quiet); font-size: .83rem; text-align: center; }
-.progress .research-axis { font-size: .75rem; color: var(--quiet); }
-.progress .research-ticks { display:flex; justify-content:space-between; gap:.1rem; white-space:nowrap; }
-.progress .research-economic .research-caption { text-align: center; margin-top:.1rem; }
-.progress .visual-data { margin: .15rem 0 .85rem; }
-.progress .visual-data summary { font-size: .86rem; }
-.progress .visual-data[open] { overflow-x: auto; }
-.progress .visual-caption { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .9rem; margin-bottom: .6rem; }
-.progress .visual-caption strong { color: var(--ink); font-size: 1.1rem; }
-.progress .visual-repeat-line { display: grid; grid-template-columns: minmax(4rem,1fr) minmax(7rem,2fr) 2.8rem; align-items: center; gap: .5rem .75rem; padding: .38rem 0; border-top: 1px solid var(--rule); }
-.progress .visual-repeat-boxes { display: grid; grid-template-columns: repeat(3,1fr); gap: .4rem; }
-.progress .visual-repeat-boxes span { text-align: center; border-radius: .3rem; padding: .26rem; font-weight: 600; }
-.progress .visual-repeat-pending { background: var(--faint); border: 1px dashed var(--line); color: var(--quiet); }
-.progress .visual-repeat-done { background: var(--accent); color: white; border: 1px solid var(--accent); }
-.progress .visual-repeat-line b { text-align: right; }
-.progress .visual-contrast-row { display: grid; grid-template-columns: minmax(8rem,1.2fr) minmax(5.5rem,1fr) minmax(8.5rem,.9fr); align-items: center; gap: .5rem; border-top: 1px solid var(--rule); padding: .43rem 0; }
-.progress .visual-contrast-label,.progress .visual-contrast-value { display:flex; flex-direction:column; gap:.08rem; font-size:.85rem; }
-.progress .visual-contrast-label span,.progress .visual-contrast-value small { font-size:.75rem; color:var(--quiet); }
-.progress .visual-contrast-value { text-align:right; }
-.progress .visual-contrast-row svg { display:block; width:100%; height:1.25rem; }
-.progress .visual-ci-line { stroke:var(--accent); stroke-width:1.7; }
-@media (max-width: 700px) {
-  .progress .research-core { padding:1rem .65rem; }
-  .progress .evidence-row { gap:.55rem; }
-  .progress .research-economic-row { grid-template-columns:minmax(5rem,.8fr) minmax(0,1.9fr) minmax(3.9rem,.6fr); gap:.4rem; }
-  .progress .visual-contrast-row { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
-  .progress .visual-contrast-row svg { grid-column:1/-1; grid-row:2; height:1.15rem; }
-  .progress .visual-contrast-value { grid-column:2; grid-row:1; }
-}
-@media (max-width: 560px) {
-  .progress .research-comparison .series-grid { gap:.85rem; padding-block:.8rem .55rem; }
-  .progress .research-waffle .research-series-label { grid-column:1; align-self:end; font-size:.91rem; }
-  .progress .research-waffle .research-count { grid-column:1; margin:.12rem 0; }
-  .progress .research-waffle small { grid-column:1; align-self:start; font-size:.8rem; }
-  .progress .research-empty-grid { grid-area:1/2/4/3; max-width:16rem; justify-self:end; min-height:3rem; aspect-ratio:unset !important; }
-  .progress .research-tabs { width:100%; justify-content:space-between; }
-  .progress .research-tab { flex:1 1 auto; padding:.45rem .32rem; font-size:.80rem; }
-  .progress .research-count strong { font-size:1.45rem; }
-  .progress .research-ticks { font-size:.68rem; }
-  .progress .evidence-row { grid-template-columns:minmax(4.8rem,.85fr) minmax(0,1fr) minmax(0,1fr); gap:.35rem; }
-  .progress .evidence-label,.progress .evidence-value { font-size:.82rem; }
-  .progress .evidence-value span { font-size:.72rem; }
-}
-@media (max-width:430px) {
-  .progress .research-series-label,.progress .research-value { font-size:.82rem; }
-  .progress .visual-core-matrix th,.progress .visual-core-matrix td { font-size:.74rem; padding:.31rem .13rem; }
-  .progress .visual-core-matrix td a { font-size:.8rem; }
-  .progress .visual-core-matrix { border-spacing:.12rem; }
-  .progress .research-ticks span:nth-child(2),.progress .research-ticks span:nth-child(4) { display:none; }
-  .progress .research-economic-row { grid-template-columns:minmax(4.35rem,.74fr) minmax(0,1.8fr) minmax(3.6rem,.61fr); }
-  .progress .evidence-head { font-size:.78rem; }
-}
-
 /* Modeling cohort switch: current 500 and old 200 never share a visual. */
 .progress .progress-cohort-switch { width: fit-content; gap:.125rem; padding:.2rem; margin:-.4rem 0 1rem; background:var(--faint); border:1px solid var(--rule); border-radius:.85rem; color:var(--quiet); font-size:.86rem; }
 #progress-zeroshot:checked ~ .progress-cohort-switch { display:none; }
@@ -690,69 +584,13 @@ path.up, path.down { stroke: currentColor; }
 #comparison .baseline-toggle[data-task^="Modeling"]::before { border-top-style:dashed; }
 #comparison .point[data-task="Modeling · 200 old"] :is(.dot, .interval) { opacity: .5; }
 
-.progress .evidence-tabs { margin-bottom: .8rem; }
-.progress .evidence-grid .research-caption { display:flex; flex-wrap:wrap; justify-content:space-between; gap:.25rem .9rem; }
-.progress .evidence-legend { display:flex; gap:.8rem; align-items:center; }
-.progress .evidence-legend span::before { content:""; width:.6em; height:.6em; display:inline-block; background:currentColor; margin-right:.3em; vertical-align:.08em; }
-.progress .visual-added { color:var(--accent); }
-.progress .visual-rate-added { fill:var(--accent); }
 
-/* Compact comparison figures: only verified anonymous joint categories. */
-.progress .research-figure { margin-block:1.2rem .9rem; }
-.progress .research-comparison .series-grid { align-items:start; padding:.75rem .25rem .4rem; }
-.progress .research-comparison .case-guide { margin:.8rem 0 .25rem; }
-.progress .research-waffle .research-series-label { text-decoration:none; }
-.progress .research-pending { color:var(--quiet); font-size:.88rem; margin:.4rem 0; }
-.progress .research-waffle-empty { opacity:.72; }
-.progress .research-waffle-empty .research-series-label { color:var(--quiet); }
-.progress .joint-mark { transition:opacity .12s; cursor:pointer; }
-.progress .joint-mark.joint-dim { opacity:.15; }
-.progress .joint-key-item { display:inline-flex; align-items:center; gap:.35rem; padding:.2rem .15rem; cursor:pointer; border:0; background:transparent; font:inherit; color:var(--quiet); white-space:nowrap; }
-.progress .joint-key-item:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
-.progress .joint-key-item i,.progress .joint-name i { flex:none; width:.55rem;height:.55rem;display:inline-block;border-radius:50%;background:var(--accent); }
-.progress .glyph-pair { background:#7747dc!important; border-radius:0!important; transform:rotate(45deg); }
-.progress .glyph-all { background:#c54e00!important;border-radius:0!important; }
-.progress .glyph-none { background:var(--faint)!important;box-shadow:inset 0 0 0 1px var(--skipped); }
-.progress .joint-readout { text-align:center; color:var(--quiet); font-size:.82rem; min-height:1.2em; margin:.18rem 0 0; }
-.progress .visible-compact-results { font-size:.98rem; margin:.55rem 0 .15rem; font-variant-numeric:tabular-nums; width:100%; }
-.progress .visible-compact-results caption { position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%); }
-.progress .visible-compact-results th,.progress .visible-compact-results td { padding:.55rem 0; white-space:normal; }
-.progress .visible-compact-results thead th { font-size:.88rem; }
-.progress .visible-compact-results tbody th { font-weight:500; text-align:left; }
-.progress .visible-compact-results [data-status="pending"] td,.progress .visible-compact-results [data-status="superseded"] td { text-align:right;color:var(--quiet);font-size:.83rem; }
-.progress .research-source { margin:.35rem 0 .2rem; font-size:.84rem; }
-.progress .research-insight { margin:.55rem 0 .8rem; }
-.progress .compact-pending { padding:1.35rem 1.65rem; }
-.progress .pending-evidence-slots { display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.7rem;align-items:start; }
-.progress .pending-evidence-slot { text-align:center;display:grid;justify-items:center;gap:.45rem;font-size:.86rem;color:var(--quiet); }
-.progress .pending-marker { border:1.5px solid var(--skipped);background:var(--faint);width:.82rem;height:.82rem;border-radius:50%; }
-.progress .joint-finance { padding:.85rem 0 .25rem; }
-.progress .joint-finance-head,.progress .joint-finance-line { display:grid;grid-template-columns:minmax(7rem,1fr) 3.5rem minmax(7rem,2.1fr) 4.4rem;align-items:center;gap:.7rem;padding:.65rem 0;border-bottom:1px solid var(--rule);font-size:.88rem; }
-.progress .joint-finance-head { padding:.4rem 0; }
-.progress .joint-finance-head :last-child { grid-column:3/5; }
-.progress .joint-finance-line b:last-child { text-align:right; white-space:nowrap; }
-.progress .joint-name { display:flex;gap:.42rem;align-items:center; }
-.progress .joint-finance-line svg {display:block;width:100%;height:1.5rem;}
-.progress .visual-repeats { padding:1.1rem 1.7rem; }
-.progress .visual-repeat-line { padding:.22rem 0; }
-.progress .visual-repeat-boxes span { padding:.1rem; }
-.progress .research-comparison .research-follow .research-key { gap:.15rem 1rem; }
-@media(max-width:560px){
-  .progress .research-waffle-empty { display:flex;align-items:center;gap:.8rem; }
-  .progress .research-pending { margin:0; }
-  .progress .compact-pending {padding:.95rem .8rem;}
-  .progress .pending-evidence-slots {grid-template-columns:repeat(5,minmax(0,1fr));gap:.25rem;}
-  .progress .pending-evidence-slot {font-size:.7rem;overflow-wrap:anywhere;}
-  .progress .visible-compact-results {font-size:clamp(.67rem,2.6vw,.85rem);table-layout:auto;}
-  .progress .visible-compact-results thead th {font-size:.73rem;}
-  .progress .visible-compact-results th,.progress .visible-compact-results td {padding:.35rem .1rem;}
-  .progress .joint-finance-head,.progress .joint-finance-line {grid-template-columns:minmax(4.5rem,1fr) 2.2rem minmax(3.5rem,1.3fr) 3.65rem;gap:.25rem;font-size:.76rem;}
-  .progress .joint-name{gap:.2rem;}
-  .progress .visual-repeats{padding:.95rem .85rem;}
-  .progress .joint-key-item{font-size:.75rem;}
-}
-/* A solo circle retains the original glyph but identifies its owning arm. */
-.progress .joint-mark.solo-1 { fill:#14867c; }
-.progress .joint-mark.solo-2 { fill:#ad5172; }
-.progress .glyph-one.solo-1 { background:#14867c!important; }
-.progress .glyph-one.solo-2 { background:#ad5172!important; }
+/* Only mode and pending-data accommodations for the restored historical figures. */
+.progress .waffle[data-pending] {color:var(--quiet);}
+.progress .waffle[data-pending] small {margin-top:0;}
+.progress .waffle[data-pending] svg {display:none;}
+.progress .original-changes [data-pending] {color:var(--quiet);}
+.progress .case-plots .key [hidden] {display:none;}
+.progress .core-matrix {table-layout:fixed;}
+.progress .core-matrix td {white-space:normal;}
+@media(max-width:560px){.progress .waffle[data-pending]{display:flex;align-items:baseline;gap:.5rem;} .progress .waffle[data-pending] small{margin:0;} .progress .core-matrix{font-size:.78rem;} .progress .core-matrix td,.progress .core-matrix th{padding:.35rem .15rem;}}
