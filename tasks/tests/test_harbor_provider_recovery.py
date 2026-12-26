@@ -292,6 +292,19 @@ class ReviewedToolTransportTests(unittest.TestCase):
                 for p,rows in ((q,events),(session,trace)):p.write_text("".join(json.dumps(x)+"\n" for x in rows))
                 with self.assertRaises(ValueError):review_tool_transport(job)
 
+    def test_resume_projection_uses_sealed_arm_only(self):
+        from tasks._harbor.provider_recovery import selected_resume_projection
+        allowed={"full","no-name-symbol","no-comments"};prior={"evidence_projection":"no-name-symbol"}
+        self.assertEqual(selected_resume_projection(None,None,allowed),"full")
+        self.assertEqual(selected_resume_projection("no-comments",None,allowed),"no-comments")
+        self.assertEqual(selected_resume_projection(None,prior,allowed),"no-name-symbol")
+        self.assertEqual(selected_resume_projection("no-name-symbol",prior,allowed),"no-name-symbol")
+        for explicit in ("full","no-comments"):
+            with self.assertRaisesRegex(ValueError,"different evidence projection"):
+                selected_resume_projection(explicit,prior,allowed)
+        with self.assertRaisesRegex(ValueError,"unsupported"):
+            selected_resume_projection(None,{},allowed)
+
     def test_same_source_repair_exact_host_and_raw_evaluator_only(self):
         from unittest.mock import patch
         from tasks._harbor.provider_recovery import reviewed_same_source_transport,_TOOL_TRANSPORT_HOST_PATHS

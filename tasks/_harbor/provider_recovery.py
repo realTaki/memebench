@@ -42,6 +42,17 @@ _TOOL_TRANSPORT_HOST_PATHS = {
     "tasks/tests/test_harbor_provider_recovery.py",
 }
 
+def selected_resume_projection(explicit, prior, allowed):
+    """Omitted resume projection means the sealed prior arm, not a new full arm."""
+    if prior is None:
+        selected=explicit if explicit is not None else "full"
+    else:
+        selected=prior.get("evidence_projection")
+        require(explicit is None or explicit==selected,"Cannot resume with a different evidence projection")
+    require(selected in allowed,"Missing or unsupported sealed evidence projection")
+    return selected
+
+
 def reviewed_same_source_transport(root, original, current, mcp_source, canonical):
     """Exact descendant host-only fix, with raw evaluator equality (no migration)."""
     from tasks.copy_trading_zeroshot.evaluation_identity import evaluator_identity

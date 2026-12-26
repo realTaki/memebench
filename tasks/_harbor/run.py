@@ -36,7 +36,7 @@ p.add_argument("--seed", type=int, default=42, help="sampling seed (default: 42)
 p.add_argument("--size", type=int, help="case count (ZeroShot 200, Modeling 500; ZeroShot oracle 3)")
 p.add_argument("--paper-sample",action=argparse.BooleanOptionalAction,default=True,help="sample the paper subset (default); --no-paper-sample uses all eligible signals")
 p.add_argument("--case", type=int, help="optional single synthetic case for diagnosis")
-p.add_argument("--evidence-projection",choices=PROJECTIONS,default="full",help="Task-specific Q1 evidence treatment (default: full)")
+p.add_argument("--evidence-projection",choices=PROJECTIONS,help="Task-specific Q1 evidence treatment (fresh default: full; resume retains sealed prior)")
 p.add_argument("--resume",type=Path,help="Resume only missing independent cases from a verified original native job")
 p.add_argument("--recover-provider-failed",action="store_true",help="Restart one unresolved, explicitly verified upstream failed terminal per ordinal; preserve original usage")
 p.add_argument("--dry-run", action="store_true", help="validate the selected seeded roster and native taskset without a trial or model")
@@ -77,6 +77,12 @@ if a.recover_provider_failed and (not real_native or a.dry_run):
     p.error("Bounded provider recovery belongs to actual native ZeroShot runs")
 if a.resume and (not real_native or a.case is not None):
     p.error("Resume requires an existing exact native ZeroShot job")
+prior=json.loads((a.resume.resolve(strict=True)/"batch-plan.json").read_text()) if a.resume else None
+from tasks._harbor.provider_recovery import selected_resume_projection
+try:
+    a.evidence_projection=selected_resume_projection(a.evidence_projection,prior,PROJECTIONS)
+except ValueError as exc:
+    p.error(str(exc))
 projection={"evidence_projection":a.evidence_projection,"evidence_projection_sha256":projection_sha256() if zero else
             hashlib.sha256((ROOT/"tasks/copy_trading_modeling/evidence_projection.py").read_bytes()).hexdigest()}
 historical_recovery=False
@@ -98,7 +104,6 @@ CODEX_DRAIN_REPAIR_PATHS={CODEX_DRAIN_PATH,"tasks/tests/test_native_tool_trace.m
     "tasks/_harbor/provider_recovery.py","tasks/tests/test_harbor_provider_recovery.py",
     "tasks/_harbor/run.py"}
 if a.resume:
-    prior=json.loads((a.resume.resolve(strict=True)/"batch-plan.json").read_text())
     from tasks._harbor.rate_limit_recovery import (REASON, ORIGINAL_SOURCE, CLEAN_MCP_SOURCE,
                                                   exact_original, source_equivalence, ORIGINAL_ENTRY)
     review_path=a.resume.resolve(strict=True)/"private/provider-infrastructure-review.json"
