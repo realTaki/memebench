@@ -85,9 +85,14 @@ codex_completion_recovery=None
 # the exact old/new blobs here prevents this receipt from authorizing another
 # adapter change. The continuation must be an immutable descendant containing
 # only the reviewed source and regression paths, identical to canonical main.
+# Its explicit participant archive source also pins the original dependency
+# versions in the Codex-only Docker stage; this is not an evaluator migration.
 CODEX_DRAIN_PATH="benchmarks/copy_trading_zeroshot/codex-sdk+GPT-6-Luna-Medium/agent/orchestrate.mjs"
 CODEX_DRAIN_OLD_SHA="f423ca190474317ec295b8970091f30f76a494877dcdc808b509961ce71d4630"
 CODEX_DRAIN_NEW_SHA="aeaaf56d5ef6bb0addc4551f11ab9bdcb680703f1bc3b024ac5dad774b4de1b3"
+CODEX_DOCKERFILE_PATH="tasks/_harbor/agent.Dockerfile"
+CODEX_DOCKERFILE_OLD_SHA="5f132c40a16db711b21fc60463654370ef939dacd78d4ddd282954b5ed782a79"
+CODEX_DOCKERFILE_PIN_SHA="9ba6a30ee0af10f41197d250c408bda3a489f5e6951a971707980b6822aa7be5"
 CODEX_DRAIN_REPAIR_PATHS={CODEX_DRAIN_PATH,"tasks/tests/test_native_tool_trace.mjs",
     "tasks/_harbor/provider_recovery.py","tasks/tests/test_harbor_provider_recovery.py",
     "tasks/_harbor/run.py"}
@@ -460,8 +465,10 @@ def build_mcp(args):
 # The participant gets only tracked public executable source; no responses,
 # historical results, datasets, local keys, node_modules, or host directories.
 agent_source=(ORIGINAL_SOURCE if historical_recovery else
-              transport_recovery["original_source"] if transport_recovery else commit)
-agent_inputs = tracked_at(agent_source,[
+              transport_recovery["original_source"] if transport_recovery else
+              codex_completion_recovery["canonical_repair_source"] if codex_completion_recovery else commit)
+def participant_archive_inputs(source):
+    selected = tracked_at(source,[
     "tasks/copy_trading_zeroshot","tasks/copy_trading_modeling/agent","tasks/_harbor/participant.py","tasks/_harbor/outcome.py","tasks/_harbor/session-log.mjs","tasks/_harbor/session_log.py","tasks/input_releases.py",
     "benchmarks/copy_trading_zeroshot/_shared",
     "benchmarks/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium",
@@ -476,11 +483,23 @@ agent_inputs = tracked_at(agent_source,[
     *([] if historical_recovery else ["tasks/_harbor/native_profile.py","tasks/_harbor/native-profile.mjs",
         "tasks/_harbor/native-models.json","tasks/_harbor/step5-provider.mjs",
         *[str(profile_path(task,harness,model)) for task in TASKS for harness in HARNESSES for model in MODELS]])])
-agent_inputs = [f for f in agent_inputs if f and "/harbor/" not in f and
+    selected = [f for f in selected if f and "/harbor/" not in f and
     not any(x in f for x in ("/v8-","/v9-","/fixture/","/reports/","/test_preflight.py",".test.mjs")) and (f.endswith((".py",".json",".mjs",".sh",".Dockerfile")) or (f.startswith("tasks/copy_trading_modeling/agent/") and f.endswith((".txt",".md"))))]
-agent_inputs = participant_sources(agent_inputs)
-# Host-only Harbor orchestration edits do not rebuild participant layers.
-agent_inputs += ["tasks/_harbor/participant.py"]
+    selected = participant_sources(selected)
+    # Host-only Harbor orchestration edits do not rebuild participant layers.
+    selected += ["tasks/_harbor/participant.py"]
+    return selected
+
+agent_inputs=participant_archive_inputs(agent_source)
+if codex_completion_recovery:
+    from tasks._harbor.provider_recovery import exact_agent_archive_transition
+    original=codex_completion_recovery["original_source"]
+    archive_changes=exact_agent_archive_transition(ROOT,original,agent_source,
+        [*participant_archive_inputs(original),CODEX_DOCKERFILE_PATH],
+        [*agent_inputs,CODEX_DOCKERFILE_PATH],
+        {CODEX_DRAIN_PATH:(CODEX_DRAIN_OLD_SHA,CODEX_DRAIN_NEW_SHA),
+         CODEX_DOCKERFILE_PATH:(CODEX_DOCKERFILE_OLD_SHA,CODEX_DOCKERFILE_PIN_SHA)})
+    codex_completion_recovery["participant_archive_changes"]=archive_changes
 agent_hash=hashlib.sha256()
 for name in sorted(set(agent_inputs)):
     agent_hash.update(name.encode()+b"\0"+hashlib.sha256(tracked_bytes(agent_source,name)).digest())
@@ -582,6 +601,7 @@ if zero:
                             "original_job":recovery["job"],"item":review["item"],"trial_id":review["trial_id"],
                             "review_sha256":review["review_sha256"],"original_source":recovery["original_source"],
                             "canonical_repair_source":recovery["canonical_repair_source"],
+                            "participant_archive_changes":recovery["participant_archive_changes"],
                             "original_agent_image_id":original["main"]["image_id"],
                             "original_mcp_source":recovery["mcp_source"],
                             "original_mcp_image_id":original["mcp-server"]["image_id"],
