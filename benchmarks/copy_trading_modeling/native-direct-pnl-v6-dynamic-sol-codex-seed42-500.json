@@ -1,0 +1,285 @@
+{
+  "metrics": {
+    "scored_cases": 500,
+    "followed_cases": 384,
+    "gross_buy_usd": 775.0650805432051,
+    "realized_pnl_usd": 54.34796883481146,
+    "return_pct": 7.01205230362354
+  },
+  "time": {
+    "fit_seconds": 766.882570569,
+    "live_seconds": 1027.699120839,
+    "fit_plus_live_seconds": 1794.581691408,
+    "scored_cases": 500,
+    "time_per_task_seconds": 2.055398241678,
+    "time_scope": "Actual evaluator live time per signal; fit, setup and verification excluded. Fit and total retained separately; SDK HTTP status and any recovery counts are unobserved.",
+    "fit_plus_live_per_task_seconds": 3.5891633828160003
+  },
+  "native_agent_phase_seconds": 1807.521904,
+  "provider_usage": {
+    "attempts": 1,
+    "meter_files_present": 1,
+    "meter_files_missing": 0,
+    "usage": {
+      "http_requests": null,
+      "terminal_responses": null,
+      "missing_terminal_responses": 0,
+      "input_tokens_reported": 6778444,
+      "output_tokens_reported": 37670,
+      "cache_metered_responses": 1,
+      "cache_missing_responses": 0,
+      "cache_hit_responses": 1,
+      "cache_metered_input_tokens": 6778444,
+      "cached_input_tokens": 6680815,
+      "cache_token_hit_rate": 0.9855971370420704,
+      "cache_request_hit_rate": null,
+      "models": [],
+      "incomplete_responses": 0,
+      "native_turns_requested": 1,
+      "native_turns_completed": 1,
+      "native_turns_failed": 0,
+      "native_turns_interrupted": 0,
+      "native_turns_missing": 0,
+      "requested_models": [
+        "gpt-6.2-sol"
+      ],
+      "usage_scope": "native-sdk-turn"
+    }
+  },
+  "compaction": {
+    "attempts": 1,
+    "native_event_counts": {
+      "compaction_start": {
+        "attempts_reported": 0,
+        "observed_count": null
+      },
+      "compaction_completed": {
+        "attempts_reported": 0,
+        "observed_count": null
+      }
+    }
+  },
+  "fit_transition": "sealed",
+  "fit_deadline_steered": false,
+  "provenance": {
+    "code_commit": "069c03895f8958f354b511263cd5e0ea80401c66",
+    "batch_sha256": "424f79e188b0d4c0ed760793ad35f52d1c8fa9a4b486ef35ac40568132c62dd8",
+    "plan_sha256": "b6b3cf586faa20998ee507881126626db722df91a27231aa7f9a97cacb6bdf9a",
+    "evaluator_receipt_sha256": "e407cbd5db93605c93ac5dd69f496777831ce8b64631fc3f658d74307efd064e",
+    "roster_sha256": "42c255b7a086b24eefe2447ada81807032635981a9351823bddf742c0057ef53",
+    "cutoff": "2024-10-17T14:43:57.963000+00:00",
+    "ordered_identity_sha256": "838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5",
+    "task_instruction_version": "paper-aligned-copy-pnl-v6-modeling-dynamic-t",
+    "task_instruction_sha256": "267b6ba7667fe6e4fbcba33d0fca3e0c63c7afd3033683e027bacdfc1672f4f8",
+    "task_instruction_template_sha256": "4ead0aa9a2c0d3d9e5c41e567eb7867be1e00bbfb534d69578d1cc3bdb062696",
+    "protocol": "local-query-artifact-native-direct-pnl-v6-modeling-dynamic-t",
+    "dataset": {
+      "ref": "takiwang/memebench",
+      "task": {
+        "ref": "takiwang/memebench-copytrading-task",
+        "version": 2
+      },
+      "version": 1
+    },
+    "roster_origin": "mcp-server",
+    "server_roster_admission_sha256": "20a5a481d2dd4b227b5801027fd2f6c0b4843714635d29ca4be75aa0a7840865",
+    "signal_identity_policy": "launch-tx-initial-metadata-before-signal-v1",
+    "signal_metadata_proof_sha256": "4f367588460616b7f276da68ecbbdaa1fe8e46c8b282a2bd050093b1d97d7699",
+    "evidence_projection": "full",
+    "evidence_projection_sha256": "b46cc649edc8e5d21759d9ed5b026533d7d751c0a443152a16cecd1ac634d0c9",
+    "configuration": {
+      "path": "benchmarks/copy_trading_modeling/codex-sdk+GPT-6.2-Sol-Medium/config.json",
+      "sha256": "8687a45d3161366c64c34431f951392aff3cc902e048760a4903b5f28a101de4"
+    },
+    "runtime_configuration": {
+      "provider_hosts": [
+        "chatgpt.com",
+        "auth.openai.com"
+      ]
+    },
+    "network": {
+      "network_policy": "native-provider-ipv4-https-and-mcp",
+      "provider_hosts": [
+        "chatgpt.com",
+        "auth.openai.com"
+      ],
+      "egress_sha256": "63448a1e0560b99aec32f1d887cae42d333468265e6e7ebe113fdbd79de1d606",
+      "external_dns": "disabled_by_agent_resolver_and_bridge_policy",
+      "scope": "direct provider IP+port and internal MCP, not TLS path allowlist",
+      "execution_topology": "two-agents-shared-mcp"
+    },
+    "progressive_history": {
+      "history_policy": "progressive-asof-current-signal-v1",
+      "history_pagination_policy": "asof-time-ordered-keyset-v1",
+      "verified_signal_boundaries": 500,
+      "final_history_cutoff": "2025-05-16T19:19:55+00:00",
+      "final_history_before_block": 340458603,
+      "accepted_times_sha256": "dab6b69997792ea42687e9148bb583ef7d5d281e58de1d7a853243673fe949c4",
+      "ledger_sha256": "f371123727ca283d05b7e45b089c33136b228365b8e5dd26caf189b25aa3df2f"
+    },
+    "mcp_source": {
+      "service_source_commit": "eb9d40ba230a145dbc68583b16a49c53f34d23f5",
+      "image_source_commit": "eb9d40ba230a145dbc68583b16a49c53f34d23f5",
+      "image_id": "sha256:2ea1a5053a08ce6a22114097eabce3cb30631e96691056e38d0b34af5a6ca689",
+      "declared_image_build_source_sha256": "b0afac8a732a82c8c49ad936aebb8a0b11aeff2d0f5fe8b76b92822b2a021f84",
+      "service_overlay_sha256": null,
+      "resources_sha256": "d82ef67526164e9ab465cd8b1f712d9788ea29d0ab96dec85a18b922e25f016a"
+    },
+    "harness": "codex-sdk",
+    "requested_model": "gpt-6.2-sol",
+    "returned_model": null
+  },
+  "attempt_scope": "This complete native job only. Abandoned, incompatible prompt versions are separately archived, never pooled.",
+  "foregone_replay": {
+    "skipped_profitable_cases": 45,
+    "skipped_losing_cases": 70,
+    "skipped_flat_cases": 1,
+    "missed_positive_pnl_usd": 50.85004610141618,
+    "avoided_negative_pnl_usd": 37.86515901758185,
+    "foregone_gross_buy_usd": 279.65110496567263,
+    "pnl_difference_vs_all_follow_usd": -12.98488708383433
+  },
+  "same_roster_all_follow": {
+    "scored_cases": 500,
+    "followed_cases": 500,
+    "gross_buy_usd": 1054.7161855088777,
+    "realized_pnl_usd": 67.33285591864579,
+    "return_pct": 6.383978632712377,
+    "profitable_cases": 227,
+    "losing_cases": 265,
+    "flat_cases": 8
+  },
+  "session_observations": {
+    "events": 5233,
+    "tool_calls_by_phase": {
+      "fit": {
+        "session_status": 2,
+        "history_catalog": 1,
+        "command_execution": 51,
+        "history_query": 14,
+        "file_change": 7,
+        "seal_fit": 1
+      },
+      "live": {
+        "current_signal": 500,
+        "file_change": 1,
+        "command_execution": 509,
+        "history_query": 1018,
+        "submit_follow": 500,
+        "session_status": 3
+      },
+      "complete": {
+        "command_execution": 1
+      }
+    },
+    "matched_tool_results": 2607,
+    "tool_result_errors": {},
+    "command_exit_codes_by_phase": {
+      "fit": {
+        "0": 44,
+        "2": 1,
+        "1": 3,
+        "143": 3
+      },
+      "live": {
+        "0": 508
+      },
+      "complete": {
+        "0": 1
+      }
+    },
+    "live_signals_by_extra_tool": {
+      "history_query": 500,
+      "command_execution": 500,
+      "token_market_summary": 0,
+      "token_ohlcv": 0
+    },
+    "live_signals_with_extra_investigation": 500,
+    "longest_same_decision_streak": {
+      "cases": 30,
+      "follow": true
+    },
+    "explicit_submissions_match_ledger": 500,
+    "max_recorded_tool_wall_seconds": {
+      "session_status": 0.031,
+      "history_catalog": 0.504,
+      "command_execution": 356.005,
+      "history_query": 15.361,
+      "file_change": 0.012,
+      "seal_fit": 0.005,
+      "current_signal": 0.108,
+      "submit_follow": 0.083
+    },
+    "unmatched_tool_calls_by_phase_and_name": {
+      "live:command_execution": 1
+    }
+  },
+  "native_command_observation": {
+    "live_command_count": 509,
+    "fit_command_count": 51,
+    "live_signals_with_command": 500
+  },
+  "native_web_search": {
+    "configured_mode": "disabled",
+    "observed_in_completed_turn": false
+  },
+  "provider_observation": {
+    "http_status_counts": null,
+    "http_status_scope": "Native Codex SDK whole-turn aggregate does not expose HTTP status, rate-limit counts, individual requests, or returned provider identity.",
+    "native_turn_records": 2,
+    "reasoning_output_tokens": 15485
+  },
+  "private_artifact_aggregate": {
+    "query_files": {
+      "files": 1032,
+      "bytes": 962309432,
+      "max_file_bytes": 144021151
+    },
+    "agent_work": {
+      "files": 302,
+      "bytes": 1874131474,
+      "max_file_bytes": 230301181
+    }
+  },
+  "api_equivalent_cost": {
+    "currency": "USD",
+    "base_total": 1.2400395,
+    "base_per_task": 0.002480079,
+    "max_metered_input_per_request": null,
+    "uncached_input_tokens": 97629,
+    "per_million": {
+      "uncached_input": 2,
+      "cached_input": 0.1,
+      "output": 10
+    },
+    "reference_rates_sha256": "13feb85b20d146751535492fee3e690dbda199be301d24ac0375eea3beab20ae",
+    "rates_path": "tasks/copy_trading_zeroshot/api_reference_rates.json",
+    "observed_on": "2026-12-12",
+    "cost_scope": "Short-context base reference API-equivalent estimate on whole SDK turn aggregate; individual request lengths/counts, cache-write TTL and rejected-request usage unobserved; not actual subscription bill."
+  },
+  "schema": "memebench-native-modeling-result-v1",
+  "task": "copy_trading_modeling",
+  "job_id": "copy_trading_modeling-30776cffebd2",
+  "seed": 42,
+  "cohort_size": 500,
+  "status": "complete",
+  "analyzer_source_commit": "0ba5456c9abcb53a65eb2ade212bc629b385cad3",
+  "score_counts": {
+    "answered": 500,
+    "timeout": 0,
+    "no_answer": 0,
+    "explicit_no_follow": 116
+  },
+  "resource_limits_verified": true,
+  "resource_receipt_sha256": "d82ef67526164e9ab465cd8b1f712d9788ea29d0ab96dec85a18b922e25f016a",
+  "local_prediction_evidence": {
+    "live_client_calls": 500,
+    "distinct_signals": 500,
+    "exit_zero": 500,
+    "fit_source_sha256": "1f709e6990b7afcfdce68bfc216679b557f6f7a802bd37faa3687fb47313d3c7",
+    "tail_fit_source_sha256": "78a9a0d5b30dac965f121503116086f9aac5e59fc87b9d1a64b531e6541f8578",
+    "live_source_sha256": "c944d69ca5cc31ac7991e9026556e705f28a2a3bdb32178d6c56008486523686",
+    "retained_joblib_artifacts": 2,
+    "scope": "Actual live client triggered once per signal; retained source AST shows fit/load/predict. Saved model files not executed or deserialized in audit."
+  }
+}
