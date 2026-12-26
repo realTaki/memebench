@@ -15,7 +15,7 @@ try {
   const taskBlock=prompt(job);
   sessionLog=createSessionLog();
   sessionLog.start(job,taskBlock);
-  client=await bridge();
+  client=await bridge(body=>sessionLog.append('mcp_bridge_recovery',body));
   const status=client.status.bind(client);
   client.status=async()=>{const observed=await status();sessionLog.phase(observed);return observed;};
   // Start evaluator clock inside the native timed Agent phase, before inference.

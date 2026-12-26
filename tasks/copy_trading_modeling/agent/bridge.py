@@ -42,6 +42,7 @@ def emit(value):
 
 async def main():
     stage = "connect"
+    request_id = None
     try:
         async with httpx.AsyncClient(timeout=httpx.Timeout(None,connect=10),trust_env=False,follow_redirects=False) as http, streamable_http_client(URL,http_client=http) as (read, write, _):
             async with ClientSession(read, write) as session:
@@ -58,22 +59,31 @@ async def main():
                         break
                     stage = "decode_request"
                     request = json.loads(line)
+                    request_id = request["id"]
                     try:
                         stage = "call_tool"
                         result = await session.call_tool(request["name"], request["arguments"])
                         stage = "serialize_result"
-                        emit({"id": request["id"], "result": result.model_dump(mode="json", by_alias=True)})
+                        emit({"id": request_id, "result": result.model_dump(mode="json", by_alias=True)})
+                        request_id = None
                     except Exception as error:
                         # Still fail this request and exit, but return its safe
                         # actual transport/serialization stage and type.
-                        emit({"id": request["id"], "transport_error": "mcp_call_failed",
+                        emit({"id": request_id, "transport_error": "mcp_call_failed",
                               "fault": bridge_fault(stage, error)})
+                        request_id = None
                         stage = "close"
                         return
                 stage = "close"
     except Exception as error:
-        print(json.dumps({"event": "modeling_bridge_error", "fault": bridge_fault(stage, error)}),
+        fault = bridge_fault(stage, error)
+        print(json.dumps({"event": "modeling_bridge_error", "fault": fault}),
               file=sys.stderr, flush=True)
+        # Native MCP's HTTP task group can cancel call_tool and raise its
+        # transport exception only on context exit. Deliver that same safe
+        # fault to the pending JS request before EOF; never expose raw errors.
+        if stage == "call_tool" and request_id is not None:
+            emit({"id": request_id, "transport_error": "mcp_call_failed", "fault": fault})
         raise
 
 

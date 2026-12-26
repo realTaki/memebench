@@ -109,15 +109,90 @@ export class McpBridgeError extends Error{
 export function modelingFailure(error,harness){
   const allowed=['mcp_transport_closed','mcp_transport_error','evaluator_status_error','invalid_evaluator_status',
     'invalid_task_instruction','invalid_modeling_inventory','evaluator_size_mismatch','evaluator_incomplete','provider_terminal_failure',
-    'provider_catalog_missing','native_pi_oauth_missing','sdk_turn_failed','pi_turn_failed','unexpected_provider_endpoint'];
+    'mcp_recovery_state_mismatch','provider_catalog_missing','native_pi_oauth_missing','sdk_turn_failed','pi_turn_failed','unexpected_provider_endpoint'];
   const reason=allowed.includes(error?.message)?error.message:'native_harness_error';
   return {event:'modeling_native_error',harness,reason,exception_kind:jsKind(error),
     ...(error instanceof McpBridgeError?{fault:error.fault}:{})};
 }
 
-export async function bridge(){
-  const p=spawn(process.env.PYTHON||'python3',[join(here,'bridge.py')],{cwd,env:cleanEnv(),stdio:['pipe','pipe','inherit']});
-  return bridgeClient(p);
+// A dropped participant-to-MCP transport must not discard a persistent
+// model's hundreds of already accepted decisions. The evaluator, not the
+// bridge process, owns the run and deadline. Only current_signal is retried:
+// it returns the existing pending signal if the first response was lost.
+const CONNECTION_KINDS=new Set(['ReadError','WriteError','ConnectError','CloseError','RemoteProtocolError',
+  'ReadTimeout','WriteTimeout','ConnectTimeout','EndOfStream','BrokenResourceError','ClosedResourceError',
+  'BrokenPipeError','ConnectionResetError','ConnectionError']);
+const DISCONNECT_CODES=new Set(['EPIPE','ECONNRESET','ERR_STREAM_DESTROYED','ERR_STREAM_PREMATURE_CLOSE']);
+function disconnected(error){
+  if(!(error instanceof McpBridgeError))return false;
+  const f=error.fault;
+  return f?.tool==='current_signal'&&(
+    (error.message==='mcp_transport_closed'&&f.stage==='read_response')||
+    (['write_request','read_response'].includes(f.stage)&&DISCONNECT_CODES.has(f.pipe_error))||
+    (f.stage==='bridge_reported_error'&&f.bridge_stage==='call_tool'&&f.exception_kinds?.length>0&&
+     f.exception_kinds.every(k=>CONNECTION_KINDS.has(k))));
+}
+function sameLiveEvaluator(before,after){
+  const stable=['seed','size','paper_sample','cutoff','fit_seconds','shared_live_seconds','fit_transition','submitted'];
+  const oldTime=Date.parse(before.history_cutoff),newTime=Date.parse(after.history_cutoff);
+  return before.phase==='live'&&after.phase==='live'&&stable.every(k=>before[k]!==undefined&&before[k]===after[k])&&
+    Number.isSafeInteger(after.submitted)&&after.submitted<after.size&&
+    Number.isFinite(oldTime)&&Number.isFinite(newTime)&&newTime>=oldTime&&
+    (newTime>oldTime||after.history_before_block>=before.history_before_block)&&
+    Number.isFinite(before.remaining_seconds)&&Number.isFinite(after.remaining_seconds)&&
+    after.remaining_seconds>0&&after.remaining_seconds<=before.remaining_seconds;
+}
+function toolValue(res){
+  return res?.structuredContent?.result??res?.structuredContent??JSON.parse(res?.content?.[0]?.text??'null');
+}
+export async function reconnectingBridge(open,onRecovery=()=>{}){
+  let active=await open(),known=null,serial=Promise.resolve();
+  const tools=active.tools,inventory=JSON.stringify(tools);
+  function queue(fn){
+    const operation=serial.then(fn);serial=operation.catch(()=>{});return operation;
+  }
+  function mismatch(){
+    return new McpBridgeError('mcp_recovery_state_mismatch',{stage:'recovery_status',tool:'current_signal'});
+  }
+  function status(){return queue(async()=>{known=await active.status();return known;});}
+  function call(name,args={}){return queue(async()=>{
+    // Do not replay a mutating operation. Until another evaluator status has
+    // confirmed it, an attempted submit/fit transition invalidates our checkpoint.
+    if(['submit_follow','seal_fit'].includes(name))known=null;
+    const before=known;
+    try{return await active.call(name,args);}
+    catch(error){
+      if(name!=='current_signal'||!args||Array.isArray(args)||typeof args!=='object'||Object.keys(args).length!==0||
+         before?.phase!=='live'||!disconnected(error))throw error;
+      onRecovery({status:'reconnecting',tool:name,submitted:before.submitted,fault:error.fault});
+      try{
+        const retired=active;active=null;
+        await retired.close();
+        active=await open();
+        if(JSON.stringify(active.tools)!==inventory)throw mismatch();
+        const after=await active.status();
+        if(!sameLiveEvaluator(before,after))throw mismatch();
+        known=after;
+        // The same evaluator serializes dispatch. A lost response after
+        // issuance has the same pending ordinal; there is no submit replay.
+        const result=await active.call(name,args);
+        if(!result.isError&&toolValue(result)?.signal?.ordinal!==after.submitted+1)throw mismatch();
+        onRecovery({status:result.isError?'tool_error':'recovered',tool:name,submitted:after.submitted});
+        return result;
+      }catch(recoveryError){
+        onRecovery({status:'failed',tool:name,submitted:before.submitted,
+          ...(recoveryError instanceof McpBridgeError?{fault:recoveryError.fault}:{})});
+        throw recoveryError;
+      }
+    }
+  });}
+  return {tools,call,status,close:()=>queue(async()=>{if(active)await active.close();})};
+}
+export async function bridge(onRecovery){
+  return reconnectingBridge(()=>{
+    const p=spawn(process.env.PYTHON||'python3',[join(here,'bridge.py')],{cwd,env:cleanEnv(),stdio:['pipe','pipe','inherit']});
+    return bridgeClient(p);
+  },onRecovery);
 }
 
 // The real child pipe is also the seam for model-free transport diagnostics.
