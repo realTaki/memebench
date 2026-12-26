@@ -90,7 +90,7 @@
       </div>
     </section>
     <section id="q1">
-      <div class="scope"><b>Q1 · Evidence</b><span data-progress-task="ZeroShot">ZeroShot 0/5</span><span data-progress-task="Modeling" data-progress-cohort="500">Modeling 500 · 1/5</span><span data-progress-task="Modeling" data-progress-cohort="200">Modeling 200 · archived</span></div>
+      <div class="scope"><b>Q1 · Evidence</b><span data-progress-task="ZeroShot">ZeroShot 0/5</span><span data-progress-task="Modeling" data-progress-cohort="500">Modeling 500 · 2/5</span><span data-progress-task="Modeling" data-progress-cohort="200">Modeling 200 · archived</span></div>
       <h2>Which clues change the decision?</h2>
       <div data-progress-task="ZeroShot">
       <p>The five matching runs are pending.</p>
@@ -123,13 +123,13 @@
       <p class="note"><a href="https://github.com/realTaki/memebench/tree/main/experiments/Q1-mcp-ablation">Results</a> · <a href="https://github.com/realTaki/memebench/blob/main/experiments/Q1-mcp-ablation/README.md">Protocol</a></p>
       </div>
       <div data-progress-task="Modeling" data-progress-cohort="500">
-      <p>The full-evidence control followed one of 500 trades. The four evidence masks are pending.</p>
+      <p>Removing name and symbol changed <strong>101 decisions</strong> (100 skip→follow, one follow→skip) and earned $20.63 more. Three masks remain pending.</p>
       <table data-original-plot="q1" data-count="500" class="dense">
         <caption>One category hidden at a time · Simple + GPT-6 Luna</caption>
         <thead><tr><th scope="col">Hidden</th><th scope="col">Followed</th><th scope="col">Invested</th><th scope="col">P&amp;L</th><th scope="col">ROI</th></tr></thead>
         <tbody>
           <tr data-task="Modeling" data-arm="full" data-status="complete"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-luna-simple-seed42-500.md">None</a></th><td>1 (0.2%)</td><td>$4.00</td><td class="up">+$0.60</td><td class="up">+15.12%</td></tr>
-          <tr data-task="Modeling" data-arm="no-name-symbol" data-status="pending"><th scope="row">Name &amp; symbol</th><td colspan="4">Pending</td></tr>
+          <tr data-task="Modeling" data-arm="no-name-symbol" data-status="complete" data-follow-to-skip="1" data-skip-to-follow="100"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q1-mcp-ablation/no-name-symbol/native-modeling-v6-result-n500.md">Name &amp; symbol</a></th><td>100 (20%)</td><td>$322.40</td><td class="up">+$21.24</td><td class="up">+6.59%</td></tr>
           <tr data-task="Modeling" data-arm="no-comments" data-status="pending"><th scope="row">Reply data</th><td colspan="4">Pending</td></tr>
           <tr data-task="Modeling" data-arm="no-derived-finance" data-status="pending"><th scope="row">Derived finance</th><td colspan="4">Pending</td></tr>
           <tr data-task="Modeling" data-arm="no-basic-metadata" data-status="pending"><th scope="row">Basic metadata</th><td colspan="4">Pending</td></tr>

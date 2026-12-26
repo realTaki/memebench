@@ -105,6 +105,18 @@ run is not a full 500-decision score. A completed N200 arm cannot supply any
 part of its replacement; the new current five-arm contrast requires all
 five complete matching N500 arms.
 
+### Current native Modeling N500 (2/5 verified)
+
+| Arm | Verified cases | Follow rate | P&L | ROI | Report |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Full | 500 | 0.2% | +$0.60 | 15.12% | [Current full control](../../benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-luna-simple-seed42-500.md) |
+| No name/symbol | 500 | 20.0% | +$21.24 | 6.59% | [Arm report](no-name-symbol/native-modeling-v6-result-n500.md) |
+| No comments | Pending | | | | |
+| No derived finance | Pending | | | | |
+| No basic metadata | Pending | | | | |
+
+Exact matched 500-case replay: 101 changed decisions (100 skip→follow, one follow→skip), +$20.63 paired P&L (case-mix interval −$15.91 to +$60.64). One run per condition with different source/peer exposure; the remaining arms are pending, and no causal or pooled five-arm claim is made. [Verified aggregate](no-name-symbol/native-modeling-v6-result-n500.json).
+
 ### Historical native Modeling N200 observations (not current N500)
 
 | Arm | Verified cases | Follow rate | P&L | ROI | Report |
