@@ -1,0 +1,312 @@
+{
+  "metrics": {
+    "scored_cases": 500,
+    "followed_cases": 400,
+    "gross_buy_usd": 750.7607145710265,
+    "realized_pnl_usd": 39.44200290866004,
+    "return_pct": 5.253605062592628
+  },
+  "time": {
+    "fit_seconds": 396.531319757,
+    "live_seconds": 3332.962570302,
+    "fit_plus_live_seconds": 3729.493890059,
+    "scored_cases": 500,
+    "time_per_task_seconds": 6.665925140604,
+    "time_scope": "Actual evaluator live time per signal; fit, setup and verification excluded. Fit and total retained separately; actual provider recovery waiting is included in the respective phase.",
+    "fit_plus_live_per_task_seconds": 7.458987780118
+  },
+  "native_agent_phase_seconds": 3730.783784,
+  "provider_usage": {
+    "attempts": 1,
+    "meter_files_present": 1,
+    "meter_files_missing": 0,
+    "usage": {
+      "http_requests": 1269,
+      "terminal_responses": 1269,
+      "missing_terminal_responses": 0,
+      "input_tokens_reported": 236213225,
+      "output_tokens_reported": 50949,
+      "cache_metered_responses": 1269,
+      "cache_missing_responses": 0,
+      "cache_hit_responses": 1268,
+      "cache_metered_input_tokens": 236213225,
+      "cached_input_tokens": 235857220,
+      "cache_token_hit_rate": 0.9984928659265373,
+      "cache_request_hit_rate": 0.9992119779353822,
+      "models": [
+        "gpt-6.2-sol"
+      ],
+      "incomplete_responses": 0,
+      "http_status_counts": {
+        "200": 1269
+      },
+      "successful_http_without_terminal": 0
+    }
+  },
+  "compaction": {
+    "attempts": 1,
+    "native_event_counts": {
+      "compaction_start": {
+        "attempts_reported": 0,
+        "observed_count": null
+      },
+      "compaction_completed": {
+        "attempts_reported": 0,
+        "observed_count": null
+      }
+    },
+    "simple_context_events": {
+      "meter_files_present": 1,
+      "observed_completed": 0,
+      "observed_failed": 0
+    }
+  },
+  "fit_transition": "sealed",
+  "fit_deadline_steered": false,
+  "provenance": {
+    "code_commit": "40f7803959b83819f3ee91e3fb748cced7ac5745",
+    "batch_sha256": "17294c0fc2c9d9bfb817c6f12754874fd1e1dfa3f1398dd9192eb6eacd1dab24",
+    "plan_sha256": "a78dbed2e053d867b492651d460bdf49340c1783f036c76941ef9a5d819333ad",
+    "evaluator_receipt_sha256": "7fd8085b66f4367e755e2567b567a709555c9187c98c7236d6976dc1e98d60b5",
+    "roster_sha256": "eed7d4b006c7313d4f620f946f93a9a2e0308c2adb83023f519e4367977e45e3",
+    "cutoff": "2024-10-17T14:43:57.963000+00:00",
+    "ordered_identity_sha256": "838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5",
+    "task_instruction_version": "paper-aligned-copy-pnl-v6-modeling-dynamic-t",
+    "task_instruction_sha256": "267b6ba7667fe6e4fbcba33d0fca3e0c63c7afd3033683e027bacdfc1672f4f8",
+    "task_instruction_template_sha256": "4ead0aa9a2c0d3d9e5c41e567eb7867be1e00bbfb534d69578d1cc3bdb062696",
+    "protocol": "local-query-artifact-native-direct-pnl-v6-modeling-dynamic-t",
+    "dataset": {
+      "ref": "takiwang/memebench",
+      "task": {
+        "ref": "takiwang/memebench-copytrading-task",
+        "version": 2
+      },
+      "version": 1
+    },
+    "roster_origin": "mcp-server",
+    "server_roster_admission_sha256": "e0d471787c44ce3bf8f6515dde6106edf0f113190346451f2b51cc95f0a97505",
+    "signal_identity_policy": "launch-tx-initial-metadata-before-signal-v1",
+    "signal_metadata_proof_sha256": "4f367588460616b7f276da68ecbbdaa1fe8e46c8b282a2bd050093b1d97d7699",
+    "evidence_projection": "full",
+    "evidence_projection_sha256": "b46cc649edc8e5d21759d9ed5b026533d7d751c0a443152a16cecd1ac634d0c9",
+    "configuration": {
+      "path": "benchmarks/copy_trading_modeling/simple-agent+GPT-6.2-Sol-Medium/config.json",
+      "sha256": "ebe8281ee14c87536c20ebb00048294a43380c82abf78740bef07d4a04a8b70e"
+    },
+    "runtime_configuration": {
+      "provider_hosts": [
+        "chatgpt.com",
+        "auth.openai.com"
+      ],
+      "context_window_tokens": 500000,
+      "context_reserve_tokens": 16384
+    },
+    "network": {
+      "network_policy": "native-provider-ipv4-https-and-mcp",
+      "provider_hosts": [
+        "chatgpt.com",
+        "auth.openai.com"
+      ],
+      "egress_sha256": "a34390fa7f77f7b1927c61728d518e281f46f129d4915bf255ae97f7fa1801a2",
+      "external_dns": "disabled_by_agent_resolver_and_bridge_policy",
+      "scope": "direct provider IP+port and internal MCP, not TLS path allowlist",
+      "execution_topology": "two-agents-shared-mcp"
+    },
+    "progressive_history": {
+      "history_policy": "progressive-asof-current-signal-v1",
+      "history_pagination_policy": "asof-time-ordered-keyset-v1",
+      "verified_signal_boundaries": 500,
+      "final_history_cutoff": "2025-05-16T19:19:55+00:00",
+      "final_history_before_block": 340458603,
+      "accepted_times_sha256": "3b4cbe6ab839734e55cd05aa189eaf1638136e13edf3d01aa66677c14a52c40a",
+      "ledger_sha256": "8184b30d17eee644406c192ac22440174efc4b4152423ef407b94ca5ea3a29eb"
+    },
+    "mcp_source": {
+      "service_source_commit": "eb9d40ba230a145dbc68583b16a49c53f34d23f5",
+      "image_source_commit": "eb9d40ba230a145dbc68583b16a49c53f34d23f5",
+      "image_id": "sha256:2ea1a5053a08ce6a22114097eabce3cb30631e96691056e38d0b34af5a6ca689",
+      "declared_image_build_source_sha256": "b0afac8a732a82c8c49ad936aebb8a0b11aeff2d0f5fe8b76b92822b2a021f84",
+      "service_overlay_sha256": null,
+      "resources_sha256": "6377761a5208317ce92052f045b2c5e91f5385271bcf8e03cf76b728021ad294"
+    },
+    "harness": "simple-agent",
+    "requested_model": "gpt-6.2-sol",
+    "returned_model": "gpt-6.2-sol"
+  },
+  "attempt_scope": "This complete native job only. Abandoned, incompatible prompt versions are separately archived, never pooled.",
+  "foregone_replay": {
+    "skipped_profitable_cases": 47,
+    "skipped_losing_cases": 53,
+    "skipped_flat_cases": 0,
+    "missed_positive_pnl_usd": 57.989341812784076,
+    "avoided_negative_pnl_usd": 30.09848880279832,
+    "foregone_gross_buy_usd": 303.95547093785126,
+    "pnl_difference_vs_all_follow_usd": -27.890853009985754
+  },
+  "same_roster_all_follow": {
+    "scored_cases": 500,
+    "followed_cases": 500,
+    "gross_buy_usd": 1054.7161855088777,
+    "realized_pnl_usd": 67.33285591864579,
+    "return_pct": 6.383978632712377,
+    "profitable_cases": 227,
+    "losing_cases": 265,
+    "flat_cases": 8
+  },
+  "q3_matching_partial_joint": {
+    "arms": [
+      "sol",
+      "astra"
+    ],
+    "groups": {
+      "00": {
+        "count": 54,
+        "pnl": 17.24595535498632
+      },
+      "01": {
+        "count": 46,
+        "pnl": 10.644897654999431
+      },
+      "10": {
+        "count": 72,
+        "pnl": -25.6842267795588
+      },
+      "11": {
+        "count": 328,
+        "pnl": 65.12622968821883
+      }
+    },
+    "ordered_identity_sha256": "838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5",
+    "astra_batch_sha256": "bfd0b2339656bda39d2dcf2f2c52136e58ce65e301c02bfda0cf8c77b7c06814",
+    "scope": "Same exact 500-case cohort; only aggregate categories, not replicate or causal effects. Luna pending."
+  },
+  "session_observations": {
+    "events": 2587,
+    "tool_calls_by_phase": {
+      "fit": {
+        "history_catalog": 1,
+        "session_status": 2,
+        "history_query": 13,
+        "local_shell": 17,
+        "seal_fit": 1
+      },
+      "live": {
+        "current_signal": 500,
+        "token_market_summary": 7,
+        "token_ohlcv": 1,
+        "local_shell": 235,
+        "history_query": 13,
+        "submit_follow": 500,
+        "session_status": 1
+      }
+    },
+    "matched_tool_results": 1291,
+    "tool_result_failures": {},
+    "shell_exit_codes": {
+      "1": 1,
+      "0": 250,
+      "2": 1
+    },
+    "live_signals_by_extra_tool": {
+      "history_query": 9,
+      "local_shell": 232,
+      "token_market_summary": 7,
+      "token_ohlcv": 1
+    },
+    "live_signals_with_extra_investigation": 234,
+    "longest_same_decision_streak": {
+      "cases": 23,
+      "follow": true
+    },
+    "explicit_submissions_match_ledger": 500,
+    "max_recorded_tool_wall_seconds": {
+      "history_query": 11.799,
+      "local_shell": 8.685
+    }
+  },
+  "provider_recovery": {
+    "http_status_counts": {
+      "200": 1269
+    },
+    "same_session_recovered_429": 0,
+    "waiting_seconds": 0.0,
+    "outage_wall_seconds": 0.0,
+    "recovery_by_phase": {},
+    "waiting_seconds_by_phase": {},
+    "outage_wall_seconds_by_phase": {},
+    "all_in_actual_elapsed_time": true,
+    "rejected_request_token_usage": "unobserved"
+  },
+  "fit_observations": {
+    "deadline_not_exercised": true,
+    "scope": "No fitted model re-executed; report measured tool calls."
+  },
+  "context_compaction_observations": {
+    "summary_count": 0,
+    "resume_count": 0,
+    "summaries": [],
+    "resumed_input_tokens": [],
+    "scope": "Measured in existing terminal usage and actual phases, no extra billing."
+  },
+  "private_artifact_aggregate": {
+    "query_files": {
+      "files": 27,
+      "bytes": 1925890807,
+      "max_file_bytes": 309932473
+    },
+    "agent_work": {
+      "files": 574,
+      "bytes": 3365657498,
+      "max_file_bytes": 810453720
+    }
+  },
+  "api_equivalent_cost": {
+    "currency": "USD",
+    "base_total": 32.9907873,
+    "base_per_task": 0.0659815746,
+    "short_rate_only_total": 24.807222,
+    "observed_long_context_surcharge": 8.1835653,
+    "long_context": {
+      "threshold_input_tokens": 272000,
+      "requests": 266,
+      "input_tokens": 80259999,
+      "cached_input_tokens": 80193983,
+      "output_tokens": 6427,
+      "multipliers": {
+        "input": 2,
+        "output": 1.5
+      }
+    },
+    "max_metered_input_per_request": 333181,
+    "uncached_input_tokens": 356005,
+    "per_million": {
+      "uncached_input": 2,
+      "cached_input": 0.1,
+      "output": 10
+    },
+    "reference_rates_sha256": "13feb85b20d146751535492fee3e690dbda199be301d24ac0375eea3beab20ae",
+    "rates_path": "tasks/copy_trading_zeroshot/api_reference_rates.json",
+    "observed_on": "2026-12-12",
+    "cost_scope": "Base API-equivalent reference estimate on all measured successful responses, including actual long-context tier surcharge; cache-write TTL and rejected-provider usage are unobserved, not a subscription bill."
+  },
+  "schema": "memebench-native-modeling-result-v1",
+  "task": "copy_trading_modeling",
+  "job_id": "copy_trading_modeling-fcba0538006e",
+  "seed": 42,
+  "cohort_size": 500,
+  "status": "complete",
+  "analyzer_source_commit": "d45ca024f72111f5d8d35ed38d8f066512d4b712",
+  "score_counts": {
+    "answered": 500,
+    "timeout": 0,
+    "no_answer": 0,
+    "explicit_no_follow": 100
+  },
+  "experiment_reuse": {
+    "question": "Q3",
+    "arm": "sol",
+    "scope": "This same full native Modeling benchmark job is the Q3 Sol arm. No duplicate model inference is required. Partial matched Sol/Astra aggregate groups exactly verified; remaining Luna run pending."
+  },
+  "resource_limits_verified": true,
+  "resource_receipt_sha256": "6377761a5208317ce92052f045b2c5e91f5385271bcf8e03cf76b728021ad294"
+}
