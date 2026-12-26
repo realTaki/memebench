@@ -1,0 +1,510 @@
+{
+  "metrics": {
+    "followed_cases": 81,
+    "gross_buy_usd": 171.91069524391577,
+    "realized_pnl_usd": -4.958250271914363,
+    "return_pct": -2.8842011632140405,
+    "scored_cases": 200
+  },
+  "status_counts": {
+    "answered": 200,
+    "timeout": 0,
+    "no_answer": 0
+  },
+  "observations": {
+    "time_scope": "Native Agent execution phase only; excludes setup and verifier.",
+    "selected_time_per_task_seconds": 25.764617604999998,
+    "selected_all_scored_agent_phase": {
+      "attempts": 200,
+      "observed": 200,
+      "missing": 0,
+      "seconds_observed": 5152.923521,
+      "mean_seconds_observed": 25.764617604999998,
+      "median_seconds_observed": 20.151294
+    },
+    "answered_only_agent_phase": {
+      "attempts": 200,
+      "observed": 200,
+      "missing": 0,
+      "seconds_observed": 5152.923521,
+      "mean_seconds_observed": 25.764617604999998,
+      "median_seconds_observed": 20.151294
+    },
+    "answered_only_submission_latency": {
+      "attempts": 200,
+      "observed": 200,
+      "missing": 0,
+      "seconds_observed": 5119.540162,
+      "mean_seconds_observed": 25.597700810000003,
+      "median_seconds_observed": 19.9622095
+    },
+    "all_consumed_attempt_agent_phase": {
+      "attempts": 200,
+      "observed": 200,
+      "missing": 0,
+      "seconds_observed": 5152.923521,
+      "mean_seconds_observed": 25.764617604999998,
+      "median_seconds_observed": 20.151294
+    },
+    "all_consumed_agent_seconds_per_scored_task": 25.764617604999998,
+    "all_consumed_time_coverage": "Observed phase durations; interrupted attempts may lack end times.",
+    "selected_all_scored_usage": {
+      "attempts": 200,
+      "meter_files_present": 200,
+      "meter_files_missing": 0,
+      "usage": {
+        "http_requests": 845,
+        "terminal_responses": 845,
+        "missing_terminal_responses": 0,
+        "input_tokens_reported": 5996727,
+        "output_tokens_reported": 90117,
+        "cache_metered_responses": 845,
+        "cache_missing_responses": 0,
+        "cache_hit_responses": 731,
+        "cache_metered_input_tokens": 5996727,
+        "cached_input_tokens": 4231379,
+        "cache_token_hit_rate": 0.7056147461773731,
+        "cache_request_hit_rate": 0.8650887573964497,
+        "models": [
+          "gpt-6-luna"
+        ],
+        "incomplete_responses": 0,
+        "http_status_counts": {
+          "200": 845
+        },
+        "successful_http_without_terminal": 0
+      }
+    },
+    "answered_only_usage": {
+      "attempts": 200,
+      "meter_files_present": 200,
+      "meter_files_missing": 0,
+      "usage": {
+        "http_requests": 845,
+        "terminal_responses": 845,
+        "missing_terminal_responses": 0,
+        "input_tokens_reported": 5996727,
+        "output_tokens_reported": 90117,
+        "cache_metered_responses": 845,
+        "cache_missing_responses": 0,
+        "cache_hit_responses": 731,
+        "cache_metered_input_tokens": 5996727,
+        "cached_input_tokens": 4231379,
+        "cache_token_hit_rate": 0.7056147461773731,
+        "cache_request_hit_rate": 0.8650887573964497,
+        "models": [
+          "gpt-6-luna"
+        ],
+        "incomplete_responses": 0,
+        "http_status_counts": {
+          "200": 845
+        },
+        "successful_http_without_terminal": 0
+      }
+    },
+    "all_consumed_attempt_usage": {
+      "attempts": 200,
+      "meter_files_present": 200,
+      "meter_files_missing": 0,
+      "usage": {
+        "http_requests": 845,
+        "terminal_responses": 845,
+        "missing_terminal_responses": 0,
+        "input_tokens_reported": 5996727,
+        "output_tokens_reported": 90117,
+        "cache_metered_responses": 845,
+        "cache_missing_responses": 0,
+        "cache_hit_responses": 731,
+        "cache_metered_input_tokens": 5996727,
+        "cached_input_tokens": 4231379,
+        "cache_token_hit_rate": 0.7056147461773731,
+        "cache_request_hit_rate": 0.8650887573964497,
+        "models": [
+          "gpt-6-luna"
+        ],
+        "incomplete_responses": 0,
+        "http_status_counts": {
+          "200": 845
+        },
+        "successful_http_without_terminal": 0
+      }
+    },
+    "selected_compaction": {
+      "attempts": 200,
+      "native_event_counts": {
+        "compaction_start": {
+          "attempts_reported": 0,
+          "observed_count": null
+        },
+        "compaction_completed": {
+          "attempts_reported": 200,
+          "observed_count": 0
+        }
+      },
+      "simple_context_events": {
+        "meter_files_present": 200,
+        "observed_completed": 0,
+        "observed_failed": 0
+      }
+    },
+    "all_consumed_compaction": {
+      "attempts": 200,
+      "native_event_counts": {
+        "compaction_start": {
+          "attempts_reported": 0,
+          "observed_count": null
+        },
+        "compaction_completed": {
+          "attempts_reported": 200,
+          "observed_count": 0
+        }
+      },
+      "simple_context_events": {
+        "meter_files_present": 200,
+        "observed_completed": 0,
+        "observed_failed": 0
+      }
+    }
+  },
+  "provenance": {
+    "batch_sha256": "6c06b36729ffb40cf1e1d900f961dd2d5003be483754093fcaea58ae60a15b62",
+    "ledger_sha256": "df95422862d09365238ad4995e4906bfd55c31c7764427f577c35396051e21f5",
+    "roster_sha256": "46af13f853e9c06ad925e94d52ea92d8c922a9c6b8093316b13ddfaff4c274f2",
+    "plan_sha256": "cf5e3e1917942991dcece53af546ef2ad050dd72ab8cee5573202ab4f9e235ea",
+    "aggregate_sha256": "bfbae5d6cc7eec1f42271dabb698cc0bc786afe19e4d5b2833822fdc2e418216",
+    "code_commit": "714d1dd13171b8838b6dcd9f224b034b55412979",
+    "configuration": {
+      "path": "benchmarks/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/config.json",
+      "sha256": "6b686c3815ea6156eacab0307e6dc861ad8a63a8736b6f8796dd99d2c98c1891"
+    },
+    "task_instruction_version": "paper-aligned-copy-pnl-v5-zeroshot-initial-metadata",
+    "task_instruction_sha256": "0e1c13073630b40771a4c1a2c69f49a6a7363e99f1a26b85c1f1a75b3e01969b",
+    "evaluation_protocol": "local-query-artifact-native-direct-pnl-v5",
+    "evidence_projection": "full",
+    "evidence_projection_sha256": "66092fee3b848af9b48dace8d5802493e4d526abf637d53e3244690f5b40e651",
+    "signal_identity_policy": "launch-tx-initial-metadata-before-signal-v1",
+    "signal_metadata_proof_sha256": "4970d914091f5c98440f15f846e1f11414a90fcf9ef2821798d373e3a161f891",
+    "runtime_configuration": {
+      "provider_hosts": [
+        "chatgpt.com",
+        "auth.openai.com"
+      ],
+      "context_window_tokens": 272000,
+      "context_reserve_tokens": 16384
+    },
+    "native_network_receipts": [
+      {
+        "network_policy": "native-provider-ipv4-https-and-mcp",
+        "provider_hosts": [
+          "chatgpt.com",
+          "auth.openai.com"
+        ],
+        "egress_sha256": "54b078619c24deefa73e2196165cbc01256a8891de045fe15dc29e8b67793360",
+        "external_dns": "disabled_by_agent_resolver_and_bridge_policy",
+        "scope": "direct provider IP+port and internal MCP, not TLS path allowlist",
+        "execution_topology": "two-agents-shared-mcp"
+      }
+    ],
+    "harness": "simple-agent",
+    "harness_version": "1.8.0",
+    "model": "gpt-6-luna",
+    "returned_model": "gpt-6-luna",
+    "server_revision": null,
+    "auth_mode": "subscription_oauth",
+    "provider_usage": {
+      "cache_hit_responses": 731,
+      "cache_metered_input_tokens": 5996727,
+      "cache_metered_responses": 845,
+      "cache_missing_responses": 0,
+      "cache_request_hit_rate": 0.8650887573964497,
+      "cache_token_hit_rate": 0.7056147461773731,
+      "cached_input_tokens": 4231379,
+      "http_requests": 845,
+      "http_status_counts": {
+        "200": 845
+      },
+      "incomplete_responses": 0,
+      "input_tokens_reported": 5996727,
+      "missing_terminal_responses": 0,
+      "models": [
+        "gpt-6-luna"
+      ],
+      "output_tokens_reported": 90117,
+      "successful_http_without_terminal": 0,
+      "terminal_responses": 845
+    },
+    "infrastructure_attempt_count": 0,
+    "infrastructure_attempt_usage": null,
+    "execution_commits": [
+      "714d1dd13171b8838b6dcd9f224b034b55412979"
+    ],
+    "resources": {
+      "selected_trial_receipts": 200,
+      "resource_limits_verified": true,
+      "sha256": "089ee35a7284fb3404b8ff6f23bbadec68d9e288e56aaaf4667e9031cfe348c6",
+      "agent_cpu": 1,
+      "agent_memory_bytes": 6442450944,
+      "mcp_cpu": 2,
+      "mcp_memory_bytes": 8589934592,
+      "swap_zero": true,
+      "mcp_source_commit": "6b7cb547514a2ead5521666b68c0c3862dfefef0",
+      "shared_mcp_container_count": 1
+    }
+  },
+  "foregone_replay": {
+    "skipped_profitable_cases": 55,
+    "skipped_losing_cases": 63,
+    "skipped_flat_cases": 1,
+    "missed_positive_pnl_usd": 73.4559055046723,
+    "avoided_negative_pnl_usd": 39.32641035238671,
+    "foregone_gross_buy_usd": 230.54736057406745,
+    "pnl_difference_vs_all_follow_usd": -34.1294951522856
+  },
+  "same_roster_all_follow": {
+    "scored_cases": 200,
+    "followed_cases": 200,
+    "gross_buy_usd": 402.4580558179832,
+    "realized_pnl_usd": 29.171244880371233,
+    "return_pct": 7.2482695919905495,
+    "profitable_cases": 92,
+    "losing_cases": 106,
+    "flat_cases": 2
+  },
+  "q2_matching_joint": {
+    "arms": [
+      "simple",
+      "pi",
+      "codex"
+    ],
+    "groups": {
+      "000": {
+        "count": 77,
+        "pnl": 8.865843584476817
+      },
+      "001": {
+        "count": 7,
+        "pnl": 4.840516227648476
+      },
+      "010": {
+        "count": 20,
+        "pnl": 6.099783530569271
+      },
+      "011": {
+        "count": 15,
+        "pnl": 14.323351809591031
+      },
+      "100": {
+        "count": 7,
+        "pnl": -5.564451973304889
+      },
+      "101": {
+        "count": 6,
+        "pnl": -5.868539915821962
+      },
+      "110": {
+        "count": 11,
+        "pnl": 3.860842633551485
+      },
+      "111": {
+        "count": 57,
+        "pnl": 2.613898983661004
+      }
+    },
+    "queue_sha256": "8a0d4213a4d455ad7e883f902b3101816e953be36357193aa5abe0f64161cf51",
+    "batch_sha256": {
+      "simple": "6c06b36729ffb40cf1e1d900f961dd2d5003be483754093fcaea58ae60a15b62",
+      "pi": "1b59dc81b6e7a0d98e20aacc5186a8c164c735ebb687118f67e930fe9534fe9d",
+      "codex": "8c66193b6103b54c840cf22ff9d2f4f6d56d48ef384d3d1e7fb161035a16ad6d"
+    },
+    "scope": "Same verified 200-case cohort, prompt and full evidence; different executable source/recovery and peer conditions, one run each; descriptive not causal."
+  },
+  "q3_matching_joint": {
+    "arms": [
+      "luna",
+      "sol",
+      "astra"
+    ],
+    "groups": {
+      "000": {
+        "count": 73,
+        "pnl": 4.652068449987086
+      },
+      "001": {
+        "count": 7,
+        "pnl": -0.41347303846609806
+      },
+      "010": {
+        "count": 13,
+        "pnl": 4.163006828546536
+      },
+      "011": {
+        "count": 26,
+        "pnl": 25.72789291221807
+      },
+      "100": {
+        "count": 14,
+        "pnl": 4.358419346390344
+      },
+      "101": {
+        "count": 7,
+        "pnl": -0.9623071146694051
+      },
+      "110": {
+        "count": 13,
+        "pnl": -8.90980551400441
+      },
+      "111": {
+        "count": 47,
+        "pnl": 0.5554430103691071
+      }
+    },
+    "queue_sha256": "8a0d4213a4d455ad7e883f902b3101816e953be36357193aa5abe0f64161cf51",
+    "batch_sha256": {
+      "luna": "6c06b36729ffb40cf1e1d900f961dd2d5003be483754093fcaea58ae60a15b62",
+      "sol": "c738812859b77e38f0f0a344444cca85edfbf6926ec80bd4a00f9e5a7304c9c9",
+      "astra": "1f2c4439bfe10998b4e09fb0857de41a8eafd4a0bf6115b7203233154e59f0b2"
+    },
+    "scope": "Same verified 200-case cohort, prompt and full evidence; different executable source/recovery and peer conditions, one run each; descriptive not causal."
+  },
+  "visible_session_observations": {
+    "matched_calls_results": 3149,
+    "all_tool_counts": {
+      "token_early_buy_signals": 227,
+      "token_launches": 166,
+      "token_metadata": 164,
+      "token_market_summary": 247,
+      "token_gradual_bundle_evidence": 218,
+      "token_bump_evidence": 218,
+      "token_comment_bot": 205,
+      "wallet_rolling_returns": 259,
+      "wallet_closed_projects": 250,
+      "wallet_open_positions": 129,
+      "timing_amount_quantity": 231,
+      "timing_entry_context": 262,
+      "wallet_history": 113,
+      "submit_follow": 200,
+      "ask_wallet": 51,
+      "ask_coin": 16,
+      "ask_timing": 12,
+      "token_replies": 40,
+      "token_history": 56,
+      "local_shell": 66,
+      "token_ohlcv": 7,
+      "token_candlestick_chart": 12
+    },
+    "evidence_use": {
+      "unique_cases": 200,
+      "denominator": 200,
+      "market_cases": 200,
+      "history_cases": 94,
+      "both": 94,
+      "unstructured_or_error_market_history_results": 0,
+      "scope": "Unique independent cases with successful structured market or wallet/token history response in parent or specialist trace; fit does not apply. Separate ZeroShot tools, comparable denominator only within mode."
+    },
+    "explicit_submissions": 200
+  },
+  "trace_summary": {
+    "selected_inference_and_evaluator_boolean_matches": 200,
+    "mcp_case_count": 200,
+    "completed_mcp_tool_calls": 2803,
+    "mcp_tool_counts": {
+      "token_early_buy_signals": 227,
+      "token_launches": 166,
+      "token_metadata": 164,
+      "token_market_summary": 247,
+      "token_gradual_bundle_evidence": 218,
+      "token_bump_evidence": 218,
+      "token_comment_bot": 205,
+      "wallet_rolling_returns": 259,
+      "wallet_closed_projects": 250,
+      "wallet_open_positions": 129,
+      "timing_amount_quantity": 231,
+      "timing_entry_context": 262,
+      "wallet_history": 113,
+      "token_replies": 40,
+      "token_history": 56,
+      "token_ohlcv": 7,
+      "token_candlestick_chart": 11
+    },
+    "query_artifact_receipts": 606,
+    "query_artifact_case_count": 191,
+    "query_artifact_tool_counts": {
+      "wallet_closed_projects": 250,
+      "wallet_open_positions": 129,
+      "wallet_history": 113,
+      "token_replies": 40,
+      "token_history": 56,
+      "token_ohlcv": 7,
+      "token_candlestick_chart": 11
+    },
+    "local_case_count": 53,
+    "local_calls": 66,
+    "matched_local_tool_results": 66,
+    "local_tool_counts": {
+      "local_shell": 66
+    },
+    "local_tool_errors": {
+      "local_shell": 1
+    },
+    "local_query_path_case_count": 0,
+    "python_case_count": 46,
+    "python_calls": 54,
+    "kline_case_count": 17,
+    "kline_calls": 18,
+    "longest_same_decision_streak": 8,
+    "longest_no_local_streak": 11,
+    "longest_no_mcp_streak": 0
+  },
+  "provider_observation": {
+    "http_status_counts": {
+      "200": 845
+    },
+    "native_terminal_model": "gpt-6-luna",
+    "native_terminal_count": 845,
+    "no_resume": true
+  },
+  "cost": {
+    "rates_usd_per_million": {
+      "uncached_input": 0.1,
+      "cached_input": 0.01,
+      "output": 0.5
+    },
+    "rate_observation_date": "2026-12-12",
+    "rate_source": "https://developers.openai.com/api/docs/models/gpt-6-luna",
+    "reference_rates_sha256": "13feb85b20d146751535492fee3e690dbda199be301d24ac0375eea3beab20ae",
+    "base_selected_usd": 0.26390709,
+    "base_per_task_usd": 0.00131953545,
+    "max_metered_input_per_request": 16941,
+    "scope": "Base reference API equivalent on measured successful terminal responses; rejected-request usage and cache-write TTL unobserved, not an actual subscription bill. No long-context requests."
+  },
+  "schema": "memebench-zeroshot-native-direct-report-v1",
+  "seed": 42,
+  "count": 200,
+  "model": "gpt-6-luna",
+  "harness": "simple-agent",
+  "reasoning_effort": "medium",
+  "dataset": {
+    "ref": "takiwang/memebench",
+    "version": 1,
+    "task": {
+      "ref": "takiwang/memebench-copytrading-task",
+      "version": 1
+    }
+  },
+  "cohort_sha256": "8a0d4213a4d455ad7e883f902b3101816e953be36357193aa5abe0f64161cf51",
+  "report_analyzer_commit": "9635decb092eaa1d634849398a2579f66ce1b688",
+  "job_id": "copy_trading_zeroshot-1fcb0861fbd8",
+  "experiment_reuse": {
+    "Q1": "full",
+    "Q2": "simple",
+    "Q3": "luna"
+  },
+  "fresh_rerun": {
+    "prior_selected_attempts_included": 0,
+    "original_failed_cases": [
+      "full #139",
+      "no-name-symbol #178"
+    ],
+    "scope": "Prior runs are separate evidence. Current entire full-evidence 200-case roster is newly executed. No invalid_request_error occurred; historical missing diagnostics prevent retrospective root-cause attribution."
+  }
+}

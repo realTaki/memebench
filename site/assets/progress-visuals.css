@@ -1,0 +1,46 @@
+/* Progress-only visuals; the original site palette, card and Q2/Q3 shapes stay intact. */
+.progress [data-visual-source][hidden], .progress #q4 .key[hidden] { display:none !important; }
+.pv-head, .pv-axis { display:flex; justify-content:space-between; align-items:center; gap:.4rem; }
+.pv-head { margin-bottom:.2rem; }
+.pv-head strong { font-size:1rem; color:var(--ink); }
+.pv-ref-label::before { content:""; display:inline-block; width:1.05em; border-top:2px dashed var(--quiet); margin-right:.35em; vertical-align:.22em; }
+.pv-core-groups { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem 1.6rem; }
+.pv-core-group { min-width:0; border-top:1px solid var(--rule); padding-top:.62rem; }
+.pv-core-group h3 { font-size:1rem; margin:.1rem 0 .48rem; letter-spacing:0; }
+.pv-core-arm { display:grid; grid-template-columns:3.8rem minmax(0,1fr) 4.3rem; gap:.45rem; align-items:center; min-height:2.4rem; font-size:.88rem; }
+.pv-core-arm a { text-underline-offset:.16em; }
+.pv-core-arm .pv-value { text-align:right; font-weight:650; font-variant-numeric:tabular-nums; }
+.pv-value small { display:block; font-size:.72rem; font-weight:400; }
+.pv-muted, .pv-pending, .pv-axis { color:var(--quiet); }
+.pv-axis { font-variant-numeric:tabular-nums; font-size:.72rem; }
+.pv-core-group .pv-axis { margin-left:4.25rem; margin-right:4.75rem; }
+.pv-pending { grid-column:2/-1; font-size:.86rem; }
+.pv-bar { display:block; width:100%; height:1.6rem; overflow:visible; }
+.pv-track { fill:none; stroke:var(--rule); stroke-width:1; vector-effect:non-scaling-stroke; }
+.pv-zero { fill:none; stroke:var(--quiet); stroke-width:1; vector-effect:non-scaling-stroke; }
+.pv-ref { fill:none; stroke:var(--quiet); stroke-width:1.3; stroke-dasharray:3 2; vector-effect:non-scaling-stroke; }
+.pv-positive, .pv-negative { stroke:var(--accent); fill:var(--accent); stroke-width:6; stroke-linecap:round; vector-effect:non-scaling-stroke; }
+.pv-negative { stroke:var(--loss); fill:var(--loss); }
+.pv-q1-head,.pv-q1-axis,.pv-q1-row { display:grid; grid-template-columns:minmax(6rem,1fr) minmax(0,1.5fr) minmax(0,1.5fr); gap:.75rem; align-items:center; }
+.pv-q1-head { font-size:.84rem; font-weight:650; color:var(--ink); padding-bottom:.25rem; }
+.pv-q1-row { border-top:1px solid var(--rule); padding:.45rem 0; font-size:.9rem; min-height:2.9rem; }
+.pv-q1-metric { min-width:0; font-variant-numeric:tabular-nums; }
+.pv-q1-metric b { display:block; font-size:.8rem; line-height:1.2; }
+.pv-q1 .pv-bar { height:1.25rem; }
+.pv-caption { font-size:.82rem; color:var(--quiet); margin:.65rem 0 0; }
+#q4 h3 small { font-weight:400; color:var(--quiet); font-size:.8rem; letter-spacing:0; margin-left:.6rem; }
+#q4 .pv-q4-empty .series-grid { padding-block:.45rem 0; }
+#q4 .pv-q4-empty { padding-block:1rem; margin-block:.5rem 1rem; }
+@media(max-width:640px) {
+  .pv-core-groups { grid-template-columns:1fr; gap:.55rem; }
+  .pv-core-arm { min-height:2.1rem; }
+}
+@media(max-width:420px) {
+  .pv-head { font-size:.78rem; }
+  .pv-head strong { font-size:.84rem; }
+  .pv-core-arm { grid-template-columns:3.25rem minmax(0,1fr) 3.65rem; gap:.4rem; font-size:.82rem; }
+  .pv-core-group .pv-axis { margin-left:3.65rem; margin-right:4.05rem; }
+  .pv-q1-head,.pv-q1-axis,.pv-q1-row { grid-template-columns:minmax(4.5rem,1fr) minmax(0,1.15fr) minmax(0,1.15fr); gap:.4rem; }
+  .pv-q1-head,.pv-q1-row { font-size:.75rem; }
+  .pv-q1-metric b,.pv-caption { font-size:.72rem; }
+}

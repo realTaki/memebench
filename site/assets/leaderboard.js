@@ -30,8 +30,8 @@
   const resetFilters = figure.querySelector("#show-all");
   const filterStatus = figure.querySelector("#filter-status");
   const emptySelection = figure.querySelector(".empty-selection");
-  const taskKeys = ["ZeroShot · 200", "Modeling · 500", "Modeling · 200 old"];
-  const taskFor = entry => entry.dataset.task === "Modeling" ? (entry.dataset.cases === "500" ? taskKeys[1] : taskKeys[2]) : taskKeys[0];
+  const taskKeys = ["ZeroShot · 200", "Modeling · 500"];
+  const taskFor = entry => entry.dataset.task === "Modeling" ? taskKeys[1] : taskKeys[0];
   const excluded = {task: new Set(taskKeys.slice(1)), model: new Set(), harness: new Set()};
   const labels = entry => {
     const harness = entry.querySelector("h3").textContent.trim();
@@ -290,21 +290,14 @@
     baselineKey.hidden = true;
     svg.replaceChildren();
     svg.setAttribute("aria-label", metric[y] + " by " + metric[x] + ". Select an agent to see its report.");
-    // A verified current 500-case arm replaces its own older 200-case point.
-    // Original report files remain in the repository.
-    const currentModeling = new Set(runs.filter(entry => entry.dataset.task === "Modeling" && entry.dataset.cases === "500").map(entry => { const {model,harness} = labels(entry); return model + ":" + harness; }));
+    // Main chart only: current 200-case ZeroShot and 500-case Modeling. Historical reports remain in the repository.
     for (const entry of runs) {
       const d = entry.dataset;
-      if (d.task === "Modeling" && d.cases === "200") {
-        const {model,harness} = labels(entry);
-        if (currentModeling.has(model + ":" + harness)) continue;
-      }
+      if (d.task === "Modeling" && d.cases !== "500") continue;
       const {task, model, harness} = labels(entry);
       const protocol = d.protocol || "v9";
-      // The separate old Modeling-200 cohort is shown until replacement.
-      const suffix = task === taskKeys[2] ? " · 200 old" : "";
-      const historical = suffix !== "";
-      const name = harness + " · " + model.replace(/^GPT-/, "") + suffix;
+      const historical = false;
+      const name = harness + " · " + model.replace(/^GPT-/, "");
       const n = number(d.cases);
       const rate = usdRates.get(d.currency);
       const centsPerTask = value => value !== null && value >= 0 && n > 0 && rate !== undefined
@@ -344,9 +337,7 @@
     if (fx) fx.hidden = x !== "cost" || !points.some(p => p.entry.dataset.currency === "CNY");
     taskNote.textContent = !excluded.task.has(taskKeys[0])
       ? "ZeroShot · 200 seed-42 cases. Current native Harbor results."
-      : !excluded.task.has(taskKeys[1])
-        ? "Modeling · current 500 chronological cases; independent cohort, with only verified 500-case scores and their matching all-follow reference."
-        : "Modeling · old 200 chronological cases, retained until the matching 500-case result replaces each. No current Pareto frontier.";
+      : "Modeling · current 500 chronological cases; independent cohort, with only verified 500-case scores and their matching all-follow reference.";
     svg.classList.toggle("empty", !points.length && !visibleBaselines.length);
     const currentPoints = points.filter(p => !p.historical);
     figure.querySelector("#frontier-key").hidden = !currentPoints.length;

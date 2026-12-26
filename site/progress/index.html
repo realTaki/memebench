@@ -10,6 +10,8 @@
   <link rel="stylesheet" href="../assets/site.css?v=97d5a4df97bd">
   <script src="../assets/progress-plots.js" defer></script>
   <script src="../assets/case-plots.js?v=4638ac60c222" defer></script>
+  <link rel="stylesheet" href="../assets/progress-visuals.css">
+  <script src="../assets/progress-visuals.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -44,7 +46,7 @@
       <a href="#scoring">Scoring</a>
     </nav>
     <section id="core">
-      <div class="scope"><b>Current benchmark</b><span data-progress-task="ZeroShot">11/12 ZeroShot groups verified</span><span data-progress-task="Modeling" data-progress-cohort="500">Modeling 500 · 11/12 groups verified</span><span data-progress-task="Modeling" data-progress-cohort="200">1/12 Modeling 200 · old groups shown</span></div>
+      <div class="scope"><b>Current benchmark</b><span data-progress-task="ZeroShot">12/12 ZeroShot groups verified</span><span data-progress-task="Modeling" data-progress-cohort="500">Modeling 500 · 11/12 groups verified</span><span data-progress-task="Modeling" data-progress-cohort="200">1/12 Modeling 200 · old groups shown</span></div>
       <h2>Benchmark results</h2>
       <div data-progress-task="ZeroShot">
       <p>Fresh Agent per signal · 5 minutes per case.</p>
@@ -52,7 +54,7 @@
         <caption>ZeroShot · verified native benchmark results</caption>
         <thead><tr><th scope="col">Model · Medium</th><th scope="col">Simple</th><th scope="col">Pi</th><th scope="col">Codex</th></tr></thead>
         <tbody>
-          <tr><th scope="row">GPT-6 Luna</th><td data-status="pending">Pending</td><td data-status="complete"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-pi-seed42-200.md">+$26.90</a><small>103/200</small></td><td data-status="complete"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-luna-codex-seed42-200.md">+$15.91</a><small>85/200</small></td></tr>
+          <tr><th scope="row">GPT-6 Luna</th><td data-status="complete"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-luna-simple-seed42-200.md">−$4.96</a><small>81/200</small></td><td data-status="complete"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-pi-seed42-200.md">+$26.90</a><small>103/200</small></td><td data-status="complete"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-luna-codex-seed42-200.md">+$15.91</a><small>85/200</small></td></tr>
           <tr><th scope="row">GPT-6.1 Terra</th><td data-status="complete"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-terra-simple-seed42-200.md">+$33.55</a><small>95/200</small></td><td data-status="complete"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-terra-pi-seed42-200.md">+$30.96</a><small>117/200</small></td><td data-status="complete"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-terra-codex-seed42-200.md">+$24.30</a><small>111/200</small></td></tr>
           <tr><th scope="row">GPT-6.2 Sol</th><td data-status="complete"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-sol-simple-seed42-200.md">+$21.54</a><small>99/200</small></td><td data-status="complete"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-sol-pi-seed42-200.md">+$27.25</a><small>91/200</small></td><td data-status="complete"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-sol-codex-seed42-200.md">+$16.06</a><small>89/200</small></td></tr>
           <tr><th scope="row">GPT-6.3 Astra</th><td data-status="complete"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-astra-simple-seed42-200.md">+$24.91</a><small>87/200</small></td><td data-status="complete"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-astra-pi-seed42-200.md">+$17.14</a><small>92/200</small></td><td data-status="complete"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-astra-codex-seed42-200.md">+$26.49</a><small>82/200</small></td></tr>
@@ -90,15 +92,15 @@
       </div>
     </section>
     <section id="q1">
-      <div class="scope"><b>Q1 · Evidence</b><span data-progress-task="ZeroShot">ZeroShot 0/5</span><span data-progress-task="Modeling" data-progress-cohort="500">Modeling 500 · 2/5</span><span data-progress-task="Modeling" data-progress-cohort="200">Modeling 200 · archived</span></div>
+      <div class="scope"><b>Q1 · Evidence</b><span data-progress-task="ZeroShot">ZeroShot 1/5</span><span data-progress-task="Modeling" data-progress-cohort="500">Modeling 500 · 2/5</span><span data-progress-task="Modeling" data-progress-cohort="200">Modeling 200 · archived</span></div>
       <h2>Which clues change the decision?</h2>
       <div data-progress-task="ZeroShot">
-      <p>The five matching runs are pending.</p>
+      <p>The full-evidence control followed 81 of 200 trades. Four evidence masks are pending.</p>
       <table data-original-plot="q1" class="dense">
         <caption>One category hidden at a time · Simple + GPT-6 Luna</caption>
         <thead><tr><th scope="col">Hidden</th><th scope="col">Followed</th><th scope="col">Invested</th><th scope="col">P&amp;L</th><th scope="col">ROI</th></tr></thead>
         <tbody>
-          <tr data-task="ZeroShot" data-arm="full" data-status="pending"><th scope="row">None</th><td colspan="4">Pending</td></tr>
+          <tr data-task="ZeroShot" data-arm="full" data-status="complete" data-evidence-use-count="200"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-luna-simple-seed42-200.md">None</a></th><td>81 (40.5%)</td><td>$171.91</td><td class="down">−$4.96</td><td class="down">−2.88%</td></tr>
           <tr data-task="ZeroShot" data-arm="no-name-symbol" data-status="pending"><th scope="row">Name &amp; symbol</th><td colspan="4">Pending</td></tr>
           <tr data-task="ZeroShot" data-arm="no-comments" data-status="pending"><th scope="row">Reply data</th><td colspan="4">Pending</td></tr>
           <tr data-task="ZeroShot" data-arm="no-derived-finance" data-status="pending"><th scope="row">Derived finance</th><td colspan="4">Pending</td></tr>
@@ -128,8 +130,8 @@
         <caption>One category hidden at a time · Simple + GPT-6 Luna</caption>
         <thead><tr><th scope="col">Hidden</th><th scope="col">Followed</th><th scope="col">Invested</th><th scope="col">P&amp;L</th><th scope="col">ROI</th></tr></thead>
         <tbody>
-          <tr data-task="Modeling" data-arm="full" data-status="complete"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-luna-simple-seed42-500.md">None</a></th><td>1 (0.2%)</td><td>$4.00</td><td class="up">+$0.60</td><td class="up">+15.12%</td></tr>
-          <tr data-task="Modeling" data-arm="no-name-symbol" data-status="complete" data-follow-to-skip="1" data-skip-to-follow="100"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q1-mcp-ablation/no-name-symbol/native-modeling-v6-result-n500.md">Name &amp; symbol</a></th><td>100 (20%)</td><td>$322.40</td><td class="up">+$21.24</td><td class="up">+6.59%</td></tr>
+          <tr data-task="Modeling" data-arm="full" data-status="complete" data-evidence-use-count="3"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-luna-simple-seed42-500.md">None</a></th><td>1 (0.2%)</td><td>$4.00</td><td class="up">+$0.60</td><td class="up">+15.12%</td></tr>
+          <tr data-task="Modeling" data-arm="no-name-symbol" data-status="complete" data-evidence-use-count="480" data-follow-to-skip="1" data-skip-to-follow="100"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q1-mcp-ablation/no-name-symbol/native-modeling-v6-result-n500.md">Name &amp; symbol</a></th><td>100 (20%)</td><td>$322.40</td><td class="up">+$21.24</td><td class="up">+6.59%</td></tr>
           <tr data-task="Modeling" data-arm="no-comments" data-status="pending"><th scope="row">Reply data</th><td colspan="4">Pending</td></tr>
           <tr data-task="Modeling" data-arm="no-derived-finance" data-status="pending"><th scope="row">Derived finance</th><td colspan="4">Pending</td></tr>
           <tr data-task="Modeling" data-arm="no-basic-metadata" data-status="pending"><th scope="row">Basic metadata</th><td colspan="4">Pending</td></tr>
@@ -149,15 +151,15 @@
       </details>
     </section>
     <section id="q2">
-      <div class="scope"><b>Q2 · Harness</b><span data-progress-task="ZeroShot">ZeroShot 2/3</span><span data-progress-task="Modeling" data-progress-cohort="500">Modeling 500 · 3/3</span><span data-progress-task="Modeling" data-progress-cohort="200">Modeling 200 · archived</span></div>
+      <div class="scope"><b>Q2 · Harness</b><span data-progress-task="ZeroShot">ZeroShot 3/3</span><span data-progress-task="Modeling" data-progress-cohort="500">Modeling 500 · 3/3</span><span data-progress-task="Modeling" data-progress-cohort="200">Modeling 200 · archived</span></div>
       <h2>Same model. Different trades?</h2>
       <div data-progress-task="ZeroShot">
-      <p>Pi and Codex shared <strong>72 copies</strong> and disagreed on 44 decisions. Pi’s 31 unique copies earned $9.96; Codex’s 13 unique copies lost $1.03. Simple remains pending.</p>
-      <table data-original-plot="q2" class="dense" data-joint="{&quot;arms&quot;:[&quot;pi&quot;,&quot;codex&quot;],&quot;groups&quot;:{&quot;00&quot;:{&quot;count&quot;:84,&quot;pnl&quot;:3.3013916111719275},&quot;01&quot;:{&quot;count&quot;:13,&quot;pnl&quot;:-1.028023688173486},&quot;10&quot;:{&quot;count&quot;:31,&quot;pnl&quot;:9.960626164120756},&quot;11&quot;:{&quot;count&quot;:72,&quot;pnl&quot;:16.937250793252037}}}">
+      <p>All three copied <strong>57 trades in common</strong> and skipped 77 together. The shared copies earned $2.61; Simple’s seven unique copies lost $5.56.</p>
+      <table data-original-plot="q2" class="dense" data-joint="{&quot;arms&quot;:[&quot;simple&quot;,&quot;pi&quot;,&quot;codex&quot;],&quot;groups&quot;:{&quot;000&quot;:{&quot;count&quot;:77,&quot;pnl&quot;:8.865843584476817},&quot;001&quot;:{&quot;count&quot;:7,&quot;pnl&quot;:4.840516227648476},&quot;010&quot;:{&quot;count&quot;:20,&quot;pnl&quot;:6.099783530569271},&quot;011&quot;:{&quot;count&quot;:15,&quot;pnl&quot;:14.323351809591031},&quot;100&quot;:{&quot;count&quot;:7,&quot;pnl&quot;:-5.564451973304889},&quot;101&quot;:{&quot;count&quot;:6,&quot;pnl&quot;:-5.868539915821962},&quot;110&quot;:{&quot;count&quot;:11,&quot;pnl&quot;:3.860842633551485},&quot;111&quot;:{&quot;count&quot;:57,&quot;pnl&quot;:2.613898983661004}}}">
         <caption>Same model · GPT-6 Luna</caption>
         <thead><tr><th scope="col">Harness</th><th scope="col">Followed</th><th scope="col">Invested</th><th scope="col">P&amp;L</th><th scope="col">ROI</th></tr></thead>
         <tbody>
-          <tr data-task="ZeroShot" data-arm="simple" data-status="pending"><th scope="row">Simple</th><td colspan="4">Pending</td></tr>
+          <tr data-task="ZeroShot" data-arm="simple" data-status="complete"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-luna-simple-seed42-200.md">Simple</a></th><td>81 (40.5%)</td><td>$171.91</td><td class="down">−$4.96</td><td class="down">−2.88%</td></tr>
           <tr data-task="ZeroShot" data-arm="pi" data-status="complete"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-pi-seed42-200.md">Pi</a></th><td>103 (51.5%)</td><td>$235.88</td><td class="up">+$26.90</td><td class="up">+11.40%</td></tr>
           <tr data-task="ZeroShot" data-arm="codex" data-status="complete"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-luna-codex-seed42-200.md">Codex</a></th><td>85 (42.5%)</td><td>$190.20</td><td class="up">+$15.91</td><td class="up">+8.36%</td></tr>
         </tbody>
@@ -193,15 +195,15 @@
       <details><summary>What changes with the harness?</summary><p>The harness coordinates the model and its tools. Task instructions and available evidence are fixed. The grid shows anonymous joint decision categories, not actual case order. Pending arms are not skips.</p><p>Each copied position starts at $1. Further buys can increase the investment. See the <a href="#scoring">worked replay</a>.</p></details>
     </section>
     <section id="q3">
-      <div class="scope"><b>Q3 · Model</b><span data-progress-task="ZeroShot">ZeroShot 2/3</span><span data-progress-task="Modeling" data-progress-cohort="500">Modeling 500 · 3/3</span><span data-progress-task="Modeling" data-progress-cohort="200">Modeling 200 · archived</span></div>
+      <div class="scope"><b>Q3 · Model</b><span data-progress-task="ZeroShot">ZeroShot 3/3</span><span data-progress-task="Modeling" data-progress-cohort="500">Modeling 500 · 3/3</span><span data-progress-task="Modeling" data-progress-cohort="200">Modeling 200 · archived</span></div>
       <h2>Would another model copy the same trades?</h2>
       <div data-progress-task="ZeroShot">
-      <p>With Simple Agent fixed, Sol and Astra copied <strong>73 trades in common</strong> and disagreed on 40. Both sets of unique picks lost money in replay.</p>
-      <table data-original-plot="q3" class="dense" data-joint="{&quot;arms&quot;:[&quot;sol&quot;,&quot;astra&quot;],&quot;groups&quot;:{&quot;00&quot;:{&quot;count&quot;:87,&quot;pnl&quot;:9.01048779637743},&quot;01&quot;:{&quot;count&quot;:14,&quot;pnl&quot;:-1.3757801531355032},&quot;10&quot;:{&quot;count&quot;:26,&quot;pnl&quot;:-4.746798685457873},&quot;11&quot;:{&quot;count&quot;:73,&quot;pnl&quot;:26.28333592258718}}}">
+      <p>With Simple Agent fixed, all three models copied <strong>47 trades in common</strong> and skipped 73 together. The 26 Sol+Astra-only copies earned $25.73.</p>
+      <table data-original-plot="q3" class="dense" data-joint="{&quot;arms&quot;:[&quot;luna&quot;,&quot;sol&quot;,&quot;astra&quot;],&quot;groups&quot;:{&quot;000&quot;:{&quot;count&quot;:73,&quot;pnl&quot;:4.652068449987086},&quot;001&quot;:{&quot;count&quot;:7,&quot;pnl&quot;:-0.41347303846609806},&quot;010&quot;:{&quot;count&quot;:13,&quot;pnl&quot;:4.163006828546536},&quot;011&quot;:{&quot;count&quot;:26,&quot;pnl&quot;:25.72789291221807},&quot;100&quot;:{&quot;count&quot;:14,&quot;pnl&quot;:4.358419346390344},&quot;101&quot;:{&quot;count&quot;:7,&quot;pnl&quot;:-0.9623071146694051},&quot;110&quot;:{&quot;count&quot;:13,&quot;pnl&quot;:-8.90980551400441},&quot;111&quot;:{&quot;count&quot;:47,&quot;pnl&quot;:0.5554430103691071}}}">
         <caption>Same harness · Simple, Medium reasoning</caption>
         <thead><tr><th scope="col">Model</th><th scope="col">Followed</th><th scope="col">Invested</th><th scope="col">P&amp;L</th><th scope="col">ROI</th></tr></thead>
         <tbody>
-          <tr data-task="ZeroShot" data-arm="luna" data-status="pending"><th scope="row">Luna</th><td colspan="4">Pending</td></tr>
+          <tr data-task="ZeroShot" data-arm="luna" data-status="complete"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-luna-simple-seed42-200.md">Luna</a></th><td>81 (40.5%)</td><td>$171.91</td><td class="down">−$4.96</td><td class="down">−2.88%</td></tr>
           <tr data-task="ZeroShot" data-arm="sol" data-status="complete"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-sol-simple-seed42-200.md">Sol</a></th><td>99 (49.5%)</td><td>$229.49</td><td class="up">+$21.54</td><td class="up">+9.38%</td></tr>
           <tr data-task="ZeroShot" data-arm="astra" data-status="complete"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-astra-simple-seed42-200.md">Astra</a></th><td>87 (43.5%)</td><td>$205.52</td><td class="up">+$24.91</td><td class="up">+12.12%</td></tr>
         </tbody>
@@ -234,22 +236,42 @@
       </table>
       <p class="note"><a href="https://github.com/realTaki/memebench/tree/main/experiments/Q3-model-comparison">Results</a> · <a href="https://github.com/realTaki/memebench/blob/main/experiments/Q3-model-comparison/README.md">Protocol</a></p>
       </div>
-      <details><summary>How much did a few trades matter?</summary><p data-progress-task="ZeroShot">The 73 common copies earned +$26.28; 26 Sol-only copies lost $4.75; 14 Astra-only copies lost $1.38. Joint totals use the same verified 200-case ledger.</p><p data-progress-task="Modeling" data-progress-cohort="200">The archived matched 200-case comparison remains available in the <a href="https://github.com/realTaki/memebench/blob/main/experiments/Q3-model-comparison/native-modeling-v6-matched-results.json">original report</a>.</p><p data-progress-task="Modeling" data-progress-cohort="500">The 327 Sol-and-Astra-only copies earned +$64.52; the one shared by all three earned +$0.60. The 72 Sol-only copies lost $25.68; 46 Astra-only copies earned +$10.64.</p><p>This comparison does not establish a causal model ranking.</p></details>
+      <details><summary>How much did a few trades matter?</summary><p data-progress-task="ZeroShot">The 47 all-three copies earned +$0.56. The 26 Sol+Astra-only copies earned +$25.73; the 13 Luna+Sol-only copies lost $8.91. Joint totals use the same verified 200-case ledger.</p><p data-progress-task="Modeling" data-progress-cohort="200">The archived matched 200-case comparison remains available in the <a href="https://github.com/realTaki/memebench/blob/main/experiments/Q3-model-comparison/native-modeling-v6-matched-results.json">original report</a>.</p><p data-progress-task="Modeling" data-progress-cohort="500">The 327 Sol-and-Astra-only copies earned +$64.52; the one shared by all three earned +$0.60. The 72 Sol-only copies lost $25.68; 46 Astra-only copies earned +$10.64.</p><p>This comparison does not establish a causal model ranking.</p></details>
     </section>
     <section id="q4">
       <div class="scope"><b>Q4 · Repeatability</b><span data-progress-task="ZeroShot">ZeroShot 0/9 independent repetitions</span><span data-progress-task="Modeling" data-progress-cohort="500">Modeling 500 · 0/9 independent repetitions</span><span data-progress-task="Modeling" data-progress-cohort="200">Modeling 200 · old 0/9 independent repetitions</span></div>
       <h2>How stable are decisions when repeated?</h2>
-      <p>Three independent runs per native Luna Medium harness on the same cohort.</p>
+      <p>Three independent runs per native Luna Medium harness on the same cohort. Compare repeats within each harness, not across harnesses.</p>
       <div data-progress-task="ZeroShot">
-      <table class="dense">
-        <caption>ZeroShot · completed / planned independent repetitions</caption>
-        <thead><tr><th scope="col">Harness</th><th scope="col">Repeats</th></tr></thead>
+      <h3>Simple <small>0/3 verified</small></h3>
+      <table data-original-plot="q4" class="dense">
+        <caption>ZeroShot · Simple · matched repetitions</caption>
+        <thead><tr><th scope="col">Repeat</th><th scope="col">Followed</th><th scope="col">Invested</th><th scope="col">P&amp;L</th><th scope="col">ROI</th></tr></thead>
         <tbody>
-          <tr><th scope="row">Simple</th><td>0/3</td></tr>
-          <tr><th scope="row">Pi</th><td>0/3</td></tr>
-          <tr><th scope="row">Codex</th><td>0/3</td></tr>
+          <tr data-task="ZeroShot" data-arm="r1" data-status="pending"><th scope="row">R1</th><td colspan="4">Pending</td></tr>
+          <tr data-task="ZeroShot" data-arm="r2" data-status="pending"><th scope="row">R2</th><td colspan="4">Pending</td></tr>
+          <tr data-task="ZeroShot" data-arm="r3" data-status="pending"><th scope="row">R3</th><td colspan="4">Pending</td></tr>
         </tbody>
-        <tfoot><tr><th scope="row">Total</th><td>0/9</td></tr></tfoot>
+      </table>
+      <h3>Pi <small>0/3 verified</small></h3>
+      <table data-original-plot="q4" class="dense">
+        <caption>ZeroShot · Pi · matched repetitions</caption>
+        <thead><tr><th scope="col">Repeat</th><th scope="col">Followed</th><th scope="col">Invested</th><th scope="col">P&amp;L</th><th scope="col">ROI</th></tr></thead>
+        <tbody>
+          <tr data-task="ZeroShot" data-arm="r1" data-status="pending"><th scope="row">R1</th><td colspan="4">Pending</td></tr>
+          <tr data-task="ZeroShot" data-arm="r2" data-status="pending"><th scope="row">R2</th><td colspan="4">Pending</td></tr>
+          <tr data-task="ZeroShot" data-arm="r3" data-status="pending"><th scope="row">R3</th><td colspan="4">Pending</td></tr>
+        </tbody>
+      </table>
+      <h3>Codex <small>0/3 verified</small></h3>
+      <table data-original-plot="q4" class="dense">
+        <caption>ZeroShot · Codex · matched repetitions</caption>
+        <thead><tr><th scope="col">Repeat</th><th scope="col">Followed</th><th scope="col">Invested</th><th scope="col">P&amp;L</th><th scope="col">ROI</th></tr></thead>
+        <tbody>
+          <tr data-task="ZeroShot" data-arm="r1" data-status="pending"><th scope="row">R1</th><td colspan="4">Pending</td></tr>
+          <tr data-task="ZeroShot" data-arm="r2" data-status="pending"><th scope="row">R2</th><td colspan="4">Pending</td></tr>
+          <tr data-task="ZeroShot" data-arm="r3" data-status="pending"><th scope="row">R3</th><td colspan="4">Pending</td></tr>
+        </tbody>
       </table>
       <p class="note research-source"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q4-repeatability/README.md">Protocol</a></p>
       </div>
@@ -268,18 +290,39 @@
       </div>
           <div data-progress-task="Modeling" data-progress-cohort="500">
 
-      <table data-count="500" class="dense">
-        <caption>Modeling 500 · completed / planned independent repetitions</caption>
-        <thead><tr><th scope="col">Harness</th><th scope="col">Repeats</th></tr></thead>
+      <h3>Simple <small>0/3 verified</small></h3>
+      <table data-original-plot="q4" data-count="500" class="dense">
+        <caption>Modeling 500 · Simple · matched repetitions</caption>
+        <thead><tr><th scope="col">Repeat</th><th scope="col">Followed</th><th scope="col">Invested</th><th scope="col">P&amp;L</th><th scope="col">ROI</th></tr></thead>
         <tbody>
-          <tr><th scope="row">Simple</th><td>0/3</td></tr>
-          <tr><th scope="row">Pi</th><td>0/3</td></tr>
-          <tr><th scope="row">Codex</th><td>0/3</td></tr>
+          <tr data-task="Modeling" data-arm="r1" data-status="pending"><th scope="row">R1</th><td colspan="4">Pending</td></tr>
+          <tr data-task="Modeling" data-arm="r2" data-status="pending"><th scope="row">R2</th><td colspan="4">Pending</td></tr>
+          <tr data-task="Modeling" data-arm="r3" data-status="pending"><th scope="row">R3</th><td colspan="4">Pending</td></tr>
         </tbody>
-        <tfoot><tr><th scope="row">Total</th><td>0/9</td></tr></tfoot>
+      </table>
+      <h3>Pi <small>0/3 verified</small></h3>
+      <table data-original-plot="q4" data-count="500" class="dense">
+        <caption>Modeling 500 · Pi · matched repetitions</caption>
+        <thead><tr><th scope="col">Repeat</th><th scope="col">Followed</th><th scope="col">Invested</th><th scope="col">P&amp;L</th><th scope="col">ROI</th></tr></thead>
+        <tbody>
+          <tr data-task="Modeling" data-arm="r1" data-status="pending"><th scope="row">R1</th><td colspan="4">Pending</td></tr>
+          <tr data-task="Modeling" data-arm="r2" data-status="pending"><th scope="row">R2</th><td colspan="4">Pending</td></tr>
+          <tr data-task="Modeling" data-arm="r3" data-status="pending"><th scope="row">R3</th><td colspan="4">Pending</td></tr>
+        </tbody>
+      </table>
+      <h3>Codex <small>0/3 verified</small></h3>
+      <table data-original-plot="q4" data-count="500" class="dense">
+        <caption>Modeling 500 · Codex · matched repetitions</caption>
+        <thead><tr><th scope="col">Repeat</th><th scope="col">Followed</th><th scope="col">Invested</th><th scope="col">P&amp;L</th><th scope="col">ROI</th></tr></thead>
+        <tbody>
+          <tr data-task="Modeling" data-arm="r1" data-status="pending"><th scope="row">R1</th><td colspan="4">Pending</td></tr>
+          <tr data-task="Modeling" data-arm="r2" data-status="pending"><th scope="row">R2</th><td colspan="4">Pending</td></tr>
+          <tr data-task="Modeling" data-arm="r3" data-status="pending"><th scope="row">R3</th><td colspan="4">Pending</td></tr>
+        </tbody>
       </table>
       <p class="note research-source"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q4-repeatability/README.md">Protocol</a></p>
       </div>
+      <p class="note">Completed repeats will show the same matched decision groups as Q2/Q3. A timeout is scored as no trade, not an intentional skip; answered-only agreement and economic variation remain in the Q4 report.</p>
     </section>
     <details id="methods">
       <summary>Shared settings, uncertainty and reproduction</summary>
@@ -491,6 +534,51 @@
           </div>
           <div class="waffle">
             <b>Astra</b>
+            <p><strong></strong> <span></span></p>
+            <svg viewBox="0 0 240 120" width="240" height="120" role="img" aria-label="Follow decisions">
+              <defs>
+                <pattern id="skips5" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="3.3" fill="#cbd8d3"/></pattern>
+              </defs>
+              <rect width="240" height="120" fill="url(#skips5)"/>
+
+              <g class="cursor"><circle r="7.8"/></g>
+            </svg>
+            <small></small>
+          </div>
+        </div>
+        <p class="key"><span class="yes">One</span><span class="pair">Two</span><span class="triple">All three</span><span>Skipped</span></p>
+      </figure></template>
+    <template id="original-q4"><figure class="case-plots" aria-label="Copy decisions across independent repetitions">
+        <p class="case-guide">Same anonymous decision groups, same display positions. <span class="explore">Tap or hover to compare a group.</span></p>
+        <div class="series-grid">
+          <div class="waffle">
+            <b>R1</b>
+            <p><strong></strong> <span></span></p>
+            <svg viewBox="0 0 240 120" width="240" height="120" role="img" aria-label="Follow decisions">
+              <defs>
+                <pattern id="skips3" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="3.3" fill="#cbd8d3"/></pattern>
+              </defs>
+              <rect width="240" height="120" fill="url(#skips3)"/>
+
+              <g class="cursor"><circle r="7.8"/></g>
+            </svg>
+            <small></small>
+          </div>
+          <div class="waffle">
+            <b>R2</b>
+            <p><strong></strong> <span></span></p>
+            <svg viewBox="0 0 240 120" width="240" height="120" role="img" aria-label="Follow decisions">
+              <defs>
+                <pattern id="skips4" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="3.3" fill="#cbd8d3"/></pattern>
+              </defs>
+              <rect width="240" height="120" fill="url(#skips4)"/>
+
+              <g class="cursor"><circle r="7.8"/></g>
+            </svg>
+            <small></small>
+          </div>
+          <div class="waffle">
+            <b>R3</b>
             <p><strong></strong> <span></span></p>
             <svg viewBox="0 0 240 120" width="240" height="120" role="img" aria-label="Follow decisions">
               <defs>
