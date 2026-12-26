@@ -1,0 +1,379 @@
+{
+  "metrics": {
+    "followed_cases": 111,
+    "gross_buy_usd": 245.55472906619875,
+    "realized_pnl_usd": 24.298067426527012,
+    "return_pct": 9.89517388605313,
+    "scored_cases": 200
+  },
+  "status_counts": {
+    "answered": 200,
+    "timeout": 0,
+    "no_answer": 0
+  },
+  "observations": {
+    "time_scope": "Native Agent execution phase only; excludes setup and verifier.",
+    "selected_time_per_task_seconds": 23.021218325,
+    "selected_all_scored_agent_phase": {
+      "attempts": 200,
+      "observed": 200,
+      "missing": 0,
+      "seconds_observed": 4604.243665,
+      "mean_seconds_observed": 23.021218325,
+      "median_seconds_observed": 20.799979
+    },
+    "answered_only_agent_phase": {
+      "attempts": 200,
+      "observed": 200,
+      "missing": 0,
+      "seconds_observed": 4604.243665,
+      "mean_seconds_observed": 23.021218325,
+      "median_seconds_observed": 20.799979
+    },
+    "answered_only_submission_latency": {
+      "attempts": 200,
+      "observed": 200,
+      "missing": 0,
+      "seconds_observed": 4546.823431,
+      "mean_seconds_observed": 22.734117155,
+      "median_seconds_observed": 20.478559500000003
+    },
+    "all_consumed_attempt_agent_phase": {
+      "attempts": 200,
+      "observed": 200,
+      "missing": 0,
+      "seconds_observed": 4604.243665,
+      "mean_seconds_observed": 23.021218325,
+      "median_seconds_observed": 20.799979
+    },
+    "all_consumed_agent_seconds_per_scored_task": 23.021218325,
+    "all_consumed_time_coverage": "Observed phase durations; interrupted attempts may lack end times.",
+    "selected_all_scored_usage": {
+      "attempts": 200,
+      "meter_files_present": 200,
+      "meter_files_missing": 0,
+      "usage": {
+        "http_requests": null,
+        "terminal_responses": null,
+        "missing_terminal_responses": 0,
+        "input_tokens_reported": 18626606,
+        "output_tokens_reported": 78496,
+        "cache_metered_responses": 200,
+        "cache_missing_responses": 0,
+        "cache_hit_responses": 200,
+        "cache_metered_input_tokens": 18626606,
+        "cached_input_tokens": 15391466,
+        "cache_token_hit_rate": 0.8263161844943733,
+        "cache_request_hit_rate": null,
+        "models": [],
+        "incomplete_responses": 0,
+        "native_turns_requested": 200,
+        "native_turns_completed": 200,
+        "native_turns_failed": 0,
+        "native_turns_interrupted": 0,
+        "native_turns_missing": 0,
+        "requested_models": [
+          "gpt-6.1-terra"
+        ],
+        "usage_scope": "native-sdk-turn"
+      }
+    },
+    "answered_only_usage": {
+      "attempts": 200,
+      "meter_files_present": 200,
+      "meter_files_missing": 0,
+      "usage": {
+        "http_requests": null,
+        "terminal_responses": null,
+        "missing_terminal_responses": 0,
+        "input_tokens_reported": 18626606,
+        "output_tokens_reported": 78496,
+        "cache_metered_responses": 200,
+        "cache_missing_responses": 0,
+        "cache_hit_responses": 200,
+        "cache_metered_input_tokens": 18626606,
+        "cached_input_tokens": 15391466,
+        "cache_token_hit_rate": 0.8263161844943733,
+        "cache_request_hit_rate": null,
+        "models": [],
+        "incomplete_responses": 0,
+        "native_turns_requested": 200,
+        "native_turns_completed": 200,
+        "native_turns_failed": 0,
+        "native_turns_interrupted": 0,
+        "native_turns_missing": 0,
+        "requested_models": [
+          "gpt-6.1-terra"
+        ],
+        "usage_scope": "native-sdk-turn"
+      }
+    },
+    "all_consumed_attempt_usage": {
+      "attempts": 200,
+      "meter_files_present": 200,
+      "meter_files_missing": 0,
+      "usage": {
+        "http_requests": null,
+        "terminal_responses": null,
+        "missing_terminal_responses": 0,
+        "input_tokens_reported": 18626606,
+        "output_tokens_reported": 78496,
+        "cache_metered_responses": 200,
+        "cache_missing_responses": 0,
+        "cache_hit_responses": 200,
+        "cache_metered_input_tokens": 18626606,
+        "cached_input_tokens": 15391466,
+        "cache_token_hit_rate": 0.8263161844943733,
+        "cache_request_hit_rate": null,
+        "models": [],
+        "incomplete_responses": 0,
+        "native_turns_requested": 200,
+        "native_turns_completed": 200,
+        "native_turns_failed": 0,
+        "native_turns_interrupted": 0,
+        "native_turns_missing": 0,
+        "requested_models": [
+          "gpt-6.1-terra"
+        ],
+        "usage_scope": "native-sdk-turn"
+      }
+    },
+    "selected_compaction": {
+      "attempts": 200,
+      "native_event_counts": {
+        "compaction_start": {
+          "attempts_reported": 0,
+          "observed_count": null
+        },
+        "compaction_completed": {
+          "attempts_reported": 0,
+          "observed_count": null
+        }
+      }
+    },
+    "all_consumed_compaction": {
+      "attempts": 200,
+      "native_event_counts": {
+        "compaction_start": {
+          "attempts_reported": 0,
+          "observed_count": null
+        },
+        "compaction_completed": {
+          "attempts_reported": 0,
+          "observed_count": null
+        }
+      }
+    }
+  },
+  "provenance": {
+    "batch_sha256": "5ce845ca8eea269364792857a7d1132adb217a2b1bae39dac2c5fd2a517848a5",
+    "ledger_sha256": "214e372652a274cd66e5e41f2b0da58aac30382c03f913a0d0fa9a0581d66420",
+    "roster_sha256": "722b09919c71094cfe51b2bfbdec35f022cca6359d2aeca3f796d374df6da9ed",
+    "plan_sha256": "c4b7d4c158bbfa1a46d1e33b3d7a8952d37f2b12d65c12d23412c9c1a7b8b78c",
+    "aggregate_sha256": "929198b22d537a47a1187d7125ab3094f14718b80015aa009061de3a658de502",
+    "code_commit": "226762b06e2a9039e7a73d0490655961f7c391f1",
+    "configuration": {
+      "path": "benchmarks/copy_trading_zeroshot/codex-sdk+GPT-6.1-Terra-Medium/config.json",
+      "sha256": "e92db8ac52ff71e6687cd686b62b1c2f237db526d166e46c63c42df5c5e8e392"
+    },
+    "task_instruction_version": "paper-aligned-copy-pnl-v5-zeroshot-initial-metadata",
+    "task_instruction_sha256": "0e1c13073630b40771a4c1a2c69f49a6a7363e99f1a26b85c1f1a75b3e01969b",
+    "evaluation_protocol": "local-query-artifact-native-direct-pnl-v5",
+    "evidence_projection": "full",
+    "evidence_projection_sha256": "66092fee3b848af9b48dace8d5802493e4d526abf637d53e3244690f5b40e651",
+    "signal_identity_policy": "launch-tx-initial-metadata-before-signal-v1",
+    "signal_metadata_proof_sha256": "4970d914091f5c98440f15f846e1f11414a90fcf9ef2821798d373e3a161f891",
+    "runtime_configuration": {
+      "provider_hosts": [
+        "chatgpt.com",
+        "auth.openai.com"
+      ]
+    },
+    "native_network_receipts": [
+      {
+        "network_policy": "native-provider-ipv4-https-and-mcp",
+        "provider_hosts": [
+          "chatgpt.com",
+          "auth.openai.com"
+        ],
+        "egress_sha256": "b400b515609e1506955fc5b39f30ac0f60d97d8344361e1c7a51d9c7ff9fa5f5",
+        "external_dns": "disabled_by_agent_resolver_and_bridge_policy",
+        "scope": "direct provider IP+port and internal MCP, not TLS path allowlist",
+        "execution_topology": "two-agents-shared-mcp"
+      }
+    ],
+    "harness": "codex-sdk",
+    "harness_version": "0.174.0",
+    "model": "gpt-6.1-terra",
+    "returned_model": null,
+    "server_revision": null,
+    "auth_mode": "subscription_oauth",
+    "provider_usage": {
+      "cache_hit_responses": 200,
+      "cache_metered_input_tokens": 18626606,
+      "cache_metered_responses": 200,
+      "cache_missing_responses": 0,
+      "cache_request_hit_rate": null,
+      "cache_token_hit_rate": 0.8263161844943733,
+      "cached_input_tokens": 15391466,
+      "http_requests": null,
+      "incomplete_responses": 0,
+      "input_tokens_reported": 18626606,
+      "missing_terminal_responses": 0,
+      "models": [],
+      "native_turns_completed": 200,
+      "native_turns_failed": 0,
+      "native_turns_interrupted": 0,
+      "native_turns_missing": 0,
+      "native_turns_requested": 200,
+      "output_tokens_reported": 78496,
+      "requested_models": [
+        "gpt-6.1-terra"
+      ],
+      "terminal_responses": null,
+      "usage_scope": "native-sdk-turn"
+    },
+    "infrastructure_attempt_count": 0,
+    "infrastructure_attempt_usage": null,
+    "execution_commits": [
+      "226762b06e2a9039e7a73d0490655961f7c391f1"
+    ],
+    "resources": {
+      "selected_trial_receipts": 200,
+      "resource_limits_verified": true,
+      "sha256": "e5d74aee7f43fc2e722a452b938d1545764d0fbf0bec37d142f56689ac8e9d6e",
+      "agent_cpu": 1,
+      "agent_memory_bytes": 6442450944,
+      "mcp_cpu": 2,
+      "mcp_memory_bytes": 8589934592,
+      "swap_zero": true,
+      "mcp_source_commit": "eb9d40ba230a145dbc68583b16a49c53f34d23f5",
+      "shared_mcp_container_count": 1
+    },
+    "server_roster_admission_sha256": "8ed3a8933766fc572a5b9a0a22e225043509c0932dcdec722f5ebcca151a9616"
+  },
+  "foregone_replay": {
+    "skipped_profitable_cases": 39,
+    "skipped_losing_cases": 50,
+    "skipped_flat_cases": 0,
+    "missed_positive_pnl_usd": 37.189150108889805,
+    "avoided_negative_pnl_usd": 32.315972655045584,
+    "foregone_gross_buy_usd": 156.90332675178448,
+    "pnl_difference_vs_all_follow_usd": -4.873177453844221
+  },
+  "same_roster_all_follow": {
+    "scored_cases": 200,
+    "followed_cases": 200,
+    "gross_buy_usd": 402.4580558179832,
+    "realized_pnl_usd": 29.171244880371233,
+    "return_pct": 7.2482695919905495,
+    "profitable_cases": 92,
+    "losing_cases": 106,
+    "flat_cases": 2
+  },
+  "trace_summary": {
+    "selected_inference_and_evaluator_explicit_boolean_matches": 200,
+    "selected_scored_timeout_count": 0,
+    "mcp_case_count": 200,
+    "completed_mcp_tool_calls": 1664,
+    "unmatched_mcp_dispatches": 0,
+    "mcp_tool_counts": {
+      "wallet_rolling_returns": 200,
+      "timing_entry_context": 200,
+      "token_market_summary": 187,
+      "token_early_buy_signals": 188,
+      "wallet_closed_projects": 208,
+      "wallet_open_positions": 177,
+      "token_bump_evidence": 112,
+      "token_gradual_bundle_evidence": 83,
+      "wallet_history": 102,
+      "token_replies": 28,
+      "token_launches": 98,
+      "token_ohlcv": 53,
+      "token_history": 16,
+      "token_comment_bot": 11,
+      "token_metadata": 1
+    },
+    "query_artifact_receipts": 584,
+    "query_artifact_case_count": 200,
+    "query_artifact_tool_counts": {
+      "wallet_closed_projects": 208,
+      "wallet_open_positions": 177,
+      "wallet_history": 102,
+      "token_replies": 28,
+      "token_ohlcv": 53,
+      "token_history": 16
+    },
+    "local_case_count": 107,
+    "local_calls": 132,
+    "observed_local_tool_results": 132,
+    "local_trace_gaps": {
+      "started_without_end": 0,
+      "end_without_start": 0
+    },
+    "local_tool_counts": {
+      "command_execution": 132
+    },
+    "local_tool_errors": {
+      "command_execution": 3
+    },
+    "command_exit_codes": {
+      "0": 129,
+      "1": 3
+    },
+    "local_query_path_case_count": 0,
+    "python_case_count": 62,
+    "python_calls": 74,
+    "kline_case_count": 53,
+    "kline_calls": 53,
+    "longest_same_scored_decision_streak": 9,
+    "longest_no_local_streak": 7,
+    "longest_no_mcp_streak": 0
+  },
+  "native_web_search": {
+    "configured_mode": "disabled",
+    "scored_trials_requested_and_completed": 200,
+    "observed_web_search_trials": 0
+  },
+  "provider_observation": {
+    "http_status_counts": null,
+    "native_meter_events": {
+      "native.turn.requested": 200,
+      "native.turn.completed": 200
+    },
+    "reported_reasoning_output_tokens": 12846,
+    "scope": "Codex native SDK whole-turn aggregate; requested model exact, provider-returned identity/individual HTTP/provider requests not exposed. Reported reasoning is output component, not double-added."
+  },
+  "cost": {
+    "rates_usd_per_million": {
+      "uncached_input": 1.0,
+      "cached_input": 0.05,
+      "output": 5.0
+    },
+    "rate_observation_date": "2026-12-13",
+    "rate_source": "https://developers.openai.com/api/docs/models/gpt-6.1-terra",
+    "reference_rates_sha256": "13feb85b20d146751535492fee3e690dbda199be301d24ac0375eea3beab20ae",
+    "base_selected_usd": 4.3971933,
+    "base_per_task_usd": 0.0219859665,
+    "max_metered_input_per_request": null,
+    "max_reported_input_per_sdk_turn": 177706,
+    "scope": "Short-context base API equivalent on 200 whole SDK turn aggregates; individual wire request lengths/counts, long-context premiums, rejected-request usage and cache-write TTL unobserved. Not actual subscription bill."
+  },
+  "schema": "memebench-zeroshot-native-direct-report-v1",
+  "seed": 42,
+  "count": 200,
+  "model": "gpt-6.1-terra",
+  "harness": "codex-sdk",
+  "reasoning_effort": "medium",
+  "dataset": {
+    "ref": "takiwang/memebench",
+    "version": 1,
+    "task": {
+      "ref": "takiwang/memebench-copytrading-task",
+      "version": 1
+    }
+  },
+  "cohort_sha256": "8a0d4213a4d455ad7e883f902b3101816e953be36357193aa5abe0f64161cf51",
+  "report_analyzer_commit": "bd37b499f29015babd90eaf57b114946c9efb228",
+  "job_id": "copy_trading_zeroshot-51c42154d626"
+}
