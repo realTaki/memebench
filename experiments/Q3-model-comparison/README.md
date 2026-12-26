@@ -71,6 +71,8 @@ Reuse each exact completed N500 mainline Simple arm once, including the
 common Luna full control shared with Q1 and Q2. See the
 [current exact cohort, prompt and evidence gate](../README.md).
 
+The [verified Astra N500 full-evidence arm](../../benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-astra-simple-seed42-500.md) completed all 500 accepted decisions (job `copy_trading_modeling-8abd9696af5a`, batch SHA-256 `bfd0b2339656bda39d2dcf2f2c52136e58ce65e301c02bfda0cf8c77b7c06814`): 374 follows, +$75.77 P&L on $745.14 capital. The [V2-admitted all-follow reference](../../benchmarks/copy_trading_modeling/all-follow-paper-seed42-500-v2.md) is +$67.33. Luna and Sol N500 remain pending; no current paired contrast is asserted.
+
 ```sh
 for arm in luna sol astra; do
   "./$arm/run.sh" --task copy_trading_modeling --shared /path/to/shared-v1 --examples /path/to/examples-v2 --dry-run

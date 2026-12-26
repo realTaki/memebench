@@ -346,7 +346,7 @@
     taskNote.textContent = !excluded.task.has(taskKeys[0])
       ? "ZeroShot · 200 seed-42 cases. Native current and older V9/relay runs."
       : !excluded.task.has(taskKeys[1])
-        ? "Modeling · current 500 chronological cases; new independent cohort. All-follow only until results are verified."
+        ? "Modeling · current 500 chronological cases; independent cohort, with only verified 500-case scores and their matching all-follow reference."
         : "Modeling · old 200 chronological cases, retained until the matching 500-case result replaces each. No current Pareto frontier.";
     svg.classList.toggle("empty", !points.length && !visibleBaselines.length);
     const currentPoints = points.filter(p => !p.historical);

@@ -83,7 +83,7 @@
     const rows=[...table.tBodies[0].rows].map(tr=>readRow(tr,total)), complete=rows.filter(r=>r.status==="complete");
     const f=el("figure","visual-panel aggregate-comparison");
     const cap=el("figcaption","visual-caption");
-    cap.append(el("strong",null,`${complete.length}/${rows.length} verified`),
+    cap.append(el("strong",null,`${complete.length}/${rows.length} ${rows.some(r=>r.status==="superseded")?"old results displayed":"verified"}`),
       el("span",null,"Each blue dot = one follow; pale dot = one skip. Dots show aggregate counts, not case order."));
     f.append(cap);
     const pnlRange=domain(rows,"pnl"),roiRange=domain(rows,"roi"), ref=rows.find(r=>r.arm==="full"||r.arm==="simple"||r.arm==="luna");
@@ -93,10 +93,10 @@
       const head=el("div","visual-arm-head");
       const name=el(row.link?"a":"span","visual-arm-name",row.label);
       if(row.link) name.href=row.link;
-      head.append(name,el("span","visual-status",row.status==="complete"?"Verified":"Pending"));
+      head.append(name,el("span","visual-status",row.status==="complete"?"Verified":row.status==="superseded"?"Superseded":"Pending"));
       card.append(head);
       if(row.status!=="complete") {
-        card.append(el("p","visual-pending-note","Awaiting a verified result"));
+        card.append(el("p","visual-pending-note",row.status==="superseded"?"Replaced by matching current 500-case result":"Awaiting a verified result"));
       } else {
         const fol=el("div","visual-follow");
         const flow=el("div","visual-follow-value");
@@ -123,9 +123,9 @@
     const range=[Math.min(0,...values),Math.max(0,...values)];
     if(range[0]===range[1]) range.splice(0,2,-1,1);
     const count=el("div","visual-core-complete");
-    const meter=chart(entries.length*18,16,`${done.length} of ${entries.length} current groups verified`);
+    const meter=chart(entries.length*18,16,`${done.length} of ${entries.length} ${entries.some(td=>td.dataset.status==="superseded")?"old groups displayed":"current groups verified"}`);
     entries.forEach((td,i)=>meter.append(sv("rect",{x:i*18+1,y:1,width:15,height:14,rx:3,class:td.dataset.status==="complete"?"visual-follow-dot":"visual-pending-tile"})));
-    count.append(el("strong",null,`${done.length}/${entries.length}`),meter,el("span",null,"Current native groups verified"));
+    count.append(el("strong",null,`${done.length}/${entries.length}`),meter,el("span",null,entries.some(td=>td.dataset.status==="superseded")?"Old groups displayed · superseded report linked":"Current native groups verified"));
     table.before(count);
     table.classList.add("visual-core-matrix");
     entries.forEach(td=>{

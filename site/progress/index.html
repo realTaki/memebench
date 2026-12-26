@@ -8,7 +8,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Research progress · MEMEBench</title>
   <link rel="stylesheet" href="../assets/site.css?v=9bffb98ffdf0">
-  <script src="../assets/progress-plots.js?v=df3e407c8ca1" defer></script>
+  <script src="../assets/progress-plots.js?v=6a4e725c91d9" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -43,7 +43,7 @@
       <a href="#scoring">Scoring</a>
     </nav>
     <section id="core">
-      <div class="scope"><b>Current benchmark</b><span data-progress-task="ZeroShot">8/12 ZeroShot groups verified</span><span data-progress-task="Modeling" data-progress-cohort="500">Modeling 500 · 0/12 groups verified</span><span data-progress-task="Modeling" data-progress-cohort="200">12/12 Modeling 200 · old groups verified</span></div>
+      <div class="scope"><b>Current benchmark</b><span data-progress-task="ZeroShot">8/12 ZeroShot groups verified</span><span data-progress-task="Modeling" data-progress-cohort="500">Modeling 500 · 1/12 groups verified</span><span data-progress-task="Modeling" data-progress-cohort="200">11/12 Modeling 200 · old groups shown</span></div>
       <h2>Baseline coverage</h2>
       <div data-progress-task="ZeroShot">
       <p>8 of 12 groups verified. Fresh Agent per signal, 300-second deadline; native v5. Each cell links to its current report; the top value is total realized P&amp;L, below is follow count.</p>
@@ -60,7 +60,7 @@
       <p class="note"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/all-follow-paper-seed42-200.md">Same-roster all-follow reference</a>: +$29.17 P&amp;L, $402.46 capital, 7.25% ROI (200/200 follows, no model). Pending groups have no score.</p>
       </div>
       <div data-progress-task="Modeling" data-progress-cohort="200">
-      <p>12 of 12 old 200-case groups verified. One persistent Agent, up to 1,800 s fit and a shared 6,000 s live budget; native v6 progressive history. Each cell links to its current report; the top value is total realized P&amp;L, below is follow count.</p>
+      <p>11 old 200-case results remain displayed; 1 replaced by current 500-case result. One persistent Agent, up to 1,800 s fit and a shared 6,000 s live budget; native v6 progressive history. Each cell links to its current report; the top value is total realized P&amp;L, below is follow count.</p>
       <table data-count="200" class="dense core-matrix">
         <caption>Modeling 200 · legacy · verified native benchmark results</caption>
         <thead><tr><th scope="col">Model · Medium</th><th scope="col">Simple</th><th scope="col">Pi</th><th scope="col">Codex</th></tr></thead>
@@ -68,13 +68,13 @@
           <tr><th scope="row">GPT-6 Luna</th><td data-status="complete"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-simple-seed42-200.md">$0.00</a><small>0/200</small></td><td data-status="complete"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-pi-seed42-200.md">−$1.89</a><small>15/200</small></td><td data-status="complete"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-codex-seed42-200.md">+$2.05</a><small>5/200</small></td></tr>
           <tr><th scope="row">GPT-6.1 Terra</th><td data-status="complete"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-terra-simple-seed42-200.md">+$62.58</a><small>152/200</small></td><td data-status="complete"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-terra-pi-seed42-200.md">+$52.20</a><small>188/200</small></td><td data-status="complete"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-terra-codex-seed42-200.md">+$17.97</a><small>68/200</small></td></tr>
           <tr><th scope="row">GPT-6.2 Sol</th><td data-status="complete"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-sol-simple-seed42-200.md">+$48.38</a><small>153/200</small></td><td data-status="complete"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-sol-pi-seed42-200.md">+$36.37</a><small>166/200</small></td><td data-status="complete"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-sol-codex-seed42-200.md">+$45.63</a><small>156/200</small></td></tr>
-          <tr><th scope="row">GPT-6.3 Astra</th><td data-status="complete"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-astra-simple-seed42-200.md">+$55.56</a><small>143/200</small></td><td data-status="complete"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-astra-pi-seed42-200.md">+$51.17</a><small>62/200</small></td><td data-status="complete"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-astra-codex-seed42-200.md">+$43.58</a><small>95/200</small></td></tr>
+          <tr><th scope="row">GPT-6.3 Astra</th><td data-status="superseded"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-astra-simple-seed42-200.md">Old report</a><small>Replaced by 500</small></td><td data-status="complete"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-astra-pi-seed42-200.md">+$51.17</a><small>62/200</small></td><td data-status="complete"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-astra-codex-seed42-200.md">+$43.58</a><small>95/200</small></td></tr>
         </tbody>
       </table>
       <p class="note"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/all-follow-paper-seed42-200.md">Old 200-case all-follow reference</a>: +$53.49 P&amp;L, $333.83 capital, 16.02% ROI (200/200 follows, no model). Pending groups have no score.</p>
       </div>
           <div data-progress-task="Modeling" data-progress-cohort="500">
-      <p>0 of 12 current groups verified. New chronological cohort: 500 signals, fit up to 1,800 s, shared live up to 15,000 s.</p>
+      <p>1 of 12 current groups verified. New chronological cohort: 500 signals, fit up to 1,800 s, shared live up to 15,000 s.</p>
       <table data-count="500" class="dense core-matrix">
         <caption>Modeling 500 · current native benchmark</caption>
         <thead><tr><th scope="col">Model · Medium</th><th scope="col">Simple</th><th scope="col">Pi</th><th scope="col">Codex</th></tr></thead>
@@ -82,10 +82,10 @@
           <tr><th scope="row">GPT-6 Luna</th><td data-status="pending">Pending</td><td data-status="pending">Pending</td><td data-status="pending">Pending</td></tr>
           <tr><th scope="row">GPT-6.1 Terra</th><td data-status="pending">Pending</td><td data-status="pending">Pending</td><td data-status="pending">Pending</td></tr>
           <tr><th scope="row">GPT-6.2 Sol</th><td data-status="pending">Pending</td><td data-status="pending">Pending</td><td data-status="pending">Pending</td></tr>
-          <tr><th scope="row">GPT-6.3 Astra</th><td data-status="pending">Pending</td><td data-status="pending">Pending</td><td data-status="pending">Pending</td></tr>
+          <tr><th scope="row">GPT-6.3 Astra</th><td data-status="complete"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-astra-simple-seed42-500.md">+$75.77</a><small>374/500</small></td><td data-status="pending">Pending</td><td data-status="pending">Pending</td></tr>
         </tbody>
       </table>
-      <p class="note"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/all-follow-paper-seed42-500.md">500-case all-follow reference</a>: +$67.33 P&amp;L, $1,054.72 capital, 6.38% ROI (500/500 follows, no model); this is not the old 200-case baseline.</p>
+      <p class="note"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/all-follow-paper-seed42-500-v2.md">500-case all-follow reference</a>: +$67.33 P&amp;L, $1,054.72 capital, 6.38% ROI (500/500 follows, no model); this is not the old 200-case baseline.</p>
       </div>
     </section>
     <section id="q1">
@@ -192,7 +192,7 @@
       </div>
     </section>
     <section id="q3">
-      <div class="scope"><b>Q3 · Model</b><span data-progress-task="ZeroShot">ZeroShot 2/3</span><span data-progress-task="Modeling" data-progress-cohort="500">Modeling 500 · 0/3</span><span data-progress-task="Modeling" data-progress-cohort="200">Modeling 200 · old 3/3</span></div>
+      <div class="scope"><b>Q3 · Model</b><span data-progress-task="ZeroShot">ZeroShot 2/3</span><span data-progress-task="Modeling" data-progress-cohort="500">Modeling 500 · 1/3</span><span data-progress-task="Modeling" data-progress-cohort="200">Modeling 200 · old 2/3 shown</span></div>
       <h2>Does model choice change follow rate?</h2>
       <p>Hold Simple, full evidence and the ordered task cohort fixed; compare the three registered Medium models Luna, Sol and Astra. Terra is a separate benchmark comparator, not a Q3 arm.</p>
       <div data-progress-task="ZeroShot">
@@ -208,12 +208,12 @@
       </div>
       <div data-progress-task="Modeling" data-progress-cohort="200">
       <table data-count="200" class="dense">
-        <caption>Modeling 200 · legacy · 3/3 verified</caption>
+        <caption>Modeling 200 · legacy · 2/3 displayed</caption>
         <thead><tr><th scope="col">Arm / report</th><th scope="col">Follows /200</th><th scope="col">Capital</th><th scope="col">P&amp;L</th><th scope="col">ROI</th></tr></thead>
         <tbody>
           <tr data-task="Modeling" data-arm="luna" data-status="complete"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-simple-seed42-200.md">GPT-6 Luna</a></th><td>0 (0%)</td><td>$0.00</td><td>$0.00</td><td>N/A</td></tr>
           <tr data-task="Modeling" data-arm="sol" data-status="complete"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-sol-simple-seed42-200.md">GPT-6.2 Sol</a></th><td>153 (76.5%)</td><td>$256.06</td><td class="up">+$48.38</td><td class="up">+18.89%</td></tr>
-          <tr data-task="Modeling" data-arm="astra" data-status="complete"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-astra-simple-seed42-200.md">GPT-6.3 Astra</a></th><td>143 (71.5%)</td><td>$218.41</td><td class="up">+$55.56</td><td class="up">+25.44%</td></tr>
+          <tr data-task="Modeling" data-arm="astra" data-status="superseded"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-astra-simple-seed42-200.md">GPT-6.3 Astra</a></th><td colspan="4">Replaced by current 500</td></tr>
         </tbody>
       </table>
       </div>
@@ -222,19 +222,19 @@
       <p class="note"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q3-model-comparison/README.md#direct-native-harbor-rerun">ZeroShot protocol and current reports</a></p>
       </div>
       <div data-progress-task="Modeling" data-progress-cohort="200">
-      <p>Astra minus Sol is +$7.18 (paired 95% case-mix interval −$13.69 to +$41.62), following five percentage points less. Removing the two largest absolute flip contributions changes the contrast to −$6.11; this post-hoc sensitivity does not change the official all-case score.</p>
-      <div hidden data-contrasts="[{&quot;label&quot;:&quot;Sol \u2212 Luna&quot;,&quot;delta&quot;:48.37507051565487,&quot;lo&quot;:9.397912446748624,&quot;hi&quot;:97.46934814912503,&quot;from&quot;:0,&quot;to&quot;:153},{&quot;label&quot;:&quot;Astra \u2212 Luna&quot;,&quot;delta&quot;:55.55539154143165,&quot;lo&quot;:8.995095215396184,&quot;hi&quot;:113.66087237704559,&quot;from&quot;:0,&quot;to&quot;:143},{&quot;label&quot;:&quot;Astra \u2212 Sol&quot;,&quot;delta&quot;:7.180321025776784,&quot;lo&quot;:-13.693662758836936,&quot;hi&quot;:41.61960471475052,&quot;from&quot;:30,&quot;to&quot;:20}]"></div>
+      <p>Astra’s old result was replaced by its current 500-case result. The remaining old comparison is historical; the archived complete three-arm result and original intervals remain linked.</p>
+      <div hidden data-contrasts="[{&quot;label&quot;:&quot;Sol \u2212 Luna&quot;,&quot;delta&quot;:48.37507051565487,&quot;lo&quot;:9.397912446748624,&quot;hi&quot;:97.46934814912503,&quot;from&quot;:0,&quot;to&quot;:153}]"></div>
       <p class="note"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q3-model-comparison/README.md#completed-matched-current-modeling-comparison">Modeling analysis</a> · <a href="https://github.com/realTaki/memebench/blob/main/experiments/Q3-model-comparison/native-modeling-v6-matched-results.json">Matched aggregate and intervals</a></p>
       </div>
           <div data-progress-task="Modeling" data-progress-cohort="500">
-      <p>All three current 500-case model arms are pending.</p>
+      <p>Astra is verified on the current 500-case cohort; Luna and Sol are pending. No current three-model contrast is claimed.</p>
       <table data-count="500" class="dense">
-        <caption>Modeling 500 · 0/3 verified</caption>
+        <caption>Modeling 500 · 1/3 verified</caption>
         <thead><tr><th scope="col">Arm / report</th><th scope="col">Follows /500</th><th scope="col">Capital</th><th scope="col">P&amp;L</th><th scope="col">ROI</th></tr></thead>
         <tbody>
           <tr data-task="Modeling" data-arm="luna" data-status="pending"><th scope="row">GPT-6 Luna</th><td colspan="4">Pending</td></tr>
           <tr data-task="Modeling" data-arm="sol" data-status="pending"><th scope="row">GPT-6.2 Sol</th><td colspan="4">Pending</td></tr>
-          <tr data-task="Modeling" data-arm="astra" data-status="pending"><th scope="row">GPT-6.3 Astra</th><td colspan="4">Pending</td></tr>
+          <tr data-task="Modeling" data-arm="astra" data-status="complete"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-astra-simple-seed42-500.md">GPT-6.3 Astra</a></th><td>374 (74.8%)</td><td>$745.14</td><td class="up">+$75.77</td><td class="up">+10.17%</td></tr>
         </tbody>
       </table>
       <p class="note"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q3-model-comparison/README.md">Model experiment design</a></p>

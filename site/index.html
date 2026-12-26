@@ -8,7 +8,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Copy trading leaderboard · MEMEBench</title>
   <link rel="stylesheet" href="assets/site.css?v=9bffb98ffdf0">
-  <script src="assets/leaderboard.js?v=86f73e374c4e" defer></script>
+  <script src="assets/leaderboard.js?v=7a84f6beaf5d" defer></script>
 </head>
 <body class="leaderboard">
   <a class="skip" href="#main">Skip to content</a>
@@ -594,6 +594,21 @@
           <p class="cost-explainer">Reference API base rates on total fit + live SDK aggregate tokens, not a subscription bill; individual request lengths, HTTP status counts, and cache-write TTL fees are unobserved.</p>
           <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-sol-codex-seed42-200.md">View report<span class="sr"> for Codex + GPT-6.2 Sol Modeling</span></a>
         </article>
+        <article data-task="Modeling" data-protocol="harbor-direct-pnl-v6-dynamic-t" data-cases="500" data-arm="simple-agent+GPT-6.3-Astra-Medium+Modeling-PnL-v6-Dynamic-T-N500" data-copied="374" data-invested="745.1428491748768" data-pnl="75.77112734321827" data-roi="10.168671339612576" data-currency="USD" data-cost="69.3403504" data-time="10.954037139358" data-total-time-per-task="11.050963257558" data-total-seconds="5525.481628779" data-time-n="500" data-time-scope="live-only" data-fit-seconds="48.4630591" data-live-seconds="5477.018569679">
+          <h3>Simple Agent</h3>
+          <p>GPT-6.3 Astra · Medium</p>
+          <dl>
+            <div class="primary-stat positive"><dt>Realized P&amp;L</dt><dd>+$75.77</dd></div>
+            <div class="primary-stat positive"><dt>ROI</dt><dd>+10.17%</dd></div>
+            <div><dt>Copies</dt><dd>374 (74.8%)</dd></div>
+            <div><dt>Capital</dt><dd>$745.14</dd></div>
+            <div><dt>Cost/task</dt><dd>13.868¢</dd></div>
+            <div><dt>Time/task</dt><dd>10.95 s</dd></div>
+          </dl>
+          <p class="time-explainer">All 500 answered. Live 5,477.02 s / 500; fit 48.46 s; total 5,525.48 s (11.05 s/task including fit). Current 500-case V2 progressive history.</p>
+          <p class="cost-explainer">Base reference API estimate on observed terminal tokens, fit and live including one native compaction. Not actual billing; cache-write TTL unobserved.</p>
+          <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-astra-simple-seed42-500.md">View report<span class="sr"> for Simple Agent + GPT-6.3 Astra Modeling 500</span></a>
+        </article>
       </div>
       <section id="baseline-references" aria-label="All-follow references">
         <h2>All-follow references</h2>
@@ -631,7 +646,7 @@
             <div><dt>Capital</dt><dd>$1,054.72</dd></div>
             <div><dt>Profit / loss / flat</dt><dd>227 / 265 / 8</dd></div>
           </dl>
-          <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/all-follow-paper-seed42-500.md">View reference report</a>
+          <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/all-follow-paper-seed42-500-v2.md">View reference report</a>
         </article>
       </section>
     </section>

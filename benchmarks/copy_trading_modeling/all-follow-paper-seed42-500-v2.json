@@ -1,0 +1,52 @@
+{
+  "schema": "memebench-modeling-n500-baseline-v2-parity-v1",
+  "scope": "Read-only deterministic offline replay on actual server-admitted roster; no participant/model calls, no data mutation. Original V1 receipt preserved; V2 source proof independently checked via full-download verified release receipt and local canonical footer/size, not a second full hash.",
+  "job_id": "copy_trading_modeling-8abd9696af5a",
+  "source_commit": "eb9d40ba230a145dbc68583b16a49c53f34d23f5",
+  "scorer_sha256": "9812d676f53d50b07c5568360c39fac7a2ab7df40bdefd43b4a66953b515b2d1",
+  "plan_sha256": "0c1c45c80a6de42e5c6540f2c8c3bff98121b8c20fbe165eb0a55e2573ecd56b",
+  "server_admission_sha256": "e78fecd10252509c67e5adc44235799a60c2f80a61cb6ad39b1f5b67a5d00940",
+  "roster_sha256_v2": "8f75c57d8e2cf170ac8db89a36d520c585f7e65e29552738308184ec1d423021",
+  "ordered_identity_sha256": "838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5",
+  "seed": 42,
+  "size": 500,
+  "paper_sample": true,
+  "cutoff": "2024-10-17T14:43:57.963000+00:00",
+  "dataset": {
+    "ref": "takiwang/memebench",
+    "task": {
+      "ref": "takiwang/memebench-copytrading-task",
+      "version": 2
+    },
+    "version": 1
+  },
+  "v2_release_verification_sha256": "0f7f8e677a4ae909efeaf4a1098116a10caf3c600d0162a342a2774e0c8699d9",
+  "v2_parquet_verified_full_sha256": "4f367588460616b7f276da68ecbbdaa1fe8e46c8b282a2bd050093b1d97d7699",
+  "v2_local_footer_fingerprint": "dc7c59ebfd42f081022abb6137e428344c7740b4e3adc48d0e678f77d7d270ef",
+  "v2_local_bytes": 3024516894,
+  "prior_v1_baseline_receipt_sha256": "f6d4bc6ee6db8607ede26d0f9a969e41f95febde7cf6fce81dc20be1f367a9a9",
+  "prior_v1_roster_sha256": "4a81adf3a6ecc8d3921a94d666d0777c1a248d8f3f46e72b0d421cd18891f5a5",
+  "scoring_and_eligibility_fields_equal_all_500": true,
+  "selected_row_groups": 46,
+  "selected_compressed_column_bytes": 139534378,
+  "metrics_v1": {
+    "scored_cases": 500,
+    "followed_cases": 500,
+    "gross_buy_usd": 1054.7161855088777,
+    "realized_pnl_usd": 67.33285591864579,
+    "return_pct": 6.383978632712377,
+    "profitable_cases": 227,
+    "losing_cases": 265,
+    "flat_cases": 8
+  },
+  "metrics_v2": {
+    "scored_cases": 500,
+    "followed_cases": 500,
+    "gross_buy_usd": 1054.7161855088777,
+    "realized_pnl_usd": 67.33285591864579,
+    "return_pct": 6.383978632712377,
+    "profitable_cases": 227,
+    "losing_cases": 265,
+    "flat_cases": 8
+  }
+}
