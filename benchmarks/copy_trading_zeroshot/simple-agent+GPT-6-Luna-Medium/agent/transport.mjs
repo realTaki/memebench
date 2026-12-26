@@ -2,7 +2,7 @@ import {nativeProfile} from '../../../../tasks/_harbor/native-profile.mjs';
 import {step5Profile,step5Model,readStep5Key,step5Wire,step5RestoreOutput,STEP5_PROVIDER} from '../../../../tasks/_harbor/step5-provider.mjs';
 import { mkdtemp, rm } from "node:fs/promises";
 import { appendFileSync,readFileSync } from "node:fs";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { ModelRuntime, readStoredCredential } from "@earendil-works/pi-coding-agent";
 import { tmpdir } from "node:os";
 import { pathToFileURL } from "node:url";
@@ -139,6 +139,63 @@ const HTTP_ERROR_CODES=new Set([...ERROR_CODES,"usage_limit_reached","usage_limi
 const ERROR_TYPES=new Set([...HTTP_ERROR_CODES,"requests","tokens","request_rate_limit","token_rate_limit"]);
 const errorType=e=>enumValue(e?.response?.error?.type??e?.error?.type,ERROR_TYPES);
 const numericHeader=v=>typeof v==="string"&&/^\d{1,16}(?:\.\d{1,6})?$/.test(v)?v:null;
+// Provider errors can echo user data, paths, or credentials. Never persist a
+// free-form string. Keep a message fingerprint, recognizable error category,
+// and only fixed Responses field names / numeric indexes for parameter paths.
+const ERROR_MESSAGE_KINDS=[
+  ["reasoning_missing_following_item",/reasoning.*required following item|reasoning.*missing.*following item/i],
+  ["encrypted_reasoning_invalid",/encrypted[_ ]content.*(?:invalid|verif|decrypt|missing|not found)|(?:invalid|verif|decrypt).*encrypted[_ ]content/i],
+  ["tool_output_missing",/no tool output|missing (?:function|tool)[_ ](?:call[_ ])?output|tool output.*(?:missing|not found)/i],
+  ["tool_output_orphan",/(?:no|missing|unknown) (?:function|tool)[_ ]call|(?:function|tool)[_ ]call.*(?:not found|does not exist)/i],
+  ["duplicate_item_or_call",/duplicate|already (?:exists|present)|repeated (?:item|call)/i],
+  ["input_item_not_found",/item.*(?:not found|does not exist)|(?:unknown|missing) item/i],
+  ["context_length",/context (?:length|window)|maximum context|too many tokens/i],
+  ["unsupported_or_invalid_schema",/invalid schema|unsupported schema|invalid (?:tool|function) definition|invalid.*json schema/i],
+  ["invalid_type_or_value",/invalid (?:type|value)|expected.*(?:type|string|object|array|integer|boolean)|unsupported (?:type|value)/i],
+  ["missing_required_field",/missing required|required (?:parameter|field)|must (?:provide|include)/i]
+];
+const ERROR_PARAM=/^(?:input|tools|text|reasoning|instructions|store|include|model|tool_choice|max_output_tokens|previous_response_id|prompt_cache_key)(?:\[\d{1,6}\]|\.(?:\d{1,6}|type|id|role|status|content|output|arguments|call_id|namespace|name|encrypted_content|summary|text|input_text|image_url|schema|format|strict|properties|required|additionalProperties))*$/;
+const safeParam=v=>typeof v==="string"&&v.length<=160&&ERROR_PARAM.test(v)?v:null;
+const safeRequestId=id=>typeof id==="string"&&/^(?:req_[a-f0-9]{16,64}|[a-f0-9]{16,64}|[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})$/i.test(id)?id:null;
+const fingerprint=text=>createHash("sha256").update(text,"utf8").digest("hex");
+const INPUT_TYPES=new Set(["message","reasoning","function_call","function_call_output","item_reference"]);
+function itemType(item){return item?.type===undefined&&typeof item?.role==="string"?"message":enumValue(item?.type,INPUT_TYPES);}
+function rejectedInputShape(payload,param){
+  if(!payload||!Array.isArray(payload.input))return null;
+  const items=payload.input,types={},ids=new Set(),pending=new Set(),calls=new Set(),outputs=new Set();
+  let duplicate_item_ids=0,duplicate_call_ids=0,duplicate_outputs=0,orphan_outputs=0,reasoning_without_encrypted_content=0;
+  for(const item of items){
+    const type=itemType(item);types[type]=(types[type]??0)+1;
+    if(typeof item?.id==="string"){if(ids.has(item.id))duplicate_item_ids++;ids.add(item.id);}
+    if(type==="reasoning"&&!(typeof item.encrypted_content==="string"&&item.encrypted_content.length))reasoning_without_encrypted_content++;
+    if(type==="function_call"&&typeof item.call_id==="string"){
+      if(calls.has(item.call_id))duplicate_call_ids++;
+      calls.add(item.call_id);pending.add(item.call_id);
+    }
+    if(type==="function_call_output"&&typeof item.call_id==="string"){
+      if(outputs.has(item.call_id))duplicate_outputs++;
+      if(!pending.delete(item.call_id))orphan_outputs++;
+      outputs.add(item.call_id);
+    }
+  }
+  const idx=/^input(?:\[(\d+)\]|\.(\d+))/.exec(param??"");
+  const item=idx?items[Number(idx[1]??idx[2])]:null;
+  const wire=JSON.stringify(payload);
+  return {payload_sha256:fingerprint(wire),payload_bytes:Buffer.byteLength(wire),input_items:items.length,input_types:types,
+    duplicate_item_ids,duplicate_call_ids,duplicate_outputs,orphan_outputs,pending_calls:pending.size,reasoning_without_encrypted_content,
+    error_input_type:item?itemType(item):null,tail_input_types:items.slice(-8).map(itemType)};
+}
+function errorDetails(error,outer={},payload){
+  const message=typeof error?.message==="string"?error.message:typeof outer?.message==="string"?outer.message:null;
+  const diagnosticText=message?.slice(0,8192);
+  const explicit=safeParam(error?.param??outer?.param);
+  const fromMessage=diagnosticText?.match(/\b(?:input|tools)(?:\[\d{1,6}\]|\.\d{1,6})(?:[.\[\]a-zA-Z0-9_]*)/g)?.map(safeParam).find(Boolean);
+  const param=explicit??fromMessage??null;
+  return {error_param:param,error_message_kind:message===null?"absent":ERROR_MESSAGE_KINDS.find(([,pattern])=>pattern.test(diagnosticText))?.[0]??"other",
+    error_message_sha256:message===null?null:fingerprint(message),error_message_bytes:message===null?null:Buffer.byteLength(message),
+    ...(payload?{rejected_input:rejectedInputShape(payload,param)}:{})};
+}
+
 function observedHeaders(headers){
   const rates={};
   for(const k of ["x-ratelimit-limit-requests","x-ratelimit-limit-tokens","x-ratelimit-remaining-requests",
@@ -158,9 +215,9 @@ function observedHeaders(headers){
     retryAfter["retry-after"]=new Date(Date.parse(after)).toISOString();
   const id=headers.get("x-request-id");
   return {rate_headers:rates,retry_after:retryAfter,
-    provider_request_id:typeof id==="string"&&/^(?:req_[a-f0-9]{16,64}|[a-f0-9]{16,64}|[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})$/i.test(id)?id:null};
+    provider_request_id:safeRequestId(id)};
 }
-async function observedHttpError(response){
+async function observedHttpError(response,payload){
   // The provider SDK still receives the original response, unconsumed. Only
   // inspect the small JSON error envelope; never persist its contents.
   let error=null,reader;
@@ -175,17 +232,18 @@ async function observedHttpError(response){
   }catch{}finally{if(reader)void reader.cancel().catch(()=>{});}
   const resets={};
   for(const k of ["resets_at","resets_in_seconds"]){const v=error?.[k];if(typeof v==="number"&&Number.isFinite(v)&&v>=0)resets[k]=v;}
-  return {error_code:enumValue(error?.code,HTTP_ERROR_CODES),error_type:enumValue(error?.type,ERROR_TYPES),error_reset:resets,usage:null};
+  return {error_code:enumValue(error?.code,HTTP_ERROR_CODES),error_type:enumValue(error?.type,ERROR_TYPES),error_reset:resets,usage:null,...errorDetails(error,{},payload)};
 }
 
 export function directReceipt({mode="oauth",step5,fetchOnce=globalThis.fetch,record=process.env.MEMEBENCH_HARBOR==="1"
   ? row=>appendFileSync(PROVIDER_METER_PATH,JSON.stringify(row)+"\n",{mode:0o600}) : ()=>{}}={}) {
   const endpoint=step5?step5.provider_base_url+"/responses":mode==="oauth"?"https://chatgpt.com/backend-api/codex/responses":"https://api.openai.com/v1/responses";
-  let request=null, terminalRecorded=false, startedAt=null, startedMono=null;
+  let request=null, terminalRecorded=false, startedAt=null, startedMono=null, payload=null;
   const timing=()=>{const observedMono=performance.now();return {started_at:startedAt,started_monotonic_ms:startedMono,
     observed_at:new Date().toISOString(),observed_monotonic_ms:observedMono,
     elapsed_ms:Math.max(0,observedMono-startedMono)};};
   return {
+    payload:value=>{payload=value;}, // SDK callback value; only structural diagnostics on failure
     fetch:async(url,init)=>{
       if(String(url)!==endpoint||init.method!=="POST")throw Error("Unexpected provider endpoint");
       request=randomUUID(); terminalRecorded=false;startedAt=new Date().toISOString();startedMono=performance.now();
@@ -196,19 +254,21 @@ export function directReceipt({mode="oauth",step5,fetchOnce=globalThis.fetch,rec
       record({event:"http",request,status:response.status,...observed,...observedHeaders(response.headers),
         quota:Object.fromEntries(["x-codex-primary-used-percent","x-codex-secondary-used-percent"].flatMap(k=>{
           const v=response.headers.get(k);return v!==null&&/^\d+(?:\.\d+)?$/.test(v)?[[k,v]]:[];
-        })),...(!response.ok?await observedHttpError(response):{})});
+        })),...(!response.ok?await observedHttpError(response,payload):{})});
       return response;
     },
     event:e=>{
       if(!request)return;
-      if(e?.type==="error")record({event:"provider_error",request,...timing(),error_code:recordError(e),error_type:errorType(e),usage:null});
+      if(e?.type==="error")record({event:"provider_error",request,...timing(),error_code:recordError(e),error_type:errorType(e),usage:null,
+        provider_request_id:safeRequestId(e.request_id??e.error?.request_id),...errorDetails(e.error??e,e,payload)});
       if(terminalRecorded||!TERMINAL_EVENTS.has(e?.type))return;
       terminalRecorded=true;
       const r=e.response??{},u=measuredUsage(r.usage);
       record({event:e.type,request,...timing(),
         model:typeof r.model==="string"&&/^(gpt-[a-z0-9.-]+|step-5(?:-20[a-z0-9.-]+)?)$/.test(r.model)?r.model:null,
         status:enumValue(r.status,PROVIDER_STATUSES),incomplete_reason:enumValue(r.incomplete_details?.reason,INCOMPLETE_REASONS),
-        ...(e.type==="response.failed"?{error_code:recordError(e),error_type:errorType(e)}:{}),
+        ...(e.type==="response.failed"?{error_code:recordError(e),error_type:errorType(e),
+          provider_request_id:safeRequestId(e.request_id??r.error?.request_id),...errorDetails(r.error??e,e,payload)}:{}),
         usage:Object.fromEntries([["input_tokens",u.input],["output_tokens",u.output],["total_tokens",u.total],
           ["cached_input_tokens",u.cached_input],["reasoning_tokens",u.reasoning]].filter(([,v])=>v!==null)),
         usage_reported:r.usage==null?null:true});
@@ -292,7 +352,10 @@ export async function invoke(body,variant,role,token,fetchOnce=globalThis.fetch,
       timeoutMs:deadlineMs,signal:AbortSignal.timeout(deadlineMs),
       ...(maxTokens?{maxTokens}:{}),
       ...(process.env.MEMEBENCH_SESSION_ID?{sessionId:process.env.MEMEBENCH_SESSION_ID}:{}),
-      onPayload:p=>step5?step5Wire({...p,...body}):({...p,...body}),
+      onPayload:p=>{
+        const payload=step5?step5Wire({...p,...body}):({...p,...body});
+        receipt.payload(payload);return payload;
+      },
       onProviderStreamEvent:(e)=>{
         receipt.event(e);
         if (PROVIDER_EVENTS.has(e?.type)) {

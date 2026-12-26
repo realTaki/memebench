@@ -91,6 +91,67 @@ try {
   assert.equal(rows[1].usage.input_tokens,100);assert.equal(rows[1].usage.cached_input_tokens,50);
   console.log('PASS typed 429 HTTP diagnostics, same unconsumed response, rate/reset/request-ID allowlist, UTC+monotonic timing, no secrets/failed token estimate');
 
+  // Reproduce the actual HTTP200 + invalid_request_error + no terminal
+  // sequence with the native SDK. No raw provider string or request data is
+  // retained, no accepted tool/final output, no additional attempt.
+  const rejectedInput=[...body.input,
+    {type:'reasoning',id:'rs_synthetic',encrypted_content:secret,summary:[]},
+    {type:'function_call',id:'fc_synthetic',call_id:'call_synthetic',namespace:'memebench',name:'token_metadata',arguments:'{}',status:'completed'},
+    {type:'function_call_output',call_id:'call_synthetic',output:[{type:'input_text',text:secret}]}];
+  const invalidRequestBody={...body,input:rejectedInput};
+  const examples=[
+    {message:'Item '+secret+" of type 'reasoning' was provided without its required following item.",param:'input[1]',category:'reasoning_missing_following_item',item:'reasoning'},
+    {message:'The encrypted content '+secret+' could not be verified.',param:'input[1].encrypted_content',category:'encrypted_reasoning_invalid',item:'reasoning'},
+    {message:'No tool output found for function call '+secret+'.',param:'input[2].call_id',category:'tool_output_missing',item:'function_call'},
+    {message:"Invalid value at input[3].output: "+secret,param:secret,category:'invalid_type_or_value',item:'function_call_output',safeParam:'input[3].output'},
+    {message:secret,param:secret,category:'other',item:null,safeParam:null}
+  ];
+  for(const example of examples){
+    const evidence=[];let requests=0,actualPayload;
+    const requestId='req_0123456789abcdef0123456789abcdef';
+    await assert.rejects(invokeSimpleTurn(invalidRequestBody,null,'simple_agent','parent',token,async(url,init)=>{
+      requests++;
+      assert.equal(String(url),'https://chatgpt.com/backend-api/codex/responses');
+      actualPayload=JSON.parse(new Headers(init.headers).get('content-encoding')==='zstd'?zstdDecompressSync(init.body).toString():init.body);
+      assert.deepEqual(actualPayload.input,rejectedInput);
+      return new Response('data: '+JSON.stringify({type:'error',error:{type:'invalid_request_error',code:'invalid_request_error',
+        message:example.message,param:example.param,request_id:requestId}})+'\n\n',{headers:{'content-type':'text/event-stream'}});
+    },()=>{},5000,'oauth',r=>evidence.push(r)),/Incomplete provider Response/);
+    assert.equal(requests,1);assert.deepEqual(evidence.map(r=>r.event),['http','provider_error']);
+    const row=evidence[1];
+    assert.equal(row.error_code,'invalid_request_error');assert.equal(row.error_type,'invalid_request_error');
+    assert.equal(row.usage,null);assert.equal(row.provider_request_id,requestId);
+    assert.equal(row.error_message_kind,example.category);
+    assert.equal(row.error_param,Object.hasOwn(example,'safeParam')?example.safeParam:example.param);
+    assert.equal(row.error_message_sha256,createHash('sha256').update(example.message).digest('hex'));
+    assert.equal(row.rejected_input.error_input_type,example.item);
+    assert.equal(row.rejected_input.payload_sha256,createHash('sha256').update(JSON.stringify(actualPayload)).digest('hex'));
+    assert.deepEqual(row.rejected_input.input_types,{message:1,reasoning:1,function_call:1,function_call_output:1});
+    for(const k of ['duplicate_item_ids','duplicate_call_ids','duplicate_outputs','orphan_outputs','pending_calls','reasoning_without_encrypted_content'])
+      assert.equal(row.rejected_input[k],0);
+    assert.ok(!JSON.stringify(evidence).includes(secret));assert.ok(!JSON.stringify(evidence).includes(token));
+    assert.ok(!JSON.stringify(evidence).includes('call_synthetic'));assert.ok(!JSON.stringify(evidence).includes('offline fixture'));
+  }
+  const invalidShape={...invalidRequestBody,input:[...rejectedInput,
+    {type:'reasoning',id:'rs_synthetic',summary:[]},
+    {type:'function_call',id:'fc_synthetic',call_id:'call_synthetic',namespace:'memebench',name:'token_metadata',arguments:'{}'},
+    {type:'function_call_output',call_id:'call_synthetic',output:secret},
+    {type:'function_call_output',call_id:'orphan_private_fixture',output:secret},
+    {type:'function_call',call_id:'unmatched_private_fixture'}]};
+  const shapeRows=[];
+  await assert.rejects(invokeSimpleTurn(invalidShape,null,'simple_agent','parent',token,async()=>new Response(
+    'data: '+JSON.stringify({type:'error',code:'invalid_request_error',message:'Duplicate input item '+secret,param:'input[4].id'})+'\n\n',
+    {headers:{'content-type':'text/event-stream'}}),()=>{},5000,'oauth',r=>shapeRows.push(r)),/Incomplete provider Response/);
+  const shape=shapeRows[1].rejected_input;
+  assert.equal(shapeRows[1].error_message_kind,'duplicate_item_or_call');
+  assert.equal(shape.error_input_type,'reasoning');
+  assert.equal(shape.duplicate_item_ids,2);assert.equal(shape.duplicate_call_ids,1);
+  assert.equal(shape.duplicate_outputs,1);assert.equal(shape.orphan_outputs,1);assert.equal(shape.pending_calls,1);
+  assert.equal(shape.reasoning_without_encrypted_content,1);
+  assert.ok(!JSON.stringify(shapeRows).includes(secret));
+  assert.ok(!JSON.stringify(shapeRows).includes('orphan_private_fixture'));
+    console.log('PASS native HTTP200 invalid_request_error: typed redacted message, safe field and exact request shape, no unmetered usage or retry');
+
   // ZeroShot uses precisely the same bounded HTTP429 classifier as Modeling;
   // the native SDK sees each actual attempt and the original 300s clock is not restarted.
   const rateBody={error:{code:'rate_limit_exceeded',type:'requests',message:'temporary rate limit'}};
