@@ -44,5 +44,9 @@ RUN npm pkg delete dependencies.@earendil-works/pi-ai dependencies.@earendil-wor
  && ln -s /usr/local/bin/python3 /usr/bin/python3 \
  && apt-get update && apt-get install -y --no-install-recommends bubblewrap git ca-certificates \
  && rm -rf /var/lib/apt/lists/*
+# Keep the Codex participant's transitive MCP support packages reproducible
+# across rebuilds of the pinned native environment.
+RUN pip install --no-cache-dir --no-deps python-dotenv==1.2.4 rpds-py==2026.9.1 sse-starlette==4.0.1 \
+ && pip check
 COPY --chown=agent:agent . .
 WORKDIR /work
