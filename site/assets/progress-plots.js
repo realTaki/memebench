@@ -27,13 +27,13 @@
     node.firstChild.textContent = title;
     return node;
   };
-  function completedDots(count, total = 200) {
-    const cols = total >= 200 ? (total === 500 ? 25 : 20) : total;
-    const rows = Math.ceil(total / cols);
-    const node = chart(cols * 8, rows * 8, `${count} of ${total} follow; aggregate counts, not case order`);
-    for (let i = 0; i < total; i++) {
-      node.append(sv("circle", {cx: (i % cols)*8+4, cy: Math.floor(i / cols)*8+4, r: 2.9, class: i < count ? "visual-follow-dot" : "visual-skip-dot"}));
-    }
+  function completedDots(count,total=200) {
+    const columns=total===500?25:20, rows=Math.ceil(total/columns), pitch=12;
+    const node=chart(columns*pitch,rows*pitch,`${count} of ${total} follow; count display, not case order`);
+    node.classList.add("aggregate-waffle-svg");
+    for(let i=0;i<total;i++) node.append(sv("circle", {
+      cx:(i%columns)*pitch+pitch/2,cy:Math.floor(i/columns)*pitch+pitch/2,
+      r:i<count?4.25:3.3,class:i<count?"visual-follow-dot":"visual-skip-dot"}));
     return node;
   }
   function domain(rows, key) {
@@ -53,7 +53,7 @@
   function readRow(tr, total) {
     const th=tr.querySelector("th"), link=th.querySelector("a"), cells=[...tr.querySelectorAll("td")];
     const status=tr.dataset.status;
-    const row={arm:tr.dataset.arm,label:th.textContent.trim(),link:link?.getAttribute("href"),status};
+    const row={arm:tr.dataset.arm,label:th.textContent.trim(),link:link?.getAttribute("href"),status,flips:tr.dataset.followToSkip!=null&&tr.dataset.skipToFollow!=null?[Number(tr.dataset.followToSkip),Number(tr.dataset.skipToFollow)]:null};
     if(status==="complete") {
       row.follows=Number.parseInt(cells[0].textContent,10);
       row.followText=cells[0].textContent.trim();
@@ -69,52 +69,171 @@
     details.append(el("summary",null,"Exact values and report links"));
     table.before(details); details.append(table);
   }
-  function metric(name,text,value,range) {
-    const box=el("div","visual-metric");
-    const top=el("div","visual-metric-top");
-    top.append(el("span",null,name),el("b",value===null?"visual-unavailable":color(value),text));
-    box.append(top);
-    if(value!==null) box.append(bar(value,range,`${name}: ${text}`));
-    else box.append(el("div","visual-undefined","Not defined"));
-    return box;
+  const statusText=row=>row.status==="superseded"?"Archived":"Pending";
+  const shortLabel=r=>r.label.replace("GPT-6.3 ","").replace("GPT-6.2 ","").replace("GPT-6 ","");
+  function linkedLabel(row,cls="") {
+    const label=el(row.link?"a":"span",cls,row.label);
+    if(row.link) label.href=row.link;
+    return label;
+  }
+  function tickBar(value,min,max,title,{reference=null,neutral=false}={}) {
+    const node=chart(160,18,title),x=v=>2+156*(v-min)/(max-min||1),zero=x(0);
+    node.setAttribute("preserveAspectRatio","none");
+    node.append(sv("path",{d:"M2 9H158",class:"visual-grid-track"}));
+    for(let i=0;i<=4;i++)node.append(sv("line",{x1:2+39*i,x2:2+39*i,y1:0,y2:18,class:"visual-grid-tick"}));
+    if (min<0&&max>0) node.append(sv("line",{x1:zero,x2:zero,y1:0,y2:18,class:"visual-zero-line"}));
+    if (value!==null) {
+      const end=x(value);
+      if(value===0) node.append(sv("circle",{cx:zero,cy:9,r:2.35,class:"visual-zero"}));
+      else node.append(sv("rect",{x:Math.min(zero,end),width:Math.abs(end-zero),y:4,height:10,class:neutral?"visual-rate-fill":color(value)}));
+    }
+    if(reference!==null)node.append(sv("line",{x1:x(reference),x2:x(reference),y1:0,y2:18,class:"visual-reference-tick"}));
+    return node;
+  }
+  function displayDomain(rows,key) {
+    const [lo,hi]=domain(rows,key);
+    const extent=Math.max(Math.abs(lo),Math.abs(hi));
+    if(!extent)return[-1,1];
+    const rough=extent/3, power=10**Math.floor(Math.log10(rough));
+    const step=[1,2,2.5,5,10].find(x=>x*power>=rough)*power;
+    return [lo<0?Math.floor(lo/step)*step:0,hi>0?Math.ceil(hi/step)*step:0].map((n,i)=>n===0&&lo===hi?(i===0?-1:1):n);
+  }
+  function chartCaption(f,text) { f.append(el("figcaption","research-caption",text)); }
+  function dataViews(table) {
+    const total=Number(table.dataset.count||200);
+    const rows=[...table.tBodies[0].rows].map(tr=>readRow(tr,total));
+    return {total,rows,complete:rows.filter(r=>r.status==="complete")};
+  }
+  function chartSource(table,figure) {
+    table.before(figure);detailTable(table);
+  }
+  function q1(table) {
+    const {total,rows,complete}=dataViews(table);
+    const ref=rows.find(r=>r.arm==="full"&&r.status==="complete");
+    const f=el("figure","research-figure research-evidence");
+    const tabs=el("div","research-tabs evidence-tabs");
+    const views=new Map(), controls=[];
+    for(const [key,label] of [["flips","Decision changes"],["pnl","Realized P&L"]]){
+      const b=el("button","research-tab",label);b.type="button";b.dataset.metric=key;b.setAttribute("aria-pressed",String(key==="flips"));
+      controls.push(b);b.addEventListener("click",()=>{for(const [k,v] of views)v.hidden=k!==key;controls.forEach(x=>x.setAttribute("aria-pressed",String(x===b)));});tabs.append(b);
+    }
+    f.append(tabs);
+    const pnlRange=displayDomain(rows,"pnl");
+    function pair(row) {
+      if(!ref||row===ref||row.status!=="complete")return null;
+      if(row.flips&&row.flips.every(Number.isInteger)&&row.flips.every(v=>v>=0)&&row.flips[0]<=ref.follows&&row.flips[1]<=total-ref.follows&&row.follows===ref.follows-row.flips[0]+row.flips[1])return row.flips;
+      if(ref.follows===0)return[0,row.follows];
+      if(ref.follows===total)return[total-row.follows,0];
+      if(row.follows===0)return[ref.follows,0];
+      if(row.follows===total)return[0,total-ref.follows];
+      return null;
+    }
+    const maxFlip=Math.max(1,...rows.map(r=>pair(r)?.reduce((a,b)=>a+b,0)||0));
+    for(const metric of ["flips","pnl"]){
+      const grid=el("div","evidence-grid");
+      const header=el("div","evidence-row evidence-head");
+      header.append(el("b",null,"Evidence"),el("b",null,"Follow rate"),el("b",null,metric==="flips"?"Decisions changed":"Realized P&L"));grid.append(header);
+      for(const r of rows){
+        const line=el("div","evidence-row"+(r.status==="complete"?"":" waiting-row"));line.append(linkedLabel(r,"evidence-label"));
+        if(r.status!=="complete"){line.append(el("span","evidence-missing",statusText(r)),el("span","evidence-missing","—"));}
+        else{
+          const rate=r.follows/total*100,rateBox=el("div","evidence-measure"),rt=el("div","evidence-value");
+          rt.append(el("b",null,`${Number(rate.toFixed(1))}%`));
+          if(ref&&r!==ref)rt.append(el("span",null,`${rate-ref.follows/total*100>=0?"+":""}${Number((rate-ref.follows/total*100).toFixed(1))} pp`));
+          rateBox.append(rt,tickBar(rate,0,100,`${r.label} followed ${r.follows} of ${total}`,{neutral:true,reference:ref?ref.follows/total*100:null}));
+          line.append(rateBox);
+          if(metric==="pnl"){
+            const money=el("div","evidence-measure"),mv=el("div","evidence-value");mv.append(el("b",color(r.pnl),r.pnlText));
+            if(ref&&r!==ref&&r.pnl!==ref.pnl)mv.append(el("span",null,`${delta(r.pnl-ref.pnl,true)} Δ`));
+            money.append(mv,tickBar(r.pnl,pnlRange[0],pnlRange[1],`${r.label}: ${r.pnlText}`));line.append(money);
+          }else{
+            const flips=pair(r);
+            if(!flips)line.append(el("span","evidence-missing",r===ref?"Control":"Awaiting paired result"));
+            else{
+              const cell=el("div","evidence-flips"),v=el("div","evidence-value");
+              v.append(el("b",null,String(flips[0]+flips[1])),el("span",null,"="),el("span","visual-loss",String(flips[0])),el("span",null,"+"),el("span","visual-added",String(flips[1])));cell.append(v);
+              const c=chart(160,18,`${flips[0]} follow to skip, ${flips[1]} skip to follow`);c.setAttribute("preserveAspectRatio","none");
+              const w0=156*flips[0]/maxFlip,w1=156*flips[1]/maxFlip;
+              if(w0)c.append(sv("rect",{x:2,width:w0,y:4,height:10,class:"visual-loss"}));if(w1)c.append(sv("rect",{x:2+w0,width:w1,y:4,height:10,class:"visual-rate-added"}));
+              cell.append(c);line.append(cell);
+            }
+          }
+        }
+        grid.append(line);
+      }
+      const cap=el("figcaption","research-caption");
+      if(ref)cap.append(el("span",null,`Tick: full-evidence rate (${Number((100*ref.follows/total).toFixed(1))}%).`));
+      else cap.append(el("span",null,complete.length?"Full-evidence contrast awaits its control.":"Awaiting verified runs."));
+      if(metric==="flips"&&ref){const key=el("span","evidence-legend");key.append(el("span","visual-loss","Follow → skip"),el("span","visual-added","Skip → follow"));cap.append(key);}
+      grid.append(cap);
+      grid.hidden=metric!=="flips";views.set(metric,grid);f.append(grid);
+    }
+    chartSource(table,f);
+  }
+  function economicView(rows,key) {
+    const view=el("div","research-economic");
+    const [min,max]=displayDomain(rows,key);
+    const name=key==="pnl"?"Realized P&L":"ROI";
+    const format=v=>key==="pnl"?delta(v,true):(v===0?"0%":`${v<0?"−":"+"}${Math.abs(v).toFixed(1)}%`);
+    for(const row of rows) {
+      const line=el("div","research-economic-row");
+      line.append(linkedLabel(row,"research-series-label"));
+      if(row.status!=="complete"||row[key]===null) {
+        line.append(el("span","research-bar-missing",row.status==="complete"?"N/A":statusText(row)),el("span","research-value","—"));
+      } else {
+        line.append(tickBar(row[key],min,max,`${row.label} ${name} ${row[key+"Text"]}`),
+          el("b","research-value "+color(row[key]),row[key+"Text"]));
+      }
+      view.append(line);
+    }
+    const axis=el("div","research-economic-row research-axis");
+    axis.append(el("span"));
+    const labels=el("div","research-ticks");
+    for(let i=0;i<=4;i++)labels.append(el("span",null,format(min+(max-min)*i/4)));
+    axis.append(labels,el("span"));view.append(axis);
+    chartCaption(view,key==="pnl"?"Simulated net profit / loss (USD).":"Net profit divided by gross invested capital.");
+    return view;
   }
   function compare(table) {
-    const total=Number(table.dataset.count || 200);
-    const rows=[...table.tBodies[0].rows].map(tr=>readRow(tr,total)), complete=rows.filter(r=>r.status==="complete");
-    const f=el("figure","visual-panel aggregate-comparison");
-    const cap=el("figcaption","visual-caption");
-    cap.append(el("strong",null,`${complete.length}/${rows.length} ${rows.some(r=>r.status==="superseded")?"old results displayed":"verified"}`),
-      el("span",null,"Each blue dot = one follow; pale dot = one skip. Dots show aggregate counts, not case order."));
-    f.append(cap);
-    const pnlRange=domain(rows,"pnl"),roiRange=domain(rows,"roi"), ref=rows.find(r=>r.arm==="full"||r.arm==="simple"||r.arm==="luna");
-    const grid=el("div","visual-arm-grid");
-    for(const row of rows) {
-      const card=el("article","visual-arm"+(row.status==="complete"?"":" visual-pending"));
-      const head=el("div","visual-arm-head");
-      const name=el(row.link?"a":"span","visual-arm-name",row.label);
-      if(row.link) name.href=row.link;
-      head.append(name,el("span","visual-status",row.status==="complete"?"Verified":row.status==="superseded"?"Superseded":"Pending"));
-      card.append(head);
-      if(row.status!=="complete") {
-        card.append(el("p","visual-pending-note",row.status==="superseded"?"Replaced by matching current 500-case result":"Awaiting a verified result"));
-      } else {
-        const fol=el("div","visual-follow");
-        const flow=el("div","visual-follow-value");
-        flow.append(el("strong",null,`${row.follows}/${total}`),el("span",null,`${(100*row.follows/total).toFixed(1)}% follow`));
-        fol.append(flow,completedDots(row.follows,total));
-        const metrics=el("div","visual-metrics");
-        metrics.append(metric("Realized P&L", row.pnlText,row.pnl,pnlRange),metric("ROI",row.roiText,row.roi,roiRange),el("div","visual-capital",`Capital ${row.capital}`));
-        card.append(fol,metrics);
-        if(ref?.status==="complete"&&row!==ref) {
-          const diff=el("p","visual-delta",`Vs ${ref.label}: ${delta(row.pnl-ref.pnl,true)} P&L · ${row.follows-ref.follows>0?"+":""}${row.follows-ref.follows} follows`);
-          card.append(diff);
-        }
-      }
-      grid.append(card);
+    const {total,rows,complete}=dataViews(table);
+    const f=el("figure","research-figure research-comparison chart");
+    const tabs=el("div","research-tabs");
+    tabs.setAttribute("aria-label","Comparison metric");
+    const views=new Map();const controls=[];
+    for(const [key,label] of [["follow","Follow decisions"],["pnl","Realized P&L"],["roi","ROI"]]) {
+      const b=el("button","research-tab",label);
+      b.type="button";b.dataset.metric=key;b.setAttribute("aria-pressed",String(key==="follow"));controls.push(b);
+      b.addEventListener("click",()=>{for(const [k,v] of views)v.hidden=k!==key;controls.forEach(x=>x.setAttribute("aria-pressed",String(x===b)));});
+      tabs.append(b);
     }
-    f.append(grid);
-    if(complete.length) f.append(el("figcaption","visual-axis-note","P&L and ROI bars share a common zero-based scale within this comparison; green is positive, red negative. N/A is not zero."));
-    table.before(f);detailTable(table);
+    f.append(tabs);
+    const first=el("div","case-plots research-follow");
+    const grid=el("div","series-grid");
+    for(const row of rows) {
+      const block=el("div","waffle research-waffle"+(row.status==="complete"?"":" research-waffle-empty"));
+      block.append(linkedLabel(row,"research-series-label"));
+      const count=el("p","research-count");
+      if(row.status==="complete") {
+        count.append(el("strong",null,String(row.follows)),el("span",null,` / ${total}`));
+        block.append(count,completedDots(row.follows,total),el("small",null,`${Number((100*row.follows/total).toFixed(1))}% follow rate`));
+      } else {
+        count.append(el("strong",null,"—"),el("span",null,` / ${total}`));
+        const blank=el("div","research-empty-grid",statusText(row));
+        blank.setAttribute("aria-label",`${row.label}: ${statusText(row)}, no scored chart`);
+        block.append(count,blank,el("small",null,"No current score"));
+      }
+      grid.append(block);
+    }
+    first.append(grid);
+    if(complete.length) {
+      const key=el("p","key research-key");key.append(el("span","yes","Follow"),el("span",null,"Skip"),el("small",null,"Counts grouped; not case order"));
+      first.append(key);
+    }
+    views.set("follow",first);f.append(first);
+    for(const k of ["pnl","roi"]) {
+      const v=economicView(rows,k);v.hidden=true;views.set(k,v);f.append(v);
+    }
+    chartSource(table,f);
   }
   function core(table) {
     const entries=[...table.querySelectorAll("tbody td[data-status]")],done=entries.filter(td=>td.dataset.status==="complete");
@@ -125,24 +244,24 @@
     const count=el("div","visual-core-complete");
     const meter=chart(entries.length*18,16,`${done.length} of ${entries.length} ${entries.some(td=>td.dataset.status==="superseded")?"old groups displayed":"current groups verified"}`);
     entries.forEach((td,i)=>meter.append(sv("rect",{x:i*18+1,y:1,width:15,height:14,rx:3,class:td.dataset.status==="complete"?"visual-follow-dot":"visual-pending-tile"})));
-    count.append(el("strong",null,`${done.length}/${entries.length}`),meter,el("span",null,entries.some(td=>td.dataset.status==="superseded")?"Old groups displayed · superseded report linked":"Current native groups verified"));
-    table.before(count);
+    count.append(el("strong",null,`${done.length}/${entries.length}`),meter,el("span",null,entries.some(td=>td.dataset.status==="superseded")?"Old runs remaining":"Verified runs"));
+    const panel=el("figure","research-figure research-core");table.before(panel);panel.append(count,table);
     table.classList.add("visual-core-matrix");
     entries.forEach(td=>{
       if(td.dataset.status==="complete") {
         const value=number(td.querySelector("a").textContent);
-        const node=bar(value,range,`Realized P&L: ${td.querySelector("a").textContent.trim()}`);
+        const node=tickBar(value,range[0],range[1],`Realized P&L: ${td.querySelector("a").textContent.trim()}`);
         node.classList.add("visual-core-bar"); td.append(node);
       } else td.classList.add("visual-pending-cell");
     });
   }
   function repeat(table) {
     const rows=[...table.tBodies[0].rows];
-    const f=el("figure","visual-panel visual-repeats");
+    const f=el("figure","research-figure visual-repeats");
     const parsed=rows.map(tr=>({label:tr.querySelector("th").textContent.trim(),...(()=>{const [done,total]=tr.querySelector("td").textContent.trim().split("/").map(Number);return{done,total}})()}));
     const total=parsed.reduce((a,b)=>a+b.total,0), done=parsed.reduce((a,b)=>a+b.done,0);
     const caption=el("figcaption","visual-caption");
-    caption.append(el("strong",null,`${done}/${total} independent repetitions verified`),el("span",null,"No result is plotted until a repetition has completed and been verified."));
+    caption.append(el("strong",null,`${done}/${total} repetitions verified`));
     f.append(caption);
     for(const row of parsed) {
       const line=el("div","visual-repeat-line");
@@ -159,7 +278,7 @@
   }
   function contrast(node) {
     const entries=JSON.parse(node.dataset.contrasts);
-    const f=el("figure","visual-panel visual-contrasts");
+    const f=el("figure","research-figure visual-contrasts");
     f.append(el("figcaption","visual-caption","Paired P&L differences · 95% case-mix intervals (USD)"));
     const min=Math.min(0,...entries.map(x=>x.lo)),max=Math.max(0,...entries.map(x=>x.hi));
     const x=v=>5+(v-min)/(max-min||1)*150;
@@ -179,7 +298,8 @@
   }
   try {
     for(const table of document.querySelectorAll("#core .core-matrix")) core(table);
-    for(const table of document.querySelectorAll("#q1 table,#q2 table,#q3 table")) compare(table);
+    for(const table of document.querySelectorAll("#q1 table")) q1(table);
+    for(const table of document.querySelectorAll("#q2 table,#q3 table")) compare(table);
     for(const table of document.querySelectorAll("#q4 table")) repeat(table);
     for(const node of document.querySelectorAll("[data-contrasts]")) contrast(node);
   } catch (error) {
