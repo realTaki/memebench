@@ -92,16 +92,16 @@
       </div>
     </section>
     <section id="q1">
-      <div class="scope"><b>Q1 · Evidence</b><span data-progress-task="ZeroShot">ZeroShot 1/5</span><span data-progress-task="Modeling" data-progress-cohort="500">Modeling 500 · 2/5</span><span data-progress-task="Modeling" data-progress-cohort="200">Modeling 200 · archived</span></div>
+      <div class="scope"><b>Q1 · Evidence</b><span data-progress-task="ZeroShot">ZeroShot 2/5</span><span data-progress-task="Modeling" data-progress-cohort="500">Modeling 500 · 2/5</span><span data-progress-task="Modeling" data-progress-cohort="200">Modeling 200 · archived</span></div>
       <h2>Which clues change the decision?</h2>
       <div data-progress-task="ZeroShot">
-      <p>The full-evidence control followed 81 of 200 trades. Four evidence masks are pending.</p>
+      <p>Removing name and symbol changed <strong>38 decisions</strong> (23 skip→follow, 15 follow→skip) and earned $9.33 more. Three masks remain pending.</p>
       <table data-original-plot="q1" class="dense">
         <caption>One category hidden at a time · Simple + GPT-6 Luna</caption>
         <thead><tr><th scope="col">Hidden</th><th scope="col">Followed</th><th scope="col">Invested</th><th scope="col">P&amp;L</th><th scope="col">ROI</th></tr></thead>
         <tbody>
           <tr data-task="ZeroShot" data-arm="full" data-status="complete" data-evidence-use-count="200"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-luna-simple-seed42-200.md">None</a></th><td>81 (40.5%)</td><td>$171.91</td><td class="down">−$4.96</td><td class="down">−2.88%</td></tr>
-          <tr data-task="ZeroShot" data-arm="no-name-symbol" data-status="pending"><th scope="row">Name &amp; symbol</th><td colspan="4">Pending</td></tr>
+          <tr data-task="ZeroShot" data-arm="no-name-symbol" data-status="complete" data-evidence-use-count="200" data-follow-to-skip="15" data-skip-to-follow="23"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q1-mcp-ablation/no-name-symbol/native-zeroshot-v5-result-n200.md">Name &amp; symbol</a></th><td>89 (44.5%)</td><td>$195.26</td><td class="up">+$4.38</td><td class="up">+2.24%</td></tr>
           <tr data-task="ZeroShot" data-arm="no-comments" data-status="pending"><th scope="row">Reply data</th><td colspan="4">Pending</td></tr>
           <tr data-task="ZeroShot" data-arm="no-derived-finance" data-status="pending"><th scope="row">Derived finance</th><td colspan="4">Pending</td></tr>
           <tr data-task="ZeroShot" data-arm="no-basic-metadata" data-status="pending"><th scope="row">Basic metadata</th><td colspan="4">Pending</td></tr>

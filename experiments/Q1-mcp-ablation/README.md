@@ -50,14 +50,32 @@ Q1, Q2 and Q3 when its prompt, source, inputs and execution condition match;
 otherwise rerun it. The prior reviewed native 200-case Simple baseline
 ([report](../../benchmarks/copy_trading_zeroshot/native-local-luna-medium-seed42-200.md),
 77/200 follow) used a different protocol. It is historical, not a matched
-current direct-P&L control. The current masked formal runs have not yet
-produced reviewed scores; keep original archived results unmodified.
+current direct-P&L control. The current native full and no-name-symbol ZeroShot arms now have
+verified scores; keep original archived results unmodified.
 
 The historical `policy.py`, `audit.py` and scorer are not current native
 execution interfaces; use the pinned historical checkout to reproduce them.
 For the current arms, retain job/source and projection hash, exact ordered
 roster, complete ledger, usage and submitted/failed/timeout status. Keep
 private per-case logs outside published results.
+
+### Current native ZeroShot N200 (2/5 verified)
+
+| Arm | Verified cases | Follow rate | P&L | ROI | Report |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Full | 200 | 40.5% | −$4.96 | −2.88% | [Current full control](../../benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-luna-simple-seed42-200.md) |
+| No name/symbol | 200 | 44.5% | +$4.38 | +2.24% | [Arm report](no-name-symbol/native-zeroshot-v5-result-n200.md) |
+| No comments | Pending | | | | |
+| No derived finance | Pending | | | | |
+| No basic metadata | Pending | | | | |
+
+The exact paired 200-case V1 replay gives 38 changed decisions (23 skip→follow,
+15 follow→skip), +$9.33 P&L, descriptive mint-cluster 95% case-mix interval
+−$17.03 to +$42.86. Identical successful market/history coverage (200/200 each).
+The masked arm retained 65 original accepted answers and resumed its remaining
+135 after a reviewed host-only transport repair; the invalidated infrastructure
+attempt is disclosed separately. One run per condition with distinct source and
+peer exposure; no causal or pooled five-arm claim. [Verified aggregate](no-name-symbol/native-zeroshot-v5-result-n200.json).
 
 ## Current Modeling v6 / N500: the same scientific question in a persistent session
 

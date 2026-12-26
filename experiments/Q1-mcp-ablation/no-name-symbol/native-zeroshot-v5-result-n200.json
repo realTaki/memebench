@@ -1,0 +1,557 @@
+{
+  "metrics": {
+    "followed_cases": 89,
+    "gross_buy_usd": 195.2582681996071,
+    "realized_pnl_usd": 4.3766245860412365,
+    "return_pct": 2.241454165498966,
+    "scored_cases": 200
+  },
+  "status_counts": {
+    "answered": 200,
+    "timeout": 0,
+    "no_answer": 0
+  },
+  "observations": {
+    "time_scope": "Native Agent execution phase only; excludes setup and verifier.",
+    "selected_time_per_task_seconds": 22.142625010000003,
+    "selected_all_scored_agent_phase": {
+      "attempts": 200,
+      "observed": 200,
+      "missing": 0,
+      "seconds_observed": 4428.525002,
+      "mean_seconds_observed": 22.142625010000003,
+      "median_seconds_observed": 16.5319875
+    },
+    "answered_only_agent_phase": {
+      "attempts": 200,
+      "observed": 200,
+      "missing": 0,
+      "seconds_observed": 4428.525002,
+      "mean_seconds_observed": 22.142625010000003,
+      "median_seconds_observed": 16.5319875
+    },
+    "answered_only_submission_latency": {
+      "attempts": 200,
+      "observed": 200,
+      "missing": 0,
+      "seconds_observed": 4394.692565,
+      "mean_seconds_observed": 21.973462825000002,
+      "median_seconds_observed": 16.373773999999997
+    },
+    "all_consumed_attempt_agent_phase": {
+      "attempts": 202,
+      "observed": 201,
+      "missing": 1,
+      "seconds_observed": 4447.50073,
+      "mean_seconds_observed": 22.126869303482586,
+      "median_seconds_observed": 16.58181
+    },
+    "all_consumed_agent_seconds_per_scored_task": null,
+    "all_consumed_time_coverage": "Observed phase durations; interrupted attempts may lack end times.",
+    "selected_all_scored_usage": {
+      "attempts": 200,
+      "meter_files_present": 200,
+      "meter_files_missing": 0,
+      "usage": {
+        "http_requests": 716,
+        "terminal_responses": 716,
+        "missing_terminal_responses": 0,
+        "input_tokens_reported": 5077852,
+        "output_tokens_reported": 76825,
+        "cache_metered_responses": 716,
+        "cache_missing_responses": 0,
+        "cache_hit_responses": 659,
+        "cache_metered_input_tokens": 5077852,
+        "cached_input_tokens": 3599493,
+        "cache_token_hit_rate": 0.7088613453090007,
+        "cache_request_hit_rate": 0.9203910614525139,
+        "models": [
+          "gpt-6-luna"
+        ],
+        "incomplete_responses": 0,
+        "http_status_counts": {
+          "200": 716
+        },
+        "successful_http_without_terminal": 0
+      }
+    },
+    "answered_only_usage": {
+      "attempts": 200,
+      "meter_files_present": 200,
+      "meter_files_missing": 0,
+      "usage": {
+        "http_requests": 716,
+        "terminal_responses": 716,
+        "missing_terminal_responses": 0,
+        "input_tokens_reported": 5077852,
+        "output_tokens_reported": 76825,
+        "cache_metered_responses": 716,
+        "cache_missing_responses": 0,
+        "cache_hit_responses": 659,
+        "cache_metered_input_tokens": 5077852,
+        "cached_input_tokens": 3599493,
+        "cache_token_hit_rate": 0.7088613453090007,
+        "cache_request_hit_rate": 0.9203910614525139,
+        "models": [
+          "gpt-6-luna"
+        ],
+        "incomplete_responses": 0,
+        "http_status_counts": {
+          "200": 716
+        },
+        "successful_http_without_terminal": 0
+      }
+    },
+    "all_consumed_attempt_usage": {
+      "attempts": 202,
+      "meter_files_present": 201,
+      "meter_files_missing": 1,
+      "usage": {
+        "http_requests": 718,
+        "terminal_responses": 718,
+        "missing_terminal_responses": 0,
+        "input_tokens_reported": 5091199,
+        "output_tokens_reported": 77095,
+        "cache_metered_responses": 718,
+        "cache_missing_responses": 0,
+        "cache_hit_responses": 661,
+        "cache_metered_input_tokens": 5091199,
+        "cached_input_tokens": 3607697,
+        "cache_token_hit_rate": 0.708614414796986,
+        "cache_request_hit_rate": 0.9206128133704735,
+        "models": [
+          "gpt-6-luna"
+        ],
+        "incomplete_responses": 0,
+        "http_status_counts": {
+          "200": 718
+        },
+        "successful_http_without_terminal": 0
+      }
+    },
+    "selected_compaction": {
+      "attempts": 200,
+      "native_event_counts": {
+        "compaction_start": {
+          "attempts_reported": 0,
+          "observed_count": null
+        },
+        "compaction_completed": {
+          "attempts_reported": 200,
+          "observed_count": 0
+        }
+      },
+      "simple_context_events": {
+        "meter_files_present": 200,
+        "observed_completed": 0,
+        "observed_failed": 0
+      }
+    },
+    "all_consumed_compaction": {
+      "attempts": 202,
+      "native_event_counts": {
+        "compaction_start": {
+          "attempts_reported": 0,
+          "observed_count": null
+        },
+        "compaction_completed": {
+          "attempts_reported": 200,
+          "observed_count": 0
+        }
+      },
+      "simple_context_events": {
+        "meter_files_present": 201,
+        "observed_completed": 0,
+        "observed_failed": 0
+      }
+    }
+  },
+  "provenance": {
+    "batch_sha256": "58d2a8015ec8ebc2593d9fde9a0785bf052c5be83a78e893e6fde89a6f7225fd",
+    "ledger_sha256": "d162437f0fc9e8031051fb533e27d65ae5197700b3cc1d592bca7e0defdf6eec",
+    "roster_sha256": "7f67dffc18500e5c31868f9b86a1fe18b3e815d264491f312d6ece7412b33192",
+    "plan_sha256": "17c41c81e293de5127a001800540b27ace0706d41196b0a2be196f721956f768",
+    "aggregate_sha256": "a1506513953022f18799feff5a027d946bb2d029f240a5f3f2e0e1b359e3d860",
+    "code_commit": "7e16cc8b1aa0f19e62414706dc8987e84128f454",
+    "configuration": {
+      "path": "benchmarks/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/config.json",
+      "sha256": "6b686c3815ea6156eacab0307e6dc861ad8a63a8736b6f8796dd99d2c98c1891"
+    },
+    "task_instruction_version": "paper-aligned-copy-pnl-v5-zeroshot-initial-metadata",
+    "task_instruction_sha256": "0e1c13073630b40771a4c1a2c69f49a6a7363e99f1a26b85c1f1a75b3e01969b",
+    "evaluation_protocol": "local-query-artifact-native-direct-pnl-v5",
+    "evidence_projection": "no-name-symbol",
+    "evidence_projection_sha256": "66092fee3b848af9b48dace8d5802493e4d526abf637d53e3244690f5b40e651",
+    "signal_identity_policy": "launch-tx-initial-metadata-before-signal-v1",
+    "signal_metadata_proof_sha256": "4970d914091f5c98440f15f846e1f11414a90fcf9ef2821798d373e3a161f891",
+    "runtime_configuration": {
+      "provider_hosts": [
+        "chatgpt.com",
+        "auth.openai.com"
+      ],
+      "context_window_tokens": 272000,
+      "context_reserve_tokens": 16384
+    },
+    "native_network_receipts": [
+      {
+        "network_policy": "native-provider-ipv4-https-and-mcp",
+        "provider_hosts": [
+          "chatgpt.com",
+          "auth.openai.com"
+        ],
+        "egress_sha256": "ec740a8266be226f30a68ea3870d6683da55d270ceab52c35fdfd543a1690f26",
+        "external_dns": "disabled_by_agent_resolver_and_bridge_policy",
+        "scope": "direct provider IP+port and internal MCP, not TLS path allowlist",
+        "execution_topology": "two-agents-shared-mcp"
+      },
+      {
+        "network_policy": "native-provider-ipv4-https-and-mcp",
+        "provider_hosts": [
+          "chatgpt.com",
+          "auth.openai.com"
+        ],
+        "egress_sha256": "58372877337cd8743cf5890b4dc1785be50880aa5982a39a993f7247af3f3a44",
+        "external_dns": "disabled_by_agent_resolver_and_bridge_policy",
+        "scope": "direct provider IP+port and internal MCP, not TLS path allowlist",
+        "execution_topology": "two-agents-shared-mcp"
+      }
+    ],
+    "harness": "simple-agent",
+    "harness_version": "1.8.0",
+    "model": "gpt-6-luna",
+    "returned_model": "gpt-6-luna",
+    "server_revision": null,
+    "auth_mode": "subscription_oauth",
+    "provider_usage": {
+      "cache_hit_responses": 659,
+      "cache_metered_input_tokens": 5077852,
+      "cache_metered_responses": 716,
+      "cache_missing_responses": 0,
+      "cache_request_hit_rate": 0.9203910614525139,
+      "cache_token_hit_rate": 0.7088613453090007,
+      "cached_input_tokens": 3599493,
+      "http_requests": 716,
+      "http_status_counts": {
+        "200": 716
+      },
+      "incomplete_responses": 0,
+      "input_tokens_reported": 5077852,
+      "missing_terminal_responses": 0,
+      "models": [
+        "gpt-6-luna"
+      ],
+      "output_tokens_reported": 76825,
+      "successful_http_without_terminal": 0,
+      "terminal_responses": 716
+    },
+    "infrastructure_attempt_count": 1,
+    "infrastructure_attempt_usage": {
+      "cache_hit_responses": 2,
+      "cache_metered_input_tokens": 13347,
+      "cache_metered_responses": 2,
+      "cache_missing_responses": 0,
+      "cache_request_hit_rate": 1.0,
+      "cache_token_hit_rate": 0.6146699632876301,
+      "cached_input_tokens": 8204,
+      "http_requests": 2,
+      "http_status_counts": {
+        "200": 2
+      },
+      "incomplete_responses": 0,
+      "input_tokens_reported": 13347,
+      "missing_terminal_responses": 0,
+      "models": [
+        "gpt-6-luna"
+      ],
+      "output_tokens_reported": 270,
+      "successful_http_without_terminal": 0,
+      "terminal_responses": 2
+    },
+    "execution_commits": [
+      "7e16cc8b1aa0f19e62414706dc8987e84128f454",
+      "9635decb092eaa1d634849398a2579f66ce1b688"
+    ]
+  },
+  "visible_session_observations": {
+    "matched_calls_results": 2954,
+    "all_tool_counts": {
+      "wallet_closed_projects": 217,
+      "wallet_rolling_returns": 237,
+      "wallet_history": 86,
+      "token_market_summary": 232,
+      "token_early_buy_signals": 218,
+      "token_gradual_bundle_evidence": 209,
+      "token_bump_evidence": 209,
+      "timing_entry_context": 236,
+      "timing_amount_quantity": 213,
+      "token_comment_bot": 206,
+      "token_metadata": 205,
+      "wallet_open_positions": 132,
+      "local_shell": 54,
+      "ask_wallet": 32,
+      "submit_follow": 200,
+      "token_launches": 143,
+      "token_replies": 40,
+      "token_history": 51,
+      "token_candlestick_chart": 10,
+      "token_transfers": 4,
+      "ask_timing": 5,
+      "ask_coin": 12,
+      "token_ohlcv": 3
+    },
+    "evidence_use": {
+      "unique_cases": 200,
+      "denominator": 200,
+      "market_cases": 200,
+      "history_cases": 79,
+      "both": 79,
+      "unstructured_or_error_market_history_results": 0,
+      "scope": "Same rule as full control: unique independent cases with successful structured market or wallet/token history response in parent or specialist trace; fit does not apply."
+    },
+    "explicit_submissions": 200,
+    "actual_masked_metadata_rows": 205,
+    "actual_masked_role_observations": 249
+  },
+  "matched_full_control": {
+    "metrics": {
+      "followed_cases": 81,
+      "gross_buy_usd": 171.91069524391577,
+      "realized_pnl_usd": -4.958250271914363,
+      "return_pct": -2.8842011632140405,
+      "scored_cases": 200
+    },
+    "job_id": "copy_trading_zeroshot-1fcb0861fbd8",
+    "provenance": {
+      "code_commit": "714d1dd13171b8838b6dcd9f224b034b55412979",
+      "batch_sha256": "6c06b36729ffb40cf1e1d900f961dd2d5003be483754093fcaea58ae60a15b62",
+      "ledger_sha256": "df95422862d09365238ad4995e4906bfd55c31c7764427f577c35396051e21f5",
+      "roster_sha256": "46af13f853e9c06ad925e94d52ea92d8c922a9c6b8093316b13ddfaff4c274f2",
+      "task_instruction_sha256": "0e1c13073630b40771a4c1a2c69f49a6a7363e99f1a26b85c1f1a75b3e01969b",
+      "evidence_projection_sha256": "66092fee3b848af9b48dace8d5802493e4d526abf637d53e3244690f5b40e651",
+      "signal_metadata_proof_sha256": "4970d914091f5c98440f15f846e1f11414a90fcf9ef2821798d373e3a161f891"
+    },
+    "evidence_use": {
+      "unique_cases": 200,
+      "denominator": 200
+    }
+  },
+  "paired_contrast": {
+    "first": {
+      "scored_cases": 200,
+      "followed_cases": 81,
+      "gross_buy_usd": 171.91069524391577,
+      "realized_pnl_usd": -4.958250271914363,
+      "return_pct": -2.8842011632140405,
+      "follow_rate_pct": 40.5
+    },
+    "second": {
+      "scored_cases": 200,
+      "followed_cases": 89,
+      "gross_buy_usd": 195.2582681996071,
+      "realized_pnl_usd": 4.3766245860412365,
+      "return_pct": 2.241454165498966,
+      "follow_rate_pct": 44.5
+    },
+    "delta": {
+      "follow_rate_pct": 4.0,
+      "gross_buy_usd": 23.347572955691334,
+      "realized_pnl_usd": 9.3348748579556,
+      "return_pct": 5.125655328713007
+    },
+    "paired_flips": {
+      "follow_to_skip": 15,
+      "skip_to_follow": 23
+    },
+    "status_pairs": {
+      "answered->answered": 200
+    },
+    "uncertainty": {
+      "unit": "mint",
+      "clusters": 183,
+      "seed": 42,
+      "paired_draws": 10000,
+      "follow_rate_pp": {
+        "valid_draws": 10000,
+        "percentile_95": [
+          -2.0100502512562812,
+          9.900990099009901
+        ],
+        "leave_one_valid": 183,
+        "leave_one_range": [
+          3.5175879396984926,
+          4.545454545454546
+        ],
+        "leave_one_sign_reversals": 0
+      },
+      "gross_buy_usd": {
+        "valid_draws": 10000,
+        "percentile_95": [
+          -49.37874588440205,
+          101.98744796953895
+        ],
+        "leave_one_valid": 183,
+        "leave_one_range": [
+          -1.7558562879960014,
+          44.72623665320028
+        ],
+        "leave_one_sign_reversals": 1
+      },
+      "realized_pnl_usd": {
+        "valid_draws": 10000,
+        "percentile_95": [
+          -17.02967544763935,
+          42.863223930862986
+        ],
+        "leave_one_valid": 183,
+        "leave_one_range": [
+          -3.3354011383166937,
+          15.886010155649695
+        ],
+        "leave_one_sign_reversals": 1
+      },
+      "roi_pp": {
+        "valid_draws": 10000,
+        "percentile_95": [
+          -8.191147672452052,
+          24.443058476290624
+        ],
+        "leave_one_valid": 183,
+        "leave_one_range": [
+          -1.3766081610174488,
+          8.959734482284478
+        ],
+        "leave_one_sign_reversals": 1
+      }
+    },
+    "influence": {
+      "exclude_top1_descriptive": {
+        "omitted_count": 1,
+        "retained_count": 199,
+        "first": {
+          "scored_cases": 199,
+          "followed_cases": 81,
+          "gross_buy_usd": 171.91069524391577,
+          "realized_pnl_usd": -4.958250271914363,
+          "return_pct": -2.8842011632140405,
+          "follow_rate_pct": 40.7035175879397
+        },
+        "second": {
+          "scored_cases": 199,
+          "followed_cases": 88,
+          "gross_buy_usd": 194.2582681996071,
+          "realized_pnl_usd": -8.276974404539473,
+          "return_pct": -4.26080932423149,
+          "follow_rate_pct": 44.221105527638194
+        },
+        "delta": {
+          "follow_rate_pct": 3.517587939698494,
+          "gross_buy_usd": 22.347572955691334,
+          "realized_pnl_usd": -3.3187241326251105,
+          "return_pct": -1.3766081610174492
+        }
+      },
+      "exclude_top2_descriptive": {
+        "omitted_count": 2,
+        "retained_count": 198,
+        "first": {
+          "scored_cases": 198,
+          "followed_cases": 81,
+          "gross_buy_usd": 171.91069524391577,
+          "realized_pnl_usd": -4.958250271914363,
+          "return_pct": -2.8842011632140405,
+          "follow_rate_pct": 40.90909090909091
+        },
+        "second": {
+          "scored_cases": 198,
+          "followed_cases": 87,
+          "gross_buy_usd": 177.78331346212974,
+          "realized_pnl_usd": -1.8846992084018748,
+          "return_pct": -1.0601102947737227,
+          "follow_rate_pct": 43.93939393939394
+        },
+        "delta": {
+          "follow_rate_pct": 3.030303030303031,
+          "gross_buy_usd": 5.872618218213972,
+          "realized_pnl_usd": 3.073551063512488,
+          "return_pct": 1.8240908684403179
+        }
+      },
+      "answered_by_both_descriptive": {
+        "omitted_count": 0,
+        "retained_count": 200,
+        "first": {
+          "scored_cases": 200,
+          "followed_cases": 81,
+          "gross_buy_usd": 171.91069524391577,
+          "realized_pnl_usd": -4.958250271914363,
+          "return_pct": -2.8842011632140405,
+          "follow_rate_pct": 40.5
+        },
+        "second": {
+          "scored_cases": 200,
+          "followed_cases": 89,
+          "gross_buy_usd": 195.2582681996071,
+          "realized_pnl_usd": 4.3766245860412365,
+          "return_pct": 2.241454165498966,
+          "follow_rate_pct": 44.5
+        },
+        "delta": {
+          "follow_rate_pct": 4.0,
+          "gross_buy_usd": 23.347572955691334,
+          "realized_pnl_usd": 9.3348748579556,
+          "return_pct": 5.125655328713007
+        }
+      },
+      "scope": "Post-hoc sensitivity only. Primary scores retain every case. A large contribution is not evidence of a bug; investigate decision, data and execution separately."
+    }
+  },
+  "same_roster_all_follow": {
+    "scored_cases": 200,
+    "followed_cases": 200,
+    "gross_buy_usd": 402.4580558179832,
+    "realized_pnl_usd": 29.171244880371233,
+    "return_pct": 7.2482695919905495,
+    "follow_rate_pct": 100.0
+  },
+  "reference_api_equivalent_cost": {
+    "currency": "USD",
+    "selected_usd": 0.22224333,
+    "per_scored_task_usd": 0.00111121665,
+    "invalidated_reported_usage_usd": 0.00073134,
+    "known_total_usd": 0.22297467,
+    "max_selected_metered_input_per_request": 12947,
+    "rate_reference_sha256": "13feb85b20d146751535492fee3e690dbda199be301d24ac0375eea3beab20ae",
+    "scope": "Measured terminal usage only, including the separate invalidated infrastructure attempt. Not actual subscription billing."
+  },
+  "lineage": {
+    "original_job": "copy_trading_zeroshot-542fbfc92828",
+    "final_job": "copy_trading_zeroshot-c644c84ca492",
+    "retained_original_selected": 65,
+    "resumed_selected": 135,
+    "invalidated_infrastructure": 1,
+    "canceled_before_agent": 1,
+    "retained_lineage_sha256": "677db738e06a433846950dda9c76320a773f0e255d72a0ce1b206d44c8f1f299",
+    "verified_lineage_sha256": "aed408c4edf2aba04eaf886371cee7736280230902e16045b30a3864a863cafb",
+    "artifact_hashes": {
+      "copy_trading_zeroshot-c644c84ca492/batch-plan.json": "17c41c81e293de5127a001800540b27ace0706d41196b0a2be196f721956f768",
+      "copy_trading_zeroshot-c644c84ca492/batch-result.json": "58d2a8015ec8ebc2593d9fde9a0785bf052c5be83a78e893e6fde89a6f7225fd",
+      "copy_trading_zeroshot-c644c84ca492/private/resume.json": "aa5cf66dd928c2cca6d1856b5d650c7390c0f20d58ba8213ebdfa81ef1c76e63",
+      "copy_trading_zeroshot-c644c84ca492/private/roster.json": "7f67dffc18500e5c31868f9b86a1fe18b3e815d264491f312d6ece7412b33192",
+      "copy_trading_zeroshot-c644c84ca492/private/mcp-evidence/roster-admission.json": "e782c7a3c5d259956ae83341c2327a4a11cf0f515a224e50b60d6d1cd1826b24",
+      "copy_trading_zeroshot-c644c84ca492/resources.json": "2964448efe992e6c9da50290044760cb8cdba324274589316049406df336a79c",
+      "copy_trading_zeroshot-542fbfc92828/private/reviewed-infrastructure.json": "c082fbf8833697fa114f9b157d3a306dcbe04855836e502db58c931c3c369537",
+      "copy_trading_zeroshot-542fbfc92828/private/tool-transport-recovery-dispatched.json": "471e9bfd17d2332e5bf1cc50e9ca59c791e5d1376b781d1f6bf5ee7608f2a388",
+      "copy_trading_zeroshot-542fbfc92828/batch-plan.json": "353125e3dd7ecfd323f0622cdb99e30e22e6f4db29d412242a07638757d5d0f2",
+      "copy_trading_zeroshot-542fbfc92828/stopped.json": "4327d1da8ef121fd7b6481aa8ae9cbbd31cd907b51c46cb4a570a49a5a33f757"
+    },
+    "scope": "Original 65 valid scored answers preserved; resume starts at 66; no prior masked attempted cohort pooled. One original #66 infrastructure read failure excluded from score, original #67 canceled before agent. Participant image unchanged; reviewed host-only fix."
+  },
+  "schema": "memebench-q1-native-zeroshot-paired-report-v1",
+  "experiment": "Q1",
+  "arm": "no-name-symbol",
+  "status": "complete",
+  "job_id": "copy_trading_zeroshot-c644c84ca492",
+  "seed": 42,
+  "cohort_size": 200,
+  "analyzer_commit": "32b956b45daa5b17888197d99aeb0f5adf675439"
+}
