@@ -144,7 +144,7 @@ export async function orchestrate({inventory,binding,work,socket,receiptJournal,
   const checkDeadline=()=>{const observed=nowNs();if(observed>=deadlineAt&&!ac.signal.aborted)ac.abort(Error('case deadline'));ac.signal.throwIfAborted();return observed;};
   const fd=openSync(receiptJournal,'ax',0o600);
   const record=x=>{writeSync(fd,JSON.stringify({...row,...x})+'\n');fsyncSync(fd);};
-  let requested=0,metered=0,done=false,failure,brokerFailure;
+  let requested=0,metered=0,done=false,failure,brokerFailure,parentCompletedNs,parentReady=false;
   const batches=new Set(), reports=[];
   const tally=(x)=>{requested+=Number(x.state==='turn_requested');metered+=Number(x.state==='turn_metered');record(x);};
   const clients=new Set();
@@ -160,7 +160,7 @@ export async function orchestrate({inventory,binding,work,socket,receiptJournal,
       const validTasks=Array.isArray(selected)&&selected.length&&selected.every(
         t=>t&&typeof t==='object'&&!Array.isArray(t)&&roles.includes(t.role)&&typeof t.prompt==='string'&&t.prompt.trim().length>0
       );
-      if(!validTasks||ac.signal.aborted){
+      if(!validTasks||ac.signal.aborted||parentCompletedNs!==undefined){
         record({state:'parent_broker_reject',reason:'invalid_delegate'});sock.end();return;
       }
       record({state:'parent_broker_dispatch'});
@@ -222,9 +222,26 @@ export async function orchestrate({inventory,binding,work,socket,receiptJournal,
     catch{throw new Fault('parent_launch_failed');}
     const parentSchema=treatment.model==='step-5'?undefined:PARENT_OUTPUT_SCHEMA;
     const result=await turn(parent,prompt,'parent',ac.signal,tally,onNative,trace,checkDeadline,(result,completedNs)=>{
-      check(!brokerFailure && batches.size===0 && requested>=1 && metered===requested,'incomplete_parent_dependencies');
-      onParentCompleted(result,completedNs);
+      // A parent can complete while an asynchronously delegated specialist is
+      // still running. Preserve that completed Boolean and its timestamp; do
+      // not cancel the already-launched child or dispatch new work after it.
+      parentCompletedNs=completedNs;
+      if(batches.size===0){
+        check(!brokerFailure && requested>=1 && metered===requested,'incomplete_parent_dependencies');
+        onParentCompleted(result,completedNs);
+        parentReady=true;
+      }else{
+        record({state:'parent_dependencies_draining',pending_batches:batches.size});
+      }
     },parentSchema,nativeTrace,join(work,'parent'),sessionLog);
+    if(!parentReady){
+      // The original case alarm remains in force during the drain. The
+      // broker's own completion handler records faults and removes batches.
+      while(batches.size)await Promise.allSettled([...batches]);
+      checkDeadline();
+      check(!brokerFailure && requested>=1 && metered===requested,'incomplete_parent_dependencies');
+      onParentCompleted(result,parentCompletedNs);
+    }
     done=true;
     record({state:'answered',prediction:result.prediction,roles:reports.map(({role})=>role),wall_ms:Math.round(performance.now()-started)});
     return {...result,model_calls:requested,meter_complete:true,...(consumedHash?{task_instruction_sha256:consumedHash}:{})};
