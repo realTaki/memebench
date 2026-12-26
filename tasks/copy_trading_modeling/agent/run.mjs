@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import {readFileSync,openSync,closeSync,constants} from 'node:fs';
 import {NATIVE_TRACE_PATH} from '../../copy_trading_zeroshot/agent/native-local-trace.mjs';
-import {verifyJob,bridge,meter,complete,prompt} from './common.mjs';
+import {verifyJob,bridge,meter,complete,prompt,modelingFailure} from './common.mjs';
 import {createSessionLog} from '../../_harbor/session-log.mjs';
 
 const job=verifyJob(JSON.parse(readFileSync(0,'utf8')));
@@ -36,13 +36,12 @@ try {
     ...(Number.isSafeInteger(final.context_compactions)?{context_compactions:final.context_compactions}:{})})+'\n');
 } catch(error) {
   // The native adapter and evaluator supply actual evidence; do not print raw exceptions or prompts.
-  const allowed=['mcp_transport_closed','mcp_transport_error','evaluator_status_error','invalid_evaluator_status',
-    'invalid_task_instruction','invalid_modeling_inventory','evaluator_size_mismatch','evaluator_incomplete','provider_terminal_failure',
-    'provider_catalog_missing','native_pi_oauth_missing','sdk_turn_failed','pi_turn_failed','unexpected_provider_endpoint'];
-  const reason=allowed.includes(error?.message)?error.message:'native_harness_error';
-  process.stderr.write(JSON.stringify({event:'modeling_native_error',harness:job.harness,reason})+'\n');
+  const diagnostic=modelingFailure(error,job.harness);
+  const {reason,fault}=diagnostic;
+  process.stderr.write(JSON.stringify(diagnostic)+'\n');
+  sessionLog?.append('modeling_native_error',diagnostic);
   logReceipt=sessionLog?.close('failed');
-  process.stdout.write(JSON.stringify({harness:job.harness,status:'failed',reason,session_log:logReceipt??null,
+  process.stdout.write(JSON.stringify({harness:job.harness,status:'failed',reason,...(fault?{fault}:{}),session_log:logReceipt??null,
     auth_mode:authMode,usage:usage.summary()})+'\n');
   process.exitCode=1;
 } finally {

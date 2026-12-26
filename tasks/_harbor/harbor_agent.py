@@ -6,6 +6,75 @@ from pathlib import Path
 from harbor.agents.base import BaseAgent
 from tasks._harbor.native_profile import native_supported,expected_auth_mode
 
+# Docker Harbor merges stderr into stdout. A failing native Modeling process
+# can emit both a diagnostic JSON line and a failed receipt; the whole stream
+# is then not a JSON object. Parse bounded, known fields only on the existing
+# failed path; never expose raw command output or accept a partial receipt.
+_MODELING_REASONS = {
+    "mcp_transport_closed","mcp_transport_error","evaluator_status_error","invalid_evaluator_status",
+    "invalid_task_instruction","invalid_modeling_inventory","evaluator_size_mismatch","evaluator_incomplete",
+    "provider_terminal_failure","provider_catalog_missing","native_pi_oauth_missing","sdk_turn_failed",
+    "pi_turn_failed","unexpected_provider_endpoint","native_harness_error",
+}
+_MODELING_STAGES = {
+    "connect","initialize","list_tools","read_request","decode_request","call_tool","serialize_result","close",
+    "read_response","decode_response","inventory","write_request","response_id_mismatch","bridge_reported_error",
+    "evaluator_status","decode_status","validate_status",
+}
+_MODELING_KINDS = {
+    "ReadError","WriteError","ConnectError","CloseError","RemoteProtocolError","LocalProtocolError",
+    "ReadTimeout","WriteTimeout","ConnectTimeout","PoolTimeout","HTTPStatusError","HTTPError","McpError",
+    "MCPError","EndOfStream","BrokenResourceError","ClosedResourceError","BrokenPipeError","ConnectionResetError",
+    "ConnectionError","TimeoutError","JSONDecodeError","ValidationError","TypeError","ValueError","KeyError",
+    "RuntimeError","OSError","ExceptionGroup","Error","SyntaxError","RangeError","AbortError","other",
+}
+_MODELING_PIPE_CODES = {"EPIPE","ECONNRESET","ERR_STREAM_DESTROYED","ERR_STREAM_PREMATURE_CLOSE","ENOENT","EACCES"}
+_MODELING_TOOLS = {"history_catalog","history_query","session_status","current_signal","submit_follow","seal_fit",
+                   "token_market_summary","token_ohlcv"}
+
+
+def _modeling_enum(value, allowed):
+    return value if isinstance(value,str) and value in allowed else None
+
+
+def _modeling_fault(value):
+    if not isinstance(value,dict):return None
+    kinds=value.get("exception_kinds")
+    return {"stage":_modeling_enum(value.get("stage"),_MODELING_STAGES),
+            **({"bridge_stage":_modeling_enum(value.get("bridge_stage"),_MODELING_STAGES)} if "bridge_stage" in value else {}),
+            **({"exception_kinds":[_modeling_enum(k,_MODELING_KINDS) or "other" for k in kinds[:8]]} if isinstance(kinds,list) else {}),
+            **{key:_modeling_enum(value.get(key),allowed) for key,allowed in
+               (("exception_kind",_MODELING_KINDS),("pipe_error",_MODELING_PIPE_CODES),("tool",_MODELING_TOOLS)) if key in value},
+            **{key:value[key] for key in ("request_number","child_exit_code") if type(value.get(key)) is int and -255<=value[key]<=2**31-1}}
+
+
+def modeling_failure_diagnostic(result, harness):
+    rows=[]
+    for stream in (result.stdout,result.stderr):
+        for line in (stream or "")[-16384:].splitlines()[-24:]:
+            if len(line)>4096:continue
+            try:raw=json.loads(line)
+            except (ValueError,TypeError):continue
+            if not isinstance(raw,dict):continue
+            event=raw.get("event")
+            if event=="modeling_bridge_error":
+                row={"event":event,"fault":_modeling_fault(raw.get("fault"))}
+            elif raw.get("harness")==harness and (event=="modeling_native_error" or raw.get("status")=="failed"):
+                row={"event":"modeling_native_error" if event=="modeling_native_error" else "modeling_failed_receipt",
+                     "reason":_modeling_enum(raw.get("reason"),_MODELING_REASONS),
+                     "exception_kind":_modeling_enum(raw.get("exception_kind"),_MODELING_KINDS),
+                     "fault":_modeling_fault(raw.get("fault"))}
+                usage=raw.get("usage")
+                if isinstance(usage,dict):
+                    row["usage"]={key:usage[key] for key in ("requests","metered_requests","input_tokens","output_tokens","cached_input_tokens")
+                                  if key in usage and (usage[key] is None or type(usage[key]) is int and 0<=usage[key]<=2**53-1)}
+            else:continue
+            if row not in rows:rows.append(row)
+    return {"event":"modeling_harbor_failure","harness":harness,"exit_code":result.return_code,
+            "stdout_present":bool(result.stdout),"stderr_present":bool(result.stderr),
+            "diagnostics":rows[-4:],"reason":"structured_adapter_error" if rows else "no_structured_adapter_error"}
+
+
 class LunaHarness(BaseAgent):
     def __init__(self,*args,harness,runtime_auth_file,task_instruction_version,task_instruction_sha256,**kwargs):
         super().__init__(*args,**kwargs)
@@ -85,7 +154,7 @@ class LunaModelingHarness(LunaHarness):
         # Adapter stdout/stderr are redacted structural diagnostics; actual
         # provider usage is observed by the native benchmark adapter.
         if result.return_code or receipt.get("status") not in ("complete","completed"):
-            (self.logs_dir/"diagnostic.txt").write_text((result.stderr or "")[-2000:]+"\n"+json.dumps({k:receipt[k] for k in ("status","reason","fault","usage") if k in receipt})[-2000:])
+            (self.logs_dir/"diagnostic.txt").write_text(json.dumps(modeling_failure_diagnostic(result,self.harness))+"\n")
             raise RuntimeError("Modeling harness stopped; see private diagnostic and evaluator ledger")
         self.verify_consumed_instruction(receipt)
         if receipt.get("auth_mode")!=expected_auth_mode(self.model_name):

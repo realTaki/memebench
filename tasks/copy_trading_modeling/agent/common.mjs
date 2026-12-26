@@ -94,26 +94,63 @@ export function cleanEnv() {
   return Object.fromEntries(Object.entries(process.env).filter(([k])=>!/(?:API_KEY|ACCESS_TOKEN|AUTH_TOKEN|SECRET|PASSWORD)$/i.test(k)));
 }
 
+const BRIDGE_STAGES=new Set(['connect','initialize','list_tools','read_request','decode_request','call_tool','serialize_result','close']);
+const BRIDGE_KINDS=new Set(['ReadError','WriteError','ConnectError','CloseError','RemoteProtocolError','LocalProtocolError',
+  'ReadTimeout','WriteTimeout','ConnectTimeout','PoolTimeout','HTTPStatusError','HTTPError','McpError','MCPError',
+  'EndOfStream','BrokenResourceError','ClosedResourceError','BrokenPipeError','ConnectionResetError','ConnectionError',
+  'TimeoutError','JSONDecodeError','ValidationError','TypeError','ValueError','KeyError','RuntimeError','OSError','ExceptionGroup','other']);
+const JS_KINDS=new Set(['Error','SyntaxError','TypeError','RangeError','AbortError','TimeoutError']);
+const PIPE_CODES=new Set(['EPIPE','ECONNRESET','ERR_STREAM_DESTROYED','ERR_STREAM_PREMATURE_CLOSE','ENOENT','EACCES']);
+const jsKind=e=>JS_KINDS.has(e?.name)?e.name:'other';
+const pipeCode=e=>PIPE_CODES.has(e?.code)?e.code:null;
+export class McpBridgeError extends Error{
+  constructor(reason,fault){super(reason);this.fault=fault;}
+}
+export function modelingFailure(error,harness){
+  const allowed=['mcp_transport_closed','mcp_transport_error','evaluator_status_error','invalid_evaluator_status',
+    'invalid_task_instruction','invalid_modeling_inventory','evaluator_size_mismatch','evaluator_incomplete','provider_terminal_failure',
+    'provider_catalog_missing','native_pi_oauth_missing','sdk_turn_failed','pi_turn_failed','unexpected_provider_endpoint'];
+  const reason=allowed.includes(error?.message)?error.message:'native_harness_error';
+  return {event:'modeling_native_error',harness,reason,exception_kind:jsKind(error),
+    ...(error instanceof McpBridgeError?{fault:error.fault}:{})};
+}
+
 export async function bridge(){
   const p=spawn(process.env.PYTHON||'python3',[join(here,'bridge.py')],{cwd,env:cleanEnv(),stdio:['pipe','pipe','inherit']});
-  p.stdin.on('error',()=>{});
-  const closed=new Promise(resolve=>{p.on('error',()=>resolve(-1));p.on('close',resolve);});
+  return bridgeClient(p);
+}
+
+// The real child pipe is also the seam for model-free transport diagnostics.
+export async function bridgeClient(p){
+  let pipeError=null;
+  p.stdin.on('error',error=>{pipeError=pipeCode(error);});
+  const closed=new Promise(resolve=>{p.on('error',error=>{pipeError=pipeCode(error);resolve(-1);});p.on('close',resolve);});
   const reader=createInterface({input:p.stdout});
   const iter=reader[Symbol.asyncIterator]();
-  async function receive(){
-    const v=await iter.next();
-    if(v.done)throw Error('mcp_transport_closed');
-    return JSON.parse(v.value);
+  function fault(reason,stage,meta={},error,bridge){
+    const extra=bridge&&BRIDGE_STAGES.has(bridge.stage)&&Array.isArray(bridge.exception_kinds)?
+      {bridge_stage:bridge.stage,exception_kinds:bridge.exception_kinds.slice(0,8).map(k=>BRIDGE_KINDS.has(k)?k:'other')}:{};
+    return new McpBridgeError(reason,{stage,...meta,exception_kind:jsKind(error),
+      pipe_error:pipeError??pipeCode(error),child_exit_code:Number.isSafeInteger(p.exitCode)?p.exitCode:null,...extra});
+  }
+  async function receive(meta={}){
+    let v;
+    try{v=await iter.next();}catch(error){throw fault('mcp_transport_error','read_response',meta,error);}
+    if(v.done)throw fault('mcp_transport_closed','read_response',meta);
+    try{return JSON.parse(v.value);}catch(error){throw fault('mcp_transport_error','decode_response',meta,error);}
   }
   const inv=await receive();
-  if(!Array.isArray(inv.tools)||!inv.tools.some(t=>t.name==='session_status'))throw Error('invalid_modeling_inventory');
+  if(!Array.isArray(inv?.tools)||!inv.tools.some(t=>t.name==='session_status'))throw fault('invalid_modeling_inventory','inventory');
   let serial=Promise.resolve(),next=0;
   function call(name,args={}){
     const operation=serial.then(async()=>{
       const id=++next;
-      p.stdin.write(JSON.stringify({id,name,arguments:args})+'\n');
-      const response=await receive();
-      if(response.id!==id||response.transport_error)throw Error('mcp_transport_error');
+      const meta={request_number:id,tool:inv.tools.some(t=>t.name===name)&&/^[a-z_]{1,64}$/.test(name)?name:null};
+      try{p.stdin.write(JSON.stringify({id,name,arguments:args})+'\n');}
+      catch(error){throw fault('mcp_transport_error','write_request',meta,error);}
+      const response=await receive(meta);
+      if(response?.id!==id)throw fault('mcp_transport_error','response_id_mismatch',meta);
+      if(response.transport_error)throw fault('mcp_transport_error','bridge_reported_error',meta,undefined,response.fault);
       return response.result;
     });
     serial=operation.catch(()=>{});
@@ -121,9 +158,11 @@ export async function bridge(){
   }
   async function status(){
     const res=await call('session_status',{});
-    if(res.isError)throw Error('evaluator_status_error');
-    const value=res.structuredContent?.result??res.structuredContent??JSON.parse(res.content[0].text);
-    if(!value||typeof value.phase!=='string'||!Number.isSafeInteger(value.submitted)||!Number.isSafeInteger(value.size))throw Error('invalid_evaluator_status');
+    if(res.isError)throw fault('evaluator_status_error','evaluator_status',{tool:'session_status',request_number:next});
+    let value;
+    try{value=res.structuredContent?.result??res.structuredContent??JSON.parse(res.content[0].text);}
+    catch(error){throw fault('evaluator_status_error','decode_status',{tool:'session_status',request_number:next},error);}
+    if(!value||typeof value.phase!=='string'||!Number.isSafeInteger(value.submitted)||!Number.isSafeInteger(value.size))throw fault('invalid_evaluator_status','validate_status',{tool:'session_status',request_number:next});
     return value;
   }
   return {tools:inv.tools, call,status,async close(){p.stdin.end();await closed;reader.close();}};

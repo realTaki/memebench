@@ -6,6 +6,11 @@ import json
 import shlex
 import tempfile
 import unittest
+import io
+import sys
+from contextlib import asynccontextmanager,redirect_stdout,redirect_stderr
+from unittest.mock import patch
+import httpx
 from types import SimpleNamespace
 from harbor.models.task.task import Task
 from tasks._harbor.harbor_agent import LunaHarness,LunaModelingHarness
@@ -52,4 +57,83 @@ class Handoff(unittest.TestCase):
                         asyncio.run(a.run(text,Env(),SimpleNamespace()))
                         with self.assertRaises(ValueError):a.instruction_job(text+"unexpected replacement")
                 self.assertNotEqual(*digests)
+    def test_modeling_harbor_real_merged_stream_failure(self):
+        from harbor.environments.docker.docker import DockerEnvironment
+        secret="PRIVATE_PROVIDER_OR_MCP_DATA"
+        fault={"stage":"bridge_reported_error","tool":"current_signal","request_number":332,
+               "bridge_stage":"call_tool","exception_kinds":["ReadError"],"exception_kind":"Error",
+               "pipe_error":None,"child_exit_code":None,"raw_message":secret}
+        native={"event":"modeling_native_error","harness":"simple-agent","reason":"mcp_transport_error",
+                "exception_kind":"Error","fault":fault}
+        failed={"harness":"simple-agent","status":"failed","reason":"mcp_transport_error",
+                "fault":fault,"usage":{"requests":4,"metered_requests":3,"input_tokens":None,"raw":secret}}
+        async def capture():
+            # Use the actual Harbor collector and the exact stderr→stdout
+            # merge its Docker environment uses, not a fabricated empty log.
+            output="import sys;print("+repr(secret)+",file=sys.stderr);print("+repr(json.dumps(native))+",file=sys.stderr);print("+repr(json.dumps(failed))+");sys.exit(1)"
+            proc=await asyncio.create_subprocess_exec(sys.executable,"-c",output,
+                stdout=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.STDOUT)
+            return await DockerEnvironment._collect_buffered_output(proc,timeout_sec=5)
+        result=asyncio.run(capture())
+        self.assertIsNone(result.stderr)
+        self.assertEqual(result.return_code,1)
+        self.assertRaises(ValueError,json.loads,result.stdout)
+        with tempfile.TemporaryDirectory() as tmp:
+            a=object.__new__(LunaModelingHarness);a.logs_dir=Path(tmp);a.harness="simple-agent";a.model_name="gpt-6.1-terra"
+            text="fixture";a.task_instruction_version="fixture";a.task_instruction_sha256=sha256(text.encode()).hexdigest()
+            a.seed=42;a.size=500
+            class Env:
+                async def exec(self,*args,**kwargs):return result
+            with self.assertRaisesRegex(RuntimeError,"Modeling harness stopped"):
+                asyncio.run(a.run(text,Env(),SimpleNamespace()))
+            raw=(Path(tmp)/"diagnostic.txt").read_text();r=json.loads(raw)
+            self.assertNotIn(secret,raw);self.assertEqual(r["exit_code"],1)
+            self.assertEqual(r["reason"],"structured_adapter_error")
+            self.assertEqual(len(r["diagnostics"]),2)
+            self.assertEqual(r["diagnostics"][0]["fault"]["exception_kinds"],["ReadError"])
+            self.assertEqual(r["diagnostics"][0]["fault"]["tool"],"current_signal")
+            self.assertEqual(r["diagnostics"][1]["usage"],{"requests":4,"metered_requests":3,"input_tokens":None})
+            self.assertFalse((Path(tmp)/"inference.json").exists())
+            # If Docker really supplied no output, preserve that concrete fact.
+            result.stdout=None
+            with self.assertRaises(RuntimeError):asyncio.run(a.run(text,Env(),SimpleNamespace()))
+            self.assertEqual(json.loads((Path(tmp)/"diagnostic.txt").read_text())["reason"],"no_structured_adapter_error")
+
+    def test_modeling_bridge_real_error_stages(self):
+        from tasks.copy_trading_modeling.agent import bridge
+        secret="PRIVATE_TEST_REQUEST_VALUE"
+        @asynccontextmanager
+        async def fake_http(*args,**kwargs):
+            yield object()
+        @asynccontextmanager
+        async def fake_stream(*args,**kwargs):
+            yield (None,None,None)
+        class FakeResult:
+            def model_dump(self,**kwargs):raise ValueError(secret)
+        def execute(mode,line):
+            class Session:
+                async def initialize(self):
+                    if mode=="initialize":raise httpx.ConnectError(secret)
+                async def list_tools(self):return SimpleNamespace(tools=[SimpleNamespace(name="session_status",description="",inputSchema={})])
+                async def call_tool(self,*args):
+                    if mode=="read":raise ExceptionGroup(secret,[httpx.ReadError(secret),httpx.RemoteProtocolError(secret)])
+                    return FakeResult()
+            @asynccontextmanager
+            async def fake_session(*args,**kwargs):yield Session()
+            stdout,stderr=io.StringIO(),io.StringIO()
+            async def fixture_read(fn):return fn()
+            with patch.object(bridge.asyncio,"to_thread",fixture_read),patch.object(bridge.httpx,"AsyncClient",fake_http),patch.object(bridge,"streamable_http_client",fake_stream),patch.object(bridge,"ClientSession",fake_session),patch.object(sys,"stdin",io.StringIO(line)),redirect_stdout(stdout),redirect_stderr(stderr):
+                try:asyncio.run(bridge.main())
+                except Exception:pass
+            return stdout.getvalue(),stderr.getvalue()
+        for mode,stage,kinds in [("read","call_tool",["ReadError","RemoteProtocolError"]),("serialize","serialize_result",["ValueError"])]:
+            stdout,stderr=execute(mode,'{"id":332,"name":"current_signal","arguments":{"private":"'+secret+'"}}\n')
+            self.assertNotIn(secret,stdout+stderr)
+            r=json.loads(stdout.splitlines()[-1]);self.assertEqual(r["id"],332);self.assertEqual(r["transport_error"],"mcp_call_failed")
+            self.assertEqual(r["fault"],{"stage":stage,"exception_kinds":kinds})
+        for mode,stage,kinds,line in [("initialize","initialize",["ConnectError"],""),("parse","decode_request",["JSONDecodeError"],secret)]:
+            stdout,stderr=execute(mode,line)
+            self.assertNotIn(secret,stdout+stderr)
+            self.assertEqual(json.loads(stderr)["fault"],{"stage":stage,"exception_kinds":kinds})
+
 if __name__=="__main__":unittest.main()
