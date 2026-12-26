@@ -37,6 +37,9 @@ WORKDIR /work
 
 FROM pi-deps AS luna-pi
 LABEL org.memebench.harness=pi-agent-session
+# Preserve the actual qualified Pi native environment across rebuilds.
+RUN pip install --no-cache-dir --no-deps python-dotenv==1.2.4 rpds-py==2026.9.1 sse-starlette==4.0.1 \
+ && pip check
 COPY --chown=agent:agent . .
 WORKDIR /work
 
