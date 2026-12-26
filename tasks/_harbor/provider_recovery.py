@@ -33,6 +33,27 @@ def reviewed_transport_source_transition(root, original, current):
     return True
 
 
+def exact_agent_archive_transition(root, original, current, original_paths, current_paths, expected_changes):
+    """Prove every archived participant input, including its Dockerfile.
+
+    The caller supplies the exact reviewed raw digest pairs, not a path
+    whitelist. A missing, added or differently changed input is inadmissible.
+    """
+    original_set, current_set = set(original_paths), set(current_paths)
+    require(original_set == current_set and set(expected_changes) <= original_set,
+            "Reviewed participant archive input set differs")
+    actual = {}
+    for path in sorted(original_set):
+        before, after = (sha256(subprocess.check_output(
+            ["git", "show", f"{revision}:{path}"], cwd=root)).hexdigest()
+            for revision in (original, current))
+        if before != after:
+            actual[path] = (before, after)
+    require(actual == expected_changes, "Reviewed participant archive blob transition differs")
+    return {path: {"original_sha256": pair[0], "agent_source_sha256": pair[1]}
+            for path, pair in actual.items()}
+
+
 TERMINALS={"response.completed","response.done","response.failed","response.incomplete"}
 TRANSIENT_CODES={None,"other","server_error","internal_server_error","service_unavailable","overloaded"}
 

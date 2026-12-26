@@ -16,6 +16,32 @@ def put(path,obj):
     path.write_text(json.dumps(obj)+"\n")
 
 
+class ExactAgentArchive(unittest.TestCase):
+    def test_only_exact_reviewed_archive_changes(self):
+        from hashlib import sha256
+        from unittest.mock import patch
+        from tasks._harbor.provider_recovery import exact_agent_archive_transition
+        old={"orchestrate":b"race","Dockerfile":b"old","profile":b"same"}
+        new={"orchestrate":b"drain","Dockerfile":b"pinned","profile":b"same"}
+        expected={p:(sha256(old[p]).hexdigest(),sha256(new[p]).hexdigest())
+                  for p in ("orchestrate","Dockerfile")}
+        def git(args, **kwargs):
+            revision,path=args[-1].split(":",1)
+            return {"old":old,"new":new}[revision][path]
+        with patch("tasks._harbor.provider_recovery.subprocess.check_output",side_effect=git):
+            self.assertEqual(set(exact_agent_archive_transition(".", "old","new",old,new,expected)),set(expected))
+            for path in ("Dockerfile","orchestrate","profile"):
+                with self.subTest(path=path):
+                    saved=new[path];new[path]=b"unreviewed"
+                    with self.assertRaisesRegex(ValueError,"blob transition"):
+                        exact_agent_archive_transition(".","old","new",old,new,expected)
+                    new[path]=saved
+            with self.assertRaisesRegex(ValueError,"input set"):
+                exact_agent_archive_transition(".","old","new",old,list(new)+["added"],expected)
+            with self.assertRaisesRegex(ValueError,"input set"):
+                exact_agent_archive_transition(".","old","new",old,["orchestrate","Dockerfile"],expected)
+
+
 class ProviderRecovery(unittest.TestCase):
     def fixture(self,root,*,next_trial=True,failed_code="server_error"):
         j=root/"new"; d=j/"case-004__fixture"; e=d/"artifacts/evidence"
