@@ -651,11 +651,144 @@ def modeling_projection_proof(plan, receipt, source, expected):
     return dict(zip(PROJECTION_FIELDS,a))
 
 
+# The pre-fix Modeling host parsed the entire merged stdout. A recovered
+# bridge diagnostic could spoil the last genuine completion receipt. Review
+# only this exact known source/class; no original Harbor file is rewritten.
+_MODELING_MERGED_REVIEW_SOURCE = {
+    "tasks/_harbor/harbor_agent.py":"3e63743be166883dd7df66de8c5e8ec6f76abe2508642864c9863fc83f442df9",
+    "tasks/copy_trading_modeling/agent/run.mjs":"dcb313ffab38870becb544f7918b1e150e5ace3c57beab37cb939777611ea019",
+    "tasks/copy_trading_modeling/agent/common.mjs":"aabb61390085357e08756125ee7a58d4324bcfd4f0de7884b6b4eb55a28c2f45",
+}
+_MODELING_COMPLETION_REVIEW="private/reviewed-modeling-completion.json"
+_MODELING_REVIEW_DIR="private/completion-reconciliation"
+
+def reviewed_modeling_completion(job,plan,harness,model):
+    """Verify a separate offline post-completion review, never a native success."""
+    import re
+    from tasks._harbor.resources import verified
+    connection_kinds={"ReadError","WriteError","ConnectError","CloseError","RemoteProtocolError",
+        "ReadTimeout","WriteTimeout","ConnectTimeout","EndOfStream","BrokenResourceError",
+        "ClosedResourceError","BrokenPipeError","ConnectionResetError","ConnectionError"}
+    review,review_sha=read(job/_MODELING_COMPLETION_REVIEW)
+    require(review.get("schema")=="memebench-modeling-postcompletion-review-v1"
+            and review.get("reason")=="completed_evaluator_merged_diagnostic_host_receipt_failure"
+            and review.get("original_harbor_status")=="STOP" and review.get("native_final_stdout_available") is False
+            and review.get("native_verifier_available") is False
+            and review.get("model_calls")==0
+            and harness==SIMPLE,"Unknown reviewed Modeling completion class")
+    require(all(hash_bytes(git_blob(plan["commit"],p))==digest for p,digest in _MODELING_MERGED_REVIEW_SOURCE.items()),
+            "Original source differs from the exact reviewed merged-receipt fault")
+    name=review.get("trial","")
+    require(re.fullmatch(r"harbor__[A-Za-z0-9]+",name) is not None,"Invalid original Modeling trial")
+    folder=job/name
+    report_dir=job/_MODELING_REVIEW_DIR
+    listed={
+        "batch-plan.json","result.json","resources.json","native-job-input.json",
+        "private/session.jsonl","private/roster/roster.json",
+        "private/mcp-evidence/result.json","private/mcp-evidence/progress.json",
+        "private/mcp-evidence/roster-admission.json","private/mcp-evidence/accepted-times.jsonl",
+        "private/mcp-evidence/ledger/decisions.jsonl","private/mcp-evidence/egress.json",
+        "private/mcp-evidence/lane-config.json","private/agent-telemetry/provider.jsonl",
+        f"{name}/result.json",f"{name}/resources.json",f"{name}/exception.txt",
+        f"{name}/agent/diagnostic.txt",f"{name}/agent/exit-code.txt",
+        f"{name}/agent/task-instruction.json",f"{name}/artifacts/evidence/provider.jsonl",
+        f"{name}/artifacts/evidence/result.json",
+        f"{_MODELING_REVIEW_DIR}/test.sh",f"{_MODELING_REVIEW_DIR}/stdout.json",
+        f"{_MODELING_REVIEW_DIR}/reward.json",
+    }
+    require(set(review.get("artifact_hashes",{}))==listed
+            and all(hash_bytes((job/p).read_bytes())==digest for p,digest in review["artifact_hashes"].items()),
+            "Reviewed original Modeling evidence or offline verifier changed")
+    trial,_=read(folder/"result.json");job_result,_=read(job/"result.json")
+    exception=trial.get("exception_info") or {}
+    require(review.get("trial_id")==trial.get("id") and trial.get("verifier_result") is None
+            and exception.get("exception_type")=="RuntimeError"
+            and exception.get("exception_message")=="Modeling harness stopped; see private diagnostic and evaluator ledger"
+            and job_result["stats"]["n_errored_trials"]==1 and job_result["stats"]["n_completed_trials"]==1
+            and (folder/"agent/exit-code.txt").read_text().strip()=="0"
+            and not (folder/"agent/inference.json").exists()
+            and not (folder/"verifier/reward.json").exists(),
+            "Original Harbor stop/exit-zero/missing native receipt does not match")
+    diagnostic,_=read(folder/"agent/diagnostic.txt")
+    faults=[d.get("fault") for d in diagnostic.get("diagnostics",[]) if d.get("event")=="modeling_bridge_error"]
+    require(diagnostic.get("event")=="modeling_harbor_failure" and diagnostic.get("harness")==harness
+            and diagnostic.get("exit_code")==0 and diagnostic.get("stdout_present") is True
+            and diagnostic.get("stderr_present") is False and diagnostic.get("reason")=="structured_adapter_error"
+            and len(faults)==len(diagnostic.get("diagnostics",[]))>0
+            and all(isinstance(f,dict) and f.get("stage")=="call_tool" and isinstance(f.get("exception_kinds"),list)
+                and bool(f["exception_kinds"]) and all(k in connection_kinds for k in f["exception_kinds"]) for f in faults),
+            "Not the observed recovered bridge diagnostic in merged output")
+    session=[load_json(l) for l in (job/"private/session.jsonl").read_text().splitlines()]
+    instruction=session[0];terminal=session[-1];phase=session[-2]
+    require(all(row.get("seq")==i for i,row in enumerate(session,1))
+            and instruction.get("event")=="task_instruction" and instruction.get("harness")==harness
+            and instruction.get("model")==model and instruction.get("effort")=="medium"
+            and (instruction.get("version"),instruction.get("sha256"))==pick(plan,PROMPT_FIELDS)
+            and terminal.get("event")=="harness_end" and terminal.get("status")=="complete"
+            and phase.get("event")=="phase" and phase.get("phase")=="complete" and phase.get("submitted")==MODELING_N
+            and not any(row.get("event")=="modeling_native_error" for row in session)
+            and sum(row.get("event")=="tool_result" and row.get("name")=="submit_follow" for row in session)==MODELING_N
+            and sum(row.get("event")=="tool_result" and row.get("name")=="current_signal" for row in session)==MODELING_N,
+            "Missing original complete native session/consumed instruction proof")
+    # The matching prior bridge failures must have actually been recovered.
+    bridge=[row for row in session if row.get("event")=="mcp_bridge_recovery"]
+    require(len(bridge)==2*len(faults),"Unmatched actual bridge recovery or diagnostic")
+    for old,new in zip(bridge[::2],bridge[1::2],strict=True):
+        f=old.get("fault",{})
+        require(old.get("status")=="reconnecting" and new.get("status")=="recovered"
+                and old.get("tool")==new.get("tool")=="current_signal" and old.get("submitted")==new.get("submitted")
+                and f.get("bridge_stage")=="call_tool" and any(x["exception_kinds"]==f.get("exception_kinds") for x in faults),
+                "Bridge diagnostic was not actually recovered")
+    evidence,evidence_sha=read(job/"private/mcp-evidence/result.json")
+    progress,_=read(job/"private/mcp-evidence/progress.json")
+    require(hash_bytes((folder/"artifacts/evidence/result.json").read_bytes())==evidence_sha
+            and progress.get("phase")=="complete" and progress.get("submitted")==MODELING_N
+            and progress.get("issued_ordinal") is None and evidence["decisions"]==MODELING_N
+            and evidence["metrics"]["scored_cases"]==MODELING_N,"Unsealed or incomplete evaluator outcome")
+    prompt,_=read(folder/"agent/task-instruction.json")
+    require(pick(prompt,PROMPT_FIELDS)==pick(plan,PROMPT_FIELDS),"Original task instruction receipt differs")
+    resources,_=read(folder/"resources.json");all_resources,_=read(job/"resources.json")
+    require(verified(resources) and all_resources.get("resource_limits_verified") is True
+            and all(x.get("kernel_cgroup") is not None for x in resources.values())
+            and resources["main"]["image_id"]==plan["agent_image_id"],
+            "Original native resource/image proof differs")
+    meter=folder/"artifacts/evidence/provider.jsonl"
+    require(meter.read_bytes()==(job/"private/agent-telemetry/provider.jsonl").read_bytes(),"Original native meter differed")
+    usage=summarize([meter]);returned=identity_evidence(usage,harness,model)
+    require(usage.get("incomplete_responses")==0
+            and set(usage.get("http_status_counts",{}))=={"200"},"Native model/provider evidence not complete")
+    raw=git_blob(plan["commit"],"tasks/copy_trading_modeling/harbor/tests/test.sh").replace(
+        b"expected_size=200",f"expected_size={MODELING_N}".encode(),1)
+    reward,_=read(report_dir/"reward.json");stdout,_=read(report_dir/"stdout.json")
+    expected_reward={k:evidence["metrics"][k] for k in ("realized_pnl_usd","scored_cases")}
+    offline=review.get("offline_verifier",{})
+    require((report_dir/"test.sh").read_bytes()==raw
+            and hash_bytes(raw)==plan["artifact_hashes"]["tests/test.sh"]
+            and reward==expected_reward and stdout=={"synthetic":False,**expected_reward}
+            and offline=={"exited":0,"network":"none","image_id":resources["mcp-server"]["image_id"],
+                          "script_sha256":hash_bytes(raw)},
+            "Independent exact original verifier evidence mismatched")
+    result={"plan":plan,"receipt":evidence,"resource_limits_verified":True,"trial_id":trial["id"],
+            "provider_usage":usage,"provider_identity":{"requested_model":model,"returned_model":returned,"transport":"native-direct"}}
+    provenance={"status":"reviewed-evaluator-complete-offline-exact-verifier","review_sha256":review_sha,
+                "original_harbor_status":"STOP","native_child_exit_code":0,
+                "original_final_stdout_available":False,"original_native_verifier_available":False,
+                "original_trial_sha256":review["artifact_hashes"][f"{name}/result.json"],
+                "offline_verifier_reward_sha256":review["artifact_hashes"][f"{_MODELING_REVIEW_DIR}/reward.json"],
+                "offline_verifier_script_sha256":offline["script_sha256"]}
+    return result,provenance
+
+
 def load_modeling(harness,job,model=LUNA,*,projection="full",include_private=False):
     """Separate persistent-session report; never compare its roster as ZeroShot."""
     require((harness,model) in MODELING_ARMS.values(),"Unknown Modeling model/harness combination")
     plan,plan_sha=read(job/"batch-plan.json")
-    result,result_sha=read(job/"batch-result.json")
+    reconciliation=None
+    if (job/"batch-result.json").is_file():
+        result,result_sha=read(job/"batch-result.json")
+    else:
+        result,reconciliation=reviewed_modeling_completion(job,plan,harness,model)
+        result_sha=None
     receipt_doc=result["receipt"]
     require(plan==result["plan"] and plan["synthetic"] is False and receipt_doc["synthetic"] is False
             and plan["schema"]=="memebench-native-modeling-plan-v1" and plan["evaluation_protocol"]==MODELING_PROTOCOL
@@ -709,13 +842,14 @@ def load_modeling(harness,job,model=LUNA,*,projection="full",include_private=Fal
         if trial.get("id")==result["trial_id"]:folders.append((path.parent,trial))
     require(len(folders)==1,"Missing selected Modeling native trial")
     folder,trial=folders[0]
-    require(not trial.get("exception_info") and trial["verifier_result"]["rewards"]["scored_cases"]==MODELING_N,
+    require(reconciliation is not None or (not trial.get("exception_info") and trial["verifier_result"]["rewards"]["scored_cases"]==MODELING_N),
             "Modeling verifier incomplete")
     evidence,evidence_sha=read(job/"private/mcp-evidence/result.json")
     require(evidence==receipt_doc,"Modeling saved evaluator evidence differs")
-    prompt,_=read(folder/"agent/task-instruction.json");infer,_=read(folder/"agent/inference.json")
+    prompt,_=read(folder/"agent/task-instruction.json")
+    infer={} if reconciliation is not None else read(folder/"agent/inference.json")[0]
     require(pick(prompt,PROMPT_FIELDS)==(MODELING_PROMPT_VERSION,MODELING_PROMPT_SHA)
-            and infer["task_instruction_sha256"]==MODELING_PROMPT_SHA and infer["submitted"]==MODELING_N,
+            and (reconciliation is not None or (infer["task_instruction_sha256"]==MODELING_PROMPT_SHA and infer["submitted"]==MODELING_N)),
             "Modeling task consumption/finish proof missing")
     identity=identity_evidence(result["provider_usage"],harness,model)
     require(result["provider_identity"]=={"requested_model":model,"returned_model":identity,"transport":"native-direct"},
@@ -733,6 +867,9 @@ def load_modeling(harness,job,model=LUNA,*,projection="full",include_private=Fal
                           "runtime_configuration":{k:cfg[k] for k in ("provider_hosts","context_window_tokens","context_reserve_tokens") if k in cfg},
                           "network":net,"progressive_history":progressive,"mcp_source":source,"harness":harness,"requested_model":model,"returned_model":identity},
             "attempt_scope":"This complete native job only. Abandoned, incompatible prompt versions are separately archived, never pooled."}
+    if reconciliation is not None:
+        report["provenance"]["completion_reconciliation"]=reconciliation
+        report["attempt_scope"]="This evaluator-sealed native session only; original Harbor STOP retained, exact verifier replayed offline, final raw receipt unavailable. No earlier incomplete jobs pooled."
     if include_private:
         decisions=[json.loads(line) for line in (job/"private/mcp-evidence/ledger/decisions.jsonl").read_text().splitlines()]
         report["cases"]=[{"item":c["ordinal"],"row_group":c["row_group"],"offset":c["offset"],

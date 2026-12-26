@@ -11,6 +11,95 @@ from experiments import native_score as s
 from experiments import native_entry as entry
 
 
+class ReviewedModelingCompletionFixture(unittest.TestCase):
+    """Invented post-completion artifacts; no provider or native replay."""
+    def fixture(self,job):
+        trial="harbor__fixture";d=job/trial;private=job/"private"
+        rr=private/"completion-reconciliation";mcp=private/"mcp-evidence"
+        commit="0452f99159b41cfa89d35914f90ac24047c880dc"
+        script=s.git_blob(commit,"tasks/copy_trading_modeling/harbor/tests/test.sh").replace(b"expected_size=200",b"expected_size=500",1)
+        prompt=dict(zip(s.PROMPT_FIELDS,(s.MODELING_PROMPT_VERSION,s.MODELING_PROMPT_SHA)))
+        plan={"commit":commit,"artifact_hashes":{"tests/test.sh":sha256(script).hexdigest()},"agent_image_id":"original-image",**prompt}
+        evidence={"metrics":{"scored_cases":500,"realized_pnl_usd":5.25},"decisions":500}
+        reward=evidence["metrics"]
+        def put(f,o):f.parent.mkdir(parents=True,exist_ok=True);f.write_text(json.dumps(o)+"\n")
+        def write(f,b):f.parent.mkdir(parents=True,exist_ok=True);f.write_bytes(b)
+        def resources(cpu,gib,img):
+            mem=gib*1024**3
+            return {"cpus":cpu,"memory_bytes":mem,"memory_and_swap_bytes":mem,"image_id":img,
+                    "kernel_cgroup":{"cpus":cpu,"memory_bytes":mem,"swap_bytes":0}}
+        original={"id":"fixture-id","verifier_result":None,"exception_info":{"exception_type":"RuntimeError",
+                  "exception_message":"Modeling harness stopped; see private diagnostic and evaluator ledger"}}
+        diagnostic={"event":"modeling_harbor_failure","harness":"simple-agent","exit_code":0,"stdout_present":True,
+                    "stderr_present":False,"reason":"structured_adapter_error",
+                    "diagnostics":[{"event":"modeling_bridge_error","fault":{"stage":"call_tool","exception_kinds":["ReadError"]}}]}
+        files={job/"batch-plan.json":plan,job/"result.json":{"stats":{"n_errored_trials":1,"n_completed_trials":1}},
+            job/"resources.json":{"resource_limits_verified":True},job/"native-job-input.json":{},
+            private/"roster/roster.json":{},mcp/"result.json":evidence,mcp/"progress.json":{"phase":"complete","submitted":500,"issued_ordinal":None},
+            mcp/"roster-admission.json":{},mcp/"egress.json":{},mcp/"lane-config.json":{},
+            d/"result.json":original,d/"resources.json":{"main":resources(1,6,"original-image"),"mcp-server":resources(2,8,"evaluator-image")},
+            d/"agent/diagnostic.txt":diagnostic,d/"agent/task-instruction.json":prompt,d/"artifacts/evidence/result.json":evidence,
+            rr/"stdout.json":{"synthetic":False,**reward},rr/"reward.json":reward}
+        for f,o in files.items():put(f,o)
+        session=[{"event":"task_instruction","harness":"simple-agent","model":s.TERRA,"effort":"medium",
+                  "version":s.MODELING_PROMPT_VERSION,"sha256":s.MODELING_PROMPT_SHA},
+                 {"event":"mcp_bridge_recovery","status":"reconnecting","tool":"current_signal","submitted":2,
+                  "fault":{"bridge_stage":"call_tool","exception_kinds":["ReadError"]}},
+                 {"event":"mcp_bridge_recovery","status":"recovered","tool":"current_signal","submitted":2}]
+        for i in range(500):
+            session.extend(({"event":"tool_result","name":"current_signal"},{"event":"tool_result","name":"submit_follow"}))
+        session.extend(({"event":"phase","phase":"complete","submitted":500},{"event":"harness_end","status":"complete"}))
+        for i,row in enumerate(session,1):row["seq"]=i
+        meter=[{"event":"http","status":200,"request":"a"},{"event":"response.completed","status":"completed","request":"a","model":s.TERRA,
+               "usage":{"input_tokens":10,"output_tokens":1,"cached_input_tokens":5},"usage_reported":True}]
+        for f in (private/"agent-telemetry/provider.jsonl",d/"artifacts/evidence/provider.jsonl"):
+            write(f,"".join(json.dumps(x)+"\n" for x in meter).encode())
+        write(private/"session.jsonl","".join(json.dumps(x)+"\n" for x in session).encode())
+        for f in (mcp/"accepted-times.jsonl",mcp/"ledger/decisions.jsonl",d/"exception.txt"):write(f,b"fixture\n")
+        write(d/"agent/exit-code.txt",b"0\n");write(rr/"test.sh",script)
+        review={"schema":"memebench-modeling-postcompletion-review-v1","reason":"completed_evaluator_merged_diagnostic_host_receipt_failure",
+            "original_harbor_status":"STOP","native_final_stdout_available":False,"native_verifier_available":False,
+            "model_calls":0,"trial":trial,"trial_id":"fixture-id","offline_verifier":{"exited":0,"network":"none",
+            "image_id":"evaluator-image","script_sha256":sha256(script).hexdigest()},
+            "artifact_hashes":{str(f.relative_to(job)):sha256(f.read_bytes()).hexdigest() for f in job.rglob("*") if f.is_file()}}
+        review_path=job/s._MODELING_COMPLETION_REVIEW;put(review_path,review)
+        return plan,review,review_path,put,session
+
+    def test_exact_reviewed_completion_and_negative_rehash(self):
+        for change in ("valid","tamper","nonzero","raw_claim","different_reward","incomplete_session","unrecovered","unknown_diag",
+                       "native_verifier","wrong_script","wrong_model"):
+            with self.subTest(change=change),tempfile.TemporaryDirectory() as root:
+                job=Path(root);plan,review,path,put,session=self.fixture(job)
+                def modify(name,value=None,raw=None,rehash=True):
+                    f=job/name
+                    if raw is not None:f.write_bytes(raw)
+                    else:put(f,value)
+                    if rehash:review["artifact_hashes"][name]=sha256(f.read_bytes()).hexdigest()
+                trial="harbor__fixture";rd="private/completion-reconciliation"
+                if change=="tamper":modify(f"{rd}/reward.json",raw=b"tampered",rehash=False)
+                elif change=="nonzero":modify(f"{trial}/agent/exit-code.txt",raw=b"1\n")
+                elif change=="raw_claim":review["native_final_stdout_available"]=True
+                elif change=="different_reward":modify(f"{rd}/reward.json",{"scored_cases":500,"realized_pnl_usd":99})
+                elif change=="incomplete_session":
+                    session[-1]["status"]="failed";modify("private/session.jsonl",raw="".join(json.dumps(x)+"\n"for x in session).encode())
+                elif change=="unrecovered":
+                    session[2]["status"]="failed";modify("private/session.jsonl",raw="".join(json.dumps(x)+"\n"for x in session).encode())
+                elif change=="wrong_model":
+                    session[0]["model"]=s.LUNA;modify("private/session.jsonl",raw="".join(json.dumps(x)+"\n"for x in session).encode())
+                elif change=="unknown_diag":
+                    name=f"{trial}/agent/diagnostic.txt";o=json.loads((job/name).read_text());o["diagnostics"][0]["fault"]["exception_kinds"]=["ValueError"];modify(name,o)
+                elif change=="native_verifier":put(job/trial/"verifier/reward.json",{})
+                elif change=="wrong_script":modify(f"{rd}/test.sh",raw=b"fake verifier")
+                put(path,review)
+                if change=="valid":
+                    result,provenance=s.reviewed_modeling_completion(job,plan,s.SIMPLE,s.TERRA)
+                    self.assertEqual(result["receipt"]["metrics"]["realized_pnl_usd"],5.25)
+                    self.assertEqual(provenance["original_harbor_status"],"STOP")
+                    self.assertFalse(provenance["original_native_verifier_available"])
+                else:
+                    with self.assertRaises(ValueError):s.reviewed_modeling_completion(job,plan,s.SIMPLE,s.TERRA)
+
+
 class ScoreFixture(unittest.TestCase):
     def setUp(self):
         self.n=5

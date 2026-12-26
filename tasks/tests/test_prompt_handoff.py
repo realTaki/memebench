@@ -99,6 +99,45 @@ class Handoff(unittest.TestCase):
             with self.assertRaises(RuntimeError):asyncio.run(a.run(text,Env(),SimpleNamespace()))
             self.assertEqual(json.loads((Path(tmp)/"diagnostic.txt").read_text())["reason"],"no_structured_adapter_error")
 
+    def test_modeling_harbor_real_merged_recovered_success(self):
+        from harbor.environments.docker.docker import DockerEnvironment
+        from tasks._harbor.harbor_agent import modeling_completion_receipt
+        # The prefix matches the actual redacted recovered diagnostic class.
+        # This complete JSON is explicitly a synthetic fixture, not recovered
+        # stdout from a prior model job.
+        diagnostic={"event":"modeling_bridge_error","fault":{"stage":"call_tool","exception_kinds":["ReadError"]}}
+        text="fixture";digest=sha256(text.encode()).hexdigest()
+        receipt={"harness":"simple-agent","status":"complete","submitted":500,
+                 "auth_mode":"subscription_oauth","usage":{},"task_instruction_version":"fixture",
+                 "task_instruction_sha256":digest,"session_log":{"events":4089,"complete":True}}
+        async def capture():
+            script="import sys;print("+repr(json.dumps(diagnostic))+",file=sys.stderr,flush=True);print("+repr(json.dumps(receipt))+",flush=True)"
+            proc=await asyncio.create_subprocess_exec(sys.executable,"-c",script,
+                stdout=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.STDOUT)
+            return await DockerEnvironment._collect_buffered_output(proc,timeout_sec=5)
+        actual=asyncio.run(capture())
+        self.assertEqual(actual.return_code,0);self.assertIsNone(actual.stderr)
+        with self.assertRaises(ValueError):json.loads(actual.stdout)
+        with tempfile.TemporaryDirectory() as tmp:
+            a=object.__new__(LunaModelingHarness);a.logs_dir=Path(tmp);a.harness="simple-agent";a.model_name="gpt-6.1-terra"
+            a.task_instruction_version="fixture";a.task_instruction_sha256=digest;a.seed=42;a.size=500
+            class Env:
+                async def exec(self,*args,**kwargs):return actual
+            asyncio.run(a.run(text,Env(),SimpleNamespace()))
+            self.assertEqual(json.loads((Path(tmp)/"inference.json").read_text()),receipt)
+            self.assertEqual((Path(tmp)/"exit-code.txt").read_text(),"0\n")
+        bad=[(1,[diagnostic,receipt]),(0,[diagnostic,{**receipt,"status":"failed"}]),
+             (0,[diagnostic,{**receipt,"submitted":499}]),(0,[diagnostic,{**receipt,"harness":"other"}]),
+             (0,[diagnostic,{**receipt,"task_instruction_sha256":"other"}]),(0,[receipt,receipt]),
+             (0,[diagnostic,receipt,diagnostic]),(0,[{"event":"unknown"},receipt]),
+             (0,[{"event":"modeling_bridge_error","fault":{"stage":"call_tool","exception_kinds":["ValueError"]}},receipt]),
+             (0,[diagnostic,{**receipt,"session_log":{"complete":False,"events":4089}}])]
+        for rc,lines in bad:
+            result=SimpleNamespace(return_code=rc,stdout="".join(json.dumps(x)+"\n" for x in lines))
+            self.assertEqual(modeling_completion_receipt(result,"simple-agent",500,"fixture",digest),{})
+        malformed=SimpleNamespace(return_code=0,stdout="{bad json}\n"+json.dumps(receipt))
+        self.assertEqual(modeling_completion_receipt(malformed,"simple-agent",500,"fixture",digest),{})
+
     def test_modeling_bridge_real_error_stages(self):
         from tasks.copy_trading_modeling.agent import bridge
         secret="PRIVATE_TEST_REQUEST_VALUE"

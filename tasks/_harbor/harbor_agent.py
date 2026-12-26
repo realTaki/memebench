@@ -48,6 +48,51 @@ def _modeling_fault(value):
             **{key:value[key] for key in ("request_number","child_exit_code") if type(value.get(key)) is int and -255<=value[key]<=2**31-1}}
 
 
+_MODELING_RECOVERED_CONNECTION_KINDS = {
+    "ReadError","WriteError","ConnectError","CloseError","RemoteProtocolError",
+    "ReadTimeout","WriteTimeout","ConnectTimeout","EndOfStream","BrokenResourceError",
+    "ClosedResourceError","BrokenPipeError","ConnectionResetError","ConnectionError",
+}
+
+
+def modeling_completion_receipt(result, harness, size, instruction_version, instruction_sha256):
+    """Harbor's merged stderr may precede one genuine successful final receipt.
+
+    Preserve ordinary JSON behavior. On the merged path allow only the exact
+    typed bridge disconnection diagnostic and one last complete, identity-
+    matching receipt; reject failed, ambiguous and arbitrary output.
+    """
+    if result.return_code:return {}
+    try:receipt=json.loads(result.stdout or "{}")
+    except (TypeError,ValueError):
+        stream=result.stdout or ""
+        if len(stream)>65536:return {}
+        lines=stream.splitlines()
+        if not 2<=len(lines)<=32 or any(not line or len(line)>16384 for line in lines):return {}
+        try:rows=[json.loads(line) for line in lines]
+        except (TypeError,ValueError):return {}
+        if not all(isinstance(row,dict) for row in rows):return {}
+        for row in rows[:-1]:
+            fault=row.get("fault")
+            if (set(row)!={"event","fault"} or row.get("event")!="modeling_bridge_error"
+                    or not isinstance(fault,dict) or set(fault)!={"stage","exception_kinds"}
+                    or fault.get("stage")!="call_tool"
+                    or not isinstance(fault.get("exception_kinds"),list)
+                    or not 1<=len(fault["exception_kinds"])<=8
+                    or not all(isinstance(k,str) and k in _MODELING_RECOVERED_CONNECTION_KINDS for k in fault["exception_kinds"])):
+                return {}
+        receipt=rows[-1]
+        log=receipt.get("session_log")
+        if (receipt.get("harness")!=harness or receipt.get("status") not in ("complete","completed")
+                or type(receipt.get("submitted")) is not int or receipt["submitted"]!=size
+                or receipt.get("task_instruction_version")!=instruction_version
+                or receipt.get("task_instruction_sha256")!=instruction_sha256
+                or not isinstance(log,dict) or log.get("complete") is not True
+                or type(log.get("events")) is not int or log["events"]<=0):
+            return {}
+    return receipt if isinstance(receipt,dict) else {}
+
+
 def modeling_failure_diagnostic(result, harness):
     rows=[]
     for stream in (result.stdout,result.stderr):
@@ -148,9 +193,8 @@ class LunaModelingHarness(LunaHarness):
         command="printf '%s' "+shlex.quote(json.dumps(job))+" | HOME=/home/agent MEMEBENCH_HARBOR=1 node /opt/memebench/tasks/copy_trading_modeling/agent/run.mjs"
         result=await environment.exec(command,cwd="/work")
         (self.logs_dir/"exit-code.txt").write_text(str(result.return_code)+"\n")
-        try:receipt=json.loads(result.stdout or "{}")
-        except (TypeError,ValueError):receipt={}
-        if not isinstance(receipt,dict):receipt={}
+        receipt=modeling_completion_receipt(result,self.harness,self.size,
+            self.task_instruction_version,self.task_instruction_sha256)
         # Adapter stdout/stderr are redacted structural diagnostics; actual
         # provider usage is observed by the native benchmark adapter.
         if result.return_code or receipt.get("status") not in ("complete","completed"):
