@@ -1,25 +1,36 @@
 # MEMEBench: historical trades and wallet activity
 
-MEMEBench asks whether a source wallet's observed first buy will close profitably. Coin, Wallet, and Timing roles receive only evidence available at that decision through role-bound MCP tools. A separate evaluator holds the outcomes. The evaluator reports cumulative historical replay investment, profit/loss and ROI. These are research metrics, not live trading results or recommendations.
+MEMEBench evaluates an agent's historical copy-trading decisions: follow or skip a source wallet's first buy, aiming to maximize total simulated realized USD profit across the selected signals, not classification accuracy. Agents receive only evidence available at the decision time through MCP tools, while a separate evaluator holds the outcomes and replays followed positions. The evaluator reports cumulative historical replay investment, profit/loss and ROI; model cost and time are tracked separately. These are research metrics, not live trading results or recommendations.
 
 - [**Copy Trading ZeroShot**](tasks/copy_trading_zeroshot/README.md): each case gets its own five-minute decision budget. There is no separate modeling stage.
-- [**Copy Trading Modeling**](tasks/copy_trading_modeling/README.md): fit on seed-split pre-cutoff history for up to 30 minutes, then answer N chronological signals within **one shared 30 × N second window** (100 minutes for 200). Report these results separately from ZeroShot.
+- [**Copy Trading Modeling**](tasks/copy_trading_modeling/README.md): fit on seed-split pre-cutoff history for up to 30 minutes, then answer N chronological signals within **one shared 30 × N second window** (250 minutes for the current 500; 100 minutes for historical 200). Report these results separately from ZeroShot.
 
 Directory names describe the two protocols. Published V1 scorecards retain their original `copy_trading` schema ID and the released `tasks/copy_trading/examples.parquet` dataset key. “V2” / `copy-trading-v2` in earlier publications refers to Modeling; historical IDs and recorded scores are unchanged.
 
 - **Contribute a run:** Start with a small common blind subset and a pinned protocol. A full sweep is optional. See [CONTRIBUTING.md](CONTRIBUTING.md) and the [comparison contract](docs/benchmark-comparison.md).
 
-**Data access:** New contributions target [shared MEMEBench data V1](https://www.kaggle.com/datasets/takiwang/memebench/versions/1) and [CopyTrading examples V1](https://www.kaggle.com/datasets/takiwang/memebench-copytrading-task/versions/1) with [verified issuance identities](tasks/copy_trading_zeroshot/README.md#release-check). Both V1 datasets are currently private: a GitHub fork grants code access, not dataset access. Obtain authorized access to both dataset versions (or use existing verified local copies); if either is unavailable, use the synthetic Harbor qualification below. Version 8 is for archival reproductions at their original commit. See [citation guidance and data-release gates](docs/data-release.md).
+**Data access:** Current mainline runs pin [shared MEMEBench data V1](https://www.kaggle.com/datasets/takiwang/memebench/versions/1) with [CopyTrading examples V1](https://www.kaggle.com/datasets/takiwang/memebench-copytrading-task/versions/1) for ZeroShot200, or [CopyTrading examples V2](https://www.kaggle.com/datasets/takiwang/memebench-copytrading-task/versions/2) for Modeling500. Historical Modeling200 results retain their original V1 example pin. The numbered datasets remain private: a GitHub fork grants code access, not dataset access. Obtain authorized access to the exact shared and task-data versions for your run (or use existing verified local copies); if either is unavailable, use the synthetic Harbor qualification below. The separate legacy V8 release is for archival reproductions at the original commit. See [citation guidance and data-release gates](docs/data-release.md).
 
 ## Quickstart: no dataset or account
 
+The runnable quickstart needs a Git checkout, including its Git metadata. The
+launcher records the exact commit and builds images from the committed source,
+rather than an unversioned working copy. A GitHub/DOI ZIP or tar source export
+by itself lacks that metadata: it is an archival snapshot, not a standalone
+runnable checkout. For a cited release or result, clone the repository and
+check out its exact recorded release tag or full commit (replace the placeholder
+below). Do not initialize a new Git history in an exported archive.
+
 ```sh
+git clone https://github.com/realTaki/memebench.git
+cd memebench
+git checkout --detach RELEASE_TAG_OR_FULL_COMMIT
 uv tool install --with 'pyarrow==27.0.0' 'harbor==0.15.0'
 tasks/_harbor/tests/copy_trading_zeroshot/run.sh
 tasks/_harbor/tests/copy_trading_modeling/run.sh
 ```
 
-These [synthetic native Harbor qualifications](tasks/_harbor/README.md) exercise the actual task orchestration, MCP and scorer using invented cases and scripted participants. They download no benchmark dataset, make no model requests, and are not benchmark results.
+These [synthetic native Harbor qualifications](tasks/_harbor/README.md) exercise the actual task orchestration, MCP and scorer using invented cases and scripted participants. They download no benchmark dataset, make no model requests, and are not benchmark results. Add `--dry-run` to either script to verify its task descriptors and recorded source without starting any containers.
 
 ## Run with authorized benchmark data
 
@@ -127,6 +138,6 @@ The paper-reproduction labels are model predictions based on the [CopyTrading pa
 
 ## License and citation
 
-Original repository code is licensed under [Apache 2.0](LICENSE). Vendored material retains its own notices and license terms. The two private Kaggle V1 releases, [shared data](https://www.kaggle.com/datasets/takiwang/memebench/versions/1) and [task examples](https://www.kaggle.com/datasets/takiwang/memebench-copytrading-task/versions/1), use [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) for MEMEBench's original curation, annotations and task/result compilation. Third-party rights remain separate; the license does not change access visibility. See [scope and attribution](LICENSING.md). On 25 December 2026 UTC, the documentation-only [shared data V2](https://www.kaggle.com/datasets/takiwang/memebench/versions/2) corrected the packaged license notice. All nine non-document files were independently SHA-256 verified unchanged; experiments continue to pin V1. See the [verification receipt](docs/kaggle-shared-license-refresh/verification.json).
+Original repository code is licensed under [Apache 2.0](LICENSE). Vendored material retains its own notices and license terms. The private Kaggle releases, [shared data V1](https://www.kaggle.com/datasets/takiwang/memebench/versions/1), [task examples V1](https://www.kaggle.com/datasets/takiwang/memebench-copytrading-task/versions/1) and [task examples V2](https://www.kaggle.com/datasets/takiwang/memebench-copytrading-task/versions/2), use [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) for MEMEBench's original curation, annotations and task/result compilation. Third-party rights remain separate; the license does not change access visibility. See [scope and attribution](LICENSING.md). On 25 December 2026 UTC, the documentation-only [shared data V2](https://www.kaggle.com/datasets/takiwang/memebench/versions/2) corrected the packaged license notice. All nine non-document files were independently SHA-256 verified unchanged; experiments continue to pin V1. See the [verification receipt](docs/kaggle-shared-license-refresh/verification.json).
 
 If you use MEMEBench in a paper or research project, please cite [Taki Wang and the MEMEBench Contributors](CITATION.cff) and the exact repository revision or release. Include exact dataset versions in data-based results. The citation entry will be updated with the verified companion-paper citation after publication.

@@ -64,7 +64,7 @@ uv run --no-project --python 3.12 \
 
 This tests the same MCP SDK version as the existing task images without changing Harbor's installed dependencies or rebuilding those images. The transport tests intentionally exercise real MCP sessions, not only pure projection functions.
 
-Run from a clean checkout with Docker access (no data or model account needed):
+Run from a clean Git checkout at the exact cited release tag or commit, with Docker access (no data or model account needed). The launcher records Git identity and reads committed source to build its images; an exported ZIP/tar without `.git` is not sufficient. See the [repository quickstart](../../README.md#quickstart-no-dataset-or-account) for the checkout command. Add `--dry-run` to either entry for descriptor-only validation without a container or model:
 
 ```sh
 tasks/_harbor/tests/copy_trading_zeroshot/run.sh --seed 73 --size 3

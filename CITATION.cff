@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-message: "If you use MEMEBench in research, please cite this software and the exact repository revision or release in your paper. The verified companion-paper citation will be added after publication. For results using the benchmark data, also cite the canonical dataset and version, adding the DOI once one is verified. Cite the upstream paper separately when using its protocol or demonstrations."
+message: "If you use MEMEBench in research, please cite this software and the exact repository revision or release in your paper. The verified companion-paper citation will be added after publication. For results using the benchmark data, also cite the exact numbered shared and task-data versions (current ZeroShot: shared V1/task V1; current Modeling: shared V1/task V2; use the original pins for historical results), adding a DOI only once verified. Cite the upstream paper separately when using its protocol or demonstrations."
 title: "MEMEBench: Historical Trades and Wallet Activity"
 type: software
 license: Apache-2.0
@@ -11,19 +11,30 @@ authors:
 url: "https://github.com/realTaki/memebench"
 repository-code: "https://github.com/realTaki/memebench"
 references:
-  - type: dataset
+  - type: data
     title: "MEMEBench: Historical Trades and Wallet Activity"
     authors:
       - given-names: Taki
         family-names: Wang
         orcid: "https://orcid.org/0009-0004-6441-9203"
       - name: "MEMEBench Contributors"
+    version: "1"
     url: "https://www.kaggle.com/datasets/takiwang/memebench/versions/1"
-  - type: dataset
+  - type: data
     title: "MEMEBench CopyTrading Task"
     authors:
       - given-names: Taki
         family-names: Wang
         orcid: "https://orcid.org/0009-0004-6441-9203"
       - name: "MEMEBench Contributors"
+    version: "1"
     url: "https://www.kaggle.com/datasets/takiwang/memebench-copytrading-task/versions/1"
+  - type: data
+    title: "MEMEBench CopyTrading Task"
+    authors:
+      - given-names: Taki
+        family-names: Wang
+        orcid: "https://orcid.org/0009-0004-6441-9203"
+      - name: "MEMEBench Contributors"
+    version: "2"
+    url: "https://www.kaggle.com/datasets/takiwang/memebench-copytrading-task/versions/2"
