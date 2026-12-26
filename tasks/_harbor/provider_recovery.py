@@ -3,6 +3,7 @@
 No native harness retry is altered. Re-run only an unresolved case, once,
 after native Harbor and its MCP sidecar have fully stopped.
 """
+from collections import Counter, defaultdict
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -32,6 +33,102 @@ def reviewed_transport_source_transition(root, original, current):
         return False
     return True
 
+
+# New source-addressed cohorts can retain their unchanged participant and
+# evaluator after a narrowly reviewed host-only tool transport failure.
+_TOOL_TRANSPORT_HOST_PATHS = {
+    "tasks/_harbor/provider_recovery.py",
+    "tasks/_harbor/run.py",
+    "tasks/tests/test_harbor_provider_recovery.py",
+}
+
+def reviewed_same_source_transport(root, original, current, mcp_source, canonical):
+    """Exact descendant host-only fix, with raw evaluator equality (no migration)."""
+    from tasks.copy_trading_zeroshot.evaluation_identity import evaluator_identity
+    def git(*args):
+        return subprocess.check_output(["git",*args],cwd=root)
+    try:
+        changes=set(git("diff","--name-only",original,current).decode().splitlines())
+        if changes != _TOOL_TRANSPORT_HOST_PATHS:
+            return False
+        git("merge-base","--is-ancestor",original,current)
+        if any(git("show",f"{current}:{p}") != git("show",f"{canonical}:{p}") for p in changes):
+            return False
+        maps=[evaluator_identity(root=root,commit=c) for c in (original,current,mcp_source)]
+        return maps[0]==maps[1]==maps[2] and all(
+            git("show",f"{original}:{p}")==git("show",f"{current}:{p}")==git("show",f"{mcp_source}:{p}")
+            for p in maps[0])
+    except subprocess.CalledProcessError:
+        return False
+
+def _readonly_undelivered_fanout(session, query_events, provider):
+    """Only a final undelivered read-only batch, not a partially executed submit.
+
+    Earlier read-only calls must have exactly one matching completed evaluator
+    dispatch and successful result. The final batch has no dispatch or result;
+    all its calls follow the last actual completed native turn.
+    """
+    from tasks.copy_trading_zeroshot.mcp.schema import _TOOL_DESCRIPTIONS
+    allowed=set(_TOOL_DESCRIPTIONS)
+    calls={}; results={}; events=[x for x in session if x.get("event") in ("tool_call","tool_result")]
+    require(all(x.get("seq")==i for i,x in enumerate(session,1))
+            and all(_instant(x["at"])<=_instant(y["at"]) for x,y in zip(session,session[1:]))
+            and bool(events) and all(x.get("name") in allowed and x.get("agent")=="parent" for x in events),
+            "Unexpected or write-capable tool in reviewed read-only fanout")
+    for x in events:
+        ident=x.get("id")
+        require(isinstance(ident,str) and bool(ident),"Missing native tool ID")
+        if x["event"]=="tool_call":
+            arg=json.loads(x["args"])
+            require(ident not in calls and isinstance(arg,dict) and x.get("namespace")=="memebench","Duplicate or invalid native call")
+            calls[ident]=x
+        else:
+            result=x.get("result")
+            require(ident in calls and ident not in results and calls[ident]["name"]==x["name"]
+                    and isinstance(result,dict) and isinstance(result.get("content"),list)
+                    and not result.get("isError") and _instant(calls[ident]["at"])<=_instant(x["at"]),
+                    "Missing matching successful read-only result")
+            results[ident]=x
+    pending=[x for k,x in calls.items() if k not in results]
+    require(bool(pending) and len(events)>=len(pending)
+            and events[-len(pending):]==pending
+            and all(x.get("event")=="tool_call" for x in pending),
+            "Final native read-only batch not wholly undelivered")
+    terminals=[x for x in provider if x.get("event") in ("response.completed","response.done")]
+    require(bool(terminals) and all(_instant(x["at"])>=_instant(terminals[-1]["observed_at"]) for x in pending)
+            and all(_instant(x["at"])<_instant(terminals[-1]["observed_at"]) for x in results.values())
+            and _instant(session[-1]["at"])>=max(_instant(x["at"]) for x in pending),
+            "Earlier results or final pending batch do not match last completed native turn")
+    matches=defaultdict(list)
+    for x in query_events:
+        require(x.get("tool") in allowed and isinstance(x.get("request"),str)
+                and x.get("event") in ("dispatch","begin_execute","completed"),"Unknown, failed or write-capable evaluator dispatch")
+        matches[x["request"]].append(x)
+    def key(name,args):
+        return name,json.dumps(args,sort_keys=True,separators=(",",":"))
+    completed=Counter()
+    for events in matches.values():
+        require([x["event"] for x in events]==["dispatch","begin_execute","completed"]
+                and len({x["tool"] for x in events})==1
+                and len({x.get("role") for x in events})==1
+                and isinstance(events[0].get("arguments"),dict)
+                and _instant(events[0]["at"])<=_instant(events[1]["at"])<=_instant(events[2]["at"])
+                <min(_instant(x["at"]) for x in pending),"Unmatched or late evaluator dispatch")
+        completed[key(events[0]["tool"],events[0]["arguments"])]+=1
+    expected=Counter(key(calls[i]["name"],json.loads(calls[i]["args"])) for i in results)
+    require(completed==expected,"Earlier read-only native results and evaluator dispatches differ")
+    # A later request cannot accidentally be counted as an earlier one: bind
+    # exact result IDs and require each prior dispatch to precede its result.
+    outstanding=defaultdict(list)
+    for i,x in results.items():outstanding[key(x["name"],json.loads(calls[i]["args"]))].append((calls[i],x))
+    for events in matches.values():
+        k=key(events[0]["tool"],events[0]["arguments"])
+        candidates=[(c,r) for c,r in outstanding[k]
+                    if _instant(c["at"])<=_instant(events[0]["at"])<=_instant(events[2]["at"])<=_instant(r["at"])]
+        require(len(candidates)==1,"Ambiguous or unmatched read-only result timing")
+        outstanding[k].remove(candidates[0])
+    require(all(not x for x in outstanding.values()),"Unmatched read-only result")
+    return {"completed_readonly_calls":len(results),"undelivered_readonly_calls":len(pending)}
 
 def exact_agent_archive_transition(root, original, current, original_paths, current_paths, expected_changes):
     """Prove every archived participant input, including its Dockerfile.
@@ -217,6 +314,21 @@ def _tool_transport_evidence(job, directory, trial, record):
     prompt=load(directory/"agent/task-instruction.json")
     require(all(prompt.get(k)==plan[k] for k in ("task_instruction_version","task_instruction_sha256")),
             "Task instruction receipt differs")
+    source_addressed=bool(plan.get("agent_image_ref"))
+    if source_addressed:
+        fingerprint=plan.get("agent_source_sha256","")
+        require(re.fullmatch(r"[a-f0-9]{64}",fingerprint) is not None
+                and plan["agent_image_ref"]=="memebench-agent:simple-"+fingerprint
+                and plan.get("agent_image_id")==resources["main"].get("image_id")
+                and re.fullmatch(r"sha256:[a-f0-9]{64}",plan.get("agent_image_id","")) is not None
+                and plan.get("agent_source_commit")==plan.get("commit") and plan.get("roster_origin")=="mcp-server"
+                and re.fullmatch(r"[a-f0-9]{64}",plan.get("server_roster_admission_sha256","")) is not None
+                and sha256((job/"private/mcp-evidence/roster-admission.json").read_bytes()).hexdigest()==plan["server_roster_admission_sha256"]
+                and sha256((job/"private/roster.json").read_bytes()).hexdigest()==plan["roster_sha256"]
+                and record.get("server_roster_admission_sha256")==plan.get("server_roster_admission_sha256")
+                and record.get("evidence_projection")==plan.get("evidence_projection")
+                and record.get("evidence_projection_sha256")==plan.get("evidence_projection_sha256"),
+                "Missing exact source-addressed participant, projection or server admission")
     session=rows(telemetry/"session.jsonl")
     instructions=[x for x in session if x.get("event")=="task_instruction"]
     calls=[x for x in session if x.get("event")=="tool_call"]
@@ -226,10 +338,10 @@ def _tool_transport_evidence(job, directory, trial, record):
             and instructions[0].get("effort")==plan["reasoning_effort"]
             and bool(calls) and len({x.get("id") for x in calls})==len(calls)
             and all(x.get("id") and x.get("agent")=="parent" and x.get("namespace")=="memebench" for x in calls)
-            and not any(x.get("event")=="tool_result" for x in session)
+            and (source_addressed or not any(x.get("event")=="tool_result" for x in session))
             and session[-1].get("event")=="harness_end" and session[-1].get("status")=="failed",
             "Missing matching native tool fanout without tool results")
-    require(not rows(evidence/"query-events.jsonl") and not rows(evidence/"query-audit.jsonl")
+    require((source_addressed or not rows(evidence/"query-events.jsonl")) and not rows(evidence/"query-audit.jsonl")
             and not rows(telemetry/"native-tools.jsonl")
             and (telemetry/"provider.jsonl").read_bytes()==meter.read_bytes(),
             "Tool dispatch, local execution, or provider telemetry differs")
@@ -248,6 +360,10 @@ def _tool_transport_evidence(job, directory, trial, record):
             and usage["http_requests"]==usage["terminal_responses"]==len(http)
             and usage["missing_terminal_responses"]==0,
             "Original native provider completion/usage was not fully observed")
+    fanout=_readonly_undelivered_fanout(session,rows(evidence/"query-events.jsonl"),provider) if source_addressed else {}
+    if source_addressed:
+        require((job/"private/mcp-evidence/result.json").read_bytes()==(evidence/"result.json").read_bytes(),
+                "Original current MCP result differs")
     active={"item":item,"trial":name}
     require(load(job/"private/mcp-evidence/active.json")==active
             and load(job/"private/mcp-evidence/activate.json")==active,
@@ -260,14 +376,24 @@ def _tool_transport_evidence(job, directory, trial, record):
            evidence/"result.json",meter,evidence/"query-events.jsonl",evidence/"query-audit.jsonl",
            telemetry/"session.jsonl",telemetry/"provider.jsonl",telemetry/"native-tools.jsonl",
            job/"stopped.json",job/"private/mcp-evidence/active.json",job/"private/mcp-evidence/activate.json"]
+    if source_addressed:
+        files.extend((job/"private/mcp-evidence/result.json",job/"private/mcp-evidence/roster-admission.json",job/"private/roster.json"))
     if later:
         nxt=later[0];r=load(nxt/"result.json");next_telemetry=job/"private/agent-telemetry"/f"case-{item+1:03d}"
+        empty_pre_agent=(source_addressed and r.get("exception_info") is None
+            and all(r.get(k) is None for k in ("agent_setup","agent_result","verifier_result","verifier","step_results"))
+            and isinstance(r.get("environment_setup"),dict)
+            and _instant(r["started_at"])<=_instant(r["environment_setup"]["started_at"])
+            <=_instant(r["environment_setup"]["finished_at"])<=_instant(r["finished_at"])
+            and {str(p.relative_to(nxt)) for p in nxt.rglob("*") if p.is_file()}=={"result.json","config.json","trial.log"}
+            and (nxt/"trial.log").stat().st_size==0)
         require(int(nxt.name.split("__")[0][5:])==item+1 and r.get("agent_execution") is None
-                and (r.get("exception_info") or {}).get("exception_type")=="CancelledError"
+                and ((r.get("exception_info") or {}).get("exception_type")=="CancelledError" or empty_pre_agent)
                 and not (nxt/"artifacts/evidence/provider.jsonl").exists()
                 and not (nxt/"artifacts/evidence/result.json").exists(),
                 "Successor already ran or pre-Agent cancellation not verified")
         files.append(nxt/"result.json")
+        if empty_pre_agent:files.extend((nxt/"config.json",nxt/"trial.log"))
         for n in ("session.jsonl","native-tools.jsonl","provider.jsonl"):
             q=next_telemetry/n
             if q.exists():
@@ -279,7 +405,7 @@ def _tool_transport_evidence(job, directory, trial, record):
     return {"item":item,"trial":name,"trial_id":trial["id"],"reason":REVIEWED_TOOL_TRANSPORT_REASON,
             "decision":"invalid_infrastructure_diagnostic_retry_once","actual_provider_requests":len(http),
             "next_trial_cancelled_before_agent":nxt.name if nxt else None,
-            "reported_usage":usage,"artifact_hashes":{str(f.relative_to(job)):sha256(f.read_bytes()).hexdigest() for f in files}},elapsed,meter
+            "reported_usage":usage,**fanout,"artifact_hashes":{str(f.relative_to(job)):sha256(f.read_bytes()).hexdigest() for f in files}},elapsed,meter
 
 
 def reviewed_tool_transport_failure(job,directory,trial,record,review,path):

@@ -206,6 +206,118 @@ class ReviewedToolTransportTests(unittest.TestCase):
             path.write_text("")
         return root,trial,result,record
 
+    def source_addressed_fixture(self, root):
+        from hashlib import sha256
+        job,trial,result,record=self.fixture(root)
+        ev=trial/"artifacts/evidence";tele=job/"private/agent-telemetry/case-004"
+        mcp=job/"private/mcp-evidence";plan=load(job/"batch-plan.json")
+        roster=job/"private/roster.json";admission=mcp/"roster-admission.json"
+        put(roster,{"fixture":True});put(admission,{"seed":42})
+        aid="sha256:"+"b"*64
+        plan.update(agent_image_ref="memebench-agent:simple-"+"a"*64,agent_source_sha256="a"*64,
+                    agent_image_id=aid,commit="source",agent_source_commit="source",roster_origin="mcp-server",
+                    roster_sha256=sha256(roster.read_bytes()).hexdigest(),
+                    server_roster_admission_sha256=sha256(admission.read_bytes()).hexdigest(),
+                    evidence_projection="no-name-symbol",evidence_projection_sha256="p")
+        record.update({k:plan[k] for k in ("roster_sha256","server_roster_admission_sha256","evidence_projection","evidence_projection_sha256")})
+        put(job/"batch-plan.json",plan);put(ev/"result.json",record);put(mcp/"result.json",record)
+        resources=load(trial/"resources.json");resources["main"]["image_id"]=aid;put(trial/"resources.json",resources)
+        def at(n):return f"2026-01-01T00:00:{n:02d}.000Z"
+        trace=[{"event":"task_instruction","sha256":"instruction","version":"v5","harness":"simple-agent","model":"gpt-6.2-sol","effort":"medium"},
+               {"event":"tool_call","id":"previous","agent":"parent","namespace":"memebench","name":"token_metadata","args":"{}"},
+               {"event":"tool_result","id":"previous","agent":"parent","namespace":"memebench","name":"token_metadata","result":{"content":[{"text":"fixture"}]}},
+               {"event":"tool_call","id":"pending1","agent":"parent","namespace":"memebench","name":"wallet_history","args":"{}"},
+               {"event":"tool_call","id":"pending2","agent":"parent","namespace":"memebench","name":"token_replies","args":"{}"},
+               {"event":"harness_end","status":"failed"}]
+        for i,(x,t) in enumerate(zip(trace,(0,1,3,5,5,6)),1):x.update(seq=i,at=at(t))
+        def write_rows(path,rs):path.write_text("".join(json.dumps(x)+"\n" for x in rs))
+        write_rows(tele/"session.jsonl",trace)
+        write_rows(ev/"query-events.jsonl",[
+            {"request":"q","event":"dispatch","role":"coin","tool":"token_metadata","arguments":{},"at":at(1)},
+            {"request":"q","event":"begin_execute","role":"coin","tool":"token_metadata","at":at(2)},
+            {"request":"q","event":"completed","role":"coin","tool":"token_metadata","at":at(3)}])
+        provider=[json.loads(x) for x in (ev/"provider.jsonl").read_text().splitlines()]
+        provider[0]["observed_at"]=at(0);provider[1]["observed_at"]=at(1)
+        provider.extend([{**provider[0],"request":"second","observed_at":at(3)},
+                         {**provider[1],"request":"second","observed_at":at(4)}])
+        for q in (ev/"provider.jsonl",tele/"provider.jsonl"):write_rows(q,provider)
+        nxt=job/"case-005__cancelled";put(nxt/"result.json",{"id":"cancelled","agent_execution":None,
+            "exception_info":None,"started_at":at(7),"finished_at":at(9),
+            "environment_setup":{"started_at":at(7),"finished_at":at(8)}})
+        put(nxt/"config.json",{"fixture":True});(nxt/"trial.log").write_text("")
+        return job,trial,result,record
+
+    def test_source_addressed_later_fanout_and_empty_successor(self):
+        from tasks._harbor.provider_recovery import review_tool_transport
+        from tasks.copy_trading_zeroshot.harbor_batch import reviewed_infrastructure
+        with TemporaryDirectory() as root:
+            job,trial,result,record=self.source_addressed_fixture(root)
+            review_tool_transport(job)
+            receipt=load(job/"private/reviewed-infrastructure.json")["reviewed"][0]
+            self.assertEqual((receipt["completed_readonly_calls"],receipt["undelivered_readonly_calls"],receipt["actual_provider_requests"]),(1,2,2))
+            self.assertEqual(reviewed_infrastructure(job,trial,result,record)["item"],4)
+            self.assertEqual(receipt["reported_usage"]["input_tokens_reported"],10096)
+            with self.assertRaisesRegex(ValueError,"Already reviewed"):review_tool_transport(job)
+
+    def test_source_addressed_fanout_negative(self):
+        from tasks._harbor.provider_recovery import review_tool_transport
+        changes=("submit","unknown","partial_dispatch","failed_dispatch","wrong_args","missing_result","earlier_write",
+                 "late_result","bad_trace","result_error","successor_artifact","successor_agent","wrong_image",
+                 "tampered_admission","tampered_roster","sealed")
+        for change in changes:
+            with self.subTest(change=change),TemporaryDirectory() as root:
+                job,trial,result,record=self.source_addressed_fixture(root)
+                q=trial/"artifacts/evidence/query-events.jsonl";session=job/"private/agent-telemetry/case-004/session.jsonl"
+                events=[json.loads(x) for x in q.read_text().splitlines()]
+                trace=[json.loads(x) for x in session.read_text().splitlines()]
+                if change=="submit":trace[3]["name"]="submit_follow"
+                elif change=="unknown":trace[4]["name"]="unknown"
+                elif change=="partial_dispatch":events.append({**events[0],"request":"other","tool":"wallet_history","at":trace[3]["at"]})
+                elif change=="failed_dispatch":events[-1]["event"]="failed"
+                elif change=="wrong_args":events[0]["arguments"]={"limit":3}
+                elif change=="missing_result":trace[2]["id"]="different"
+                elif change=="earlier_write":trace[1]["name"]=trace[2]["name"]="submit_follow"
+                elif change=="late_result":trace[2]["at"]=trace[3]["at"]
+                elif change=="bad_trace":trace[4]["seq"]=3
+                elif change=="result_error":trace[2]["result"]["isError"]=True
+                elif change=="successor_artifact":put(job/"case-005__cancelled/agent/inference.json",{})
+                elif change=="successor_agent":
+                    p=job/"case-005__cancelled/result.json";r=load(p);r["agent_setup"]={"started_at":"x"};put(p,r)
+                elif change=="wrong_image":
+                    p=trial/"resources.json";r=load(p);r["main"]["image_id"]="sha256:"+"c"*64;put(p,r)
+                elif change=="tampered_admission":put(job/"private/mcp-evidence/roster-admission.json",{"different":True})
+                elif change=="tampered_roster":put(job/"private/roster.json",{"different":True})
+                elif change=="sealed":
+                    record.update(status="submitted",follow=True);put(trial/"artifacts/evidence/result.json",record)
+                for p,rows in ((q,events),(session,trace)):p.write_text("".join(json.dumps(x)+"\n" for x in rows))
+                with self.assertRaises(ValueError):review_tool_transport(job)
+
+    def test_same_source_repair_exact_host_and_raw_evaluator_only(self):
+        from unittest.mock import patch
+        from tasks._harbor.provider_recovery import reviewed_same_source_transport,_TOOL_TRANSPORT_HOST_PATHS
+        changes=set(_TOOL_TRANSPORT_HOST_PATHS);raw={"original":b"grader","current":b"grader","mcp":b"grader"}
+        canonical_host=b"host"; ancestry=True
+        def fake_git(args,**kwargs):
+            if args[1]=="diff":return "\n".join(changes).encode()
+            if args[1]=="merge-base":
+                if ancestry:return b""
+                import subprocess
+                raise subprocess.CalledProcessError(1,args)
+            rev,path=args[-1].split(":",1)
+            return raw[rev] if path=="grader" else canonical_host if rev=="canonical" else b"host"
+        with patch("tasks._harbor.provider_recovery.subprocess.check_output",side_effect=fake_git),patch(
+             "tasks.copy_trading_zeroshot.evaluation_identity.evaluator_identity",return_value={"grader":"normalized"}):
+            self.assertTrue(reviewed_same_source_transport(".","original","current","mcp","canonical"))
+            changes.add("participant")
+            self.assertFalse(reviewed_same_source_transport(".","original","current","mcp","canonical"))
+            changes.remove("participant")
+            raw["mcp"]=b"different grader despite normalized map"
+            self.assertFalse(reviewed_same_source_transport(".","original","current","mcp","canonical"))
+            raw["mcp"]=b"grader";canonical_host=b"different"
+            self.assertFalse(reviewed_same_source_transport(".","original","current","mcp","canonical"))
+            canonical_host=b"host";ancestry=False
+            self.assertFalse(reviewed_same_source_transport(".","original","current","mcp","canonical"))
+
     def test_explicit_read_error_review_preserves_actual_usage(self):
         from tasks._harbor.provider_recovery import review_tool_transport, REVIEWED_TOOL_TRANSPORT_REASON
         from tasks.copy_trading_zeroshot.harbor_batch import reviewed_infrastructure
