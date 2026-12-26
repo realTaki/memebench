@@ -44,7 +44,7 @@
       <a href="#scoring">Scoring</a>
     </nav>
     <section id="core">
-      <div class="scope"><b>Current benchmark</b><span data-progress-task="ZeroShot">10/12 ZeroShot groups verified</span><span data-progress-task="Modeling" data-progress-cohort="500">Modeling 500 · 6/12 groups verified</span><span data-progress-task="Modeling" data-progress-cohort="200">6/12 Modeling 200 · old groups shown</span></div>
+      <div class="scope"><b>Current benchmark</b><span data-progress-task="ZeroShot">11/12 ZeroShot groups verified</span><span data-progress-task="Modeling" data-progress-cohort="500">Modeling 500 · 6/12 groups verified</span><span data-progress-task="Modeling" data-progress-cohort="200">6/12 Modeling 200 · old groups shown</span></div>
       <h2>Benchmark results</h2>
       <div data-progress-task="ZeroShot">
       <p>Fresh Agent per signal · 5 minutes per case.</p>
@@ -52,7 +52,7 @@
         <caption>ZeroShot · verified native benchmark results</caption>
         <thead><tr><th scope="col">Model · Medium</th><th scope="col">Simple</th><th scope="col">Pi</th><th scope="col">Codex</th></tr></thead>
         <tbody>
-          <tr><th scope="row">GPT-6 Luna</th><td data-status="pending">Pending</td><td data-status="complete"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-pi-seed42-200.md">+$26.90</a><small>103/200</small></td><td data-status="pending">Pending</td></tr>
+          <tr><th scope="row">GPT-6 Luna</th><td data-status="pending">Pending</td><td data-status="complete"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-pi-seed42-200.md">+$26.90</a><small>103/200</small></td><td data-status="complete"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-luna-codex-seed42-200.md">+$15.91</a><small>85/200</small></td></tr>
           <tr><th scope="row">GPT-6.1 Terra</th><td data-status="complete"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-terra-simple-seed42-200.md">+$33.55</a><small>95/200</small></td><td data-status="complete"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-terra-pi-seed42-200.md">+$30.96</a><small>117/200</small></td><td data-status="complete"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-terra-codex-seed42-200.md">+$24.30</a><small>111/200</small></td></tr>
           <tr><th scope="row">GPT-6.2 Sol</th><td data-status="complete"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-sol-simple-seed42-200.md">+$21.54</a><small>99/200</small></td><td data-status="complete"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-sol-pi-seed42-200.md">+$27.25</a><small>91/200</small></td><td data-status="complete"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-sol-codex-seed42-200.md">+$16.06</a><small>89/200</small></td></tr>
           <tr><th scope="row">GPT-6.3 Astra</th><td data-status="complete"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-astra-simple-seed42-200.md">+$24.91</a><small>87/200</small></td><td data-status="complete"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-astra-pi-seed42-200.md">+$17.14</a><small>92/200</small></td><td data-status="complete"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-astra-codex-seed42-200.md">+$26.49</a><small>82/200</small></td></tr>
@@ -149,17 +149,17 @@
       </details>
     </section>
     <section id="q2">
-      <div class="scope"><b>Q2 · Harness</b><span data-progress-task="ZeroShot">ZeroShot 1/3</span><span data-progress-task="Modeling" data-progress-cohort="500">Modeling 500 · 0/3</span><span data-progress-task="Modeling" data-progress-cohort="200">Modeling 200 · old 3/3</span></div>
+      <div class="scope"><b>Q2 · Harness</b><span data-progress-task="ZeroShot">ZeroShot 2/3</span><span data-progress-task="Modeling" data-progress-cohort="500">Modeling 500 · 0/3</span><span data-progress-task="Modeling" data-progress-cohort="200">Modeling 200 · old 3/3</span></div>
       <h2>Same model. Different trades?</h2>
       <div data-progress-task="ZeroShot">
-      <p>Pi followed <strong>103 of 200 buys</strong>. Simple and Codex remain pending.</p>
-      <table data-original-plot="q2" class="dense">
+      <p>Pi and Codex shared <strong>72 copies</strong> and disagreed on 44 decisions. Pi’s 31 unique copies earned $9.96; Codex’s 13 unique copies lost $1.03. Simple remains pending.</p>
+      <table data-original-plot="q2" class="dense" data-joint="{&quot;arms&quot;:[&quot;pi&quot;,&quot;codex&quot;],&quot;groups&quot;:{&quot;00&quot;:{&quot;count&quot;:84,&quot;pnl&quot;:3.3013916111719275},&quot;01&quot;:{&quot;count&quot;:13,&quot;pnl&quot;:-1.028023688173486},&quot;10&quot;:{&quot;count&quot;:31,&quot;pnl&quot;:9.960626164120756},&quot;11&quot;:{&quot;count&quot;:72,&quot;pnl&quot;:16.937250793252037}}}">
         <caption>Same model · GPT-6 Luna</caption>
         <thead><tr><th scope="col">Harness</th><th scope="col">Followed</th><th scope="col">Invested</th><th scope="col">P&amp;L</th><th scope="col">ROI</th></tr></thead>
         <tbody>
           <tr data-task="ZeroShot" data-arm="simple" data-status="pending"><th scope="row">Simple</th><td colspan="4">Pending</td></tr>
           <tr data-task="ZeroShot" data-arm="pi" data-status="complete"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-pi-seed42-200.md">Pi</a></th><td>103 (51.5%)</td><td>$235.88</td><td class="up">+$26.90</td><td class="up">+11.40%</td></tr>
-          <tr data-task="ZeroShot" data-arm="codex" data-status="pending"><th scope="row">Codex</th><td colspan="4">Pending</td></tr>
+          <tr data-task="ZeroShot" data-arm="codex" data-status="complete"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-luna-codex-seed42-200.md">Codex</a></th><td>85 (42.5%)</td><td>$190.20</td><td class="up">+$15.91</td><td class="up">+8.36%</td></tr>
         </tbody>
       </table>
       <p class="note"><a href="https://github.com/realTaki/memebench/tree/main/experiments/Q2-harness-comparison">Results</a> · <a href="https://github.com/realTaki/memebench/blob/main/experiments/Q2-harness-comparison/README.md">Protocol</a></p>
