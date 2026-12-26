@@ -29,6 +29,9 @@ RUN npm pkg delete dependencies.@openai/codex-sdk \
  && npm ci --omit=dev --no-audit --no-fund
 FROM pi-deps AS luna-simple
 LABEL org.memebench.harness=simple-agent
+# Preserve the actual qualified Simple native environment across rebuilds.
+RUN pip install --no-cache-dir --no-deps python-dotenv==1.2.4 rpds-py==2026.9.1 sse-starlette==4.0.1 \
+ && pip check
 COPY --chown=agent:agent . .
 WORKDIR /work
 
