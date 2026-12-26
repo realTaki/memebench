@@ -301,9 +301,8 @@
       }
       const {task, model, harness} = labels(entry);
       const protocol = d.protocol || "v9";
-      // New native results use only their model + harness name. The older
-      // V9 and relay conditions remain visibly distinguished, independent of model.
-      const suffix = protocol === "harbor-relay" ? " · relay old" : protocol === "v9" ? " · V9 old" : task === taskKeys[2] ? " · 200 old" : "";
+      // The separate old Modeling-200 cohort is shown until replacement.
+      const suffix = task === taskKeys[2] ? " · 200 old" : "";
       const historical = suffix !== "";
       const name = harness + " · " + model.replace(/^GPT-/, "") + suffix;
       const n = number(d.cases);
@@ -344,7 +343,7 @@
     const fx = figure.querySelector("#fx-note");
     if (fx) fx.hidden = x !== "cost" || !points.some(p => p.entry.dataset.currency === "CNY");
     taskNote.textContent = !excluded.task.has(taskKeys[0])
-      ? "ZeroShot · 200 seed-42 cases. Native current and older V9/relay runs."
+      ? "ZeroShot · 200 seed-42 cases. Current native Harbor results."
       : !excluded.task.has(taskKeys[1])
         ? "Modeling · current 500 chronological cases; independent cohort, with only verified 500-case scores and their matching all-follow reference."
         : "Modeling · old 200 chronological cases, retained until the matching 500-case result replaces each. No current Pareto frontier.";
@@ -400,7 +399,7 @@
 
     const frontier = currentPoints.filter(p => onFrontier(p, currentPoints)).sort((a, b) => a.a - b.a);
     const frontierSet = new Set(frontier);
-    // Historical points remain visible but never define a current Pareto frontier.
+    // Old Modeling-200 points never define a current Pareto frontier.
     const condition = p => p.task + ":" + p.protocol;
     const frontiers = [...new Set(frontier.map(condition))].map(key => frontier.filter(p => condition(p) === key));
     for (const series of frontiers) {

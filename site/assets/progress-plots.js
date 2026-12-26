@@ -27,13 +27,54 @@
     node.firstChild.textContent = title;
     return node;
   };
-  function completedDots(count,total=200) {
-    const columns=total===500?25:20, rows=Math.ceil(total/columns), pitch=12;
-    const node=chart(columns*pitch,rows*pitch,`${count} of ${total} follow; count display, not case order`);
+  // Display-only permutation of anonymous CATEGORY COUNTS. Never shuffle real
+  // ordinal data: none is present in the site. The seed merely fixes the layout.
+  function shuffleCategories(groups) {
+    const values=[];
+    for(const [key,v] of Object.entries(groups).sort())for(let i=0;i<v.count;i++)values.push(key);
+    let x=0x301fca17;
+    for(let i=values.length-1;i>0;i--){x^=x<<13;x^=x>>>17;x^=x<<5;const j=(x>>>0)%(i+1);[values[i],values[j]]=[values[j],values[i]];}
+    return values;
+  }
+  function pairData(table,rows,total) {
+    const complete=rows.filter(r=>r.status==="complete");
+    if(!complete.length)return null;
+    let data=table.dataset.joint?JSON.parse(table.dataset.joint):null;
+    if(data){
+      const names=complete.map(r=>r.arm);
+      // New completed arms must provide newly verified joint counts; a stale
+      // joint must not silently misrepresent their pairwise agreement.
+      if(data.arms.join("|")!==names.join("|")) data=null;
+    }
+    if(!data&&complete.length===1) data={arms:[complete[0].arm],groups:{"0":{count:total-complete[0].follows},"1":{count:complete[0].follows}}};
+    if(!data)return null;
+    const entries=Object.entries(data.groups);
+    if(entries.some(([k,v])=>k.length!==data.arms.length||!/^[01]+$/.test(k)||!Number.isInteger(v.count)||v.count<0) ||
+        entries.reduce((n,[,v])=>n+v.count,0)!==total ||
+        data.arms.some((arm,i)=>entries.reduce((n,[k,v])=>n+(k[i]==="1"?v.count:0),0)!==complete.find(r=>r.arm===arm).follows))throw Error("Invalid joint aggregate");
+    return {...data,layout:shuffleCategories(data.groups)};
+  }
+  const jointName=(key,names)=>{
+    const followed=names.filter((_,i)=>key[i]==="1");
+    return followed.length===0?"None followed":followed.length===names.length&&names.length>1?(names.length===2?"Both followed":"All three followed"):followed.join(" + ")+" only";
+  };
+  function decisionGrid(row,data,total,names) {
+    const columns=total===500?25:20,rows=Math.ceil(total/columns),pitch=12;
+    const node=chart(columns*pitch,rows*pitch,`${row.follows} of ${total} follow; anonymous decision categories`);
     node.classList.add("aggregate-waffle-svg");
-    for(let i=0;i<total;i++) node.append(sv("circle", {
-      cx:(i%columns)*pitch+pitch/2,cy:Math.floor(i/columns)*pitch+pitch/2,
-      r:i<count?4.25:3.3,class:i<count?"visual-follow-dot":"visual-skip-dot"}));
+    const local=data||{arms:[row.arm],groups:{"0":{count:total-row.follows},"1":{count:row.follows}}};
+    const layout=data?data.layout:shuffleCategories(local.groups);
+    const a=local.arms.indexOf(row.arm);
+    layout.forEach((key,i)=>{
+      const cx=(i%columns)*pitch+pitch/2,cy=Math.floor(i/columns)*pitch+pitch/2;
+      const followed=key[a]==="1",count=key.split("1").length-1;
+      const cls="joint-mark "+(!followed?"visual-skip-dot":count===3?"triple":count===2?"shared":"visual-follow-dot solo-"+key.indexOf("1"));
+      const attr={class:cls,"data-group":key};
+      const mark=!followed||count===1?sv("circle",{...attr,cx,cy,r:followed?4.35:3.25}):count===2?sv("path",{...attr,d:`M${cx} ${cy-5.5}l5.5 5.5 -5.5 5.5 -5.5 -5.5Z`}):sv("rect",{...attr,x:cx-4.5,y:cy-4.5,width:9,height:9});
+      node.append(mark);
+    });
+    // One keyboard focus stop per chart; aggregate legend stays clickable.
+    node.setAttribute("tabindex","0");
     return node;
   }
   function domain(rows, key) {
@@ -109,6 +150,12 @@
   }
   function q1(table) {
     const {total,rows,complete}=dataViews(table);
+    if(!complete.length){
+      const f=el("figure","research-figure compact-pending research-evidence");
+      const slots=el("div","pending-evidence-slots");
+      for(const row of rows){const item=el("div","pending-evidence-slot");item.append(el("span","pending-marker"),el("b",null,row.label));slots.append(item);}
+      f.append(slots);table.before(f);table.hidden=true;return;
+    }
     const ref=rows.find(r=>r.arm==="full"&&r.status==="complete");
     const f=el("figure","research-figure research-evidence");
     const tabs=el("div","research-tabs evidence-tabs");
@@ -168,7 +215,7 @@
       grid.append(cap);
       grid.hidden=metric!=="flips";views.set(metric,grid);f.append(grid);
     }
-    chartSource(table,f);
+    table.before(f);table.classList.add("visible-compact-results");
   }
   function economicView(rows,key) {
     const view=el("div","research-economic");
@@ -194,46 +241,85 @@
     chartCaption(view,key==="pnl"?"Simulated net profit / loss (USD).":"Net profit divided by gross invested capital.");
     return view;
   }
+  function combinedPnlView(data,rows) {
+    const available=data&&Object.values(data.groups).every(v=>!v.count||Number.isFinite(v.pnl));
+    if(!available)return null;
+    const view=el("div","joint-finance");
+    const completed=rows.filter(r=>r.status==="complete");
+    const names=completed.map(shortLabel);
+    const entries=Object.entries(data.groups).filter(([k,v])=>v.count&&k.includes("1"));
+    const extent=Math.max(1,...entries.map(([,v])=>Math.abs(v.pnl)));
+    const heading=el("div","joint-finance-head");
+    heading.append(el("b",null,"Selection"),el("b",null,"Trades"),el("b",null,"Net P&L contribution"));view.append(heading);
+    for(const [key,v] of entries.sort((a,b)=>b[0].split("1").length-a[0].split("1").length)){
+      const line=el("div","joint-finance-line");
+      const count=key.split("1").length-1,label=el("span","joint-name");
+      label.append(el("i",count===3?"glyph-all":count===2?"glyph-pair":"glyph-one solo-"+key.indexOf("1")),el("span",null,jointName(key,names)));
+      line.append(label,el("b",null,String(v.count)),tickBar(v.pnl,-extent,extent,`${jointName(key,names)}: ${delta(v.pnl,true)}`),el("b",color(v.pnl),delta(v.pnl,true)));view.append(line);
+    }
+    const cap=el("p","research-caption","Shared picks are counted once here; each arm’s total is below.");view.append(cap);
+    return view;
+  }
   function compare(table) {
     const {total,rows,complete}=dataViews(table);
-    const f=el("figure","research-figure research-comparison chart");
-    const tabs=el("div","research-tabs");
-    tabs.setAttribute("aria-label","Comparison metric");
-    const views=new Map();const controls=[];
-    for(const [key,label] of [["follow","Follow decisions"],["pnl","Realized P&L"],["roi","ROI"]]) {
-      const b=el("button","research-tab",label);
-      b.type="button";b.dataset.metric=key;b.setAttribute("aria-pressed",String(key==="follow"));controls.push(b);
-      b.addEventListener("click",()=>{for(const [k,v] of views)v.hidden=k!==key;controls.forEach(x=>x.setAttribute("aria-pressed",String(x===b)));});
-      tabs.append(b);
+    const data=pairData(table,rows,total), f=el("figure","research-figure research-comparison chart");
+    const tabs=el("div","research-tabs");tabs.setAttribute("aria-label","Comparison metric");
+    const views=new Map(),controls=[];
+    if(complete.length)for(const [key,label] of [["follow","Follow decisions"],["pnl","Realized P&L"],["roi","ROI"]]) {
+      const b=el("button","research-tab",label);b.type="button";b.dataset.metric=key;b.setAttribute("aria-pressed",String(key==="follow"));controls.push(b);
+      b.addEventListener("click",()=>{for(const [k,v] of views)v.hidden=k!==key;controls.forEach(x=>x.setAttribute("aria-pressed",String(x===b)));});tabs.append(b);
     }
-    f.append(tabs);
+    if(complete.length)f.append(tabs);
     const first=el("div","case-plots research-follow");
     const grid=el("div","series-grid");
+    const names=complete.map(shortLabel);
+    if(complete.length>1&&data)first.append(el("p","case-guide",`Aligned decision groups · ${total} trades · shuffled display, not case order.`));
     for(const row of rows) {
       const block=el("div","waffle research-waffle"+(row.status==="complete"?"":" research-waffle-empty"));
-      block.append(linkedLabel(row,"research-series-label"));
-      const count=el("p","research-count");
-      if(row.status==="complete") {
-        count.append(el("strong",null,String(row.follows)),el("span",null,` / ${total}`));
-        block.append(count,completedDots(row.follows,total),el("small",null,`${Number((100*row.follows/total).toFixed(1))}% follow rate`));
-      } else {
-        count.append(el("strong",null,"—"),el("span",null,` / ${total}`));
-        const blank=el("div","research-empty-grid",statusText(row));
-        blank.setAttribute("aria-label",`${row.label}: ${statusText(row)}, no scored chart`);
-        block.append(count,blank,el("small",null,"No current score"));
+      block.append(el("b","research-series-label",shortLabel(row)));
+      if(row.status==="complete"){
+        const count=el("p","research-count");count.append(el("strong",null,String(row.follows)),el("span",null,` / ${total}`));
+        block.append(count,decisionGrid(row,data,total,names),el("small",null,`${Number((100*row.follows/total).toFixed(1))}% follow rate`));
+      }else{
+        const neutral=el("p","research-pending",row.status==="superseded"?"Replaced":"Pending");neutral.setAttribute("aria-label",`${row.label}: ${statusText(row)}`);block.append(neutral);
       }
       grid.append(block);
     }
     first.append(grid);
-    if(complete.length) {
-      const key=el("p","key research-key");key.append(el("span","yes","Follow"),el("span",null,"Skip"),el("small",null,"Counts grouped; not case order"));
-      first.append(key);
+    if(complete.length){
+      const key=el("p","key research-key"), readout=el("p","joint-readout");
+      const groupNames=data?Object.keys(data.groups):[];
+      const select=(group)=>{
+        const marks=first.querySelectorAll(".joint-mark");
+        marks.forEach(m=>m.classList.toggle("joint-dim",group!=null&&m.dataset.group!==group));
+        if(group==null)readout.textContent=data&&complete.length>1?"Hover or tap a decision group.":"";
+        else if(data)readout.textContent=`${jointName(group,names)} · ${data.groups[group].count} of ${total}`;
+      };
+      if(data&&complete.length>1){
+        for(const group of groupNames.filter(g=>data.groups[g].count).sort((a,b)=>b.split("1").length-a.split("1").length)){
+          const count=group.split("1").length-1;
+          const b=el("button","joint-key-item",`${jointName(group,names)} · ${data.groups[group].count}`);
+          b.type="button";b.dataset.group=group;b.prepend(el("i",count===3?"glyph-all":count===2?"glyph-pair":count===1?"glyph-one solo-"+group.indexOf("1"):"glyph-none"));
+          b.addEventListener("pointerenter",()=>select(group));b.addEventListener("pointerleave",()=>select(null));b.addEventListener("focus",()=>select(group));b.addEventListener("blur",()=>select(null));b.addEventListener("click",()=>{const active=b.getAttribute("aria-pressed")==="true";key.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed","false"));if(!active)b.setAttribute("aria-pressed","true");select(active?null:group);});b.setAttribute("aria-pressed","false");key.append(b);
+        }
+        first.addEventListener("pointerover",e=>{const group=e.target.dataset.group;if(group!=null)select(group)});
+        first.addEventListener("pointerout",e=>{if(e.target.classList.contains("joint-mark"))select(null)});
+        first.addEventListener("click",e=>{const group=e.target.dataset.group;if(group!=null&&e.target.classList.contains("joint-mark"))select(group)});
+        select(null);
+      }else{
+        key.append(el("span","yes","Follow"),el("span",null,"Skipped"));
+        if(complete.length>1)readout.textContent="Independent totals; joint comparison awaits verified paired counts.";
+      }
+      first.append(key);if(readout.textContent)first.append(readout);
     }
     views.set("follow",first);f.append(first);
-    for(const k of ["pnl","roi"]) {
-      const v=economicView(rows,k);v.hidden=true;views.set(k,v);f.append(v);
+    for(const k of ["pnl","roi"])if(complete.length) {
+      const v=(k==="pnl"?combinedPnlView(data,rows):null)||economicView(rows,k);
+      v.hidden=true;views.set(k,v);f.append(v);
     }
-    chartSource(table,f);
+    table.before(f);
+    if(complete.length)table.classList.add("visible-compact-results");
+    else table.hidden=true;
   }
   function core(table) {
     const entries=[...table.querySelectorAll("tbody td[data-status]")],done=entries.filter(td=>td.dataset.status==="complete");
@@ -274,7 +360,7 @@
       }
       line.append(boxes,el("b",null,`${row.done}/${row.total}`));f.append(line);
     }
-    table.before(f); detailTable(table);
+    table.before(f);table.hidden=true;
   }
   function contrast(node) {
     const entries=JSON.parse(node.dataset.contrasts);
@@ -302,6 +388,14 @@
     for(const table of document.querySelectorAll("#q2 table,#q3 table")) compare(table);
     for(const table of document.querySelectorAll("#q4 table")) repeat(table);
     for(const node of document.querySelectorAll("[data-contrasts]")) contrast(node);
+    for(const section of document.querySelectorAll("#q1,#q2,#q3")){
+      for(const sentence of section.querySelectorAll(".research-insight")){
+        const block=sentence.parentElement;
+        const key=block.dataset.progressTask,cohort=block.dataset.progressCohort||"";
+        const graphBlock=[...section.querySelectorAll("div[data-progress-task]")].find(e=>e.dataset.progressTask===key&&(e.dataset.progressCohort||"")===cohort&&e.querySelector("figure.research-figure"));
+        if(graphBlock)graphBlock.querySelector("figure.research-figure").before(sentence);
+      }
+    }
   } catch (error) {
     console.error("Progress visualization data error",error);
     // Original tables remain the accessible fallback if data cannot be parsed.

@@ -696,3 +696,63 @@ path.up, path.down { stroke: currentColor; }
 .progress .evidence-legend span::before { content:""; width:.6em; height:.6em; display:inline-block; background:currentColor; margin-right:.3em; vertical-align:.08em; }
 .progress .visual-added { color:var(--accent); }
 .progress .visual-rate-added { fill:var(--accent); }
+
+/* Compact comparison figures: only verified anonymous joint categories. */
+.progress .research-figure { margin-block:1.2rem .9rem; }
+.progress .research-comparison .series-grid { align-items:start; padding:.75rem .25rem .4rem; }
+.progress .research-comparison .case-guide { margin:.8rem 0 .25rem; }
+.progress .research-waffle .research-series-label { text-decoration:none; }
+.progress .research-pending { color:var(--quiet); font-size:.88rem; margin:.4rem 0; }
+.progress .research-waffle-empty { opacity:.72; }
+.progress .research-waffle-empty .research-series-label { color:var(--quiet); }
+.progress .joint-mark { transition:opacity .12s; cursor:pointer; }
+.progress .joint-mark.joint-dim { opacity:.15; }
+.progress .joint-key-item { display:inline-flex; align-items:center; gap:.35rem; padding:.2rem .15rem; cursor:pointer; border:0; background:transparent; font:inherit; color:var(--quiet); white-space:nowrap; }
+.progress .joint-key-item:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.progress .joint-key-item i,.progress .joint-name i { flex:none; width:.55rem;height:.55rem;display:inline-block;border-radius:50%;background:var(--accent); }
+.progress .glyph-pair { background:#7747dc!important; border-radius:0!important; transform:rotate(45deg); }
+.progress .glyph-all { background:#c54e00!important;border-radius:0!important; }
+.progress .glyph-none { background:var(--faint)!important;box-shadow:inset 0 0 0 1px var(--skipped); }
+.progress .joint-readout { text-align:center; color:var(--quiet); font-size:.82rem; min-height:1.2em; margin:.18rem 0 0; }
+.progress .visible-compact-results { font-size:.98rem; margin:.55rem 0 .15rem; font-variant-numeric:tabular-nums; width:100%; }
+.progress .visible-compact-results caption { position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%); }
+.progress .visible-compact-results th,.progress .visible-compact-results td { padding:.55rem 0; white-space:normal; }
+.progress .visible-compact-results thead th { font-size:.88rem; }
+.progress .visible-compact-results tbody th { font-weight:500; text-align:left; }
+.progress .visible-compact-results [data-status="pending"] td,.progress .visible-compact-results [data-status="superseded"] td { text-align:right;color:var(--quiet);font-size:.83rem; }
+.progress .research-source { margin:.35rem 0 .2rem; font-size:.84rem; }
+.progress .research-insight { margin:.55rem 0 .8rem; }
+.progress .compact-pending { padding:1.35rem 1.65rem; }
+.progress .pending-evidence-slots { display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.7rem;align-items:start; }
+.progress .pending-evidence-slot { text-align:center;display:grid;justify-items:center;gap:.45rem;font-size:.86rem;color:var(--quiet); }
+.progress .pending-marker { border:1.5px solid var(--skipped);background:var(--faint);width:.82rem;height:.82rem;border-radius:50%; }
+.progress .joint-finance { padding:.85rem 0 .25rem; }
+.progress .joint-finance-head,.progress .joint-finance-line { display:grid;grid-template-columns:minmax(7rem,1fr) 3.5rem minmax(7rem,2.1fr) 4.4rem;align-items:center;gap:.7rem;padding:.65rem 0;border-bottom:1px solid var(--rule);font-size:.88rem; }
+.progress .joint-finance-head { padding:.4rem 0; }
+.progress .joint-finance-head :last-child { grid-column:3/5; }
+.progress .joint-finance-line b:last-child { text-align:right; white-space:nowrap; }
+.progress .joint-name { display:flex;gap:.42rem;align-items:center; }
+.progress .joint-finance-line svg {display:block;width:100%;height:1.5rem;}
+.progress .visual-repeats { padding:1.1rem 1.7rem; }
+.progress .visual-repeat-line { padding:.22rem 0; }
+.progress .visual-repeat-boxes span { padding:.1rem; }
+.progress .research-comparison .research-follow .research-key { gap:.15rem 1rem; }
+@media(max-width:560px){
+  .progress .research-waffle-empty { display:flex;align-items:center;gap:.8rem; }
+  .progress .research-pending { margin:0; }
+  .progress .compact-pending {padding:.95rem .8rem;}
+  .progress .pending-evidence-slots {grid-template-columns:repeat(5,minmax(0,1fr));gap:.25rem;}
+  .progress .pending-evidence-slot {font-size:.7rem;overflow-wrap:anywhere;}
+  .progress .visible-compact-results {font-size:clamp(.67rem,2.6vw,.85rem);table-layout:auto;}
+  .progress .visible-compact-results thead th {font-size:.73rem;}
+  .progress .visible-compact-results th,.progress .visible-compact-results td {padding:.35rem .1rem;}
+  .progress .joint-finance-head,.progress .joint-finance-line {grid-template-columns:minmax(4.5rem,1fr) 2.2rem minmax(3.5rem,1.3fr) 3.65rem;gap:.25rem;font-size:.76rem;}
+  .progress .joint-name{gap:.2rem;}
+  .progress .visual-repeats{padding:.95rem .85rem;}
+  .progress .joint-key-item{font-size:.75rem;}
+}
+/* A solo circle retains the original glyph but identifies its owning arm. */
+.progress .joint-mark.solo-1 { fill:#14867c; }
+.progress .joint-mark.solo-2 { fill:#ad5172; }
+.progress .glyph-one.solo-1 { background:#14867c!important; }
+.progress .glyph-one.solo-2 { background:#ad5172!important; }
