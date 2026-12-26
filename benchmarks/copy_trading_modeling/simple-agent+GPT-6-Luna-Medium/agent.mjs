@@ -21,6 +21,23 @@ const localTool={type:'function',name:'local_shell',description:'Execute a shell
 // retry owner here, at the unfinished provider turn (never at MCP submission).
 const NETWORK_FAILURE=/fetch failed|network error|ECONNRESET|ECONNABORTED|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN|socket hang up|connection (?:closed|reset|lost)|other side closed|stream ended without a terminal|stream was interrupted/i;
 const TRANSIENT_STREAM_CODES=new Set(['server_error','internal_server_error','service_unavailable','overloaded','rate_limit_exceeded']);
+// An unknown HTTP-200 SSE error is not evidence of a transient provider
+// fault. Explicit account, permission, policy and invalid-request failures
+// cannot be resumed via the operator hold. Inspect only in memory.
+const STREAM_DENIAL=/GoUsageLimitError|FreeUsageLimitError|insufficient_quota|usage_limit_(?:reached|exceeded)|usage_not_included|subscription_sharing_.*usage_limit_exceeded|monthly usage limit|available balance|out of budget|quota[ _]exceeded|billing|permission_denied|invalid_api_key|authentication_error|account_deactivated|unauthori[sz]ed|forbidden|content_filter|content_policy|safety_violation|context_length_exceeded|invalid_request|model_not_found|max_output_tokens/i;
+function streamRetryDelay(headers,error){
+  const now=Date.now(),delays=[];
+  const add=(value,scale)=>{if(value!==null&&value!==undefined&&value!==''&&Number.isFinite(Number(value)))delays.push(Math.max(0,Number(value)*scale));};
+  add(headers?.get('retry-after-ms'),1);
+  const after=headers?.get('retry-after');
+  if(after!==null&&after!==undefined&&after!==''){
+    if(Number.isFinite(Number(after)))add(after,1000);
+    else if(Number.isFinite(Date.parse(after)))delays.push(Math.max(0,Date.parse(after)-now));
+  }
+  if(Number.isFinite(Number(error?.resets_at))&&Number(error.resets_at)>0)delays.push(Math.max(0,Number(error.resets_at)*1000-now));
+  add(error?.resets_in_seconds,1000);
+  return delays.length?Math.max(...delays):null;
+}
 
 // No additional service or model-visible tool. A host operator resumes with
 // SIGCONT or aborts with SIGTERM only while this same Node process is waiting.
@@ -111,7 +128,7 @@ export async function run(job,client,meter,prompt,initial,contextOptions={}){
     const waitMs=()=>Math.max(0,outage.readyAt-Date.now());
     // A long server reset is not silently shortened. The SDK's normal 60s
     // automatic wait cap becomes an operator decision within the existing task.
-    const operator=outage.automatic>=AUTO_RETRIES||waitMs()>MAX_AUTO_DELAY_MS;
+    const operator=outage.operatorRequired||outage.automatic>=AUTO_RETRIES||waitMs()>MAX_AUTO_DELAY_MS;
     if(operator){
       const started=performance.now();
       const action=await recoveryWait(status.remaining_seconds*1000,phase.signal,true,()=>recoveryLog({
@@ -143,7 +160,7 @@ export async function run(job,client,meter,prompt,initial,contextOptions={}){
       if(outage)await recoveryStatus();
       if(phase.pending)throw Error(FIT_DEADLINE_REASON);
       meter.request();
-      let terminal,failure;
+      let terminal,failure,httpStatus,responseHeaders,unclassifiedStreamError;
       const receipt=directReceipt({...(step5?{mode:'api-key',step5}:{}),...(maxTokens?{record:row=>contextEvent({...row,purpose:'context_compaction'})}:{})});
       const answer=await (step5?apiStream:codexStream)(model,{messages:[]},{
         apiKey:token,reasoningEffort:job.effort,transport:'sse',sessionId,signal:phase.signal,maxRetries:0,
@@ -156,6 +173,7 @@ export async function run(job,client,meter,prompt,initial,contextOptions={}){
         },fetch:async(url,init)=>{
           try{
             const response=await receipt.fetch(url,init);
+            httpStatus=response.status;responseHeaders=response.headers;
             if(!response.ok)failure=await httpFailure(response);
             return response;
           }catch(error){
@@ -168,8 +186,14 @@ export async function run(job,client,meter,prompt,initial,contextOptions={}){
           receipt.event(e);
           if(['response.completed','response.done','response.failed','response.incomplete'].includes(e?.type))terminal=e.response;
           if(['error','response.failed'].includes(e?.type)){
-            const code=e.response?.error?.code??e.error?.code??e.code;
-            if(TRANSIENT_STREAM_CODES.has(code))failure={status:200,kind:'provider_stream_error',retryable:true,delay:null};
+            const error=e.response?.error??e.error??e;
+            const code=error?.code??e.code;
+            if(STREAM_DENIAL.test([code,error?.type,error?.message,e.message].join(' ')))
+              failure={status:200,kind:'provider_stream_denied',retryable:false};
+            else if(TRANSIENT_STREAM_CODES.has(code))
+              failure={status:200,kind:'provider_stream_error',retryable:true,delay:null};
+            else if(e.type==='error'&&httpStatus===200)
+              unclassifiedStreamError={status:200,kind:'provider_stream_unclassified',retryable:true,operatorOnly:true,delay:streamRetryDelay(responseHeaders,error)};
           }
         }
       }).result();
@@ -180,8 +204,11 @@ export async function run(job,client,meter,prompt,initial,contextOptions={}){
       }
       if(phase.pending)throw Error(FIT_DEADLINE_REASON);
       // Partial streamed model output has not been appended to input or used to
-      // execute tools. Known network/provider transients are safe to retry at
-      // that exact request; unknown failure or terminal refusal remains fatal.
+      // execute tools. An explicit unknown SSE error without a terminal
+      // holds this exact request for operator review, never an automatic retry.
+      // A known denial or incomplete terminal still stops the run.
+      if(!failure&&!terminal&&answer.stopReason==='error'&&unclassifiedStreamError)
+        failure=unclassifiedStreamError;
       if(!failure&&!terminal&&answer.stopReason==='error'&&NETWORK_FAILURE.test(answer.errorMessage??''))
         failure={status:null,kind:'transport_error',retryable:true,delay:null};
       // A completed/incomplete response is not a transient transport failure.
@@ -194,9 +221,12 @@ export async function run(job,client,meter,prompt,initial,contextOptions={}){
       }
       if(!outage)outage={started:performance.now(),automatic:0,manual:0};
       outage.kind=failure.kind;
-      const delay=failure.delay??Math.min(MAX_AUTO_DELAY_MS,2000*2**Math.min(outage.automatic,3));
+      // Once an unknown stream has required operator review, each further
+      // unsuccessful attempt in this outage requires a new decision.
+      outage.operatorRequired=outage.operatorRequired||!!failure.operatorOnly;
+      const delay=failure.delay??(failure.operatorOnly?0:Math.min(MAX_AUTO_DELAY_MS,2000*2**Math.min(outage.automatic,3)));
       outage.readyAt=Date.now()+delay;
-      recoveryLog({status:'transient_failure',http_status:failure.status,reason:failure.kind,
+      recoveryLog({status:failure.operatorOnly?'unclassified_failure':'transient_failure',http_status:failure.status,reason:failure.kind,
         retry_not_before:new Date(outage.readyAt).toISOString(),provider_delay_ms:failure.delay});
     }
   }
