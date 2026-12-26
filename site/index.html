@@ -250,20 +250,20 @@
           <p class="cost-explainer">Base reference API equivalent on observed fit + live terminal tokens; all below long-context threshold. Not actual billing; cache-write TTL unobserved.</p>
           <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-luna-simple-seed42-500.md">View report<span class="sr"> for Simple Agent + GPT-6 Luna Modeling 500</span></a>
         </article>
-        <article data-task="Modeling" data-protocol="harbor-direct-pnl-v6-dynamic-t" data-cases="200" data-arm="pi-agent-session+GPT-6-Luna-Medium+Modeling-PnL-v6-Dynamic-T" data-copied="15" data-invested="23.402450667045922" data-pnl="-1.8908181908664496" data-roi="-8.079573450523275" data-currency="USD" data-cost="0.27140513" data-time="3.58255057955" data-total-time-per-task="3.683561660455" data-total-seconds="736.712332091" data-time-n="200" data-time-scope="live-only" data-fit-seconds="20.202216181" data-live-seconds="716.510115910">
+        <article data-task="Modeling" data-protocol="harbor-direct-pnl-v6-dynamic-t" data-cases="500" data-arm="pi-agent-session+GPT-6-Luna-Medium+Modeling-PnL-v6-Dynamic-T-N500" data-copied="94" data-invested="193.4438882498102" data-pnl="13.648114859011153" data-roi="7.055335261554609" data-currency="USD" data-cost="1.8546519" data-time="7.949986747664" data-total-time-per-task="7.997123853254" data-total-seconds="3998.561926627" data-time-n="500" data-time-scope="live-only" data-fit-seconds="23.568552795" data-live-seconds="3974.993373832">
           <h3>Pi</h3>
-          <p>GPT-6 Luna · Medium · 200 cases (old)</p>
+          <p>GPT-6 Luna · Medium</p>
           <dl>
-            <div class="primary-stat negative"><dt>Realized P&amp;L</dt><dd>−$1.89</dd></div>
-            <div class="primary-stat negative"><dt>ROI</dt><dd>−8.08%</dd></div>
-            <div><dt>Copies</dt><dd>15 (7.5%)</dd></div>
-            <div><dt>Capital</dt><dd>$23.40</dd></div>
-            <div><dt>Cost/task</dt><dd>0.136¢</dd></div>
-            <div><dt>Time/task</dt><dd>3.58 s</dd></div>
+            <div class="primary-stat positive"><dt>Realized P&amp;L</dt><dd>+$13.65</dd></div>
+            <div class="primary-stat positive"><dt>ROI</dt><dd>+7.06%</dd></div>
+            <div><dt>Copies</dt><dd>94 (18.8%)</dd></div>
+            <div><dt>Capital</dt><dd>$193.44</dd></div>
+            <div><dt>Cost/task</dt><dd>0.371¢</dd></div>
+            <div><dt>Time/task</dt><dd>7.95 s</dd></div>
           </dl>
-          <p class="time-explainer">All 200 answered; 181 consecutive explicit skips after case 19. Live 716.51 s / 200; fit 20.20 s; total 736.71 s (3.68 s/task incl. fit). Current native direct Modeling protocol v6: progressive as-of history with chronological keyset paging.</p>
-          <p class="cost-explainer">Reference API base rates for total fit + live tokens, not a subscription bill.</p>
-          <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-pi-seed42-200.md">View report<span class="sr"> for Pi + native direct Modeling v6</span></a>
+          <p class="time-explainer">All 500 answered. Live 3,974.99 s / 500; fit 23.57 s; total 3,998.56 s (8.00 s/task including fit). Current 500-case V2 progressive history.</p>
+          <p class="cost-explainer">Reference API equivalent on measured fit + live terminal tokens, all below long-context threshold. Not actual billing; cache-write TTL unobserved.</p>
+          <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-luna-pi-seed42-500.md">View report<span class="sr"> for Pi + GPT-6 Luna Modeling 500</span></a>
         </article>
         <article data-task="Modeling" data-protocol="harbor-direct-pnl-v6-dynamic-t" data-cases="200" data-arm="codex-sdk+GPT-6-Luna-Medium+Modeling-PnL-v6-Dynamic-T" data-copied="5" data-invested="5" data-pnl="2.0452498116816655" data-roi="40.90499623363331" data-currency="USD" data-cost="0.01223791" data-time="1.516265741865" data-total-time-per-task="1.657570130945" data-total-seconds="331.514026189" data-time-n="200" data-time-scope="live-only" data-fit-seconds="28.260877816" data-live-seconds="303.253148373">
           <h3>Codex</h3>
