@@ -262,7 +262,7 @@ if zero:
             # and evaluator from the verified trial, and allow only its
             # remaining independent cases in the original shared topology.
             from tasks._harbor.provider_recovery import (REVIEWED_TOOL_TRANSPORT_REASON,
-                reviewed_transport_source_transition)
+                reviewed_transport_source_transition, reviewed_same_source_transport)
             reviews=[r for r in resume_plan["invalidated_infrastructure_attempts"]
                      if r["reason"]==REVIEWED_TOOL_TRANSPORT_REASON]
             if reviews:
@@ -278,11 +278,20 @@ if zero:
                 entry_name=str(entry.relative_to(ROOT))
                 original_profile=subprocess.check_output(["git","show",f"{original_source}:{entry_name}"],cwd=ROOT)
                 review_path=previous/"private/reviewed-infrastructure.json"
+                source_addressed_recovery=bool(prior.get("agent_image_ref"))
+                if source_addressed_recovery:
+                    canonical=subprocess.check_output(["git","rev-parse","origin/main"],cwd=ROOT,text=True).strip()
+                    source_ok=(prior.get("agent_source_commit")==original_source
+                        and prior.get("roster_origin")=="mcp-server"
+                        and hashlib.sha256((private/"mcp-evidence/roster-admission.json").read_bytes()).hexdigest()==prior["server_roster_admission_sha256"]
+                        and reviewed_same_source_transport(ROOT,original_source,commit,original_mcp,canonical))
+                else:
+                    source_ok=(reviewed_transport_source_transition(ROOT,original_source,commit)
+                        and reviewed_transport_source_transition(ROOT,original_mcp,commit))
                 if not (review["job"]==previous.name and prior["configuration"]==entry_name
                         and a.agent=="simple-agent" and prior["requested_model"]==a.model
                         and prior["reasoning_effort"]==effort and original_profile==entry.read_bytes()
-                        and reviewed_transport_source_transition(ROOT,original_source,commit)
-                        and reviewed_transport_source_transition(ROOT,original_mcp,commit)
+                        and source_ok
                         and env.get("MEME_SHARED_MCP_NAME")
                         and env.get("MEME_SHARED_MCP_SOURCE")==original_mcp
                         and verified(original_resources)
@@ -295,7 +304,8 @@ if zero:
                 if marker.exists():
                     raise SystemExit("Reviewed tool-transport recovery already dispatched")
                 transport_recovery={"review":review,"original_source":original_source,
-                    "mcp_source":original_mcp,"resources":original_resources,"marker":marker}
+                    "mcp_source":original_mcp,"resources":original_resources,"marker":marker,
+                    "source_addressed":source_addressed_recovery}
         env.update(MEME_ROSTER=str(private))
         if not server_owned:env["MEME_ROSTER_SHA256"]=hashlib.sha256(roster.read_bytes()).hexdigest()
         if a.resume and (private/"mcp-evidence/roster-admission.json").is_file():
@@ -512,7 +522,8 @@ if historical_recovery:
 agent_hash.update(str(os.getuid()).encode()+b":"+str(os.getgid()).encode()+b":"+agent_target.encode())
 agent_image=(native_agent_image_ref(legacy_agent_image,agent_hash.hexdigest(),
     prior=prior if a.resume else None,
-    reviewed=bool(historical_recovery or transport_recovery or codex_completion_recovery))
+    reviewed=bool(historical_recovery or (transport_recovery and not transport_recovery["source_addressed"])
+                  or codex_completion_recovery))
     if real_native else legacy_agent_image)
 source_addressed=agent_image!=legacy_agent_image
 bound_agent_id=None
@@ -534,6 +545,10 @@ if not a.dry_run or a.qualify_server_roster:
                     and meta("memebench-mcp:local","{{.Id}}")==original["mcp-server"]["image_id"]
                     and meta("memebench-mcp:local",'{{index .Config.Labels "'+LABEL+'"}}')==h.hexdigest()):
                 raise SystemExit("Reviewed tool-transport recovery requires its original immutable images")
+            if source_addressed:
+                if original["main"]["image_id"]!=prior["agent_image_id"]:
+                    raise SystemExit("Reviewed source-addressed participant differs from its original plan")
+                bound_agent_id=original["main"]["image_id"]
             running=json.loads(subprocess.check_output(["docker","inspect",env["MEME_SHARED_MCP_NAME"]],text=True))[0]
             if not (running["State"]["Running"] and running["Id"]==original["mcp-server"]["container_id"]
                     and running["Image"]==original["mcp-server"]["image_id"]):
