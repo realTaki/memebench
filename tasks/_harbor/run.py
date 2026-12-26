@@ -80,6 +80,17 @@ projection={"evidence_projection":a.evidence_projection,"evidence_projection_sha
             hashlib.sha256((ROOT/"tasks/copy_trading_modeling/evidence_projection.py").read_bytes()).hexdigest()}
 historical_recovery=False
 transport_recovery=None
+codex_completion_recovery=None
+# The reviewed parent-completion race is a participant-only change. Keeping
+# the exact old/new blobs here prevents this receipt from authorizing another
+# adapter change. The continuation must be an immutable descendant containing
+# only the reviewed source and regression paths, identical to canonical main.
+CODEX_DRAIN_PATH="benchmarks/copy_trading_zeroshot/codex-sdk+GPT-6-Luna-Medium/agent/orchestrate.mjs"
+CODEX_DRAIN_OLD_SHA="f423ca190474317ec295b8970091f30f76a494877dcdc808b509961ce71d4630"
+CODEX_DRAIN_NEW_SHA="aeaaf56d5ef6bb0addc4551f11ab9bdcb680703f1bc3b024ac5dad774b4de1b3"
+CODEX_DRAIN_REPAIR_PATHS={CODEX_DRAIN_PATH,"tasks/tests/test_native_tool_trace.mjs",
+    "tasks/_harbor/provider_recovery.py","tasks/tests/test_harbor_provider_recovery.py",
+    "tasks/_harbor/run.py"}
 if a.resume:
     prior=json.loads((a.resume.resolve(strict=True)/"batch-plan.json").read_text())
     from tasks._harbor.rate_limit_recovery import (REASON, ORIGINAL_SOURCE, CLEAN_MCP_SOURCE,
@@ -184,6 +195,59 @@ if zero:
         if a.resume:
             resume_plan=json.loads((private/"resume.json").read_text())
             ordinals=resume_plan["missing"]
+            if a.agent=="codex-sdk":
+                previous=a.resume.resolve(strict=True)
+                review_path=previous/"private/codex-parent-completion-review.json"
+                def source_blob(revision,path):
+                    return subprocess.check_output(["git","show",f"{revision}:{path}"],cwd=ROOT)
+                original_source=prior["commit"]
+                before=hashlib.sha256(source_blob(original_source,CODEX_DRAIN_PATH)).hexdigest()
+                after=hashlib.sha256(source_blob(commit,CODEX_DRAIN_PATH)).hexdigest()
+                drain_transition=(before==CODEX_DRAIN_OLD_SHA and after==CODEX_DRAIN_NEW_SHA)
+                if drain_transition or review_path.is_file():
+                    if not (drain_transition and review_path.is_file() and not historical_recovery
+                            and not a.recover_provider_failed):
+                        raise SystemExit("Explicit reviewed Codex parent-completion recovery required")
+                    review=json.loads(subprocess.check_output([*evaluator,"-c",
+                        "import json,sys;from tasks._harbor.provider_recovery import verified_codex_parent_completion;"
+                        "print(json.dumps(verified_codex_parent_completion(sys.argv[1])))",str(previous)],cwd=ROOT,text=True))
+                    changed=set(subprocess.check_output(["git","diff","--name-only",original_source,commit],
+                        cwd=ROOT,text=True).splitlines())
+                    canonical=subprocess.check_output(["git","rev-parse","origin/main"],cwd=ROOT,text=True).strip()
+                    lineage_digest=hashlib.sha256(json.dumps(resume_plan["execution_lineage"],
+                        sort_keys=True,separators=(",",":")).encode()).hexdigest()
+                    from resources import verified
+                    original_resources=json.loads((previous/review["trial"]/"resources.json").read_text())
+                    original_mcp=prior["mcp_source_commit"]
+                    entry_name=str(entry.relative_to(ROOT))
+                    if not (changed==CODEX_DRAIN_REPAIR_PATHS
+                            and all(source_blob(commit,path)==source_blob(canonical,path) for path in changed)
+                            and review["original_source"]==original_source
+                            and review["original_mcp_source"]==original_mcp
+                            and review["configuration"]==prior["configuration"]==entry_name
+                            and source_blob(original_source,entry_name)==entry.read_bytes()
+                            and prior["requested_model"]==a.model and prior["reasoning_effort"]==effort
+                            and prior["roster_origin"]=="mcp-server"
+                            and review["roster_sha256"]==hashlib.sha256(roster.read_bytes()).hexdigest()
+                            and review["server_roster_admission_sha256"]==prior["server_roster_admission_sha256"]
+                            and hashlib.sha256((private/"mcp-evidence/roster-admission.json").read_bytes()).hexdigest()==review["server_roster_admission_sha256"]
+                            and review["retained_lineage_sha256"]==lineage_digest
+                            and review["retained_cases"]==len(resume_plan["retained"])
+                            and resume_plan["retained"]==list(range(1,review["item"]))
+                            and ordinals==list(range(review["item"],size+1))
+                            and not resume_plan["invalidated_infrastructure_attempts"]
+                            and env.get("MEME_SHARED_MCP_NAME")
+                            and env.get("MEME_SHARED_MCP_SOURCE")==original_mcp
+                            and verified(original_resources)
+                            and all(x.get("kernel_cgroup") is not None for x in original_resources.values())
+                            and hashlib.sha256(review_path.read_bytes()).hexdigest()==review["review_sha256"]):
+                        raise SystemExit("Reviewed Codex repair source/profile/lineage differs")
+                    marker=previous/"private/codex-parent-completion-recovery-dispatched.json"
+                    if marker.exists():
+                        raise SystemExit("Reviewed Codex parent-completion recovery already dispatched")
+                    codex_completion_recovery={"review":review,"original_source":original_source,
+                        "canonical_repair_source":canonical,"mcp_source":original_mcp,
+                        "resources":original_resources,"marker":marker,"job":previous.name}
             if historical_recovery and (resume_plan["retained"]!=list(range(1,153)) or ordinals!=list(range(153,201))):
                 raise SystemExit("Reviewed historical cohort no longer has exactly 152 retained and 48 missing")
             if not ordinals:raise SystemExit("Original cohort already has all verified decisions")
@@ -449,6 +513,14 @@ if not a.dry_run or a.qualify_server_roster:
                     and running["Image"]==original["mcp-server"]["image_id"]):
                 raise SystemExit("Reviewed tool-transport recovery requires its original physical evaluator")
         else:
+            if codex_completion_recovery:
+                original=codex_completion_recovery["resources"]
+                running=json.loads(subprocess.check_output(["docker","inspect",env["MEME_SHARED_MCP_NAME"]],text=True))[0]
+                if not (running["State"]["Running"] and running["Id"]==original["mcp-server"]["container_id"]
+                        and running["Image"]==original["mcp-server"]["image_id"]
+                        and meta("memebench-mcp:local","{{.Id}}")==original["mcp-server"]["image_id"]
+                        and meta("memebench-mcp:local",'{{index .Config.Labels "'+LABEL+'"}}')==h.hexdigest()):
+                    raise SystemExit("Reviewed Codex recovery requires its original physical evaluator")
             ensure_image("memebench-mcp:local", h.hexdigest(), build_mcp)
             ensure_image(agent_image, agent_hash.hexdigest(), build_agent)
 
@@ -501,6 +573,28 @@ if zero:
                         transport_recovery_mcp_source=transport_recovery["mcp_source"],
                         transport_recovery_mcp_image_id=original["mcp-server"]["image_id"],
                         transport_recovery_mcp_container_id=original["mcp-server"]["container_id"])
+        if codex_completion_recovery:
+            recovery=codex_completion_recovery
+            review=recovery["review"]
+            original=recovery["resources"]
+            plan.update(agent_source_commit=agent_source,agent_source_sha256=agent_hash.hexdigest(),
+                        codex_parent_completion_recovery={
+                            "original_job":recovery["job"],"item":review["item"],"trial_id":review["trial_id"],
+                            "review_sha256":review["review_sha256"],"original_source":recovery["original_source"],
+                            "canonical_repair_source":recovery["canonical_repair_source"],
+                            "original_agent_image_id":original["main"]["image_id"],
+                            "original_mcp_source":recovery["mcp_source"],
+                            "original_mcp_image_id":original["mcp-server"]["image_id"],
+                            "original_mcp_container_id":original["mcp-server"]["container_id"],
+                            "original_roster_admission_sha256":review["server_roster_admission_sha256"],
+                            "retained_lineage_sha256":review["retained_lineage_sha256"],
+                            "retained_meter_set_sha256":review["retained_meter_set_sha256"],
+                            "diagnostic_attempt_usage":review["reported_usage"],
+                            "diagnostic_attempt_agent_seconds":review["previous_agent_seconds"],
+                            "unmetered_specialist_requests":review["unmetered_specialist_requests"],
+                            "failed_terminal_usage":review["failed_terminal_usage"]})
+            if not a.dry_run:
+                plan["agent_image_id"]=meta(agent_image,"{{.Id}}")
         plan.update(projection,signal_identity_policy=SIGNAL_IDENTITY_POLICY,signal_metadata_proof_sha256=signal_proof_sha256)
         if real_native:
             plan.update(configuration=str(entry.relative_to(ROOT)),requested_model=a.model,harness=a.agent,reasoning_effort=effort)
@@ -559,6 +653,13 @@ if zero:
                                "agent_image_id":plan["agent_image_id"],
                                "plan_sha256":hashlib.sha256((job/"batch-plan.json").read_bytes()).hexdigest(),
                                "review_sha256":plan["transport_recovery_review_sha256"]},f,indent=2)
+                    f.write("\n")
+            if codex_completion_recovery:
+                with codex_completion_recovery["marker"].open("x") as f:
+                    json.dump({"job":str(job),"agent_source_commit":agent_source,
+                               "agent_image_id":plan["agent_image_id"],
+                               "plan_sha256":hashlib.sha256((job/"batch-plan.json").read_bytes()).hexdigest(),
+                               "review_sha256":plan["codex_parent_completion_recovery"]["review_sha256"]},f,indent=2)
                     f.write("\n")
             try:
                 with active_mcp():
