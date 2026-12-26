@@ -4,6 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import json
 import unittest
+from tasks._harbor.provider_recovery import load
 
 from tasks._harbor.provider_recovery import review
 from tasks._harbor.provider import safe_error_code
@@ -257,6 +258,108 @@ class ReviewedToolTransportTests(unittest.TestCase):
         current.update({p:(root/p).read_bytes() for p in _REVIEWED_TRANSPORT_SOURCE})
         with patch("tasks._harbor.provider_recovery.subprocess.check_output",side_effect=git_show):
             self.assertFalse(reviewed_transport_source_transition(root,"old","new"))
+
+
+class ReviewedCodexParentCompletionTests(unittest.TestCase):
+    """Visible native event-order review; no inference, Docker or new scoring."""
+    def fixture(self,root):
+        from hashlib import sha256
+        j,d,result,record=ReviewedToolTransportTests().fixture(root)
+        e=d/"artifacts/evidence"; t=j/"private/agent-telemetry/case-004"; mp=j/"private/mcp-evidence"
+        def events(path,values):
+            path.parent.mkdir(parents=True,exist_ok=True)
+            path.write_text("".join(json.dumps(x)+"\n" for x in values))
+        plan=load(j/"batch-plan.json")|{"harness":"codex-sdk","requested_model":"gpt-6-luna",
+                "size":6,"commit":"a"*40,"mcp_source_commit":"b"*40,"configuration":"profile/config.json"}
+        roster={"cases":[{"sample_id":f"{i:032x}"} for i in range(1,7)]}
+        put(j/"private/roster.json",roster)
+        put(mp/"roster-admission.json",{"origin":"mcp-server"})
+        plan["roster_sha256"]=sha256((j/"private/roster.json").read_bytes()).hexdigest()
+        plan["server_roster_admission_sha256"]=sha256((mp/"roster-admission.json").read_bytes()).hexdigest()
+        put(j/"batch-plan.json",plan);put(j/"native-job-input.json",{"agents":[{"model_name":"gpt-6-luna"}]})
+        record|={"sample_id":roster["cases"][3]["sample_id"],"roster_sha256":plan["roster_sha256"]}
+        put(e/"result.json",record);put(mp/"result.json",record);put(mp/"decision.json",record)
+        u={"input_tokens":100,"cached_input_tokens":30,"output_tokens":10}
+        def meter(role,event,**kw):
+            return {"role":role,"request":role,"requested_model":"gpt-6-luna",
+                    "source":"codex-sdk-turn","web_search_mode":"disabled","event":"native.turn."+event,**kw}
+        provider=[meter(role,"requested") for role in ("parent","coin","wallet")]+[
+                  meter("coin","completed",usage=u,web_search_observed=False),
+                  meter("parent","completed",usage=u,web_search_observed=False),
+                  meter("wallet","failed",web_search_observed=None)]
+        events(e/"provider.jsonl",provider);events(t/"provider.jsonl",provider)
+        (d/"artifacts/agent").mkdir(parents=True);(d/"artifacts/agent/native-tools.jsonl").write_bytes((t/"native-tools.jsonl").read_bytes())
+        session=[{"event":"task_instruction","sha256":plan["task_instruction_sha256"],
+                  "version":plan["task_instruction_version"],"harness":"codex-sdk","model":"gpt-6-luna","effort":"medium"},
+                 {"event":"turn","agent":"parent:parent","status":"started"},
+                 {"event":"tool_call","agent":"parent:parent","id":"delegate-1","name":"delegate_specialists"},
+                 {"event":"turn","agent":"coin:fresh","status":"started"},
+                 {"event":"turn","agent":"wallet:fresh","status":"started"},
+                 {"event":"turn","agent":"coin:fresh","status":"completed"},
+                 {"event":"turn","agent":"parent:parent","status":"completed"},
+                 {"event":"harness_end","status":"failed"}]
+        events(t/"session.jsonl",session)
+        events(e/"query-events.jsonl",[{"event":kind,"request":"q"} for kind in ("dispatch","begin_execute","completed")])
+        diagnostic={"reason":"incomplete_parent_dependencies","diagnostics":[{"event":"codex_sdk_fault",
+                    "reason":"incomplete_parent_dependencies","requested_turns":3,"metered_turns":2}]}
+        (d/"agent/diagnostic.txt").write_text("RuntimeError: Adapter infrastructure: "+json.dumps(diagnostic)+"\n")
+        retained={i:{"status":"answered"} for i in range(1,4)}
+        line=[{"item":i,"job":j.name} for i in range(1,4)]
+        for i in retained:
+            events(j/f"case-{i:03d}__old/artifacts/evidence/provider.jsonl",[
+                 meter("parent","requested"),meter("parent","completed",usage=u,web_search_observed=False)])
+        return j,d,retained,line,session,provider
+
+    def test_exact_parent_completion_review_once_and_immutable_accounting(self):
+        from unittest.mock import patch
+        from tasks._harbor.provider_recovery import review_codex_parent_completion, verified_codex_parent_completion, CODEX_PARENT_COMPLETION_REVIEW
+        with TemporaryDirectory() as temp:
+            j,d,retained,line,_,_=self.fixture(Path(temp))
+            with patch("tasks.copy_trading_zeroshot.harbor_batch.read_verified_prior",return_value=(retained,line,set(),[])):
+                out=review_codex_parent_completion(j)
+                self.assertEqual((out["item"],out["retained_cases"],out["unmetered_specialist_requests"]),(4,3,1))
+                self.assertEqual(out["unmetered_specialist_roles"],["wallet"])
+                self.assertEqual(out["reported_usage"]["input_tokens_reported"],200)
+                self.assertEqual(out["reported_usage"]["cached_input_tokens"],60)
+                self.assertEqual(out["reported_usage"]["output_tokens_reported"],20)
+                self.assertEqual(out["reported_usage"]["cache_missing_responses"],1)
+                self.assertEqual(out["failed_terminal_usage"],"not_reported")
+                self.assertEqual(verified_codex_parent_completion(j),out)
+                with self.assertRaisesRegex(ValueError,"Already reviewed"):
+                    review_codex_parent_completion(j)
+                # Previously accepted provider meters are part of the exact receipt.
+                p=j/"case-001__old/artifacts/evidence/provider.jsonl"
+                p.write_text(p.read_text()+" ")
+                with self.assertRaises(ValueError):verified_codex_parent_completion(j)
+                self.assertTrue((j/"private"/CODEX_PARENT_COMPLETION_REVIEW).is_file())
+
+    def test_reject_genuine_fault_or_completed_dependency_sealed_or_successor(self):
+        from unittest.mock import patch
+        from tasks._harbor.provider_recovery import review_codex_parent_completion, CODEX_PARENT_COMPLETION_REVIEW
+        for change in ("child_failed_first","delegate_returned","wrong_diagnostic","tool_dispatch_failure","sealed","successor","retained_gap"):
+            with self.subTest(change=change),TemporaryDirectory() as temp:
+                j,d,retained,line,session,provider=self.fixture(Path(temp))
+                e=d/"artifacts/evidence";t=j/"private/agent-telemetry/case-004"
+                def events(p,values):p.write_text("".join(json.dumps(x)+"\n" for x in values))
+                if change=="child_failed_first":
+                    provider[-2],provider[-1]=provider[-1],provider[-2]
+                    for p in (e/"provider.jsonl",t/"provider.jsonl"):events(p,provider)
+                elif change=="delegate_returned":
+                    session.insert(-2,{"event":"tool_result","agent":"parent:parent","id":"delegate-1",
+                                       "name":"delegate_specialists","status":"completed"})
+                    events(t/"session.jsonl",session)
+                elif change=="wrong_diagnostic":
+                    p=d/"agent/diagnostic.txt";p.write_text(p.read_text().replace("incomplete_parent_dependencies","sdk_turn_failed"))
+                elif change=="tool_dispatch_failure":
+                    p=e/"query-events.jsonl";p.write_text(p.read_text().replace('"completed"','"failed"'))
+                elif change=="sealed":
+                    p=e/"result.json";put(p,load(p)|{"status":"submitted","follow":True})
+                elif change=="successor":
+                    p=j/"private/agent-telemetry/case-005/provider.jsonl";p.write_text("{}\n")
+                elif change=="retained_gap":retained.pop(2)
+                with patch("tasks.copy_trading_zeroshot.harbor_batch.read_verified_prior",return_value=(retained,line,set(),[])):
+                    with self.assertRaises(ValueError):review_codex_parent_completion(j)
+                self.assertFalse((j/"private"/CODEX_PARENT_COMPLETION_REVIEW).exists())
 
 
 if __name__=="__main__":

@@ -286,6 +286,217 @@ def review_tool_transport(job):
             "actual_provider_requests":reviewed["actual_provider_requests"]}
 
 
+CODEX_PARENT_COMPLETION_REASON="codex_parent_completed_with_pending_specialist"
+CODEX_PARENT_COMPLETION_REVIEW="codex-parent-completion-review.json"
+
+
+def _codex_parent_completion_evidence(job):
+    """Exact early, unsealed native parent completion with outstanding delegation.
+
+    A generic SDK failed terminal alone cannot distinguish an upstream failure
+    from our subsequent cleanup. Require the original parent-completed event,
+    an outstanding delegate call, a later unmetered child, successful tool
+    dispatches, and the adapter's specific dependency rejection.
+    """
+    from collections import Counter
+    from tasks.copy_trading_zeroshot.harbor_batch import read_verified_prior
+    plan=load(job/"batch-plan.json")
+    stopped=load(job/"stopped.json")
+    name=stopped.get("trial","")
+    require(plan.get("harness")=="codex-sdk" and plan.get("evaluation_protocol")=="local-query-artifact-native-direct-pnl-v5"
+            and re.fullmatch(r"case-\d+__[a-zA-Z0-9]+",name)
+            and stopped=={"trial":name,"error":"RuntimeError","provider_status":[],"model_mismatch":False},
+            "Not the reviewed native Codex dependency failure")
+    item=int(name[5:].split("__")[0])
+    require(1<=item<=plan["size"],"Stopped ordinal is outside the original roster")
+    d=job/name; e=d/"artifacts/evidence"; t=job/"private/agent-telemetry"/f"case-{item:03d}"
+    m=e/"provider.jsonl"; result=load(d/"result.json"); decision=load(e/"result.json")
+    require(decision.get("item")==item and decision.get("status")=="unanswered"
+            and decision.get("follow") is None and decision.get("submitted_at") is None
+            and decision.get("roster_sha256")==plan["roster_sha256"] and result.get("verifier_result") is None
+            and (result.get("exception_info") or {}).get("exception_type")=="RuntimeError"
+            and not (d/"agent/inference.json").exists(),
+            "A sealed or scored answer cannot be restarted")
+    phase=result["agent_execution"]
+    elapsed=(_instant(phase["finished_at"])-_instant(phase["started_at"])).total_seconds()
+    resources=load(d/"resources.json")
+    require(0<elapsed<300 and verified(resources) and all(v.get("kernel_cgroup") is not None for v in resources.values())
+            and int((d/"agent/exit-code.txt").read_text())!=0,
+            "Missing early native failure or actual resource receipt")
+    prompt=load(d/"agent/task-instruction.json")
+    require(all(prompt.get(k)==plan[k] for k in ("task_instruction_version","task_instruction_sha256")),
+            "Task instruction receipt differs")
+
+    telemetry=(t/"provider.jsonl").read_bytes()
+    require(telemetry==m.read_bytes() and (t/"native-tools.jsonl").read_bytes()==(d/"artifacts/agent/native-tools.jsonl").read_bytes(),
+            "Native telemetry differs from original trial artifact")
+    provider=rows(m); requested=plan["requested_model"]
+    require(all(x.get("source")=="codex-sdk-turn" and x.get("requested_model")==requested
+                and x.get("web_search_mode")=="disabled"
+                and x.get("event") in {"native.turn.requested","native.turn.completed","native.turn.failed"}
+                and x.get("role") in {"parent","coin","wallet","timing"} and x.get("request")
+                and x.get("web_search_observed") is not True for x in provider),
+            "Native model or provider observation differs")
+    requests={};terminals={};failed=[];completed=[]
+    for index,x in enumerate(provider):
+        rid=x["request"]
+        if x["event"]=="native.turn.requested":
+            require(rid not in requests,"Duplicate native request")
+            requests[rid]=x
+        else:
+            require(rid in requests and rid not in terminals and requests[rid]["role"]==x["role"],
+                    "Missing or inconsistent native terminal")
+            terminals[rid]=x
+            if x["event"]=="native.turn.completed":
+                u=x.get("usage",{})
+                require(all(type(u.get(k)) is int and u[k]>=0 for k in ("input_tokens","cached_input_tokens","output_tokens"))
+                        and u["cached_input_tokens"]<=u["input_tokens"],"Missing actual completed usage")
+                completed.append((index,x))
+            else:
+                require(x["role"]!="parent" and not x.get("usage"),"Parent or metered child failed")
+                failed.append((index,x))
+    parent_only=[(i,x) for i,x in completed if x["role"]=="parent"]
+    require(len(parent_only)==1 and sum(x["role"]=="parent" for x in requests.values())==1
+            and set(requests)==set(terminals) and bool(failed)
+            and all(i>parent_only[0][0] for i,_ in failed)
+            and all(i<parent_only[0][0] for i,x in enumerate(provider) if x["event"]=="native.turn.requested"),
+            "Missing parent terminal preceding unmetered child failure")
+    usage=summarize([m])
+    diagnostic=(d/"agent/diagnostic.txt").read_text()
+    tag="RuntimeError: Adapter infrastructure: "
+    require(tag in diagnostic,"Missing typed adapter diagnostic")
+    detail=json.loads(diagnostic.rsplit(tag,1)[1].splitlines()[0])
+    expected={"event":"codex_sdk_fault","reason":"incomplete_parent_dependencies",
+              "requested_turns":len(requests),"metered_turns":len(completed)}
+    require(detail=={"reason":"incomplete_parent_dependencies","diagnostics":[expected]},
+            "Missing exact native dependency rejection")
+
+    session=rows(t/"session.jsonl")
+    instructions=[x for x in session if x.get("event")=="task_instruction"]
+    require(len(instructions)==1 and all(instructions[0].get(k)==v for k,v in
+            {"sha256":plan["task_instruction_sha256"],"version":plan["task_instruction_version"],
+             "harness":"codex-sdk","model":requested,"effort":plan["reasoning_effort"]}.items())
+            and session[-1].get("event")=="harness_end" and session[-1].get("status")=="failed",
+            "Native session instruction or failure differs")
+    def role(x):return x.get("agent","").split(":",1)[0]
+    started=Counter(role(x) for x in session if x.get("event")=="turn" and x.get("status")=="started")
+    ended=Counter(role(x) for x in session if x.get("event")=="turn" and x.get("status")=="completed")
+    require(started==Counter(x["role"] for x in requests.values())
+            and ended==Counter(x["role"] for _,x in completed)
+            and all(x.get("status") in {"started","completed"} for x in session if x.get("event")=="turn"),
+            "Native session turn lifecycle differs")
+    parent_ends=[i for i,x in enumerate(session) if x.get("event")=="turn" and role(x)=="parent" and x.get("status")=="completed"]
+    calls={(x.get("agent"),x.get("id")):x for x in session if x.get("event")=="tool_call"}
+    replies={(x.get("agent"),x.get("id")):x for x in session if x.get("event")=="tool_result"}
+    pending=set(calls)-set(replies)
+    require(len(parent_ends)==1 and set(replies)<=set(calls) and bool(pending)
+            and all(agent and item_id for agent,item_id in calls)
+            and len(calls)==sum(x.get("event")=="tool_call" for x in session)
+            and len(replies)==sum(x.get("event")=="tool_result" for x in session)
+            and all(role(calls[k])=="parent" and calls[k].get("name")=="delegate_specialists" for k in pending)
+            and all(x.get("status")=="completed" for x in replies.values())
+            and all(any(x is calls[k] for x in session[:parent_ends[0]]) for k in pending)
+            and not any(x.get("name")=="submit_follow" for x in session),
+            "No exact pending parent delegation or other tool failure observed")
+    events=rows(e/"query-events.jsonl")
+    dispatch=Counter(x.get("request") for x in events if x.get("event")=="dispatch")
+    begin=Counter(x.get("request") for x in events if x.get("event")=="begin_execute")
+    done=Counter(x.get("request") for x in events if x.get("event")=="completed")
+    require(dispatch==begin==done and all(k and n==1 for k,n in dispatch.items())
+            and len(events)==3*len(dispatch),"MCP failure requires separate diagnosis")
+
+    active={"item":item,"trial":name};mp=job/"private/mcp-evidence"
+    require(load(mp/"active.json")==active==load(mp/"activate.json")
+            and (mp/"result.json").read_bytes()==(e/"result.json").read_bytes(),
+            "MCP case advanced or result changed")
+    active_decision=load(mp/"decision.json")
+    require(active_decision.get("item")==item and active_decision.get("status")=="unanswered"
+            and active_decision.get("submitted_at") is None and active_decision.get("follow") is None,
+            "MCP decision was already accepted")
+    roster_path=job/"private/roster.json";admission_path=mp/"roster-admission.json"
+    roster=load(roster_path)
+    require(sha256(roster_path.read_bytes()).hexdigest()==plan["roster_sha256"]
+            and sha256(admission_path.read_bytes()).hexdigest()==plan["server_roster_admission_sha256"]
+            and roster["cases"][item-1]["sample_id"]==decision["sample_id"],
+            "Original server roster or case identity differs")
+    files=[job/"batch-plan.json",job/"native-job-input.json",roster_path,admission_path,
+           d/"result.json",d/"resources.json",d/"agent/diagnostic.txt",d/"agent/exit-code.txt",d/"agent/task-instruction.json",
+           e/"result.json",m,e/"query-events.jsonl",e/"query-audit.jsonl",d/"artifacts/agent/native-tools.jsonl",
+           t/"session.jsonl",t/"provider.jsonl",t/"native-tools.jsonl",job/"stopped.json",
+           mp/"active.json",mp/"activate.json",mp/"decision.json",mp/"result.json"]
+    later=[p for p in job.glob("case-*__*") if int(p.name.split("__")[0][5:])>item]
+    require(len(later)<=1,"Unexpected subsequent trial directories")
+    nxt=None
+    if later:
+        nxt=later[0];nr=load(nxt/"result.json")
+        require(int(nxt.name.split("__")[0][5:])==item+1 and nr.get("agent_execution") is None
+                and (nr.get("exception_info") or {}).get("exception_type")=="CancelledError"
+                and not (nxt/"artifacts/evidence/provider.jsonl").exists()
+                and not (nxt/"artifacts/evidence/result.json").exists()
+                and not (nxt/"agent/inference.json").exists(),
+                "Successor already ran or pre-Agent cancellation not verified")
+        files.append(nxt/"result.json")
+        for n in ("session.jsonl","native-tools.jsonl","provider.jsonl"):
+            q=job/"private/agent-telemetry"/f"case-{item+1:03d}"/n
+            if q.exists():
+                require(q.stat().st_size==0,"Cancelled successor contains native execution telemetry")
+                files.append(q)
+    chain=prior_jobs(job)
+    for old_job in chain[:-1]:
+        for old in old_job.glob(f"case-{item:03d}__*/artifacts/evidence/provider.jsonl"):
+            require(not rows(old),"This ordinal already consumed an earlier attempt; do not retry twice")
+    retained,lineage,_,invalid=read_verified_prior(chain,roster,Path(plan["configuration"]),current_commit=plan["commit"])
+    require(sorted(retained)==list(range(1,item)) and all(r["status"]=="answered" for r in retained.values())
+            and not invalid,"Accepted prefix is not an exact complete native cohort")
+    # Every previously accepted case satisfied the original complete-dependency
+    # meter condition; the narrow drain fix changes no earlier accepted score.
+    meters=[]
+    by_name={p.name:p for p in chain}
+    for row in lineage:
+        matches=list(by_name[row["job"]].glob(f"case-{row['item']:03d}__*/artifacts/evidence/provider.jsonl"))
+        require(len(matches)==1,"Missing unique accepted native turn meter")
+        meter=matches[0];summary=summarize([meter]);events=rows(meter)
+        require(summary["native_turns_requested"]==summary["native_turns_completed"]
+                and sum(x.get("event")=="native.turn.completed" and x.get("role")=="parent" for x in events)==1,
+                "Accepted prefix contains incomplete or ambiguous parent dependencies")
+        meters.append([row["item"],sha256(meter.read_bytes()).hexdigest()])
+    digest=lambda value:sha256(json.dumps(value,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+    return {"schema":"memebench-reviewed-codex-parent-completion-v1","item":item,"trial":name,
+            "trial_id":result["id"],"reason":CODEX_PARENT_COMPLETION_REASON,
+            "decision":"invalid_infrastructure_diagnostic_retry_once","original_source":plan["commit"],
+            "original_mcp_source":plan.get("mcp_source_commit",plan["commit"]),
+            "roster_sha256":plan["roster_sha256"],"server_roster_admission_sha256":plan["server_roster_admission_sha256"],
+            "configuration":plan["configuration"],"parent_completed":True,
+            "next_trial_cancelled_before_agent":nxt.name if nxt else None,
+            "previous_agent_seconds":elapsed,"reported_usage":usage,
+            "unmetered_specialist_requests":len(failed),"unmetered_specialist_roles":sorted(x["role"] for _,x in failed),
+            "failed_terminal_usage":"not_reported",
+            "retained_cases":len(retained),"retained_lineage_sha256":digest(lineage),
+            "retained_meter_set_sha256":digest(sorted(meters)),
+            "artifact_hashes":{str(f.relative_to(job)):sha256(f.read_bytes()).hexdigest() for f in files}}
+
+
+def verified_codex_parent_completion(job):
+    """Revalidate exact host evidence; never infer or seal the old answer."""
+    job=Path(job).resolve(strict=True)
+    path=job/"private"/CODEX_PARENT_COMPLETION_REVIEW
+    actual=load(path)
+    expected=_codex_parent_completion_evidence(job)
+    require(actual==expected,"Reviewed native Codex parent-completion source evidence changed")
+    return {**actual,"review_sha256":sha256(path.read_bytes()).hexdigest(),
+            "meter_path":str(job/actual["trial"]/"artifacts/evidence/provider.jsonl")}
+
+
+def review_codex_parent_completion(job):
+    """One explicit review of an unsealed native parent-completion fault."""
+    job=Path(job).resolve(strict=True)
+    path=job/"private"/CODEX_PARENT_COMPLETION_REVIEW
+    require(not path.exists(),"Already reviewed")
+    evidence=_codex_parent_completion_evidence(job)
+    atomic_json(path,evidence)
+    return verified_codex_parent_completion(job)
+
+
 if __name__=="__main__":
     import argparse
     p=argparse.ArgumentParser(description=__doc__)
@@ -293,5 +504,9 @@ if __name__=="__main__":
     mode=p.add_mutually_exclusive_group()
     mode.add_argument("--ordinary-status",type=Path,help="Explicit exact historical HTTP429 recovery; affirmative native account receipt required")
     mode.add_argument("--tool-transport",action="store_true",help="Explicit reviewed native MCP fanout ReadError; original provider usage retained")
+    mode.add_argument("--codex-parent-completion",action="store_true",help="Explicit reviewed native Codex parent final before pending specialist completion")
     a=p.parse_args()
-    print(json.dumps(review_tool_transport(a.job) if a.tool_transport else review(a.job,ordinary_status=a.ordinary_status),sort_keys=True))
+    if a.codex_parent_completion: out=review_codex_parent_completion(a.job)
+    elif a.tool_transport: out=review_tool_transport(a.job)
+    else: out=review(a.job,ordinary_status=a.ordinary_status)
+    print(json.dumps(out,sort_keys=True))
