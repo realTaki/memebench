@@ -23,7 +23,7 @@ questions; Modeling defaults to 500. Explicit --size N applies to both;
 the task-specific size options take precedence. Registered Q1/Q2/Q3 arms
 use their own fixed paper cohort and reject conflicting explicit sizes.
 --dry-run --qualify-server-roster admits actual release rosters inside the
-MCP container without starting an Agent (canonical benchmark entries only).
+MCP container without starting an Agent (fresh canonical or registered entries).
 Repeat the normal benchmark entry for a distinct Q4 repetition.
 The jobs share one dedicated MCP container. For the exact reviewed historical
 ZeroShot rate-limit recovery, a new solo queue may additionally specify its
@@ -120,8 +120,8 @@ if ((experiments)); then
     [[ "$seed" == 42 && "$paper" == 1 ]] || die "Registered experiments use their fixed seed-42 paper cohorts"
 fi
 if ((qualify)); then
-    ((dry_run && !experiments)) && [[ -z "$adopt_peer" && -z "$zero_resume" ]] ||
-        die "Server-roster qualification requires --dry-run with fresh canonical benchmark entries"
+    ((dry_run)) && [[ -z "$adopt_peer" && -z "$zero_resume" ]] ||
+        die "Server-roster qualification requires --dry-run with fresh canonical or registered entries"
 fi
 if [[ -n "$zero_resume" ]]; then
     [[ "$adopt_lane" != zero && -f "$zero_resume/batch-plan.json" && "${zero[0]:-}" == "$root/benchmarks/copy_trading_zeroshot/"* ]] ||
@@ -233,6 +233,7 @@ run_lane(){
             label="$(basename "$(dirname "$entry")")/$label"
             entry_args=(--task "$task" --shared "$shared" --examples "$lane_examples")
             ((dry_run==0)) || entry_args+=(--dry-run)
+            ((qualify==0)) || entry_args+=(--qualify-server-roster)
         fi
         git diff --quiet "$run_source" -- "${profile#"$root/"}" "${benchmark#"$root/"}" "tasks/$task/harbor/instruction.md" ||
             { log "STOP $lane source/profile changed before $label"; return 1; }

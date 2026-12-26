@@ -1,6 +1,7 @@
 """Exercise actual shared queue/adoption shell logic with invented local entries.
 No Docker daemon, data release, credentials or model calls.
 """
+import json
 import os
 from pathlib import Path
 import shutil
@@ -13,6 +14,83 @@ SOURCE = Path(__file__).resolve().parents[1] / "_harbor/run_shared.sh"
 
 
 class SharedLauncher(unittest.TestCase):
+    def test_registered_modeling_and_zero_server_roster_qualification(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            launch = root / "tasks/_harbor/run_shared.sh"
+            launch.parent.mkdir(parents=True)
+            shutil.copy2(SOURCE, launch)
+            entry = root / "experiments/Q1-mcp-ablation/no-name-symbol"
+            (entry / "modeling").mkdir(parents=True)
+            for task, count, profile in (
+                ("copy_trading_zeroshot", 200, entry / "config.json"),
+                ("copy_trading_modeling", 500, entry / "modeling/config.json"),
+            ):
+                benchmark = root / "benchmarks" / task / "example/config.json"
+                benchmark.parent.mkdir(parents=True)
+                benchmark.write_text("{}\n")
+                prompt = root / "tasks" / task / "harbor/instruction.md"
+                prompt.parent.mkdir(parents=True)
+                prompt.write_text("invented fixture\n")
+                profile.write_text(json.dumps({"count": count,
+                    "benchmark_config": str(benchmark.relative_to(root))}))
+            script = entry / "run.sh"
+            script.write_text('#!/bin/bash\nset -eu\nprintf "%s\n" "$*" >> "$MOCK_LOG"\n')
+            script.chmod(0o755)
+            mock = root / "bin"
+            mock.mkdir()
+            docker = mock / "docker"
+            docker.write_text('#!/bin/bash\nset -eu\nprintf "%s\n" "$*" >> "$MOCK_DOCKER_LOG"\n')
+            docker.chmod(0o755)
+            subprocess.run(["git", "init", "-q", str(root)], check=True)
+            subprocess.run(["git", "-C", str(root), "add", "."], check=True)
+            subprocess.run(["git", "-C", str(root), "-c", "user.name=fixture",
+                            "-c", "user.email=fixture@example.invalid", "commit", "-qm", "fixture"], check=True)
+            log = root / "calls.log"
+            docker_log = root / "docker.log"
+            env = dict(os.environ, PATH=str(mock) + ":" + os.environ["PATH"],
+                       MOCK_LOG=str(log), MOCK_DOCKER_LOG=str(docker_log))
+            common = ["--shared", str(root), "--examples", str(root),
+                      "--zero", str(entry), "--modeling", str(entry),
+                      "--seed", "42", "--zero-size", "200", "--modeling-size", "500",
+                      "--paper-sample"]
+            # Qualification is forbidden without dry-run, including registered arms.
+            self.assertNotEqual(subprocess.run([str(launch), "--jobs-dir", str(root / "invalid"),
+                                                *common, "--qualify-server-roster"],
+                                               env=env, capture_output=True).returncode, 0)
+            self.assertFalse(log.exists())
+            # Regular dry-run must not accidentally start the server-only qualifier.
+            dry = root / "dry"
+            subprocess.run([str(launch), "--jobs-dir", str(dry), *common, "--dry-run"],
+                           env=env, check=True, timeout=10)
+            self.assertEqual(len(log.read_text().splitlines()), 2)
+            self.assertTrue(all("--dry-run" in line and "--qualify-server-roster" not in line
+                                for line in log.read_text().splitlines()))
+            self.assertFalse(docker_log.exists())
+            log.unlink()
+            qualified = root / "qualified"
+            subprocess.run([str(launch), "--jobs-dir", str(qualified), *common, "--dry-run",
+                            "--qualify-server-roster"], env=env, check=True, timeout=10)
+            lines = log.read_text().splitlines()
+            self.assertEqual(len(lines), 2)
+            self.assertTrue(all("--dry-run" in l and "--qualify-server-roster" in l for l in lines))
+            self.assertTrue(any("--task copy_trading_zeroshot" in l for l in lines))
+            self.assertTrue(any("--task copy_trading_modeling" in l for l in lines))
+            shared = (qualified / "status.log").read_text().split("shared=", 1)[1].split()[0]
+            self.assertEqual(docker_log.read_text().splitlines(),
+                             [f"rm -f {shared}", f"network rm {shared}-anchor"])
+            self.assertIn("END zero=0 modeling=0", (qualified / "status.log").read_text())
+            # Explicit size mismatches do not reach the registered launcher.
+            log.unlink()
+            bad = root / "wrong-size"
+            mismatch = common.copy()
+            mismatch[mismatch.index("--modeling-size") + 1] = "200"
+            self.assertNotEqual(subprocess.run([str(launch), "--jobs-dir", str(bad), *mismatch,
+                                                "--dry-run", "--qualify-server-roster"],
+                                               env=env, timeout=10).returncode, 0)
+            self.assertFalse(any("--task copy_trading_modeling" in l
+                                 for l in log.read_text().splitlines()))
+
     def test_single_lane_then_adopt_peer(self):
         self.check_adoption("modeling", "zero")
 
