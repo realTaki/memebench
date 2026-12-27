@@ -461,7 +461,7 @@ class ReviewedToolTransportTests(unittest.TestCase):
 
     def test_independently_replayed_nonempty_pages_and_initial_lineage(self):
         from tasks._harbor.provider_recovery import (review_tool_transport,verified_replayed_transport,
-            verify_replayed_transport_lineage,READONLY_PAGE_REPLAY)
+            verify_replayed_transport_lineage,READONLY_PAGE_REPLAY,READONLY_REPLAY_EXECUTOR)
         with TemporaryDirectory() as root:
             job,t,r,record,pages=self.replayed_pages_fixture(root)
             with self.assertRaises(ValueError):review_tool_transport(job) # no exact replay proof
@@ -469,6 +469,8 @@ class ReviewedToolTransportTests(unittest.TestCase):
                 review_tool_transport(job,page_replay=(job,job))
                 verified,page=verified_replayed_transport(job)
                 self.assertEqual((verified["item"],page["queries"]),(4,2))
+                self.assertEqual(len(page["executor_sha256"]),64)
+                self.assertTrue((job/"private"/READONLY_REPLAY_EXECUTOR).is_file())
                 review=load(job/"private/reviewed-infrastructure.json")["reviewed"][0]
                 self.assertEqual((review["verified_replayed_query_audits"],review["completed_during_child_shutdown_readonly_calls"]),(2,2))
                 chain={"prior_jobs":[str(job)],"retained":[1,2,3],"missing":list(range(4,11)),
@@ -479,7 +481,26 @@ class ReviewedToolTransportTests(unittest.TestCase):
                     with self.assertRaises(ValueError):verify_replayed_transport_lineage(job,{**chain,k:chain[k][1:]},verified)
                 proof=job/"private"/READONLY_PAGE_REPLAY
                 altered={**load(proof),"first_buy_block_id":456};put(proof,altered)
-                with self.assertRaisesRegex(ValueError,"replay receipt differs"):verified_replayed_transport(job)
+                with self.assertRaisesRegex(ValueError,"page replay|replay receipt differs|page proof"):verified_replayed_transport(job)
+
+    def test_configured_replayer_subprocess_fails_closed(self):
+        import os,sys,subprocess
+        from unittest.mock import patch
+        from tasks._harbor.provider_recovery import _page_replay_result
+        parent={"pins":{"mcp":"1.30.0","pyarrow":"26.0.1"},"packages":{"mcp":"2.4.1","pyarrow":"27.0.0"},
+                "requirements_mcp_sha256":"r","mcp_dockerfile_sha256":"d"}
+        child={**parent,"packages":{"mcp":"1.30.0","pyarrow":"26.0.1"}}
+        with patch("tasks._harbor.provider_recovery._replay_runtime",return_value=parent),patch.dict(
+                os.environ,{"MEME_READONLY_REPLAY_PYTHON":sys.executable}),patch(
+                "tasks._harbor.provider_recovery.subprocess.check_output") as run:
+            run.return_value=json.dumps({"proof":{"fixture":True},"runtime":child})
+            self.assertEqual(_page_replay_result(".",".",".")["proof"],{"fixture":True})
+            self.assertEqual(run.call_args.args[0][0],sys.executable)
+            for wrong in ({**child,"packages":parent["packages"]},{**child,"requirements_mcp_sha256":"wrong"}):
+                run.return_value=json.dumps({"proof":{"fixture":True},"runtime":wrong})
+                with self.assertRaises(ValueError):_page_replay_result(".",".",".")
+            run.side_effect=subprocess.CalledProcessError(1,["replay"])
+            with self.assertRaises(subprocess.CalledProcessError):_page_replay_result(".",".",".")
 
     def test_replayed_pages_fail_closed_on_nonexact_audit_or_trace(self):
         from tasks._harbor.provider_recovery import review_tool_transport
