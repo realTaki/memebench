@@ -82,7 +82,7 @@ def reviewed_same_source_transport(root, original, current, mcp_source, canonica
     except subprocess.CalledProcessError:
         return False
 
-def _readonly_undelivered_fanout(session, query_events, provider, *, child_finished=None, query_audit=()):
+def _readonly_undelivered_fanout(session, query_events, provider, *, child_finished=None, query_audit=(), replayed_audits=()):
     """Only a final undelivered read-only batch, not a partially executed submit.
 
     Earlier read-only calls must have exactly one matching completed evaluator
@@ -135,15 +135,26 @@ def _readonly_undelivered_fanout(session, query_events, provider, *, child_finis
     late_calls=set()
     after_failure=set()
     empty_audits=Counter()
+    replay_audits=Counter()
     first_pending=min(_instant(x["at"]) for x in pending)
     failed_at=_instant(session[-1]["at"])
     cutoff=failed_at if child_finished is None else _instant(child_finished)
-    require(failed_at<=cutoff and (child_finished is not None or not query_audit),
+    require(failed_at<=cutoff and (child_finished is not None or not query_audit)
+            and (not replayed_audits or list(replayed_audits)==list(query_audit)),
             "Unexpected post-failure tool output or child completion")
     # The only newly admitted audit is an exact zero-row replies query. It
     # produces no artifact or market data; a nonempty/file-backed result is
     # never a continuation receipt for this fault class.
     for a in query_audit:
+        if replayed_audits:
+            require(set(a)=={"tool","arguments","rows","count","bytes","sha256","next_offset"}
+                    and a["tool"] in ("token_replies","token_history") and isinstance(a["arguments"],dict)
+                    and all(type(a[k]) is int and a[k]>0 for k in ("rows","count","bytes"))
+                    and a["rows"]<=a["count"] and re.fullmatch(r"[a-f0-9]{64}",a["sha256"]) is not None
+                    and a["sha256"]!=sha256(b"").hexdigest(),
+                    "Unexpected or non-reproducible nonempty query audit")
+            replay_audits[key(a["tool"],a["arguments"])]+=1
+            continue
         require(set(a)=={"tool","arguments","rows","count","bytes","sha256","next_offset"}
                 and a["tool"]=="token_replies" and isinstance(a["arguments"],dict)
                 and all(type(a[k]) is int and a[k]==0 for k in ("rows","count","bytes"))
@@ -181,6 +192,10 @@ def _readonly_undelivered_fanout(session, query_events, provider, *, child_finis
             require(empty_audits[k]==1 and events[2]["phase"]=="serialize",
                     "Duplicate or non-serialized zero-row audit")
             empty_audits[k]-=1
+        if replay_audits[k]:
+            require(replay_audits[k]==1 and events[0]["role"]=="coin" and events[2]["phase"]=="serialize",
+                    "Ambiguous, wrong-role or non-serialized replayed audit")
+            replay_audits[k]-=1
     expected=Counter(key(calls[i]["name"],json.loads(calls[i]["args"])) for i in results)
     require(completed==expected,"Earlier read-only native results and evaluator dispatches differ")
     # A later request cannot accidentally be counted as an earlier one: bind
@@ -194,12 +209,13 @@ def _readonly_undelivered_fanout(session, query_events, provider, *, child_finis
         require(len(candidates)==1,"Ambiguous or unmatched read-only result timing")
         outstanding[k].remove(candidates[0])
     require(all(not x for x in outstanding.values()),"Unmatched read-only result")
-    require(not any(empty_audits.values()),"Unmatched zero-row query audit")
+    require(not any(empty_audits.values()) and not any(replay_audits.values()),"Unmatched read-only query audit")
     receipt={"completed_readonly_calls":len(results),"undelivered_readonly_calls":len(pending)}
     # Preserve the exact old fully undispatched review receipt format.
     if late_calls:receipt["completed_but_undelivered_readonly_calls"]=len(late_calls)
     if after_failure:receipt["completed_during_child_shutdown_readonly_calls"]=len(after_failure)
-    if query_audit:receipt["verified_zero_row_query_audits"]=len(query_audit)
+    if replayed_audits:receipt["verified_replayed_query_audits"]=len(replayed_audits)
+    elif query_audit:receipt["verified_zero_row_query_audits"]=len(query_audit)
     return receipt
 
 
@@ -403,6 +419,78 @@ def previous_transport_recovery(job, plan):
             "prior_resume_sha256":sha256((job/"private/resume.json").read_bytes()).hexdigest()}
 
 
+READONLY_PAGE_REPLAY="reviewed-readonly-page-replay.json"
+
+def reproduce_undelivered_pages(job, shared, examples):
+    """Independently reproduce the original read-only page audit, not its
+    model response. Only deterministic non-image replies/history pages are
+    admitted, from the exact originally issued V1 case and projection.
+    """
+    from tempfile import TemporaryDirectory
+    from tasks.copy_trading_zeroshot import CopyTrading
+    from tasks.copy_trading_zeroshot.harbor_batch import load_case
+    from tasks.copy_trading_zeroshot.release import verify_files
+    from tasks.copy_trading_zeroshot.evaluation_identity import evaluator_identity
+    from tasks.copy_trading_zeroshot.mcp.server import _check_output, FILE_TOOLS, InputValidator, INPUT_FORMATS
+    from tasks.copy_trading_zeroshot.agent.contract import bind_role_tools
+    from tasks.copy_trading_zeroshot.mcp.evidence_projection import mask_page, projection_sha256
+    from tasks.copy_trading_zeroshot.mcp.query_artifacts import materialize
+    job=Path(job).resolve(strict=True);shared=Path(shared).resolve(strict=True);examples=Path(examples).resolve(strict=True)
+    plan=load(job/"batch-plan.json");name=load(job/"stopped.json")["trial"]
+    require(re.fullmatch(r"case-\d+__[a-zA-Z0-9]+",name) is not None
+            and len(prior_jobs(job))==1 and plan.get("agent_source_commit")==plan.get("commit")
+            and plan.get("roster_origin")=="mcp-server" and plan.get("agent_image_ref")
+            and plan.get("evidence_projection_sha256")==projection_sha256(),
+            "Only an initial source-addressed independent case with its exact projection may replay these pages")
+    directory=job/name;evidence=directory/"artifacts/evidence"
+    record=load(evidence/"result.json");trial=load(directory/"result.json");item=record["item"]
+    require(record.get("status")=="unanswered" and record.get("follow") is None
+            and record.get("submitted_at") is None and trial.get("verifier_result") is None
+            and not (directory/"agent/inference.json").exists(),
+            "A submitted or scored case cannot be a page-replay recovery")
+    telemetry=job/"private/agent-telemetry"/f"case-{item:03d}"
+    audit=rows(evidence/"query-audit.jsonl")
+    require(bool(audit),"No original read-only page audit to reproduce")
+    _readonly_undelivered_fanout(rows(telemetry/"session.jsonl"),rows(evidence/"query-events.jsonl"),
+        rows(evidence/"provider.jsonl"),child_finished=trial["agent_execution"]["finished_at"],
+        query_audit=audit,replayed_audits=audit)
+    root=Path(__file__).resolve().parents[2];source=plan["commit"]
+    identity=evaluator_identity(root=root,commit=source)
+    require(identity==evaluator_identity(root=root,commit="HEAD")
+            and all((root/p).read_bytes()==subprocess.check_output(["git","show",f"{source}:{p}"],cwd=root)
+                    for p in identity),"Live read-only evaluator is not the originally pinned raw source")
+    require(verify_files(shared,examples)==1,"Exact original V1 task release required")
+    task=CopyTrading.from_dataset(shared,task_dataset=examples)
+    sample,roster=load_case(task,job/"private/roster.json",plan["roster_sha256"],item)
+    require(sample["sample_id"]==record["sample_id"] and record["release"]==roster["release"],
+            "Replayed page's issued sample or release differs")
+    tools=bind_role_tools("coin",task.run_with_tool(lambda **kw:kw["tools"],sample,role="coin"),allow_reply_text=True)
+    specs={s["name"]:s for s in tools.tool_schemas}
+    with TemporaryDirectory(prefix="memebench-readonly-page-replay-") as td:
+        out=Path(td);audit_path=out/"audit.jsonl"
+        for original in audit:
+            name=original["tool"];args=original["arguments"]
+            require(name in FILE_TOOLS and name in specs and not list(
+                InputValidator(specs[name]["input_schema"],format_checker=INPUT_FORMATS).iter_errors(args)),
+                "Replayed read-only page does not match original role schema")
+            page=tools(name,**args);_check_output(page)
+            page=mask_page(plan["evidence_projection"],name,page,allow_reply_text=True)
+            output=materialize(out,audit_path,name,args,page)
+            generated=rows(audit_path)[-1];data=(out/Path(output["path"]).name).read_bytes()
+            require(generated==original and len(data)==original["bytes"] and sha256(data).hexdigest()==original["sha256"],
+                    "Independent read-only page replay differs from the original audited bytes")
+        require(rows(audit_path)==audit,"Replayed page audit order differs")
+    return {"schema":"memebench-offline-query-audit-replay-v1","source":source,
+            "evaluator_identity_sha256":sha256(json.dumps(identity,sort_keys=True,separators=(",",":")).encode()).hexdigest(),
+            "shared":str(shared),"examples":str(examples),"dataset":roster["dataset"],
+            "item":item,"trial_id":trial["id"],"sample_id":sample["sample_id"],"role":"coin",
+            "first_buy_timestamp":str(sample["first_buy_timestamp"]),"first_buy_block_id":sample["first_buy_block_id"],
+            "projection":plan["evidence_projection"],"projection_sha256":plan["evidence_projection_sha256"],
+            "roster_sha256":plan["roster_sha256"],"original_query_audit_sha256":sha256((evidence/"query-audit.jsonl").read_bytes()).hexdigest(),
+            "original_query_events_sha256":sha256((evidence/"query-events.jsonl").read_bytes()).hexdigest(),
+            "original_session_sha256":sha256((telemetry/"session.jsonl").read_bytes()).hexdigest(),"queries":audit}
+
+
 def _tool_transport_evidence(job, directory, trial, record):
     """The observed typed pre-dispatch MCP fanout failure, without a failed provider terminal."""
     plan=load(job/"batch-plan.json")
@@ -445,6 +533,7 @@ def _tool_transport_evidence(job, directory, trial, record):
             "Task instruction receipt differs")
     source_addressed=bool(plan.get("agent_image_ref"))
     continued=None
+    replayed=None
     if source_addressed:
         fingerprint=plan.get("agent_source_sha256","")
         if plan.get("agent_source_commit")!=plan.get("commit"):
@@ -478,7 +567,14 @@ def _tool_transport_evidence(job, directory, trial, record):
             and session[-1].get("event")=="harness_end" and session[-1].get("status")=="failed",
             "Missing matching native tool fanout without tool results")
     audit=rows(evidence/"query-audit.jsonl")
-    require((source_addressed or not rows(evidence/"query-events.jsonl")) and (continued is not None or not audit)
+    replay_path=job/"private"/READONLY_PAGE_REPLAY
+    if replay_path.is_file():
+        require(source_addressed and continued is None and bool(audit),"Unexpected read-only page replay receipt")
+        prior_replay=load(replay_path)
+        require(prior_replay==reproduce_undelivered_pages(job,prior_replay["shared"],prior_replay["examples"]),
+                "Exact independent read-only page replay receipt differs")
+        replayed={"sha256":sha256(replay_path.read_bytes()).hexdigest(),"queries":len(audit)}
+    require((source_addressed or not rows(evidence/"query-events.jsonl")) and (continued is not None or replayed is not None or not audit)
             and not rows(telemetry/"native-tools.jsonl")
             and (telemetry/"provider.jsonl").read_bytes()==meter.read_bytes(),
             "Tool dispatch, local execution, or provider telemetry differs")
@@ -498,7 +594,8 @@ def _tool_transport_evidence(job, directory, trial, record):
             and usage["missing_terminal_responses"]==0,
             "Original native provider completion/usage was not fully observed")
     fanout=_readonly_undelivered_fanout(session,rows(evidence/"query-events.jsonl"),provider,
-        **({"child_finished":phase["finished_at"],"query_audit":audit} if continued else {})) if source_addressed else {}
+        **({"child_finished":phase["finished_at"],"query_audit":audit,
+           "replayed_audits":audit if replayed else ()} if continued or replayed else {})) if source_addressed else {}
     if source_addressed:
         require((job/"private/mcp-evidence/result.json").read_bytes()==(evidence/"result.json").read_bytes(),
                 "Original current MCP result differs")
@@ -516,7 +613,7 @@ def _tool_transport_evidence(job, directory, trial, record):
            job/"stopped.json",job/"private/mcp-evidence/active.json",job/"private/mcp-evidence/activate.json"]
     if source_addressed:
         files.extend((job/"private/mcp-evidence/result.json",job/"private/mcp-evidence/roster-admission.json",job/"private/roster.json"))
-    if continued:
+    if continued or replayed:
         decision=job/"private/mcp-evidence/decision.json"
         sealed=load(decision)
         require(sealed.get("status")=="unanswered" and sealed.get("follow") is None
@@ -526,7 +623,9 @@ def _tool_transport_evidence(job, directory, trial, record):
                 and not any(p.is_file() for p in (job/"private/query-files").rglob("*"))
                 and not any(p.is_file() for p in (telemetry/"session-files").rglob("*")),
                 "Abandoned case contains a decision, query file or local artifact")
-        files.extend((decision,job/"private/resume.json"))
+        files.append(decision)
+        if continued:files.append(job/"private/resume.json")
+        if replayed:files.append(replay_path)
     if later:
         nxt=later[0];r=load(nxt/"result.json");next_telemetry=job/"private/agent-telemetry"/f"case-{item+1:03d}"
         empty_pre_agent=(source_addressed and r.get("exception_info") is None
@@ -540,13 +639,13 @@ def _tool_transport_evidence(job, directory, trial, record):
         successor_tools=nxt/"artifacts/agent/native-tools.jsonl"
         allowed_cancelled_files={"result.json","config.json","trial.log","exception.txt","artifacts/manifest.json",
                                  "artifacts/evidence/provider.jsonl","artifacts/agent/native-tools.jsonl"}
-        empty_cancelled=(continued is not None and (r.get("exception_info") or {}).get("exception_type")=="CancelledError"
+        empty_cancelled=((continued is not None or replayed is not None) and (r.get("exception_info") or {}).get("exception_type")=="CancelledError"
                          and all(r.get(k) is None for k in ("agent_setup","agent_result","verifier_result","verifier","step_results"))
                          and all(not p.exists() or p.stat().st_size==0 for p in (successor_provider,successor_tools))
                          and {str(p.relative_to(nxt)) for p in nxt.rglob("*") if p.is_file()}<=allowed_cancelled_files)
         require(int(nxt.name.split("__")[0][5:])==item+1 and r.get("agent_execution") is None
                 and ((r.get("exception_info") or {}).get("exception_type")=="CancelledError" or empty_pre_agent)
-                and (continued is None or empty_cancelled or empty_pre_agent)
+                and (continued is None and replayed is None or empty_cancelled or empty_pre_agent)
                 and (not successor_provider.exists() or empty_cancelled)
                 and not (nxt/"artifacts/evidence/result.json").exists(),
                 "Successor already ran or pre-Agent cancellation not verified")
@@ -565,6 +664,7 @@ def _tool_transport_evidence(job, directory, trial, record):
             "decision":"invalid_infrastructure_diagnostic_retry_once","actual_provider_requests":len(http),
             "next_trial_cancelled_before_agent":nxt.name if nxt else None,
             "reported_usage":usage,**fanout,**({"previous_transport_recovery":continued} if continued else {}),
+            **({"verified_readonly_page_replay":replayed} if replayed else {}),
             "artifact_hashes":{str(f.relative_to(job)):sha256(f.read_bytes()).hexdigest() for f in files}},elapsed,meter
 
 
@@ -577,7 +677,7 @@ def reviewed_tool_transport_failure(job,directory,trial,record,review,path):
             "meter_path":str(meter)}
 
 
-def review_tool_transport(job):
+def review_tool_transport(job, *, page_replay=None):
     """Explicitly admit only a hash-bound, unsealed tool-transport fault for one retry."""
     job=Path(job).resolve(strict=True)
     path=job/"private/reviewed-infrastructure.json"
@@ -587,6 +687,11 @@ def review_tool_transport(job):
     directory=job/name
     result=load(directory/"result.json")
     record=load(directory/"artifacts/evidence/result.json")
+    if page_replay is not None:
+        replay_path=job/"private"/READONLY_PAGE_REPLAY
+        require(not replay_path.exists(),"Read-only page replay already recorded")
+        replay=reproduce_undelivered_pages(job,*page_replay)
+        atomic_json(replay_path,replay)
     reviewed,_,_=_tool_transport_evidence(job,directory,result,record)
     atomic_json(path,{"schema":"memebench-reviewed-infrastructure-v1","reviewed":[reviewed]})
     return {"item":reviewed["item"],"review_sha256":sha256(path.read_bytes()).hexdigest(),
@@ -609,6 +714,37 @@ def verified_continued_transport(job):
     require(not (job/"private/tool-transport-recovery-dispatched.json").exists(),
             "Continuation recovery already dispatched")
     return verified_review,review["previous_transport_recovery"]
+
+
+def verified_replayed_transport(job):
+    """Verify a first distinct failure with actual independently reproduced
+    undelivered read-only page bytes, not a generic nonzero output exception."""
+    job=Path(job).resolve(strict=True);path=job/"private/reviewed-infrastructure.json"
+    doc=load(path)
+    require(doc.get("schema")=="memebench-reviewed-infrastructure-v1" and len(doc.get("reviewed",[]))==1,
+            "Missing unique read-only page replay review")
+    review=doc["reviewed"][0]
+    require(review.get("verified_readonly_page_replay") is not None and review.get("previous_transport_recovery") is None
+            and re.fullmatch(r"case-\d+__[a-zA-Z0-9]+",review.get("trial","")) is not None,
+            "Not an exact initial read-only page replay recovery")
+    directory=job/review["trial"]
+    verified_review=reviewed_tool_transport_failure(job,directory,load(directory/"result.json"),
+        load(directory/"artifacts/evidence/result.json"),review,path)
+    require(not (job/"private/tool-transport-recovery-dispatched.json").exists(),
+            "Read-only page recovery already dispatched")
+    return verified_review,review["verified_readonly_page_replay"]
+
+
+def verify_replayed_transport_lineage(job, resume, review):
+    """First reviewed recovery must retain every independently verified
+    already answered ordinal and only the exact remaining tail."""
+    job=Path(job).resolve(strict=True);current=resume["retained"];lineage=resume["execution_lineage"]
+    require(resume["prior_jobs"]==[str(job)] and resume["invalidated_infrastructure_attempts"]==[review]
+            and current==list(range(1,review["item"]))
+            and resume["missing"]==list(range(review["item"],load(job/"batch-plan.json")["size"]+1))
+            and [x["item"] for x in lineage]==current and all(x["job"]==job.name for x in lineage),
+            "Verified initial read-only page recovery changes accepted lineage or missing boundary")
+    return sha256(json.dumps(lineage,sort_keys=True,separators=(",",":")).encode()).hexdigest()
 
 
 def verify_continued_transport_lineage(job, resume, review, predecessor):
@@ -878,8 +1014,11 @@ if __name__=="__main__":
     mode.add_argument("--ordinary-status",type=Path,help="Explicit exact historical HTTP429 recovery; affirmative native account receipt required")
     mode.add_argument("--tool-transport",action="store_true",help="Explicit reviewed native MCP fanout ReadError; original provider usage retained")
     mode.add_argument("--codex-parent-completion",action="store_true",help="Explicit reviewed native Codex parent final before pending specialist completion")
+    p.add_argument("--replay-undelivered-pages",nargs=2,type=Path,metavar=("SHARED","EXAMPLES"),
+                   help="With --tool-transport only: independently reproduce exact read-only page audit against pinned data")
     a=p.parse_args()
+    if a.replay_undelivered_pages and not a.tool_transport:p.error("Page audit replay requires explicit --tool-transport")
     if a.codex_parent_completion: out=review_codex_parent_completion(a.job)
-    elif a.tool_transport: out=review_tool_transport(a.job)
+    elif a.tool_transport: out=review_tool_transport(a.job,page_replay=a.replay_undelivered_pages)
     else: out=review(a.job,ordinary_status=a.ordinary_status)
     print(json.dumps(out,sort_keys=True))

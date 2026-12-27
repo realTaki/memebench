@@ -26,7 +26,8 @@ use their own fixed paper cohort and reject conflicting explicit sizes.
 MCP container without starting an Agent (fresh canonical or registered entries).
 Repeat the normal benchmark entry for a distinct Q4 repetition.
 The jobs share one dedicated MCP container. For an exact reviewed historical
-ZeroShot rate-limit recovery or a distinct second read-only transport fault
+ZeroShot rate-limit recovery, an exactly replayed undelivered read-only page,
+or a distinct second read-only transport fault
 after the original coordinator ended, a new solo queue may specify its
 qualified --shared-image-source while no peer is available.
 
@@ -156,8 +157,18 @@ if (job/"private/provider-infrastructure-review.json").is_file():
         or not source_equivalence(ORIGINAL_SOURCE,source,sys.argv[3]+"/config.json")):
         raise SystemExit("Exact reviewed historical solo recovery image proof missing")
 else:
-    from tasks._harbor.provider_recovery import verified_continued_transport, reviewed_same_source_transport
-    verified_continued_transport(job)
+    from tasks._harbor.provider_recovery import READONLY_PAGE_REPLAY, verified_continued_transport, reviewed_same_source_transport
+    if (job/"private"/READONLY_PAGE_REPLAY).is_file():
+        # The ordinary Harbor environment owns PyArrow and the exact input
+        # validators; this host-side proof makes no model or network request.
+        import shlex,shutil
+        command=shlex.split(Path(shutil.which("harbor")).open().readline().removeprefix("#!").strip())
+        if not command or "python" not in command[-1]:
+            raise SystemExit("Harbor's Python entry point is required for exact page replay")
+        subprocess.run([*command,"-c","import sys;from tasks._harbor.provider_recovery import verified_replayed_transport;verified_replayed_transport(sys.argv[1])",
+                        str(job)],check=True)
+    else:
+        verified_continued_transport(job)
     plan=json.loads((job/"batch-plan.json").read_text())
     canonical=subprocess.check_output(["git","rev-parse","origin/main"],text=True).strip()
     if (sys.argv[2]!=plan["mcp_source_commit"] or plan["configuration"]!=sys.argv[3]+"/config.json"

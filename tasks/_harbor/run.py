@@ -280,6 +280,15 @@ if zero:
                     continued={"predecessor":predecessor,"retained_lineage_sha256":lineage_sha}
                 elif len(reviews)==1:
                     review=reviews[0]
+                    from tasks._harbor.provider_recovery import READONLY_PAGE_REPLAY
+                    if (previous/"private"/READONLY_PAGE_REPLAY).is_file():
+                        from tasks._harbor.provider_recovery import verify_replayed_transport_lineage
+                        checked,page_replay=json.loads(subprocess.check_output([*evaluator,"-c",
+                            "import json,sys;from tasks._harbor.provider_recovery import verified_replayed_transport;"
+                            "print(json.dumps(verified_replayed_transport(sys.argv[1])))",str(previous)],cwd=ROOT,text=True))
+                        if review!=checked:raise SystemExit("Read-only page replay review changed")
+                        lineage_sha=verify_replayed_transport_lineage(previous,resume_plan,review)
+                        continued={"verified_readonly_page_replay":page_replay,"retained_lineage_sha256":lineage_sha}
                 else:
                     raise SystemExit("Expected one reviewed fault or one distinct reviewed continuation")
                 if historical_recovery or a.recover_provider_failed:
@@ -616,8 +625,11 @@ if server_owned:
         receipt=verify_new_transport_mcp(running,transport_recovery["resources"],
             env["MEME_SHARED_MCP_JOB_ROOT"],cgroup_limits(running["State"]["Pid"]))
         receipt.update(roster_sha256=env["MEME_ROSTER_SHA256"],server_roster_admission_sha256=env["MEME_SERVER_ROSTER_ADMISSION_SHA256"],
-            retained_lineage_sha256=transport_recovery["continued"]["retained_lineage_sha256"],
-            previous_transport_recovery=transport_recovery["continued"]["predecessor"])
+            retained_lineage_sha256=transport_recovery["continued"]["retained_lineage_sha256"])
+        if "predecessor" in transport_recovery["continued"]:
+            receipt["previous_transport_recovery"]=transport_recovery["continued"]["predecessor"]
+        else:
+            receipt["verified_readonly_page_replay"]=transport_recovery["continued"]["verified_readonly_page_replay"]
         receipt_path=Path(env["MEME_JOB_EVIDENCE"])/"transport-recovery-admission.json"
         receipt_path.write_text(json.dumps(receipt,sort_keys=True,separators=(",",":"))+"\n")
         transport_recovery["continued"]["new_mcp_container_id"]=receipt["new_mcp"]["container_id"]
