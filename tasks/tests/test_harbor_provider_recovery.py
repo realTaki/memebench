@@ -289,6 +289,128 @@ class ReviewedToolTransportTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"sealed"):
                 reviewed_infrastructure(job,trial,result,{**record,"status":"submitted","follow":True})
 
+    def continued_fixture(self, root):
+        from hashlib import sha256
+        from tasks._harbor.provider_recovery import review_tool_transport
+        from tasks.copy_trading_zeroshot.harbor_batch import reviewed_infrastructure
+        root=Path(root);parent=root/"original";parent.mkdir();job=root/"resumed";job.mkdir()
+        old,t0,r0,record0=self.source_addressed_fixture(parent)
+        p0=load(old/"batch-plan.json")
+        p0.update(size=10,seed=42,configuration="benchmark/config.json",mcp_source_commit="mcp",queue_sha256="queue")
+        put(old/"batch-plan.json",p0)
+        resources=load(t0/"resources.json")
+        resources["mcp-server"].update(image_id="sha256:"+"c"*64,container_id="d"*64)
+        put(t0/"resources.json",resources)
+        review_tool_transport(old)
+        invalid=reviewed_infrastructure(old,t0,r0,record0)
+        _,t,r,record=self.source_addressed_fixture(job)
+        t.rename(job/"case-008__fixture");t=job/"case-008__fixture"
+        (job/"case-005__cancelled").rename(job/"case-009__cancelled")
+        telemetry=job/"private/agent-telemetry"
+        (telemetry/"case-004").rename(telemetry/"case-008")
+        (telemetry/"case-005").rename(telemetry/"case-009")
+        p={**p0,"commit":"continuation","transport_recovery_original_job":old.name,
+           "transport_recovery_review_sha256":invalid["review_sha256"],
+           "transport_recovery_mcp_source":p0["mcp_source_commit"],
+           "transport_recovery_mcp_image_id":resources["mcp-server"]["image_id"],
+           "transport_recovery_mcp_container_id":resources["mcp-server"]["container_id"]}
+        put(job/"batch-plan.json",p);put(t/"resources.json",resources)
+        lineage=[{"item":i,"job":old.name,"status":"answered"} for i in range(1,4)]
+        put(job/"private/resume.json",{"prior_jobs":[str(old)],"retained":[1,2,3],"missing":list(range(4,11)),
+            "execution_lineage":lineage,"invalidated_infrastructure_attempts":[invalid]})
+        put(old/"private/tool-transport-recovery-dispatched.json",
+            {"job":str(job),"agent_source_commit":p["agent_source_commit"],"agent_image_id":p["agent_image_id"],
+             "plan_sha256":sha256((job/"batch-plan.json").read_bytes()).hexdigest(),"review_sha256":invalid["review_sha256"]})
+        record.update(item=8,sample_id="fixture",release="release")
+        for x in (t/"artifacts/evidence/result.json",job/"private/mcp-evidence/result.json",job/"private/mcp-evidence/decision.json"):
+            put(x,record)
+        for x in ("active.json","activate.json"):put(job/"private/mcp-evidence"/x,{"item":8,"trial":t.name})
+        put(job/"stopped.json",{"trial":t.name,"error":"RuntimeError","provider_status":[],"model_mismatch":False})
+        r["agent_execution"]["finished_at"]="2026-01-01T00:00:07Z";put(t/"result.json",r)
+        q,events=self.completed_undelivered_dispatch(t)
+        events[-1]["at"]="2026-01-01T00:00:06.200Z"
+        events.extend([
+            {"request":"shutdown","event":"dispatch","role":"coin","tool":"token_replies","arguments":{},"at":"2026-01-01T00:00:06.250Z"},
+            {"request":"shutdown","event":"begin_execute","role":"coin","tool":"token_replies","at":"2026-01-01T00:00:06.260Z"},
+            {"request":"shutdown","event":"completed","role":"coin","tool":"token_replies","phase":"serialize","at":"2026-01-01T00:00:06.300Z"}])
+        q.write_text("".join(json.dumps(x)+"\n" for x in events))
+        audit={"tool":"token_replies","arguments":{},"rows":0,"count":0,"bytes":0,"sha256":sha256(b"").hexdigest(),"next_offset":None}
+        put(t/"artifacts/evidence/query-audit.jsonl",audit)
+        nxt=job/"case-009__cancelled"
+        put(nxt/"result.json",{"id":"cancelled","agent_execution":None,"exception_info":{"exception_type":"CancelledError"}})
+        for rel in ("artifacts/evidence/provider.jsonl","artifacts/agent/native-tools.jsonl"):
+            x=nxt/rel;x.parent.mkdir(parents=True,exist_ok=True);x.write_text("")
+        return job,t,r,record,old
+
+    def test_distinct_continuation_shutdown_and_zero_audit(self):
+        from tasks._harbor.provider_recovery import review_tool_transport, verified_continued_transport, verify_continued_transport_lineage
+        with TemporaryDirectory() as root:
+            job,trial,result,record,old=self.continued_fixture(root)
+            review_tool_transport(job)
+            receipt=load(job/"private/reviewed-infrastructure.json")["reviewed"][0]
+            self.assertEqual((receipt["completed_readonly_calls"],receipt["undelivered_readonly_calls"],
+                receipt["completed_during_child_shutdown_readonly_calls"],receipt["verified_zero_row_query_audits"]),(1,2,2,1))
+            review,predecessor=verified_continued_transport(job)
+            self.assertEqual((review["item"],predecessor["item"]),(8,4))
+            old_resume=load(job/"private/resume.json")
+            new={"prior_jobs":[str(old),str(job)],"retained":list(range(1,8)),"missing":[8,9,10],
+                 "invalidated_infrastructure_attempts":[*old_resume["invalidated_infrastructure_attempts"],review],
+                 "execution_lineage":[*old_resume["execution_lineage"],*
+                                      [{"item":i,"job":job.name,"status":"answered"} for i in range(4,8)]]}
+            self.assertEqual(len(verify_continued_transport_lineage(job,new,review,predecessor)),64)
+            for wrong in ("retained","missing","execution_lineage","invalidated_infrastructure_attempts","prior_jobs"):
+                with self.subTest(wrong=wrong),self.assertRaises(ValueError):
+                    verify_continued_transport_lineage(job,{**new,wrong:new[wrong][1:]},review,predecessor)
+            put(job/"private/tool-transport-recovery-dispatched.json",{})
+            with self.assertRaisesRegex(ValueError,"already dispatched"):verified_continued_transport(job)
+
+    def test_distinct_continuation_rejects_mutation_and_unsafe_shutdown(self):
+        from tasks._harbor.provider_recovery import review_tool_transport
+        for fault in ("late_after_exit","not_preissued","wrong_args","submit","duplicate","incomplete","nonzero_audit",
+                      "unmatched_audit","file","accepted","unknown_successor","successor_tokens","marker","previous_attempt"):
+            with self.subTest(fault=fault),TemporaryDirectory() as root:
+                job,t,r,record,old=self.continued_fixture(root)
+                q=t/"artifacts/evidence/query-events.jsonl"
+                es=[json.loads(x) for x in q.read_text().splitlines()]
+                a=t/"artifacts/evidence/query-audit.jsonl"
+                if fault=="late_after_exit":es[-1]["at"]="2026-01-01T00:00:07.010Z"
+                elif fault=="not_preissued":es[-3]["tool"]="token_history";es[-2]["tool"]="token_history";es[-1]["tool"]="token_history"
+                elif fault=="wrong_args":es[-3]["arguments"]={"limit":1}
+                elif fault=="submit":
+                    for e in es[-3:]:e["tool"]="submit_follow"
+                elif fault=="duplicate":es.extend([{**e,"request":"duplicate"} for e in es[-3:]])
+                elif fault=="incomplete":es.pop()
+                elif fault=="nonzero_audit":put(a,{**load(a),"rows":1})
+                elif fault=="unmatched_audit":put(a,{**load(a),"arguments":{"limit":1}})
+                elif fault=="file":put(job/"private/query-files/case-008/result.json",{})
+                elif fault=="accepted":put(job/"private/mcp-evidence/decision.json",{**record,"status":"submitted","follow":True})
+                elif fault=="unknown_successor":put(job/"case-009__cancelled/agent/inference.json",{})
+                elif fault=="successor_tokens":put(job/"case-009__cancelled/artifacts/evidence/provider.jsonl",{"event":"http"})
+                elif fault=="marker":put(old/"private/tool-transport-recovery-dispatched.json",{})
+                elif fault=="previous_attempt":put(old/"case-008__prior/artifacts/evidence/provider.jsonl",{"event":"http"})
+                q.write_text("".join(json.dumps(x)+"\n" for x in es))
+                with self.assertRaises(ValueError):review_tool_transport(job)
+                self.assertFalse((job/"private/reviewed-infrastructure.json").exists())
+
+    def test_fresh_transport_mcp_exact_image_owner_and_cgroup(self):
+        from tasks._harbor.provider_recovery import verify_retired_transport_mcp,verify_new_transport_mcp
+        with TemporaryDirectory() as root:
+            job,t,r,record,old=self.continued_fixture(root)
+            prior=load(t/"resources.json");old_id=prior["mcp-server"]["container_id"]
+            verify_retired_transport_mcp([],old_id,"memebench-new-mcp")
+            for c in ({"ID":old_id,"Names":"retired"},{"ID":"x","Names":"memebench-other-mcp"},
+                      {"ID":"x","Names":"case-008__x-main-1"}):
+                with self.assertRaises(ValueError):verify_retired_transport_mcp([c],old_id,"memebench-new-mcp")
+            ins={"Id":"e"*64,"Image":prior["mcp-server"]["image_id"],"State":{"Running":True,"Pid":123},
+                 "HostConfig":{"NanoCpus":2_000_000_000,"Memory":8*1024**3,"MemorySwap":8*1024**3},
+                 "Config":{"Labels":{"org.memebench.shared-mcp-root":str(job)}}}
+            kernel=prior["mcp-server"]["kernel_cgroup"]
+            self.assertEqual(verify_new_transport_mcp(ins,prior,job,kernel)["new_mcp"]["container_id"],"e"*64)
+            for field,value in (("Id",old_id),("Image","sha256:"+"f"*64),("State",{"Running":False,"Pid":123}),
+                                ("Config",{"Labels":{"org.memebench.shared-mcp-root":"/wrong"}})):
+                with self.assertRaises(ValueError):verify_new_transport_mcp({**ins,field:value},prior,job,kernel)
+            with self.assertRaises(ValueError):verify_new_transport_mcp(ins,prior,job,{**kernel,"cpus":3})
+
     def test_completed_undelivered_dispatch_fails_closed(self):
         from tasks._harbor.provider_recovery import review_tool_transport
         for fault in ("submit","unknown","wrong_args","duplicate","after_failure","before_call",
@@ -382,6 +504,13 @@ class ReviewedToolTransportTests(unittest.TestCase):
         with patch("tasks._harbor.provider_recovery.subprocess.check_output",side_effect=fake_git),patch(
              "tasks.copy_trading_zeroshot.evaluation_identity.evaluator_identity",return_value={"grader":"normalized"}):
             self.assertTrue(reviewed_same_source_transport(".","original","current","mcp","canonical"))
+            changes.add("tasks/_harbor/run_shared.sh")
+            self.assertTrue(reviewed_same_source_transport(".","original","current","mcp","canonical",continued=True))
+            self.assertFalse(reviewed_same_source_transport(".","original","current","mcp","canonical"))
+            changes.add("participant")
+            self.assertFalse(reviewed_same_source_transport(".","original","current","mcp","canonical",continued=True))
+            changes.remove("participant")
+            changes.remove("tasks/_harbor/run_shared.sh")
             changes.remove("tasks/_harbor/run.py")
             self.assertTrue(reviewed_same_source_transport(".","original","current","mcp","canonical"))
             canonical_runner=b"unexpected runner"

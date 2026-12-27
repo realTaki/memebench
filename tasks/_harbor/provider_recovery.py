@@ -53,7 +53,7 @@ def selected_resume_projection(explicit, prior, allowed):
     return selected
 
 
-def reviewed_same_source_transport(root, original, current, mcp_source, canonical):
+def reviewed_same_source_transport(root, original, current, mcp_source, canonical, *, continued=False):
     """Exact descendant host-only fix, with raw evaluator equality (no migration)."""
     from tasks.copy_trading_zeroshot.evaluation_identity import evaluator_identity
     def git(*args):
@@ -63,7 +63,8 @@ def reviewed_same_source_transport(root, original, current, mcp_source, canonica
         # The follow-up receipt-only refinement leaves the previously reviewed
         # runner byte-identical, rather than requiring a gratuitous runner edit.
         receipt_paths = _TOOL_TRANSPORT_HOST_PATHS - {"tasks/_harbor/run.py"}
-        if changes not in (_TOOL_TRANSPORT_HOST_PATHS, receipt_paths):
+        allowed = (_TOOL_TRANSPORT_HOST_PATHS | {"tasks/_harbor/run_shared.sh"},) if continued else (_TOOL_TRANSPORT_HOST_PATHS, receipt_paths)
+        if changes not in allowed:
             return False
         if changes == receipt_paths and not (
             git("show",f"{original}:tasks/_harbor/run.py") ==
@@ -81,7 +82,7 @@ def reviewed_same_source_transport(root, original, current, mcp_source, canonica
     except subprocess.CalledProcessError:
         return False
 
-def _readonly_undelivered_fanout(session, query_events, provider):
+def _readonly_undelivered_fanout(session, query_events, provider, *, child_finished=None, query_audit=()):
     """Only a final undelivered read-only batch, not a partially executed submit.
 
     Earlier read-only calls must have exactly one matching completed evaluator
@@ -132,8 +133,23 @@ def _readonly_undelivered_fanout(session, query_events, provider):
     completed=Counter()
     earlier_groups=[]
     late_calls=set()
+    after_failure=set()
+    empty_audits=Counter()
     first_pending=min(_instant(x["at"]) for x in pending)
     failed_at=_instant(session[-1]["at"])
+    cutoff=failed_at if child_finished is None else _instant(child_finished)
+    require(failed_at<=cutoff and (child_finished is not None or not query_audit),
+            "Unexpected post-failure tool output or child completion")
+    # The only newly admitted audit is an exact zero-row replies query. It
+    # produces no artifact or market data; a nonempty/file-backed result is
+    # never a continuation receipt for this fault class.
+    for a in query_audit:
+        require(set(a)=={"tool","arguments","rows","count","bytes","sha256","next_offset"}
+                and a["tool"]=="token_replies" and isinstance(a["arguments"],dict)
+                and all(type(a[k]) is int and a[k]==0 for k in ("rows","count","bytes"))
+                and a["sha256"]==sha256(b"").hexdigest() and a["next_offset"] is None,
+                "Nonempty or unexpected query audit in abandoned read-only batch")
+        empty_audits[key(a["tool"],a["arguments"])]+=1
     for events in matches.values():
         require([x["event"] for x in events]==["dispatch","begin_execute","completed"]
                 and len({x["tool"] for x in events})==1
@@ -148,16 +164,23 @@ def _readonly_undelivered_fanout(session, query_events, provider):
             continue
         # A completed read-only dispatch after this batch began is admissible
         # only as a unique matching pending call. Its output never reached the
-        # model, and completion after harness failure is not proof of safety.
+        # model. A separately verified continuation may also drain a previously
+        # issued read-only request during child shutdown (not after child exit).
         candidates=[x for x in pending
                     if key(x["name"],json.loads(x["args"]))==k
-                    and _instant(x["at"])<=_instant(events[0]["at"])
-                    and _instant(events[2]["at"])<=failed_at]
+                    and _instant(x["at"])<=min(_instant(events[0]["at"]),failed_at)
+                    and _instant(events[2]["at"])<=cutoff]
         require(len(candidates)==1 and candidates[0]["id"] not in late_calls
                 and events[2].get("phase") in ("serialize","output_policy")
                 and isinstance(events[0].get("role"),str) and bool(events[0]["role"]),
                 "Unmatched, duplicate or late-after-failure read-only dispatch")
         late_calls.add(candidates[0]["id"])
+        if _instant(events[2]["at"])>failed_at:
+            after_failure.add(candidates[0]["id"])
+        if empty_audits[k]:
+            require(empty_audits[k]==1 and events[2]["phase"]=="serialize",
+                    "Duplicate or non-serialized zero-row audit")
+            empty_audits[k]-=1
     expected=Counter(key(calls[i]["name"],json.loads(calls[i]["args"])) for i in results)
     require(completed==expected,"Earlier read-only native results and evaluator dispatches differ")
     # A later request cannot accidentally be counted as an earlier one: bind
@@ -171,9 +194,12 @@ def _readonly_undelivered_fanout(session, query_events, provider):
         require(len(candidates)==1,"Ambiguous or unmatched read-only result timing")
         outstanding[k].remove(candidates[0])
     require(all(not x for x in outstanding.values()),"Unmatched read-only result")
+    require(not any(empty_audits.values()),"Unmatched zero-row query audit")
     receipt={"completed_readonly_calls":len(results),"undelivered_readonly_calls":len(pending)}
     # Preserve the exact old fully undispatched review receipt format.
     if late_calls:receipt["completed_but_undelivered_readonly_calls"]=len(late_calls)
+    if after_failure:receipt["completed_during_child_shutdown_readonly_calls"]=len(after_failure)
+    if query_audit:receipt["verified_zero_row_query_audits"]=len(query_audit)
     return receipt
 
 
@@ -321,6 +347,62 @@ def review(job, *, ordinary_status=None):
     atomic_json(path,doc)
     return {"item":item,"review_sha256":sha256(path.read_bytes()).hexdigest(),"actual_http_requests":len(http)}
 
+def previous_transport_recovery(job, plan):
+    """Verify the consumed, distinct first recovery before a second review.
+
+    The earlier review is still enforced against its original artifacts;
+    the dispatch marker binds the resumed job's exact plan, participant and
+    original physical evaluator. Never allow a third recovery or same ordinal.
+    """
+    chain=prior_jobs(job)
+    require(len(chain)==2,"Expected exactly one earlier reviewed transport recovery")
+    parent=chain[0]
+    parent_plan=load(parent/"batch-plan.json")
+    review_path=parent/"private/reviewed-infrastructure.json"
+    marker_path=parent/"private/tool-transport-recovery-dispatched.json"
+    review=load(review_path)
+    require(review.get("schema")=="memebench-reviewed-infrastructure-v1"
+            and len(review.get("reviewed",[]))==1,"Missing unique original transport review")
+    first=review["reviewed"][0]
+    require(first.get("reason")==REVIEWED_TOOL_TRANSPORT_REASON and
+            re.fullmatch(r"case-\d+__[a-zA-Z0-9]+",first.get("trial","")) is not None,
+            "Wrong original reviewed transport fault")
+    directory=parent/first["trial"]
+    evidence=directory/"artifacts/evidence"
+    invalid=reviewed_tool_transport_failure(parent,directory,load(directory/"result.json"),
+                                            load(evidence/"result.json"),first,review_path)
+    marker=load(marker_path)
+    resume=load(job/"private/resume.json")
+    require(marker=={"job":str(job.resolve(strict=True)),
+                     "agent_source_commit":plan["agent_source_commit"],
+                     "agent_image_id":plan["agent_image_id"],
+                     "plan_sha256":sha256((job/"batch-plan.json").read_bytes()).hexdigest(),
+                     "review_sha256":invalid["review_sha256"]}
+            and resume.get("prior_jobs")==[str(parent)]
+            and resume.get("invalidated_infrastructure_attempts")==[invalid]
+            and resume.get("retained")==list(range(1,first["item"]))
+            and resume.get("missing")==list(range(first["item"],plan["size"]+1))
+            and len(resume.get("execution_lineage",[]))==len(resume["retained"])
+            and plan.get("transport_recovery_original_job")==parent.name
+            and plan.get("transport_recovery_review_sha256")==invalid["review_sha256"]
+            and plan.get("agent_source_commit")==parent_plan.get("agent_source_commit")==parent_plan.get("commit")
+            and plan.get("commit")!=plan.get("agent_source_commit")
+            and all(plan.get(k)==parent_plan.get(k) for k in (
+                "agent_image_id","agent_image_ref","agent_source_sha256","mcp_source_commit","configuration",
+                "requested_model","reasoning_effort","seed","size","queue_sha256","roster_sha256",
+                "server_roster_admission_sha256","evidence_projection","evidence_projection_sha256",
+                "task_instruction_version","task_instruction_sha256","evaluation_protocol"))
+            and plan.get("mcp_source_commit")==plan.get("transport_recovery_mcp_source"),
+            "Original reviewed recovery marker, source, admission or lineage differs")
+    resources=load(directory/"resources.json")
+    require(plan.get("transport_recovery_mcp_image_id")==resources["mcp-server"]["image_id"]
+            and plan.get("transport_recovery_mcp_container_id")==resources["mcp-server"]["container_id"],
+            "Original reviewed evaluator differs")
+    return {"item":first["item"],"job":parent.name,"review_sha256":invalid["review_sha256"],
+            "dispatch_sha256":sha256(marker_path.read_bytes()).hexdigest(),
+            "prior_resume_sha256":sha256((job/"private/resume.json").read_bytes()).hexdigest()}
+
+
 def _tool_transport_evidence(job, directory, trial, record):
     """The observed typed pre-dispatch MCP fanout failure, without a failed provider terminal."""
     plan=load(job/"batch-plan.json")
@@ -362,13 +444,20 @@ def _tool_transport_evidence(job, directory, trial, record):
     require(all(prompt.get(k)==plan[k] for k in ("task_instruction_version","task_instruction_sha256")),
             "Task instruction receipt differs")
     source_addressed=bool(plan.get("agent_image_ref"))
+    continued=None
     if source_addressed:
         fingerprint=plan.get("agent_source_sha256","")
+        if plan.get("agent_source_commit")!=plan.get("commit"):
+            continued=previous_transport_recovery(job,plan)
+            require(continued["item"]<item
+                    and plan["transport_recovery_mcp_image_id"]==resources["mcp-server"]["image_id"]
+                    and plan["transport_recovery_mcp_container_id"]==resources["mcp-server"]["container_id"],
+                    "The new fault is not a distinct case on its original verified evaluator")
         require(re.fullmatch(r"[a-f0-9]{64}",fingerprint) is not None
                 and plan["agent_image_ref"]=="memebench-agent:simple-"+fingerprint
                 and plan.get("agent_image_id")==resources["main"].get("image_id")
                 and re.fullmatch(r"sha256:[a-f0-9]{64}",plan.get("agent_image_id","")) is not None
-                and plan.get("agent_source_commit")==plan.get("commit") and plan.get("roster_origin")=="mcp-server"
+                and (plan.get("agent_source_commit")==plan.get("commit") or continued is not None) and plan.get("roster_origin")=="mcp-server"
                 and re.fullmatch(r"[a-f0-9]{64}",plan.get("server_roster_admission_sha256","")) is not None
                 and sha256((job/"private/mcp-evidence/roster-admission.json").read_bytes()).hexdigest()==plan["server_roster_admission_sha256"]
                 and sha256((job/"private/roster.json").read_bytes()).hexdigest()==plan["roster_sha256"]
@@ -388,7 +477,8 @@ def _tool_transport_evidence(job, directory, trial, record):
             and (source_addressed or not any(x.get("event")=="tool_result" for x in session))
             and session[-1].get("event")=="harness_end" and session[-1].get("status")=="failed",
             "Missing matching native tool fanout without tool results")
-    require((source_addressed or not rows(evidence/"query-events.jsonl")) and not rows(evidence/"query-audit.jsonl")
+    audit=rows(evidence/"query-audit.jsonl")
+    require((source_addressed or not rows(evidence/"query-events.jsonl")) and (continued is not None or not audit)
             and not rows(telemetry/"native-tools.jsonl")
             and (telemetry/"provider.jsonl").read_bytes()==meter.read_bytes(),
             "Tool dispatch, local execution, or provider telemetry differs")
@@ -407,7 +497,8 @@ def _tool_transport_evidence(job, directory, trial, record):
             and usage["http_requests"]==usage["terminal_responses"]==len(http)
             and usage["missing_terminal_responses"]==0,
             "Original native provider completion/usage was not fully observed")
-    fanout=_readonly_undelivered_fanout(session,rows(evidence/"query-events.jsonl"),provider) if source_addressed else {}
+    fanout=_readonly_undelivered_fanout(session,rows(evidence/"query-events.jsonl"),provider,
+        **({"child_finished":phase["finished_at"],"query_audit":audit} if continued else {})) if source_addressed else {}
     if source_addressed:
         require((job/"private/mcp-evidence/result.json").read_bytes()==(evidence/"result.json").read_bytes(),
                 "Original current MCP result differs")
@@ -425,6 +516,17 @@ def _tool_transport_evidence(job, directory, trial, record):
            job/"stopped.json",job/"private/mcp-evidence/active.json",job/"private/mcp-evidence/activate.json"]
     if source_addressed:
         files.extend((job/"private/mcp-evidence/result.json",job/"private/mcp-evidence/roster-admission.json",job/"private/roster.json"))
+    if continued:
+        decision=job/"private/mcp-evidence/decision.json"
+        sealed=load(decision)
+        require(sealed.get("status")=="unanswered" and sealed.get("follow") is None
+                and sealed.get("submitted_at") is None
+                and all(sealed.get(k)==record.get(k) for k in ("item","sample_id","release","roster_sha256",
+                    "server_roster_admission_sha256","evidence_projection","evidence_projection_sha256"))
+                and not any(p.is_file() for p in (job/"private/query-files").rglob("*"))
+                and not any(p.is_file() for p in (telemetry/"session-files").rglob("*")),
+                "Abandoned case contains a decision, query file or local artifact")
+        files.extend((decision,job/"private/resume.json"))
     if later:
         nxt=later[0];r=load(nxt/"result.json");next_telemetry=job/"private/agent-telemetry"/f"case-{item+1:03d}"
         empty_pre_agent=(source_addressed and r.get("exception_info") is None
@@ -434,12 +536,22 @@ def _tool_transport_evidence(job, directory, trial, record):
             <=_instant(r["environment_setup"]["finished_at"])<=_instant(r["finished_at"])
             and {str(p.relative_to(nxt)) for p in nxt.rglob("*") if p.is_file()}=={"result.json","config.json","trial.log"}
             and (nxt/"trial.log").stat().st_size==0)
+        successor_provider=nxt/"artifacts/evidence/provider.jsonl"
+        successor_tools=nxt/"artifacts/agent/native-tools.jsonl"
+        allowed_cancelled_files={"result.json","config.json","trial.log","exception.txt","artifacts/manifest.json",
+                                 "artifacts/evidence/provider.jsonl","artifacts/agent/native-tools.jsonl"}
+        empty_cancelled=(continued is not None and (r.get("exception_info") or {}).get("exception_type")=="CancelledError"
+                         and all(r.get(k) is None for k in ("agent_setup","agent_result","verifier_result","verifier","step_results"))
+                         and all(not p.exists() or p.stat().st_size==0 for p in (successor_provider,successor_tools))
+                         and {str(p.relative_to(nxt)) for p in nxt.rglob("*") if p.is_file()}<=allowed_cancelled_files)
         require(int(nxt.name.split("__")[0][5:])==item+1 and r.get("agent_execution") is None
                 and ((r.get("exception_info") or {}).get("exception_type")=="CancelledError" or empty_pre_agent)
-                and not (nxt/"artifacts/evidence/provider.jsonl").exists()
+                and (continued is None or empty_cancelled or empty_pre_agent)
+                and (not successor_provider.exists() or empty_cancelled)
                 and not (nxt/"artifacts/evidence/result.json").exists(),
                 "Successor already ran or pre-Agent cancellation not verified")
         files.append(nxt/"result.json")
+        if empty_cancelled:files.extend(p for p in sorted(nxt.rglob("*")) if p.is_file() and p!=nxt/"result.json")
         if empty_pre_agent:files.extend((nxt/"config.json",nxt/"trial.log"))
         for n in ("session.jsonl","native-tools.jsonl","provider.jsonl"):
             q=next_telemetry/n
@@ -452,7 +564,8 @@ def _tool_transport_evidence(job, directory, trial, record):
     return {"item":item,"trial":name,"trial_id":trial["id"],"reason":REVIEWED_TOOL_TRANSPORT_REASON,
             "decision":"invalid_infrastructure_diagnostic_retry_once","actual_provider_requests":len(http),
             "next_trial_cancelled_before_agent":nxt.name if nxt else None,
-            "reported_usage":usage,**fanout,"artifact_hashes":{str(f.relative_to(job)):sha256(f.read_bytes()).hexdigest() for f in files}},elapsed,meter
+            "reported_usage":usage,**fanout,**({"previous_transport_recovery":continued} if continued else {}),
+            "artifact_hashes":{str(f.relative_to(job)):sha256(f.read_bytes()).hexdigest() for f in files}},elapsed,meter
 
 
 def reviewed_tool_transport_failure(job,directory,trial,record,review,path):
@@ -478,6 +591,72 @@ def review_tool_transport(job):
     atomic_json(path,{"schema":"memebench-reviewed-infrastructure-v1","reviewed":[reviewed]})
     return {"item":reviewed["item"],"review_sha256":sha256(path.read_bytes()).hexdigest(),
             "actual_provider_requests":reviewed["actual_provider_requests"]}
+
+def verified_continued_transport(job):
+    """The second, distinct reviewed fault is bound to its consumed predecessor."""
+    job=Path(job).resolve(strict=True)
+    path=job/"private/reviewed-infrastructure.json"
+    doc=load(path)
+    require(doc.get("schema")=="memebench-reviewed-infrastructure-v1" and len(doc.get("reviewed",[]))==1,
+            "Missing unique continuation review")
+    review=doc["reviewed"][0]
+    require(review.get("previous_transport_recovery") is not None
+            and re.fullmatch(r"case-\d+__[a-zA-Z0-9]+",review.get("trial","")) is not None,
+            "Not a securely reviewed second transport fault")
+    directory=job/review["trial"]
+    verified_review=reviewed_tool_transport_failure(job,directory,load(directory/"result.json"),
+        load(directory/"artifacts/evidence/result.json"),review,path)
+    require(not (job/"private/tool-transport-recovery-dispatched.json").exists(),
+            "Continuation recovery already dispatched")
+    return verified_review,review["previous_transport_recovery"]
+
+
+def verify_continued_transport_lineage(job, resume, review, predecessor):
+    """The verified new plan must preserve the original accepted prefix,
+    including the recovered first fault, and invalidate exactly these two
+    distinct attempts. An already accepted ordinal cannot be sent again.
+    """
+    previous=load(Path(job)/"private/resume.json")
+    current_items=resume["retained"];lineage=resume["execution_lineage"]
+    expected_first=previous["invalidated_infrastructure_attempts"]
+    require(len(expected_first)==1 and expected_first[0]["item"]==predecessor["item"]
+            and expected_first[0]["review_sha256"]==predecessor["review_sha256"]
+            and resume["invalidated_infrastructure_attempts"]==[*expected_first,review]
+            and len({x["item"] for x in resume["invalidated_infrastructure_attempts"]})==2
+            and current_items==list(range(1,review["item"]))
+            and resume["missing"]==list(range(review["item"],load(Path(job)/"batch-plan.json")["size"]+1))
+            and [x["item"] for x in lineage]==current_items
+            and lineage[:len(previous["execution_lineage"])]==previous["execution_lineage"]
+            and lineage[predecessor["item"]-1]["job"]==Path(job).name
+            and lineage[predecessor["item"]-1]["status"]=="answered"
+            and resume["prior_jobs"]==[*previous["prior_jobs"],str(Path(job).resolve(strict=True))],
+            "Accepted lineage, earlier reviewed attempt or missing-case boundary differs")
+    return sha256(json.dumps(lineage,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+
+def verify_retired_transport_mcp(containers, original_id, new_name):
+    """A fresh solo physical MCP is allowed only at an actual idle boundary."""
+    require(re.fullmatch(r"[a-f0-9]{64}",original_id) is not None
+            and re.fullmatch(r"memebench-[a-z0-9-]+-mcp",new_name) is not None
+            and all(isinstance(x.get("ID"),str) and isinstance(x.get("Names"),str)
+                    and x["ID"]!=original_id and x["Names"]!=new_name
+                    and not x["Names"].startswith(("memebench-","case-","copy_trading_"))
+                    for x in containers),
+            "Original or another benchmark container still exists; no fresh evaluator admitted")
+
+
+def verify_new_transport_mcp(running, original, jobroot, kernel):
+    """Bind actual Docker identity, image and kernel limits, not the name."""
+    state=running["State"];hc=running["HostConfig"];prior=original["mcp-server"]
+    new={"image_id":running["Image"],"container_id":running["Id"],"pid":state["Pid"],
+         "cpus":hc["NanoCpus"]/1e9,"memory_bytes":hc["Memory"],
+         "memory_and_swap_bytes":hc["MemorySwap"],"kernel_cgroup":kernel}
+    require(state["Running"] is True and new["pid"]>0 and new["container_id"]!=prior["container_id"]
+            and re.fullmatch(r"[a-f0-9]{64}",new["container_id"]) is not None
+            and running["Config"]["Labels"].get("org.memebench.shared-mcp-root")==str(Path(jobroot).resolve(strict=True))
+            and new["image_id"]==prior["image_id"]
+            and kernel is not None and verified({"main":original["main"],"mcp-server":new}),
+            "Fresh physical evaluator image, owner or actual kernel limits differ")
+    return {"schema":"memebench-reviewed-transport-new-mcp-v1","old_mcp":prior,"new_mcp":new}
 
 
 CODEX_PARENT_COMPLETION_REASON="codex_parent_completed_with_pending_specialist"

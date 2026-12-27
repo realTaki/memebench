@@ -25,9 +25,10 @@ use their own fixed paper cohort and reject conflicting explicit sizes.
 --dry-run --qualify-server-roster admits actual release rosters inside the
 MCP container without starting an Agent (fresh canonical or registered entries).
 Repeat the normal benchmark entry for a distinct Q4 repetition.
-The jobs share one dedicated MCP container. For the exact reviewed historical
-ZeroShot rate-limit recovery, a new solo queue may additionally specify its
-qualified --shared-image-source while the peer is unavailable.
+The jobs share one dedicated MCP container. For an exact reviewed historical
+ZeroShot rate-limit recovery or a distinct second read-only transport fault
+after the original coordinator ended, a new solo queue may specify its
+qualified --shared-image-source while no peer is available.
 
 After an authorized handoff at an idle lane's arm boundary, retire the old
 coordinator and adopt the still-running peer with either
@@ -120,8 +121,9 @@ if ((experiments)); then
     [[ "$seed" == 42 && "$paper" == 1 ]] || die "Registered experiments use their fixed seed-42 paper cohorts"
 fi
 if ((qualify)); then
-    ((dry_run)) && [[ -z "$adopt_peer" && -z "$zero_resume" ]] ||
-        die "Server-roster qualification requires --dry-run with fresh canonical or registered entries"
+    ((dry_run)) && [[ -z "$adopt_peer" ]] &&
+        [[ -z "$zero_resume" || -n "$adopt_source" ]] ||
+        die "Server-roster qualification requires a fresh dry-run or an explicitly pinned reviewed solo continuation"
 fi
 if [[ -n "$zero_resume" ]]; then
     [[ "$adopt_lane" != zero && -f "$zero_resume/batch-plan.json" && "${zero[0]:-}" == "$root/benchmarks/copy_trading_zeroshot/"* ]] ||
@@ -140,18 +142,27 @@ else
     [[ -z "$adopt_name" ]] || die "Adoption name requires a peer PID"
     if [[ -n "$adopt_source" ]]; then
         [[ -n "$zero_resume" && ${#zero[@]} == 1 && ${#modeling[@]} == 0 && ${#zero_peer[@]} == 0 ]] ||
-            die "Pinned new shared image is only for the exact historical solo recovery"
+            die "Pinned new shared image requires an exact reviewed solo recovery"
         python3 - "$zero_resume" "$adopt_source" "${zero[0]#"$root/"}" <<'PY_CHECK'
 from pathlib import Path
 import json,subprocess,sys
 from tasks._harbor.rate_limit_recovery import exact_original, source_equivalence, ORIGINAL_SOURCE, CLEAN_MCP_SOURCE, REASON
 job=Path(sys.argv[1])
-exact_original(job)
 source=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
-review=json.loads((job/"private/provider-infrastructure-review.json").read_text())
-if (sys.argv[2]!=CLEAN_MCP_SOURCE or review.get("reason")!=REASON
-    or not source_equivalence(ORIGINAL_SOURCE,source,sys.argv[3]+"/config.json")):
-    raise SystemExit("Exact reviewed historical solo recovery image proof missing")
+if (job/"private/provider-infrastructure-review.json").is_file():
+    exact_original(job)
+    review=json.loads((job/"private/provider-infrastructure-review.json").read_text())
+    if (sys.argv[2]!=CLEAN_MCP_SOURCE or review.get("reason")!=REASON
+        or not source_equivalence(ORIGINAL_SOURCE,source,sys.argv[3]+"/config.json")):
+        raise SystemExit("Exact reviewed historical solo recovery image proof missing")
+else:
+    from tasks._harbor.provider_recovery import verified_continued_transport, reviewed_same_source_transport
+    verified_continued_transport(job)
+    plan=json.loads((job/"batch-plan.json").read_text())
+    canonical=subprocess.check_output(["git","rev-parse","origin/main"],text=True).strip()
+    if (sys.argv[2]!=plan["mcp_source_commit"] or plan["configuration"]!=sys.argv[3]+"/config.json"
+        or not reviewed_same_source_transport(Path.cwd(),plan["commit"],source,sys.argv[2],canonical,continued=True)):
+        raise SystemExit("Exact reviewed continuation solo recovery image proof missing")
 PY_CHECK
     fi
 fi
