@@ -290,6 +290,93 @@ def native_execution(job, task, plan, retention, trial_ids):
     return identity, actual
 
 
+def stopped_peer_coordinator_window(log, lane, label, commit, pstart, observed_end):
+    """Bind one actual lane launch/stop, even if the lane ran earlier jobs.
+
+    The same coordinator may have adopted a peer and launched the next
+    repetition. The selected launch must be the unique lane launch in
+    progress at the native job's start, followed by its own STOP, not a
+    later launch or a different job's terminal status.
+    """
+    events = []
+    last = None
+    for line in log.read_text().splitlines():
+        match = re.fullmatch(rf"(\S+) (LAUNCH|COMPLETE|STOP) {re.escape(lane)} (\S+) (.*)", line)
+        if not match:
+            need(re.search(rf" (?:LAUNCH|COMPLETE|STOP) {re.escape(lane)}(?: |$)", line) is None,
+                 "Stopped peer has malformed coordinator lane event")
+            continue
+        at = utc_stamp(match[1])
+        need(last is None or last <= at, "Stopped peer coordinator lane timestamps differ")
+        last = at
+        events.append((at, match[2], match[3], match[4]))
+    # Each lane can launch only after the previous lane job terminated.
+    # An open final launch is allowed (another repetition still running).
+    opened = None
+    windows = []
+    for event in events:
+        at, action, profile, detail = event
+        if action == "LAUNCH":
+            need(opened is None and re.fullmatch(r"source=[0-9a-f]{40}", detail) is not None,
+                 "Stopped peer has ambiguous coordinator launch")
+            opened = event
+        else:
+            need(opened is not None and profile == opened[2] and
+                 (detail == "exit=0" if action == "COMPLETE"
+                  else re.fullmatch(r"exit=[1-9]\d*; preserve native evidence", detail) is not None),
+                 "Stopped peer has ambiguous coordinator terminal status")
+            windows.append((opened, event))
+            opened = None
+    candidates = [(launch, stop) for launch, stop in windows
+                  if launch[0] <= pstart <= stop[0]]
+    need(len(candidates) == 1 and (opened is None or opened[0] > pstart),
+         "Stopped peer lacks an exact ordered coordinator launch/stop")
+    launch, stop = candidates[0]
+    need(launch[2:] == (label, "source=" + commit)
+         and stop[1] == "STOP" and pstart <= observed_end <= stop[0],
+         "Stopped peer lacks an exact ordered coordinator launch/stop")
+    return stop[0]
+
+
+def cancelled_preagent_successor(other, path, result, plan, profile, ordinal, prior_end, trial_ids):
+    """Exactly one adjacent Harbor cancellation in setup, never native load."""
+    name = path.parent.name
+    trial, digest = read(path)
+    start, end = utc_stamp(trial.get("started_at")), utc_stamp(trial.get("finished_at"))
+    cfg = trial.get("config", {})
+    agent = cfg.get("agent", {})
+    setup = trial.get("environment_setup") or {}
+    es, ee = utc_stamp(setup.get("started_at")), utc_stamp(setup.get("finished_at"))
+    need(re.fullmatch(rf"case-{ordinal:03d}__[A-Za-z0-9]+", name) is not None
+         and trial.get("trial_name") == name and cfg.get("job_id") == result["id"]
+         and trial.get("id") and trial["id"] not in trial_ids
+         and agent.get("model_name") == profile["model"]
+         and agent.get("kwargs", {}).get("harness") == profile["harness"]
+         and agent.get("kwargs", {}).get("task_instruction_version") == plan["task_instruction_version"]
+         and agent.get("kwargs", {}).get("task_instruction_sha256") == plan["task_instruction_sha256"]
+         and prior_end <= start <= es <= ee <= end
+         and (trial.get("exception_info") or {}).get("exception_type") == "CancelledError"
+         and all(k in trial and trial[k] is None for k in
+                 ("agent_setup", "agent_execution", "agent_result", "verifier", "verifier_result", "step_results")),
+         "Stopped peer successor is not an exactly adjacent pre-Agent cancellation")
+    telemetry = other / "private/agent-telemetry" / f"case-{ordinal:03d}"
+    required_empty = [telemetry / f for f in ("provider.jsonl", "session.jsonl", "native-tools.jsonl")]
+    required_empty += [path.parent / "artifacts/evidence/provider.jsonl",
+                       path.parent / "artifacts/agent/native-tools.jsonl"]
+    need(all(p.is_file() and p.stat().st_size == 0 for p in required_empty)
+         and all(p.stat().st_size == 0 for p in telemetry.rglob("*") if p.is_file())
+         and not any(p.is_file() and p.stat().st_size > 0
+                     for d in ("agent", "verifier", "artifacts/agent", "artifacts/evidence")
+                     for p in (path.parent / d).rglob("*"))
+         and not list((other / "private/mcp-evidence/receipts").glob(f"case-{ordinal:03d}*"))
+         and not (path.parent / "artifacts/evidence/result.json").exists(),
+         "Stopped peer canceled successor contains Agent, model, verifier or durable evidence")
+    return end, {"cancelled_preagent_successor": name,
+                 "cancelled_preagent_successor_sha256": digest,
+                 "cancelled_preagent_successor_finished_at": end.isoformat(),
+                 "cancelled_preagent_empty_telemetry_sha256": sha256(b"").hexdigest()}
+
+
 def stopped_zeroshot_peer(other, result, plan, resources, actual, pstart):
     """Prove observed environmental load, never turn an interrupted job into a scored run.
 
@@ -324,15 +411,20 @@ def stopped_zeroshot_peer(other, result, plan, resources, actual, pstart):
     trials = resources["trials"]
     size = plan["size"]
     stats = result["stats"]
-    need(host.get("shared_mcp") is True and host.get("concurrent_agent_ceiling") == 2
+    cancelled = stats.get("n_cancelled_trials")
+    need(type(cancelled) is int and cancelled in (0, 1)
+         and host.get("shared_mcp") is True and host.get("concurrent_agent_ceiling") == 2
          and host.get("mcp_cpu_ceiling_shared") is True and host.get("parallel_trials") == 1
          and host.get("swap_total_bytes") == 0 and resources.get("expected_trials") == size
          and result.get("n_total_trials") == size and 0 < len(trials) < size
-         and stats.get("n_completed_trials") == len(trials) and stats.get("n_errored_trials") == 1
-         and stats.get("n_pending_trials") == size - len(trials)
-         and stats.get("n_running_trials") == stats.get("n_cancelled_trials") == stats.get("n_retries") == 0,
+         and stats.get("n_completed_trials") == len(trials) + cancelled
+         and stats.get("n_errored_trials") == 1 + cancelled
+         and stats.get("n_pending_trials") == size - len(trials) - cancelled
+         and stats.get("n_running_trials") == stats.get("n_retries") == 0,
          "Stopped peer lacks an exact observed native trial prefix")
-    need(set(trials) == {p.parent.name for p in other.glob("case-*/result.json")},
+    native_paths = {p.parent.name: p for p in other.glob("case-*/result.json")}
+    extra = set(native_paths) - set(trials)
+    need(set(trials) <= set(native_paths) and len(extra) == cancelled,
          "Stopped peer native resource/trial coverage differs")
     last, trial_ids, main_ids = None, set(), set()
     last_hash = None
@@ -375,32 +467,33 @@ def stopped_zeroshot_peer(other, result, plan, resources, actual, pstart):
             ev, _ = read(other / name / "artifacts/evidence/result.json")
             need(ev.get("item") == ordinal and ev.get("status") == "unanswered"
                  and ev.get("follow") is None and ev.get("submitted_at") is None
-                 and ev.get("metrics") is None,
+                 and ev.get("metrics") is None
+                 and not list((other / "private/mcp-evidence/receipts").glob(f"case-{ordinal:03d}*")),
                  "Stopped peer last native failure is not an unscored attempt")
             verify_full_projection(task, plan, ev)
             last_hash = trial_hash
         trial_ids.add(trial["id"]); main_ids.add(main["container_id"]); last = end
+    # The cancelled successor is outside the resource-bound load prefix and
+    # cannot extend its observation end. Require an actual adjacent setup
+    # cancellation and bind its original native trial and empty-telemetry proof.
+    observed_end, cancellation = last, {}
+    if cancelled:
+        observed_end, cancellation = cancelled_preagent_successor(
+            other, native_paths[next(iter(extra))], result, plan, profile,
+            len(trials) + 1, last, trial_ids)
     label = Path(config).parent.name
     lane = other.parent.name
     log = other.parent.parent / "status.log"
     need(log.is_file(), "Missing actual stopped peer coordinator status")
-    starts, stops = [], []
-    for line in log.read_text().splitlines():
-        match = re.fullmatch(rf"(\S+) LAUNCH {re.escape(lane)} {re.escape(label)} source=([0-9a-f]{{40}})", line)
-        if match and match[2] == plan["commit"] and utc_stamp(match[1]) <= pstart:
-            starts.append(utc_stamp(match[1]))
-        match = re.fullmatch(rf"(\S+) STOP {re.escape(lane)} {re.escape(label)} exit=([1-9]\d*); preserve native evidence", line)
-        if match and utc_stamp(match[1]) >= pstart:
-            stops.append(utc_stamp(match[1]))
-    need(len(starts) == len(stops) == 1 and starts[0] <= pstart <= last <= stops[0],
-         "Stopped peer lacks an exact ordered coordinator launch/stop")
+    stop_at = stopped_peer_coordinator_window(log, lane, label, plan["commit"], pstart, observed_end)
     return last, {"peer_status": "stopped_observed_load", "finished_at": None,
                   "last_observed_native_trial": stopped["trial"],
                   "last_observed_native_trial_finished_at": last.isoformat(),
-                  "coordinator_stopped_at": stops[0].isoformat(),
+                  "coordinator_stopped_at": stop_at.isoformat(),
                   "stopped_receipt_sha256": stop_hash,
                   "last_observed_native_trial_sha256": last_hash,
-                  "coordinator_status_sha256": sha256(log.read_bytes()).hexdigest()}
+                  "coordinator_status_sha256": sha256(log.read_bytes()).hexdigest(),
+                  **cancellation}
 
 
 def actual_peer_overlap(job, actual):
@@ -426,6 +519,8 @@ def actual_peer_overlap(job, actual):
             if result.get("finished_at") is None:
                 pend, stopped_proof = stopped_zeroshot_peer(other, result, plan, resources, actual, pstart)
             else:
+                need(not (other / "stopped.json").exists(),
+                     "Stopped peer cannot have a fabricated native finished_at")
                 pend = utc_stamp(result.get("finished_at"))
             need(pend >= pstart, "Peer native job timestamps differ")
             overlap_start, overlap_end = max(start, pstart), min(end, pend)
@@ -444,6 +539,20 @@ def actual_peer_overlap(job, actual):
                           "overlap_start": overlap_start.isoformat(), "overlap_end": overlap_end.isoformat(),
                           **stopped_proof})
     return sorted(peers, key=lambda p: (p["overlap_start"], p["job"]))
+
+
+def public_peer_overlap(peers):
+    """Retain proof digests and real stamps, not private native trial suffixes."""
+    public = []
+    for peer in peers:
+        row = dict(peer)
+        for field in ("last_observed_native_trial", "cancelled_preagent_successor"):
+            if field in row:
+                match = re.fullmatch(r"case-(\d{3})__[A-Za-z0-9]+", row.pop(field))
+                need(match is not None, "Invalid private native trial name")
+                row[field + "_ordinal"] = int(match[1])
+        public.append(row)
+    return public
 
 
 def verify_peer_policy(peers, policy):
@@ -752,7 +861,9 @@ def main():
             need(actual==expected or actual is not None and expected is not None and math.isclose(actual,expected,rel_tol=1e-9,abs_tol=1e-9),
                  "Canonical replay disagrees with native verified result")
     public_condition={k:condition[k] for k in ("configuration","peer_load_policy",*frozen_keys)}
-    public_condition["repetitions"]=[{k:r.get(k) for k in ("repetition","job","fresh_context","fresh_mcp_and_workspace","peer_overlap","reused_core_run")} for r in condition["repetitions"]]
+    public_condition["repetitions"]=[{k:r.get(k) for k in ("repetition","job","fresh_context","fresh_mcp_and_workspace","reused_core_run")}
+                                   | {"peer_overlap":public_peer_overlap(r["peer_overlap"])}
+                                   for r in condition["repetitions"]]
     public={"experiment":"Q4-repeatability","task":a.task,"harness":a.harness,"model":DESIGN["model"],
             "scope":"three independent repetitions, not a model ranking","condition":public_condition,
             "receipt_hashes":[{k:r[k] for k in ("job","batch_sha256","ledger_sha256","usage")} | {"identity":r["identity"]} for r in runs],

@@ -184,9 +184,30 @@ the matching nonzero coordinator stop. Such an overlap is explicitly labeled
 `stopped_observed_load`; the native job `finished_at` stays null, while
 `last_observed_native_trial_finished_at` and `coordinator_stopped_at` are
 separate real stamps. The overlap ends no later than the last observed
-finished native trial, not at a guessed job finish. The stopped peer's
-partial decisions are never a scored Q4 repetition and cannot be spliced
-into a fresh repetition.
+finished native trial, not at a guessed job finish. A single immediately
+adjacent Harbor trial canceled during environment setup is allowed only if
+its native result shows no Agent/verification phase, its original provider,
+session and local-tool telemetry files are present and empty, no durable
+evaluator receipt exists, and it has no resource-bound Agent or scored
+output. Its original cancellation hash and time are retained separately;
+the canceled setup never extends the observed load interval. The actual
+ordered coordinator lane launch/terminal history must uniquely bind that
+job, not a previous or subsequent repetition. Public overlap entries retain
+only the failed and canceled trial ordinals, timestamps and hashes, without
+the private native trial-name suffixes. The stopped peer's partial decisions
+are never a scored Q4 repetition and cannot be spliced into a fresh repetition.
+
+An explicit native provider rejection (including an opaque SSE
+`invalid_request_error` inside HTTP 200) is not an ordinary Agent decision,
+a genuine per-question time cap, or proof of a local serializer fault.
+Preserve the failed attempt and any reported/unknown usage separately.
+Under this frozen fresh-repetition protocol, such an incomplete attempt
+cannot be resumed into a scored repetition; a fresh independent attempt
+must be separately qualified, without replaying the rejected payload.
+A future preregistered protocol could distinguish side-effect-free verified
+transport failures from model/provider rejection and define case-level
+intervention and attempt lineage in advance; that is not a change to this
+Q4 condition.
 Different peer job IDs and overlap durations are allowed under the same
 predeclared configuration. Independent trial/container IDs, actual images,
 private evaluator lane paths, individual server-roster admission digests, and Modeling fit/live clock receipts are checked

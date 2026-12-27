@@ -2,6 +2,7 @@
 import importlib.util
 import json
 import subprocess
+import shutil
 from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -292,6 +293,106 @@ class ActualPeerCondition(unittest.TestCase):
                     with self.assertRaises(ValueError): q4.actual_peer_overlap(job, actual | changed)
                 put(other/"batch-result.json", {"not_a_valid_repetition": True})
                 with self.assertRaises(ValueError): q4.actual_peer_overlap(job, actual)
+                (other/"batch-result.json").unlink()
+
+                # Native Harbor may have started the next trial's container
+                # setup before the queue observed the first real failure.
+                cancel_name = "case-003__cancelled"
+                cancel_dir = other/cancel_name
+                cancel_path = cancel_dir/"result.json"
+                cancellation = trials["case-002__failed"] | {
+                    "id": "actual-trial-3", "trial_name": cancel_name,
+                    "started_at": "2026-12-25T01:25:01Z",
+                    "finished_at": "2026-12-25T01:25:03Z",
+                    "environment_setup": {"started_at": "2026-12-25T01:25:01Z",
+                                          "finished_at": "2026-12-25T01:25:02Z"},
+                    "exception_info": {"exception_type": "CancelledError"},
+                    **{k: None for k in ("agent_setup", "agent_execution", "agent_result",
+                                        "verifier", "verifier_result", "step_results")}}
+                cancel_stats = stamp["stats"] | {"n_completed_trials": 3,
+                                             "n_errored_trials": 2, "n_pending_trials": 197,
+                                             "n_cancelled_trials": 1}
+                telemetry = other/"private/agent-telemetry/case-003"
+                durable = other/"private/mcp-evidence/receipts"/cancel_name
+                failed_durable = other/"private/mcp-evidence/receipts/case-002__failed"
+                second_cancel = other/"case-004__cancelled"
+                historical = (f"2026-12-25T00:30:00Z LAUNCH zero {label} source={commit}\n"
+                              f"2026-12-25T00:50:00Z COMPLETE zero {label} exit=0\n")
+                later = (f"2026-12-25T01:30:00Z LAUNCH zero {label} source={commit}\n"
+                         f"2026-12-25T01:40:00Z COMPLETE zero {label} exit=0\n")
+                serial_log = historical + log + later
+                def canceled_restore():
+                    for d in (cancel_dir, telemetry, durable, failed_durable, second_cancel):
+                        if d.exists(): shutil.rmtree(d)
+                    restore()
+                    put(other/"result.json", stamp | {"stats":cancel_stats})
+                    put(cancel_path, cancellation)
+                    for p in [telemetry/f for f in ("provider.jsonl","session.jsonl","native-tools.jsonl")] + [
+                            cancel_dir/"artifacts/evidence/provider.jsonl",
+                            cancel_dir/"artifacts/agent/native-tools.jsonl"]:
+                        p.parent.mkdir(parents=True, exist_ok=True)
+                        p.write_bytes(b"")
+                    (root/"status.log").write_text(serial_log)
+                canceled_restore()
+                exact = q4.actual_peer_overlap(job, actual)
+                q4.verify_peer_policy(exact, policy)
+                proof = exact[0]
+                self.assertEqual(proof["cancelled_preagent_successor"], cancel_name)
+                self.assertEqual(proof["cancelled_preagent_successor_sha256"],
+                                 sha256(cancel_path.read_bytes()).hexdigest())
+                self.assertEqual(proof["last_observed_native_trial_finished_at"], "2026-12-25T01:25:00+00:00")
+                self.assertEqual(proof["cancelled_preagent_successor_finished_at"], "2026-12-25T01:25:03+00:00")
+                self.assertIsNone(proof["finished_at"])
+                self.assertEqual(proof["overlap_end"], peers[0]["overlap_end"])
+                # The unused setup never extends observed load; later
+                # unrelated coordinator launches do not alter the window.
+                extended = q4.actual_peer_overlap(job, actual | {"finished_at":"2026-12-25T01:28:00Z"})
+                self.assertEqual(extended[0]["overlap_end"], "2026-12-25T01:25:00+00:00")
+                public = q4.public_peer_overlap(exact)[0]
+                self.assertEqual(public["last_observed_native_trial_ordinal"],2)
+                self.assertEqual(public["cancelled_preagent_successor_ordinal"],3)
+                self.assertNotIn("last_observed_native_trial",public)
+                self.assertNotIn("cancelled_preagent_successor",public)
+                self.assertNotIn(cancel_name,json.dumps(public))
+                self.assertEqual(exact[0]["cancelled_preagent_successor"],cancel_name)
+                def bad_log(text):
+                    (root/"status.log").write_text(text)
+                canceled_mutations = {
+                    "second cancellation": lambda: put(second_cancel/"result.json",cancellation),
+                    "multiple cancelled counters": lambda: put(other/"result.json",stamp|{"stats":cancel_stats|{"n_cancelled_trials":2}}),
+                    "cancelled ordinal mismatch": lambda: put(cancel_path,cancellation|{"trial_name":"case-004__cancelled"}),
+                    "cancelled reused native id": lambda: put(cancel_path,cancellation|{"id":"actual-trial-2"}),
+                    "cancelled wrong profile": lambda: put(cancel_path,cancellation|{"config":{"job_id":stamp["id"],"agent":{"model_name":"other"}}}),
+                    "cancelled nonadjacent name": lambda: cancel_dir.rename(second_cancel),
+                    "cancelled agent execution": lambda: put(cancel_path,cancellation|{"agent_execution":{"started_at":"2026-12-25T01:25:02Z"}}),
+                    "cancelled verifier": lambda: put(cancel_path,cancellation|{"verifier_result":{"rewards":{"scored_cases":1}}}),
+                    "cancelled provider evidence": lambda: (telemetry/"provider.jsonl").write_text("{}\n"),
+                    "cancelled session evidence": lambda: (telemetry/"session.jsonl").write_text("{}\n"),
+                    "cancelled local tool evidence": lambda: (telemetry/"native-tools.jsonl").write_text("{}\n"),
+                    "cancelled native artifact evidence": lambda: (cancel_dir/"artifacts/evidence/provider.jsonl").write_text("{}\n"),
+                    "cancelled missing required proof": lambda: (telemetry/"provider.jsonl").unlink(),
+                    "cancelled durable receipt": lambda: put(durable/"result.json",{"status":"submitted"}),
+                    "cancelled unanswered artifact": lambda: put(cancel_dir/"artifacts/evidence/result.json",{"status":"unanswered"}),
+                    "failed trial durable receipt": lambda: put(failed_durable/"result.json",{"status":"submitted"}),
+                    "cancelled invalid timing": lambda: put(cancel_path,cancellation|{"started_at":"2026-12-25T01:24:00Z"}),
+                    "cancelled before previous trial end": lambda: put(cancel_path,cancellation|{"finished_at":"2026-12-25T01:24:00Z"}),
+                    "resource coverage hole": lambda: put(other/"resources.json",resources|{"trials":{"case-002__failed":resources["trials"]["case-002__failed"]}}),
+                    "native fabricated finish": lambda: put(other/"result.json",stamp|{"finished_at":"2026-12-25T01:26:00Z","stats":cancel_stats}),
+                    "ambiguous launch": lambda: bad_log(serial_log.replace(log.splitlines()[0],log.splitlines()[0]+"\n"+log.splitlines()[0],1)),
+                    "intervening other launch": lambda: bad_log(serial_log.replace("2026-12-25T01:26:00Z STOP",f"2026-12-25T01:25:04Z LAUNCH zero another-profile source={commit}\n2026-12-25T01:26:00Z STOP")),
+                    "unrelated stop": lambda: bad_log(serial_log.replace(f"STOP zero {label}", "STOP zero another-profile")),
+                    "stop before cancellation ended": lambda: bad_log(serial_log.replace("01:26:00Z","01:25:02Z")),
+                    "unexpected extra stop": lambda: bad_log(serial_log + f"2026-12-25T01:41:00Z STOP zero {label} exit=1; preserve native evidence\n"),
+                }
+                for case, mutate in canceled_mutations.items():
+                    with self.subTest(case=case):
+                        canceled_restore()
+                        mutate()
+                        with self.assertRaises(ValueError):
+                            q4.actual_peer_overlap(job,actual)
+                canceled_restore()
+                with self.assertRaises(ValueError):
+                    q4.public_peer_overlap([proof|{"cancelled_preagent_successor":"private-invalid-name"}])
 
 
 class TaskCohort(unittest.TestCase):
