@@ -1,0 +1,77 @@
+{
+  "schema": "memebench-q4-unqualified-native-attempt-v1",
+  "experiment": "Q4-repeatability",
+  "task": "copy_trading_zeroshot",
+  "harness": "codex-sdk",
+  "model": "gpt-6-luna",
+  "original_attempt_index": 1,
+  "job_id": "copy_trading_zeroshot-90f46375dd2e",
+  "status": "stopped_unscored",
+  "formal_q4_counted": false,
+  "source": "55551f1754aa57bdf388034a243122637fe81e6d",
+  "prefix_diagnostic_only": {
+    "followed_cases": 72,
+    "gross_buy_usd": 160.12141879704538,
+    "realized_pnl_usd": 8.329738387493316,
+    "return_pct": 5.2021387582452645,
+    "scored_cases": 158
+  },
+  "matched_prefix_all_follow": {
+    "followed_cases": 158,
+    "gross_buy_usd": 314.53663730839895,
+    "realized_pnl_usd": 22.715156376882643,
+    "return_pct": 7.221783945827187,
+    "scored_cases": 158
+  },
+  "accepted_cases": 158,
+  "accepted_native_turns_completed": 299,
+  "accepted_known_usage": {
+    "cached_input_tokens": 29721354,
+    "input_tokens": 35826617,
+    "output_tokens": 283589,
+    "reasoning_output_tokens": 119174
+  },
+  "failed_ordinal": 159,
+  "failure_reason": "sdk_turn_failed before actual parent completion; no provider error code surfaced",
+  "failed_known_completed_usage": {
+    "cached_input_tokens": 238016,
+    "input_tokens": 288830,
+    "output_tokens": 2907,
+    "reasoning_output_tokens": 1220
+  },
+  "failed_wallet_usage": null,
+  "cancelled_successor_ordinal": 160,
+  "cancelled_setup_no_agent_or_verifier": true,
+  "actual_stop_at": "2026-12-27T21:29:49Z",
+  "actual_native_finish": null,
+  "actual_observed_M_peer_load": {
+    "R1": {
+      "actual_overlap_start": "2026-12-27T18:58:35.777209+00:00",
+      "gate_error": "Stopped peer canceled successor contains Agent, model, verifier or durable evidence",
+      "native_M_score_pass": true,
+      "observed_overlap_seconds": 5925.573577,
+      "peer_status": "stopped_unscored",
+      "resource_bound_observed_overlap_end": "2026-12-27T20:37:21.350786+00:00",
+      "strict_canonical_peer_gate_pass": false
+    },
+    "R2": {
+      "actual_overlap_start": "2026-12-27T20:42:56.133259+00:00",
+      "gate_error": "Stopped peer canceled successor contains Agent, model, verifier or durable evidence",
+      "native_M_score_pass": true,
+      "observed_overlap_seconds": 2805.549275,
+      "peer_status": "stopped_unscored",
+      "resource_bound_observed_overlap_end": "2026-12-27T21:29:41.682534+00:00",
+      "strict_canonical_peer_gate_pass": false
+    }
+  },
+  "strict_peer_qualification": {
+    "passed": false,
+    "reason": "Canonical stopped-peer proof fails because the pre-Agent cancelled successor lacks required downloaded empty artifact files; original manifest records failed transfers. Gate unchanged, no fabricated empty artifacts.",
+    "audit_sha256": "595c728cdbb2b7c643f57946ef77bfa5061321bae0f098c9a5b85d17a2b42a30",
+    "native_score_verified": false,
+    "counted_as_strict_q4_repetition": false
+  },
+  "audit_sha256": "595c728cdbb2b7c643f57946ef77bfa5061321bae0f098c9a5b85d17a2b42a30",
+  "cancelled_successor_artifact_manifest_sha256": "debcec6d03e76202b9af1f597d0f955ff6f8fc0573e41658e586f0d195add46c",
+  "native_failed_diagnostic_sha256": "88630b6de66fd3550ab18eefc2c4c4d14df41582ff3ccf92f58512f32774712e"
+}

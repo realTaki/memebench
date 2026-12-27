@@ -1,5 +1,7 @@
 # Q4 · Modeling 500 · Codex SDK + Luna Medium · R1
 
+**Qualification update (actual stopped peer).** The original native 500-case score remains independently verified and unchanged. After publication, ZeroShot R1 actually stopped at 21:29:49 UTC with 158 accepted cases and no native job terminal. Exact stopped-peer environmental observation remains 5,925.573577 s, but the frozen canonical final paired-load gate now fails on the cancelled successor missing downloaded artifact proof. This complete native attempt is **not counted as a strict Q4 repetition**; its fresh replacement is required. See [stopped ZeroShot and qualification audit](zeroshot-codex-r1-stopped.md). Historical observations recorded before the peer stopped follow.
+
 **Verified individual repetition 1 of 3.** All 500 chronological signals received accepted Boolean decisions; 212 follows (42.4%), $488.606961 gross capital, **+$64.393729** realized P&L and 13.179045% ROI. The same verified cohort all-follow reference earned +$67.332856, a $2.939127 absolute P&L difference. Independent native analyzer, exact prelaunch frozen identity and official V2 Parquet replay passed all 500 decisions and progressive history boundaries. No earlier mainline run or ablation is reused.
 
 | Metric | Modeling R1 | Same-roster all-follow |

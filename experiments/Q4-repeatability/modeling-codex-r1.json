@@ -309,5 +309,23 @@
     "usd": 0.23830144,
     "max_selected_metered_input_per_request": null,
     "scope": "Short-rate reference from native SDK turn aggregate; no per-request length or actual subscription billing. USD/million uncached 0.10, cached 0.01, output 0.50."
+  },
+  "strict_peer_qualification": {
+    "passed": false,
+    "reason": "Canonical stopped-peer proof fails because the pre-Agent cancelled successor lacks required downloaded empty artifact files; original manifest records failed transfers. Gate unchanged, no fabricated empty artifacts.",
+    "audit_sha256": "595c728cdbb2b7c643f57946ef77bfa5061321bae0f098c9a5b85d17a2b42a30",
+    "native_score_verified": true,
+    "counted_as_strict_q4_repetition": false,
+    "observed_load": {
+      "actual_overlap_start": "2026-12-27T18:58:35.777209+00:00",
+      "gate_error": "Stopped peer canceled successor contains Agent, model, verifier or durable evidence",
+      "native_M_score_pass": true,
+      "observed_overlap_seconds": 5925.573577,
+      "peer_status": "stopped_unscored",
+      "resource_bound_observed_overlap_end": "2026-12-27T20:37:21.350786+00:00",
+      "strict_canonical_peer_gate_pass": false
+    },
+    "original_individual_receipt_retained": true,
+    "terminal_peer_status": "stopped_unscored"
   }
 }

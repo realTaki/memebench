@@ -40,7 +40,7 @@ The pre-freeze audit at `fff17e4` established no automatic R1 reuse; this
 larger Modeling cohort does not alter the ZeroShot eligibility rules.
 Q4 launched after current core and Q1–Q3 completed and actual
 execution inputs were frozen. The individual Simple Modeling R1/R2, fresh Simple ZeroShot R1, Pi ZeroShot
-R1/R2/R3, Pi Modeling R1/R2/R3 and Codex Modeling R1 below are complete. Both Pi canonical
+R1/R2/R3 and Pi Modeling R1/R2/R3 below are strict-qualified complete. Original Codex Modeling R1/R2 native scores are complete but unqualified after the original ZeroShot R1 stopped; separately archived below. Both Pi canonical
 triplet condition gates passed with all actual peer terminal receipts. Prioritize Modeling + Simple +
 Luna first; never force follows or change prompts based on scores.
 
@@ -115,9 +115,9 @@ unmeasured operating-system activity or unrelated services.
 | ZeroShot 200 | Codex | Pending | Pending | Pending |
 | Modeling 500 | Simple | [156/500 follows, +$49.27](modeling-simple-r1.md) | [0/500 follows, $0 (ROI N/A)](modeling-simple-r2.md) | Pending |
 | Modeling 500 | Pi | [216/500 follows, +$17.28](modeling-pi-r1.md) | [2/500 follows, −$1.20](modeling-pi-r2.md) | [212/500 follows, +$24.38](modeling-pi-r3.md) |
-| Modeling 500 | Codex | [212/500 follows, +$64.39](modeling-codex-r1.md) | Pending | Pending |
+| Modeling 500 | Codex | Pending replacement | Pending replacement | Pending |
 
-Modeling 6/9, ZeroShot 4/9: complete individual receipts. Both Pi triplets verified. Both Simple
+Modeling 5/9, ZeroShot 4/9: strict-qualified complete repetitions. Two other original Codex Modeling attempts have complete independently verified native scores but are not counted. Both Pi triplets verified. Both Simple
 Modeling repeats and the fresh ZeroShot R1 independently pass their exact
 official V2/V1 replay and frozen identity gates. Modeling R1: 17.56% ROI
 on $280.50, +$49.27 P&L; R2: all 500 genuine skips, $0 capital/$0 P&L
@@ -143,7 +143,7 @@ which later naturally finished at 18:52:30.211290 UTC. Both canonical triplets
 now independently pass actual overlap and all frozen-condition/score gates;
 no core run or ablation is reused.
 
-Codex Modeling R1 independently passed the complete 500-case official V2 replay and exact frozen identity: 212 follows, $488.61 capital, +$64.39 P&L and 13.18% ROI. Native SDK observed one requested/completed Luna turn, search disabled, with 5,925.573577 s of actual same-profile ZeroShot R1 peer overlap through Modeling terminal, while ZeroShot remains unscored. R2/R3 and triplet statistics remain pending.
+[Original Codex Modeling R1](modeling-codex-r1.md) and [original R2](modeling-codex-r2-unqualified.md) independently passed complete native 500-case score and source checks: 212 follows, +$64.39 (13.18% ROI), and 189 follows, +$39.41 (10.40% ROI), respectively. [Original Codex ZeroShot R1](zeroshot-codex-r1-stopped.md) stopped with 158 accepted cases; unchanged strict final peer gate failed on absent cancelled-successor artifact proof. Both original complete Modeling attempts are **unqualified**, not counted in formal repeatability. Observations remain visible as archive; fresh synchronized replacement pairs must qualify under the identical frozen protocol. No gate change or partial score admission.
 
 Pi Modeling R1 has one explicitly reviewed prelaunch derived metadata
 correction, not an execution or score change: the original immutable record
