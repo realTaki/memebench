@@ -72,7 +72,7 @@
       </div>
     </section>
     <section id="q1">
-      <div class="scope"><b>Q1 · Evidence</b><span data-progress-task="ZeroShot">ZeroShot 3/5</span><span data-progress-task="Modeling">Modeling 500 · 4/5</span></div>
+      <div class="scope"><b>Q1 · Evidence</b><span data-progress-task="ZeroShot">ZeroShot 3/5</span><span data-progress-task="Modeling">Modeling 500 · 5/5</span></div>
       <h2>Which clues change the decision?</h2>
       <div data-progress-task="ZeroShot">
       <p>Name/symbol changed <strong>38 decisions</strong> (+$9.33); no comments changed <strong>42</strong> (+$24.38). Full evidence delivered positive comment data in 149/200 cases; the mask delivered none. Two masks remain pending.</p>
@@ -90,7 +90,7 @@
       <p class="note"><a href="https://github.com/realTaki/memebench/tree/main/experiments/Q1-mcp-ablation">Results</a> · <a href="https://github.com/realTaki/memebench/blob/main/experiments/Q1-mcp-ablation/README.md">Protocol</a></p>
       </div>
       <div data-progress-task="Modeling">
-      <p>Name/symbol changed <strong>101 decisions</strong> (+$20.63), no comments <strong>236</strong> (+$19.86), derived finance <strong>3</strong> (+$0.26). Neither the full nor no-comments run requested comment evidence. One mask remains pending.</p>
+      <p>All five conditions completed. Name/symbol changed <strong>101 decisions</strong>, no comments <strong>236</strong>, derived finance <strong>3</strong>, basic metadata <strong>2</strong>. Neither the full nor no-comments run requested comment evidence. Differences describe these runs, not causal effects.</p>
       <table data-original-plot="q1" data-count="500" class="dense">
         <caption>One category hidden at a time · Simple + GPT-6 Luna</caption>
         <thead><tr><th scope="col">Hidden</th><th scope="col">Followed</th><th scope="col">Invested</th><th scope="col">P&amp;L</th><th scope="col">ROI</th></tr></thead>
@@ -99,7 +99,7 @@
           <tr data-task="Modeling" data-arm="no-name-symbol" data-status="complete" data-evidence-use-count="480" data-follow-to-skip="1" data-skip-to-follow="100"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q1-mcp-ablation/no-name-symbol/native-modeling-v6-result-n500.md">Name &amp; symbol</a></th><td>100 (20%)</td><td>$322.40</td><td class="up">+$21.24</td><td class="up">+6.59%</td></tr>
           <tr data-task="Modeling" data-arm="no-comments" data-status="complete" data-evidence-use-count="500" data-follow-to-skip="1" data-skip-to-follow="235"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q1-mcp-ablation/no-comments/native-modeling-v6-result-n500.md">Reply data</a></th><td>235 (47.0%)</td><td>$508.21</td><td class="up">+$20.47</td><td class="up">+4.03%</td></tr>
           <tr data-task="Modeling" data-arm="no-derived-finance" data-status="complete" data-evidence-use-count="5" data-follow-to-skip="1" data-skip-to-follow="2"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q1-mcp-ablation/no-derived-finance/native-modeling-v6-result-n500.md">Derived finance</a></th><td>2 (0.4%)</td><td>$4.19</td><td class="up">+$0.87</td><td class="up">+20.73%</td></tr>
-          <tr data-task="Modeling" data-arm="no-basic-metadata" data-status="pending"><th scope="row">Basic metadata</th><td colspan="4">Pending</td></tr>
+          <tr data-task="Modeling" data-arm="no-basic-metadata" data-status="complete" data-evidence-use-count="4" data-follow-to-skip="1" data-skip-to-follow="1"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q1-mcp-ablation/no-basic-metadata/native-modeling-v6-result-n500.md">Basic metadata</a></th><td>1 (0.2%)</td><td>$3.19</td><td class="up">+$0.70</td><td class="up">+22.05%</td></tr>
         </tbody>
       </table>
       <p class="note"><a href="https://github.com/realTaki/memebench/tree/main/experiments/Q1-mcp-ablation">Results</a> · <a href="https://github.com/realTaki/memebench/blob/main/experiments/Q1-mcp-ablation/README.md">Protocol</a></p>

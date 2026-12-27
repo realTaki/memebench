@@ -122,7 +122,7 @@ run is not a full 500-decision score. A completed N200 arm cannot supply any
 part of its replacement; the new current five-arm contrast requires all
 five complete matching N500 arms.
 
-### Current native Modeling N500 (4/5 verified)
+### Current native Modeling N500 (5/5 verified)
 
 | Arm | Verified cases | Follow rate | P&L | ROI | Report |
 | --- | ---: | ---: | ---: | ---: | --- |
@@ -130,9 +130,9 @@ five complete matching N500 arms.
 | No name/symbol | 500 | 20.0% | +$21.24 | 6.59% | [Arm report](no-name-symbol/native-modeling-v6-result-n500.md) |
 | No comments | 500 | 47.0% | +$20.47 | 4.03% | [Arm report](no-comments/native-modeling-v6-result-n500.md) |
 | No derived finance | 500 | 0.4% | +$0.87 | 20.73% | [Arm report](no-derived-finance/native-modeling-v6-result-n500.md) |
-| No basic metadata | Pending | | | | |
+| No basic metadata | 500 | 0.2% | +$0.70 | 22.05% | [Arm report](no-basic-metadata/native-modeling-v6-result-n500.md) |
 
-Exact matched 500-case replay: 101 changed decisions (100 skip→follow, one follow→skip), +$20.63 paired P&L (case-mix interval −$15.91 to +$60.64). One run per condition with different source/peer exposure; one other mask remains pending, and no causal or pooled five-arm claim is made. [Verified aggregate](no-name-symbol/native-modeling-v6-result-n500.json).
+Exact matched 500-case replay: 101 changed decisions (100 skip→follow, one follow→skip), +$20.63 paired P&L (case-mix interval −$15.91 to +$60.64). One run per condition with different source/peer exposure; all five arms are now verified, and no causal claim is made. [Verified aggregate](no-name-symbol/native-modeling-v6-result-n500.json).
 
 Exact paired no-comments V2 replay: 236 changed decisions (235 skip→follow,
 one follow→skip), +$19.86 P&L (case-mix interval −$25.80 to +$77.35). Neither
@@ -149,6 +149,17 @@ signal 7 before skipping, then explicitly claimed and skipped signals
 8–500; 494 consecutive genuine skips from signal 7. Success coverage for
 market/history was 5/500 versus full 3/500. No causal attribution or
 inferred explanation; [verified aggregate](no-derived-finance/native-modeling-v6-result-n500.json).
+
+Exact paired no-basic-metadata V2 replay: 2 changes (one each direction),
++$0.09915 P&L (case-mix interval −$1.79 to +$2.12). All 500 delivered
+signals exactly matched the registered metadata projection; one follow
+and 496 genuine consecutive skips from signal 5. Successful market/history
+coverage 4/500 vs full 3/500. [Verified aggregate](no-basic-metadata/native-modeling-v6-result-n500.json).
+
+All five current Modeling arms have complete matched 500-case scores.
+The two larger economic contrasts still have descriptive case-mix
+intervals crossing zero; the comments arms never consumed comment evidence.
+One run per condition does not isolate causal effects or repeatability.
 
 ## Analysis
 
