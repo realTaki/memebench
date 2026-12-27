@@ -39,8 +39,8 @@ new. Earlier groups and ablation arms cannot be relabeled as Q4 repetitions.
 The pre-freeze audit at `fff17e4` established no automatic R1 reuse; this
 larger Modeling cohort does not alter the ZeroShot eligibility rules.
 Q4 launched after current core and Q1–Q3 completed and actual
-execution inputs were frozen. The verified individual Modeling R1 below
-is complete; no three-repetition aggregate is available yet. Prioritize Modeling + Simple +
+execution inputs were frozen. The verified individual Simple Modeling R1 and fresh ZeroShot R1 below
+are complete; no three-repetition aggregate is available yet. Prioritize Modeling + Simple +
 Luna first; never force follows or change prompts based on scores.
 
 The 500-question Modeling roster uses the same UTC cutoff
@@ -109,18 +109,22 @@ unmeasured operating-system activity or unrelated services.
 
 | Task | Harness | R1 | R2 | R3 |
 | --- | --- | --- | --- | --- |
-| ZeroShot 200 | Simple | Pending | Pending | Pending |
+| ZeroShot 200 | Simple | [74/200 follows, +$12.17](zeroshot-simple-r1.md) | Pending | Pending |
 | ZeroShot 200 | Pi | Pending | Pending | Pending |
 | ZeroShot 200 | Codex | Pending | Pending | Pending |
 | Modeling 500 | Simple | [156/500 follows, +$49.27](modeling-simple-r1.md) | Pending | Pending |
 | Modeling 500 | Pi | Pending | Pending | Pending |
 | Modeling 500 | Codex | Pending | Pending | Pending |
 
-Modeling 1/9, ZeroShot 0/9: complete individual receipts only. Modeling
-Simple R1 independently passes the exact official V2 replay and frozen
-identity check, 17.56% ROI on $280.50 capital, versus +$67.33 all-follow.
-Paired cross-task overlap requires both terminal receipts. Three-repetition
-agreement and variation remain pending; no core run or ablation is reused.
+Modeling 1/9, ZeroShot 1/9: complete individual receipts only. Both Simple
+R1 groups independently pass their exact official V2/V1 replays and frozen
+identity gates. Modeling: 17.56% ROI on $280.50, +$49.27 P&L; ZeroShot:
+9.00% ROI on $135.18, +$12.17 P&L. The original ZeroShot #153 failed attempt
+is excluded; fresh R1 started from question 1. The verified environmental
+load from that stopped peer is separate from the new scored repetition.
+Fresh R1 has observed staggered Modeling R2 overlap; final peer receipt
+is pending. Three-repetition agreement and variation remain pending;
+no core run or ablation is reused.
 
 ## Execution and receipt
 
