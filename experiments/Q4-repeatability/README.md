@@ -39,8 +39,8 @@ new. Earlier groups and ablation arms cannot be relabeled as Q4 repetitions.
 The pre-freeze audit at `fff17e4` established no automatic R1 reuse; this
 larger Modeling cohort does not alter the ZeroShot eligibility rules.
 Q4 launched after current core and Q1–Q3 completed and actual
-execution inputs were frozen. The individual Simple Modeling R1/R2, fresh Simple ZeroShot R1, and Pi
-ZeroShot/Modeling R1 below are complete; no three-repetition aggregate is available yet. Prioritize Modeling + Simple +
+execution inputs were frozen. The individual Simple Modeling R1/R2, fresh Simple ZeroShot R1, Pi ZeroShot
+R1 and Pi Modeling R1/R2 below are complete; no three-repetition aggregate is available yet. Prioritize Modeling + Simple +
 Luna first; never force follows or change prompts based on scores.
 
 The 500-question Modeling roster uses the same UTC cutoff
@@ -113,16 +113,17 @@ unmeasured operating-system activity or unrelated services.
 | ZeroShot 200 | Pi | [107/200 follows, +$0.45](zeroshot-pi-r1.md) | Pending | Pending |
 | ZeroShot 200 | Codex | Pending | Pending | Pending |
 | Modeling 500 | Simple | [156/500 follows, +$49.27](modeling-simple-r1.md) | [0/500 follows, $0 (ROI N/A)](modeling-simple-r2.md) | Pending |
-| Modeling 500 | Pi | [216/500 follows, +$17.28](modeling-pi-r1.md) | Pending | Pending |
+| Modeling 500 | Pi | [216/500 follows, +$17.28](modeling-pi-r1.md) | [2/500 follows, −$1.20](modeling-pi-r2.md) | Pending |
 | Modeling 500 | Codex | Pending | Pending | Pending |
 
-Modeling 3/9, ZeroShot 2/9: complete individual receipts only. Both Simple
+Modeling 4/9, ZeroShot 2/9: complete individual receipts only. Both Simple
 Modeling repeats and the fresh ZeroShot R1 independently pass their exact
 official V2/V1 replay and frozen identity gates. Modeling R1: 17.56% ROI
 on $280.50, +$49.27 P&L; R2: all 500 genuine skips, $0 capital/$0 P&L
 and undefined ROI. Simple ZeroShot R1: 9.00% ROI on $135.18, +$12.17 P&L.
 Pi ZeroShot R1: 0.19% ROI on $237.48, +$0.45 P&L, all 200 answered.
-Pi Modeling R1: 3.26% ROI on $530.05, +$17.28 P&L, all 500 accepted.
+Pi Modeling R1: 3.26% ROI on $530.05, +$17.28 P&L; R2: −39.95% ROI
+on $3.00, −$1.20 P&L. Both 500 accepted.
 The original Simple ZeroShot #153 failed attempt
 is excluded; fresh R1 started from question 1. The verified environmental
 load from that stopped peer is separate from the new scored repetition.
@@ -131,8 +132,8 @@ Modeling R2 also observed 1,560.127066 s of overlap with the later-stopped
 Simple ZeroShot R2. The stopped peer and its unsubmitted final error are
 environmental evidence only, not a scored repetition. Pi ZeroShot R1 has
 6,077.268489 s of now-confirmed overlap with completed Pi Modeling R1.
-Modeling R1 also has 1,083.444767 s observed overlap with still-running Pi
-ZeroShot R2; its actual native finish is pending. Three-repetition agreement
+Modeling R1 also has 1,083.444767 s and Modeling R2 1,920.200551 s
+of observed overlap with Pi ZeroShot R2; its actual native finish is pending. Three-repetition agreement
 and variation remain pending; no core run or ablation is reused.
 
 Pi Modeling R1 has one explicitly reviewed prelaunch derived metadata
@@ -153,6 +154,14 @@ history-table invocation and one successful page (10 rows); R1 live
 structured market/history read coverage 500/500, R2 3/500. R2's first
 decision was already skip; neither this contrast nor different actual
 peer durations establishes causation.
+
+Interim two-repeat Pi Modeling comparison: R1 follow43.2%, R2 0.4%;
+283 shared skips, 215 R1-only follows, one R2-only follow, one common
+follow. Raw agreement 56.8%; follow intersection/union 1/217 = 0.46%,
+Cohen's kappa 0.0012577. Actual live successful structured market/history
+ordinal coverage 500/500 versus 16/500; R2's 491 consecutive genuine
+skips began long before its one late compaction. No causal effect and no
+three-repeat statistic claimed.
 
 ## Execution and receipt
 
