@@ -122,8 +122,8 @@ if a.resume:
 
 if not smoke and not real_native:
     p.error("Expected a supported native subscription model/Harness profile")
-if a.qualify_server_roster and (not a.dry_run or smoke or a.resume):
-    p.error("Server roster qualification requires a fresh real-data dry run")
+if a.qualify_server_roster and (not a.dry_run or smoke):
+    p.error("Server roster qualification requires a real-data dry run")
 server_owned=not smoke and not a.resume and (not a.dry_run or a.qualify_server_roster)
 fixtures = ROOT / "tasks/_harbor/fixture"
 paths = [((a.shared or fixtures/"shared").resolve(strict=True)),
@@ -271,10 +271,19 @@ if zero:
             reviews=[r for r in resume_plan["invalidated_infrastructure_attempts"]
                      if r["reason"]==REVIEWED_TOOL_TRANSPORT_REASON]
             if reviews:
-                if len(reviews)!=1 or historical_recovery or a.recover_provider_failed:
-                    raise SystemExit("Expected one explicit tool-transport recovery")
-                review=reviews[0]
                 previous=a.resume.resolve(strict=True)
+                continued=None
+                if len(reviews)==2:
+                    from tasks._harbor.provider_recovery import verified_continued_transport, verify_continued_transport_lineage
+                    review,predecessor=verified_continued_transport(previous)
+                    lineage_sha=verify_continued_transport_lineage(previous,resume_plan,review,predecessor)
+                    continued={"predecessor":predecessor,"retained_lineage_sha256":lineage_sha}
+                elif len(reviews)==1:
+                    review=reviews[0]
+                else:
+                    raise SystemExit("Expected one reviewed fault or one distinct reviewed continuation")
+                if historical_recovery or a.recover_provider_failed:
+                    raise SystemExit("Expected explicit tool-transport recovery only")
                 trial=previous/review["trial"]
                 from resources import verified
                 original_resources=json.loads((trial/"resources.json").read_text())
@@ -286,10 +295,10 @@ if zero:
                 source_addressed_recovery=bool(prior.get("agent_image_ref"))
                 if source_addressed_recovery:
                     canonical=subprocess.check_output(["git","rev-parse","origin/main"],cwd=ROOT,text=True).strip()
-                    source_ok=(prior.get("agent_source_commit")==original_source
+                    source_ok=((continued is not None or prior.get("agent_source_commit")==original_source)
                         and prior.get("roster_origin")=="mcp-server"
                         and hashlib.sha256((private/"mcp-evidence/roster-admission.json").read_bytes()).hexdigest()==prior["server_roster_admission_sha256"]
-                        and reviewed_same_source_transport(ROOT,original_source,commit,original_mcp,canonical))
+                        and reviewed_same_source_transport(ROOT,original_source,commit,original_mcp,canonical,continued=continued is not None))
                 else:
                     source_ok=(reviewed_transport_source_transition(ROOT,original_source,commit)
                         and reviewed_transport_source_transition(ROOT,original_mcp,commit))
@@ -308,15 +317,17 @@ if zero:
                 marker=previous/"private/tool-transport-recovery-dispatched.json"
                 if marker.exists():
                     raise SystemExit("Reviewed tool-transport recovery already dispatched")
-                transport_recovery={"review":review,"original_source":original_source,
+                transport_recovery={"review":review,"original_source":prior["agent_source_commit"] if continued else original_source,
                     "mcp_source":original_mcp,"resources":original_resources,"marker":marker,
-                    "source_addressed":source_addressed_recovery}
+                    "source_addressed":source_addressed_recovery,"continued":continued}
+            if a.qualify_server_roster and not (transport_recovery and transport_recovery["continued"]):
+                raise SystemExit("Only a separately reviewed continuation may qualify a resumed server roster")
         env.update(MEME_ROSTER=str(private))
         if not server_owned:env["MEME_ROSTER_SHA256"]=hashlib.sha256(roster.read_bytes()).hexdigest()
         if a.resume and (private/"mcp-evidence/roster-admission.json").is_file():
             # Dry-run only verifies the already sealed proof; actual resume
             # starts the server with that immutable original admission.
-            server_owned=not a.dry_run
+            server_owned=not a.dry_run or a.qualify_server_roster
             env["MEME_ROSTER_COMMIT"]=json.loads(roster.read_text())["commit"]
 
 if not zero:
@@ -507,6 +518,11 @@ def participant_archive_inputs(source):
     return selected
 
 agent_inputs=participant_archive_inputs(agent_source)
+if transport_recovery and transport_recovery["continued"]:
+    from tasks._harbor.provider_recovery import exact_agent_archive_transition
+    exact_agent_archive_transition(ROOT,agent_source,commit,
+        [*agent_inputs,"tasks/_harbor/agent.Dockerfile"],
+        [*participant_archive_inputs(commit),"tasks/_harbor/agent.Dockerfile"],{})
 if codex_completion_recovery:
     from tasks._harbor.provider_recovery import exact_agent_archive_transition
     original=codex_completion_recovery["original_source"]
@@ -554,10 +570,19 @@ if not a.dry_run or a.qualify_server_roster:
                 if original["main"]["image_id"]!=prior["agent_image_id"]:
                     raise SystemExit("Reviewed source-addressed participant differs from its original plan")
                 bound_agent_id=original["main"]["image_id"]
-            running=json.loads(subprocess.check_output(["docker","inspect",env["MEME_SHARED_MCP_NAME"]],text=True))[0]
-            if not (running["State"]["Running"] and running["Id"]==original["mcp-server"]["container_id"]
-                    and running["Image"]==original["mcp-server"]["image_id"]):
-                raise SystemExit("Reviewed tool-transport recovery requires its original physical evaluator")
+            if transport_recovery["continued"]:
+                # The first coordinator has ended. The second distinct fault
+                # can use a freshly owned physical MCP, never an unrelated
+                # running peer. No rebuild or mutable tag substitution.
+                from tasks._harbor.provider_recovery import verify_retired_transport_mcp
+                containers=[json.loads(line) for line in subprocess.check_output(
+                    ["docker","ps","-a","--no-trunc","--format","{{json .}}"],text=True).splitlines()]
+                verify_retired_transport_mcp(containers,original["mcp-server"]["container_id"],env["MEME_SHARED_MCP_NAME"])
+            else:
+                running=json.loads(subprocess.check_output(["docker","inspect",env["MEME_SHARED_MCP_NAME"]],text=True))[0]
+                if not (running["State"]["Running"] and running["Id"]==original["mcp-server"]["container_id"]
+                        and running["Image"]==original["mcp-server"]["image_id"]):
+                    raise SystemExit("Reviewed tool-transport recovery requires its original physical evaluator")
         else:
             if codex_completion_recovery:
                 original=codex_completion_recovery["resources"]
@@ -584,6 +609,19 @@ if server_owned:
     early_mcp.enter_context(start_mcp(env,job_name,real=real_native,task=a.task))
     if not env.get("MEME_ROSTER_SHA256") or not env.get("MEME_SERVER_ROSTER_ADMISSION_SHA256") or not roster.is_file():
         raise SystemExit("Missing authoritative MCP roster admission")
+    if transport_recovery and transport_recovery["continued"]:
+        from tasks._harbor.provider_recovery import verify_new_transport_mcp
+        from tasks._harbor.resources import cgroup_limits
+        running=json.loads(subprocess.check_output(["docker","inspect",env["MEME_SHARED_MCP_NAME"]],text=True))[0]
+        receipt=verify_new_transport_mcp(running,transport_recovery["resources"],
+            env["MEME_SHARED_MCP_JOB_ROOT"],cgroup_limits(running["State"]["Pid"]))
+        receipt.update(roster_sha256=env["MEME_ROSTER_SHA256"],server_roster_admission_sha256=env["MEME_SERVER_ROSTER_ADMISSION_SHA256"],
+            retained_lineage_sha256=transport_recovery["continued"]["retained_lineage_sha256"],
+            previous_transport_recovery=transport_recovery["continued"]["predecessor"])
+        receipt_path=Path(env["MEME_JOB_EVIDENCE"])/"transport-recovery-admission.json"
+        receipt_path.write_text(json.dumps(receipt,sort_keys=True,separators=(",",":"))+"\n")
+        transport_recovery["continued"]["new_mcp_container_id"]=receipt["new_mcp"]["container_id"]
+        transport_recovery["continued"]["new_mcp_admission_sha256"]=hashlib.sha256(receipt_path.read_bytes()).hexdigest()
 
 def active_mcp():
     return early_mcp if server_owned else start_mcp(env,job_name,real=real_native,task=a.task)
@@ -604,7 +642,13 @@ def bind_agent_image(plan):
 
 def verify_agent_image():
     if source_addressed:
-        verify_source_agent_resources(json.loads((job/"resources.json").read_text()),bound_agent_id)
+        observed=json.loads((job/"resources.json").read_text())
+        verify_source_agent_resources(observed,bound_agent_id)
+        if transport_recovery and transport_recovery["continued"]:
+            trials=list(observed.get("trials",{}).values())
+            if not trials or any(t.get("mcp-server",{}).get("container_id")!=transport_recovery["continued"]["new_mcp_container_id"]
+                    or t.get("mcp-server",{}).get("image_id")!=transport_recovery["resources"]["mcp-server"]["image_id"] for t in trials):
+                raise SystemExit("Observed continuation evaluator differs from its new physical admission")
 
 def harbor_cmd(path):
     cmd = [harbor,"run","-p",str(path),"-a",a.agent,"-n","1","-r","0","--job-name",job_name,"-o",str(jobs)]
@@ -635,6 +679,8 @@ if zero:
                         transport_recovery_mcp_source=transport_recovery["mcp_source"],
                         transport_recovery_mcp_image_id=original["mcp-server"]["image_id"],
                         transport_recovery_mcp_container_id=original["mcp-server"]["container_id"])
+            if transport_recovery["continued"]:
+                plan["transport_recovery_continuation"]=transport_recovery["continued"]
         if codex_completion_recovery:
             recovery=codex_completion_recovery
             review=recovery["review"]
