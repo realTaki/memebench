@@ -4,8 +4,8 @@ import re
 
 NO_ANSWER_REASONS={"invalid_final_output","missing_specialist_analysis","adapter_timeout",
                    "participant_error","unclassified_adapter_failure","legacy_unclassified_adapter_failure","legacy_unclassified_codex_failure",
-                   "output_token_limit","legacy_output_token_limit"}
-INFRA_REASONS={"provider_error","incomplete_metering","transport_closed","transport_error",
+                   "output_token_limit","legacy_output_token_limit","provider_blocked"}
+INFRA_REASONS={"provider_blocked","provider_error","incomplete_metering","transport_closed","transport_error",
                "actual_mcp_timeout","relay_closed","relay_timeout","mcp_timeout","connection_error"}
 CODEX_PARTICIPANT={"missing_final_frame":"invalid_final_output","invalid_final_output":"invalid_final_output",
                    "missing_specialist_analysis":"missing_specialist_analysis","forbidden_web_search":"participant_error",
@@ -125,4 +125,10 @@ def classify(parsed, stderr, rc, expected_auth_mode="subscription_oauth"):
 def receipt_is_no_answer(receipt, expected_auth_mode="subscription_oauth"):
     return (isinstance(receipt,dict) and receipt.get("status")=="no_answer" and
             receipt.get("follow") is None and expected_auth_mode in SUPPORTED_RECEIPT_AUTH_MODES and receipt.get("auth_mode")==expected_auth_mode and
-            receipt.get("reason") in NO_ANSWER_REASONS and isinstance(receipt.get("usage"),dict))
+            receipt.get("reason") in NO_ANSWER_REASONS and isinstance(receipt.get("usage"),dict) and
+            (receipt.get("reason")!="provider_blocked" or _valid_block_receipt(receipt.get("provider_block"))))
+
+
+def _valid_block_receipt(value):
+    from tasks._harbor.provider_block import valid_receipt
+    return valid_receipt(value)

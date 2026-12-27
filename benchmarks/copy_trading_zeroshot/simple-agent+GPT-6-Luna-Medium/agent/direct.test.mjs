@@ -152,6 +152,23 @@ try {
   assert.ok(!JSON.stringify(shapeRows).includes('orphan_private_fixture'));
     console.log('PASS native HTTP200 invalid_request_error: typed redacted message, safe field and exact request shape, no unmetered usage or retry');
 
+  // Explicit block is an exact terminal, never retry it or reinterpret a
+  // generic invalid request. This test uses the actual pinned SDK, fake SSE only.
+  for(const [status,providerMessage,code,blocked] of [[200,'Request blocked.','invalid_request_error',true],
+    [403,'Request blocked.','invalid_request_error',true],[200,'Request blocked. extra','invalid_request_error',false],
+    [200,'Invalid request','invalid_request_error',false],[429,'Request blocked.','invalid_request_error',false],[429,'invalid input','invalid_request_error',false]]){
+    let attempts=0;const evidence=[];
+    await assert.rejects(invokeSimpleTurn(body,null,'simple_agent','parent',token,async()=>{
+      attempts++;const e={code,type:code,message:providerMessage};
+      return status===200?new Response('data: '+JSON.stringify({type:'error',error:e})+'\n\n',{headers:{'content-type':'text/event-stream'}}):
+        new Response(JSON.stringify({error:e}),{status,headers:{'content-type':'application/json','retry-after-ms':'1'}});
+    },()=>{},5000,'oauth',r=>evidence.push(r)),/Incomplete provider Response/);
+    assert.equal(attempts,1);const proof=evidence.find(r=>r.provider_block);
+    assert.equal(!!proof,blocked);
+    if(blocked){assert.equal(proof.provider_block.message,'Request blocked.');assert.equal(proof.requested_model,body.model);assert.equal(proof.role,'parent');assert.equal(proof.usage,null);}
+  }
+  console.log('PASS exact provider block terminal/no resend, ordinary invalid/contradictory 429 not classified');
+
   // ZeroShot uses precisely the same bounded HTTP429 classifier as Modeling;
   // the native SDK sees each actual attempt and the original 300s clock is not restarted.
   const rateBody={error:{code:'rate_limit_exceeded',type:'requests',message:'temporary rate limit'}};

@@ -108,7 +108,7 @@ export class McpBridgeError extends Error{
 }
 export function modelingFailure(error,harness){
   const allowed=['mcp_transport_closed','mcp_transport_error','evaluator_status_error','invalid_evaluator_status',
-    'invalid_task_instruction','invalid_modeling_inventory','evaluator_size_mismatch','evaluator_incomplete','provider_terminal_failure',
+    'invalid_task_instruction','invalid_modeling_inventory','evaluator_size_mismatch','evaluator_incomplete','provider_terminal_failure','provider_blocked',
     'mcp_recovery_state_mismatch','provider_catalog_missing','native_pi_oauth_missing','sdk_turn_failed','pi_turn_failed','unexpected_provider_endpoint'];
   const reason=allowed.includes(error?.message)?error.message:'native_harness_error';
   return {event:'modeling_native_error',harness,reason,exception_kind:jsKind(error),

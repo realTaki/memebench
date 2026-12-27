@@ -319,7 +319,7 @@ def verify_case_artifacts(job,summary,ledger,expected_roster_hash,prompt,project
         require(pick(native_prompt,PROMPT_FIELDS)==prompt,"Actual trial prompt receipt differs")
         trial,_=read(folder/"result.json")
         recreated=reconcile_trial(trial,ev,timeout=300,expected=row,synthetic=False,
-                                  participant_no_answer=participant_receipt(folder))
+                                  participant_no_answer=participant_receipt(folder,harness=harness,model=model,block_policy=plans[source].get("provider_block_policy")))
         require(all(row.get(k)==v for k,v in recreated.items()),"Selected ledger differs from native trial replay")
         if row["status"]=="answered":
             inference,_=read(folder/"agent/inference.json")
@@ -357,7 +357,13 @@ def load_arm(name,job):
     require(sysmeta["harness"]==harness and sysmeta["requested_model"]==model
             and sysmeta["provider"]=="openai-codex" and sysmeta["reasoning_effort"]=="medium"
             and sysmeta["auth_mode"]=="subscription_oauth","Incorrect requested/native arm")
-    observed=identity_evidence(summary["provider_usage"],harness,model)
+    try:observed=identity_evidence(summary["provider_usage"],harness,model)
+    except ValueError:
+        from tasks._harbor.provider_block import POLICY
+        if (plan.get("provider_block_policy")!=POLICY or not all(r.get("no_answer_reason")=="provider_blocked" for r in ledger)
+                or summary["provider_usage"].get("models") or summary["provider_usage"].get("native_turns_completed",0)):
+            raise
+        observed=None
     require(sysmeta["returned_model"]==observed,"Native provider identity receipt differs")
     native,_=read(job/"native-job-input.json")
     a=native["agents"]
@@ -390,11 +396,19 @@ def load_arm(name,job):
                 "Unresolved or invalid selected decision")
     status_counts={s:sum(row["status"]==s for row in ledger) for s in STATUSES}
     require(summary["status_counts"]==status_counts,"Native status counts differ")
+    block_policy=plan.get("provider_block_policy")
+    if block_policy is not None:
+        from tasks._harbor.provider_block import POLICY
+        require(block_policy==summary.get("provider_block_policy")==POLICY,"Provider block outcome policy differs")
+        blocked=[r["item"] for r in ledger if r.get("no_answer_reason")=="provider_blocked"]
+        require(summary.get("provider_blocked")=={"count":len(blocked),"ordinals":blocked,"score_treatment":"no_answer_zero_trade"},"Provider block counts differ")
+    else:require(not any(r.get("no_answer_reason")=="provider_blocked" for r in ledger),"Historical outcome policy cannot contain new provider blocks")
     selected,network=verify_case_artifacts(job,summary,ledger,roster_sha,prompt,projection,projection_digest,signal_fields,
                           harness=harness,model=model)
     cfg=load_json(git_blob(plan["commit"],config))
     telemetry=attempt_report(job,selected,ledger,harness)
     return {"cases":cases,"ledger":ledger,"metrics":agg["metrics"],"status_counts":status_counts,"observations":telemetry,
+            **({"provider_blocked":summary["provider_blocked"],"provider_block_policy":block_policy} if block_policy is not None else {}),
             "provenance":{"batch_sha256":batch_sha,"ledger_sha256":ledger_sha,"roster_sha256":roster_sha,
                           "plan_sha256":plan_sha,"aggregate_sha256":agg_sha,
                           "code_commit":agg["code_commit"],"configuration":agg["configuration"],

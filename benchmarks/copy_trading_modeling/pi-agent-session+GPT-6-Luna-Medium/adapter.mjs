@@ -14,7 +14,7 @@ import {createNativeLocalTrace,NATIVE_TRACE_PATH} from '../../../tasks/copy_trad
 export async function run(job,client,meter,prompt,initial,{sessionLog}={}){
   const phase=fitTransition(client,initial??await client.status());
   const agentDir=await mkdtemp(join(tmpdir(),'memebench-modeling-pi-'));
-  let session,aborting,abortFailure;
+  let session,aborting,abortFailure,providerBlocked=false;
   const interrupt=()=>{
     // Native steer() queues after current tool work. Native abort() interrupts
     // the active turn, then the same AgentSession receives the live steer.
@@ -39,6 +39,7 @@ export async function run(job,client,meter,prompt,initial,{sessionLog}={}){
     const actual=runtime.streamSimple.bind(runtime);
     let consumedHash;
     runtime.streamSimple=(m,ctx,opts={})=>{
+      if(providerBlocked)throw Error("provider_blocked");
       if(!consumedHash){
         const first=ctx.messages.find(m=>m.role==='user');
         const text=typeof first?.content==='string'?first.content:first?.content?.map(v=>v.type==='text'?v.text:'').join('');
@@ -46,11 +47,11 @@ export async function run(job,client,meter,prompt,initial,{sessionLog}={}){
         if(consumedHash!==job.task_instruction_sha256)throw Error('invalid_task_instruction');
       }
       meter.request();let metered=false;
-      const observation=observePiProvider();
+      const observation=observePiProvider({requestedModel:job.model,role:"modeling"});
       return actual(m,ctx,{...opts,
         onResponse:async(resp,...rest)=>{observation.response(resp);await opts.onResponse?.(resp,...rest);},
         onProviderStreamEvent:async(e,...rest)=>{
-          observation.event(e);await opts.onProviderStreamEvent?.(e,...rest);
+          observation.event(e);if(observation.blocked)providerBlocked=true;await opts.onProviderStreamEvent?.(e,...rest);
           if(!metered&&['response.completed','response.done','response.incomplete'].includes(e?.type))
             metered=meter.observe(e.response?.usage);
         },
@@ -90,6 +91,7 @@ export async function run(job,client,meter,prompt,initial,{sessionLog}={}){
         }
         await turn;
       }catch(error){if(error?.message==="invalid_task_instruction")throw error;turnError=error;}
+      if(providerBlocked)throw Error("provider_blocked");
       if(aborting)await aborting;
       if(abortFailure)throw abortFailure;
       const status=await client.status();phase.observe(status);

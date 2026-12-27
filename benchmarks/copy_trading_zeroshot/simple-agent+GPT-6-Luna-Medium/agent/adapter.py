@@ -22,6 +22,7 @@ from tasks.copy_trading_zeroshot.agent.mcp_client import with_roles, tool_failur
 from tasks.copy_trading_zeroshot.agent.runner import run_parent, TrackedTurn
 from tasks.copy_trading_zeroshot.agent.json_diagnostics import SHAPES
 from tasks._harbor.session_log import SessionLog
+from tasks._harbor.provider_block import observed_block
 from tasks.copy_trading_zeroshot.agent.local_trace import LocalTrace, emit as trace_emit
 
 # Explicit model and effort allowlist, scoped to this adapter process.
@@ -206,11 +207,14 @@ def main(*, wrap_handles=None):
     lock=threading.Lock()
     from uuid import uuid4
     sessions={}
+    provider_blocked=False
     def send(body):
+        nonlocal provider_blocked
         budget=body.pop("_simple_context_budget",None)
         role = body_role(body)
         with lock:
             checkpoint["phase"]="provider_prepare"
+            if os.environ.get("MEMEBENCH_HARBOR")=="1" and observed_block():raise Stop("provider_blocked")
             remaining=int((deadline-time.monotonic())*1000)
             if remaining<=0:raise CaseTimeout("Case deadline exceeded")
             if role == "parent" and task_instruction is not None:
@@ -235,7 +239,16 @@ def main(*, wrap_handles=None):
         except subprocess.TimeoutExpired:
             raise CaseTimeout("Case deadline exceeded") from None
         if cp.returncode:
-            # transport.mjs emits only a fixed diagnostic and optional HTTP status.
+            # Only the trusted transport child's actual terminal diagnostic can
+            # mark this attempt blocked. The meter alone is a stop latch, not a
+            # participant outcome: local analysis could write a bogus record.
+            for line in cp.stderr.splitlines()[-16:]:
+                try:note=json.loads(line)
+                except (TypeError,ValueError):continue
+                if (isinstance(note,dict) and note.get("event")=="simple_provider_diagnostic"
+                        and note.get("failure")=="provider_blocked" and note.get("http_status") in (200,400,403)
+                        and type(note.get("attempt_count")) is int and note["attempt_count"]>0):
+                    with lock:provider_blocked=True
             print(cp.stderr.strip(), file=sys.stderr)
             raise Stop("Simple provider transport did not complete")
         with lock:
@@ -282,7 +295,8 @@ def main(*, wrap_handles=None):
         trace_emit(trace,"case_final",status="error",diagnostic=error_diagnostic(exc,checkpoint),usage=snapshot(meter),failure=True)
         print("Simple OAuth case stopped: "+type(exc).__name__,file=sys.stderr)
         print(json.dumps(error_diagnostic(exc,checkpoint),separators=(",",":")),file=sys.stderr)
-        print(json.dumps({"status":"error","follow":None,"usage":snapshot(meter),**model_reply_fields(exc),**protocol_result,**auth_result}))
+        print(json.dumps({"status":"error","follow":None,"usage":snapshot(meter),**model_reply_fields(exc),**protocol_result,**auth_result,
+                          **({"reason":"provider_blocked"} if provider_blocked else {})}))
     finally:
         if session_log:session_log.close(log_status)
         if trace is not None:

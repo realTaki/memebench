@@ -535,6 +535,7 @@ def actual_peer_overlap(job, actual):
             peers.append({"job": other.name, "configuration": plan["configuration"],
                           "profile_sha256": profile_hash, "evaluation_protocol": plan["evaluation_protocol"],
                           "evidence_projection": plan["evidence_projection"],
+                          **({"provider_block_policy":plan["provider_block_policy"]} if "provider_block_policy" in plan else {}),
                           "started_at": pstart.isoformat(), "finished_at": pend.isoformat(),
                           "overlap_start": overlap_start.isoformat(), "overlap_end": overlap_end.isoformat(),
                           **stopped_proof})
@@ -564,7 +565,7 @@ def verify_peer_policy(peers, policy):
     else:
         keys = ("configuration", "profile_sha256", "evaluation_protocol", "evidence_projection")
         need(all(isinstance(policy.get(k), str) and policy[k] for k in keys) and peers
-             and all(all(p[k] == policy[k] for k in keys) for p in peers),
+             and all(all(p[k] == policy[k] for k in keys) and p.get("provider_block_policy")==policy.get("provider_block_policy") for p in peers),
              "Actual peers do not match the predeclared load condition")
 
 
@@ -641,6 +642,8 @@ def verify_modeling_history(job, plan, receipt, roster):
 def freeze_identity(job, task, config):
     plan, _ = read(job / "batch-plan.json")
     b, batch_hash = read(job / "batch-result.json")
+    need(plan.get("provider_block_policy")==design_value(task,"provider_block_policy"),
+         "Prospective provider-block outcome policy is not the predeclared Q4 condition")
     size=design_value(task,"size")
     need(plan.get("configuration") == config, f"{job.name}: profile mismatch")
     need(plan["synthetic"] is False and (plan["seed"],plan["size"],plan["paper_sample"])

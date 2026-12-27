@@ -59,6 +59,21 @@ class FullProjection(unittest.TestCase):
 
 
 class ExactCondition(unittest.TestCase):
+    def test_prospective_blocks_do_not_enter_old_frozen_condition_or_peer(self):
+        with TemporaryDirectory() as tmp:
+            job=Path(tmp)
+            put(job/"batch-plan.json",{"provider_block_policy":"explicit-provider-block-v1"})
+            put(job/"batch-result.json",{})
+            with self.assertRaisesRegex(ValueError,"not the predeclared Q4 condition"):
+                q4.freeze_identity(job,"copy_trading_zeroshot","unused")
+        fields={"configuration":"same","profile_sha256":"same","evaluation_protocol":"same","evidence_projection":"full"}
+        old={"mode":"paired",**fields}
+        q4.verify_peer_policy([fields],old)
+        with self.assertRaises(ValueError):q4.verify_peer_policy([{**fields,"provider_block_policy":"explicit-provider-block-v1"}],old)
+        new={**old,"provider_block_policy":"explicit-provider-block-v1"}
+        q4.verify_peer_policy([{**fields,"provider_block_policy":"explicit-provider-block-v1"}],new)
+        with self.assertRaises(ValueError):q4.verify_peer_policy([fields],new)
+
     def test_frozen_code_and_images_remain_strict(self):
         identity = {"source_sha256": "source", "mcp_source_sha256": "mcp", "agent_image_id": "image",
                     "evidence_projection": "full", "commit": "commit-a", "roster_sha256": "document-a",

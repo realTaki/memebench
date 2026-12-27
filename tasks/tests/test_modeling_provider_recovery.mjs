@@ -146,6 +146,17 @@ try{
   assert.ok(!JSON.stringify(u.audit).includes(secret));assert.equal(u.context.length,0);
   console.log('PASS actual 402 accepted / HTTP200 unknown SSE + partial tool / manual hold / 403 once, byte-identical input and session, unknown meter and no below-threshold compaction');
 
+  // Confirmed block after a real prior decision: persistent modeling cannot
+  // continue this same transcript. No partial output is executed, no hold,
+  // no retry, no missing follow fabricated, original clock/state unchanged.
+  const blocked=fixture({size:2,plan:(ordinal)=>ordinal===1?reply(1):unknown(ordinal,{},
+    {code:'invalid_request_error',type:'invalid_request_error',message:'Request blocked.'})});
+  await assert.rejects(blocked.work,/provider_blocked/);
+  assert.equal(blocked.status().submitted,1);assert.equal(blocked.entries.length,2);assert.equal(blocked.calls.length,2);
+  assert.ok(blocked.audit.some(row=>row.status==='terminal_failure'&&row.reason==='provider_blocked'));
+  assert.ok(!blocked.audit.some(row=>['paused','retrying'].includes(row.status)));
+  console.log('PASS persistent exact block stops with prior one accepted, no second submit/retry or context reset');
+
   // One SIGCONT authorizes one unfinished attempt; another unknown stream
   // holds again, and SIGTERM stops without submitting a partial tool call.
   let holds=0;
@@ -205,7 +216,7 @@ try{
   const incomplete=fixture({plan:()=>new Response('data: '+JSON.stringify({type:'response.incomplete',
     response:{status:'incomplete',model:'gpt-6.1-terra',output:[],incomplete_details:{reason:'content_filter'}}})+'\n\n',
     {headers:{'content-type':'text/event-stream'}})});
-  await assert.rejects(incomplete.work,/provider_terminal_failure/);assert.equal(incomplete.entries.length,1);
+  await assert.rejects(incomplete.work,/provider_blocked/);assert.equal(incomplete.entries.length,1);
   console.log('PASS unknown quota reset and incomplete content-filter result remain terminal');
 
   // Automatic retry exhaustion holds the original process; actual host-style
