@@ -6,6 +6,7 @@ after native Harbor and its MCP sidecar have fully stopped.
 from collections import Counter, defaultdict
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -420,8 +421,32 @@ def previous_transport_recovery(job, plan):
 
 
 READONLY_PAGE_REPLAY="reviewed-readonly-page-replay.json"
+READONLY_REPLAY_EXECUTOR="reviewed-readonly-page-executor.json"
 
-def reproduce_undelivered_pages(job, shared, examples):
+def _replay_runtime():
+    from importlib.metadata import distributions
+    import platform
+    root=Path(__file__).resolve().parents[2]
+    requirements=root/"tasks/copy_trading_zeroshot/agent/requirements-mcp.txt"
+    dockerfile=root/"tasks/_harbor/Dockerfile"
+    pins={"mcp":re.search(r"(?m)^mcp==([^\s]+)$",requirements.read_text()).group(1),
+          "pyarrow":re.search(r"\bpyarrow==([^\s]+)",dockerfile.read_text()).group(1)}
+    versions={}
+    for dist in distributions():
+        name=re.sub(r"[-_.]+","-",dist.metadata["Name"]).lower()
+        require(name not in versions or versions[name]==dist.version,"Ambiguous replay dependency inventory")
+        versions[name]=dist.version
+    return {"python":platform.python_version(),"implementation":platform.python_implementation(),
+            "architecture":platform.machine(),"pins":pins,"packages":versions,
+            "requirements_mcp_sha256":sha256(requirements.read_bytes()).hexdigest(),
+            "mcp_dockerfile_sha256":sha256(dockerfile.read_bytes()).hexdigest()}
+
+
+def _runtime_compatible(runtime):
+    return all(runtime["packages"].get(k)==v for k,v in runtime["pins"].items())
+
+
+def _reproduce_pages_direct(job, shared, examples):
     """Independently reproduce the original read-only page audit, not its
     model response. Only deterministic non-image replies/history pages are
     admitted, from the exact originally issued V1 case and projection.
@@ -435,6 +460,7 @@ def reproduce_undelivered_pages(job, shared, examples):
     from tasks.copy_trading_zeroshot.agent.contract import bind_role_tools
     from tasks.copy_trading_zeroshot.mcp.evidence_projection import mask_page, projection_sha256
     from tasks.copy_trading_zeroshot.mcp.query_artifacts import materialize
+    require(_runtime_compatible(_replay_runtime()),"Exact pinned MCP/PyArrow replay interpreter required")
     job=Path(job).resolve(strict=True);shared=Path(shared).resolve(strict=True);examples=Path(examples).resolve(strict=True)
     plan=load(job/"batch-plan.json");name=load(job/"stopped.json")["trial"]
     require(re.fullmatch(r"case-\d+__[a-zA-Z0-9]+",name) is not None
@@ -489,6 +515,66 @@ def reproduce_undelivered_pages(job, shared, examples):
             "roster_sha256":plan["roster_sha256"],"original_query_audit_sha256":sha256((evidence/"query-audit.jsonl").read_bytes()).hexdigest(),
             "original_query_events_sha256":sha256((evidence/"query-events.jsonl").read_bytes()).hexdigest(),
             "original_session_sha256":sha256((telemetry/"session.jsonl").read_bytes()).hexdigest(),"queries":audit}
+
+
+def _page_replay_result(job, shared, examples):
+    """The Harbor host venv may have a different MCP SDK. Reexecute the
+    tracked verifier under the operator's exact compatible interpreter,
+    without importing or changing its evaluator packages in Harbor.
+    """
+    root=Path(__file__).resolve().parents[2]
+    runtime=_replay_runtime()
+    configured=os.environ.get("MEME_READONLY_REPLAY_PYTHON","")
+    if not configured and _runtime_compatible(runtime):
+        return {"proof":_reproduce_pages_direct(job,shared,examples),"runtime":runtime}
+    executable=Path(configured)
+    require(bool(configured) and executable.is_absolute() and executable.is_file()
+            and os.access(executable,os.X_OK) and not (executable.stat().st_mode & 0o022),
+            "Set MEME_READONLY_REPLAY_PYTHON to an executable in the pinned MCP/PyArrow evaluator environment")
+    raw=subprocess.check_output([str(executable),"-I","-c",
+        "import json,sys;sys.path.insert(0,sys.argv[1]);from tasks._harbor.provider_recovery import _replay_runtime,_reproduce_pages_direct;"
+        "print(json.dumps({'proof':_reproduce_pages_direct(*sys.argv[2:]),'runtime':_replay_runtime()},sort_keys=True))",
+        str(root),str(job),str(shared),str(examples)],cwd=root,timeout=180,text=True)
+    result=json.loads(raw)
+    require(set(result)=={"proof","runtime"} and _runtime_compatible(result["runtime"])
+            and all(result["runtime"][k]==runtime[k] for k in ("pins","requirements_mcp_sha256","mcp_dockerfile_sha256")),
+            "Configured replay interpreter differs from pinned evaluator requirements")
+    return result
+
+
+def _replay_executor_doc(job, result):
+    job=Path(job).resolve(strict=True)
+    replay_path=job/"private"/READONLY_PAGE_REPLAY
+    review_path=job/"private/reviewed-infrastructure.json"
+    review=load(review_path)["reviewed"]
+    digest=sha256(replay_path.read_bytes()).hexdigest()
+    require(len(review)==1 and review[0].get("verified_readonly_page_replay",{}).get("sha256")==digest
+            and result["proof"]==load(replay_path) and _runtime_compatible(result["runtime"]),
+            "Exact private page replay and infrastructure review differ from the reproducible executor result")
+    return {"schema":"memebench-readonly-page-replay-executor-v1",
+            "review_sha256":sha256(review_path.read_bytes()).hexdigest(),"replay_sha256":digest,
+            "runtime":result["runtime"],"runtime_sha256":sha256(
+                json.dumps(result["runtime"],sort_keys=True,separators=(",",":")).encode()).hexdigest()}
+
+
+def bind_replay_executor(job):
+    """One explicit execution provenance receipt; never change the original
+    review or replay proof. Every later qualifying replay must match it.
+    """
+    job=Path(job).resolve(strict=True);path=job/"private"/READONLY_REPLAY_EXECUTOR
+    require(not path.exists(),"Replay executor already bound")
+    proof=load(job/"private"/READONLY_PAGE_REPLAY)
+    result=_page_replay_result(job,proof["shared"],proof["examples"])
+    doc=_replay_executor_doc(job,result);atomic_json(path,doc)
+    return {"sha256":sha256(path.read_bytes()).hexdigest(),"runtime_sha256":doc["runtime_sha256"]}
+
+
+def reproduce_undelivered_pages(job, shared, examples):
+    result=_page_replay_result(job,shared,examples)
+    path=Path(job)/"private"/READONLY_REPLAY_EXECUTOR
+    if path.is_file():
+        require(load(path)==_replay_executor_doc(job,result),"Pinned independent replay executor or exact page proof changed")
+    return result["proof"]
 
 
 def _tool_transport_evidence(job, directory, trial, record):
@@ -694,6 +780,7 @@ def review_tool_transport(job, *, page_replay=None):
         atomic_json(replay_path,replay)
     reviewed,_,_=_tool_transport_evidence(job,directory,result,record)
     atomic_json(path,{"schema":"memebench-reviewed-infrastructure-v1","reviewed":[reviewed]})
+    if page_replay is not None:bind_replay_executor(job)
     return {"item":reviewed["item"],"review_sha256":sha256(path.read_bytes()).hexdigest(),
             "actual_provider_requests":reviewed["actual_provider_requests"]}
 
@@ -727,12 +814,15 @@ def verified_replayed_transport(job):
     require(review.get("verified_readonly_page_replay") is not None and review.get("previous_transport_recovery") is None
             and re.fullmatch(r"case-\d+__[a-zA-Z0-9]+",review.get("trial","")) is not None,
             "Not an exact initial read-only page replay recovery")
+    executor=job/"private"/READONLY_REPLAY_EXECUTOR
+    require(executor.is_file(),"Missing explicit immutable replay executor receipt")
     directory=job/review["trial"]
     verified_review=reviewed_tool_transport_failure(job,directory,load(directory/"result.json"),
         load(directory/"artifacts/evidence/result.json"),review,path)
     require(not (job/"private/tool-transport-recovery-dispatched.json").exists(),
             "Read-only page recovery already dispatched")
-    return verified_review,review["verified_readonly_page_replay"]
+    return verified_review,{**review["verified_readonly_page_replay"],
+            "executor_sha256":sha256(executor.read_bytes()).hexdigest(),"runtime_sha256":load(executor)["runtime_sha256"]}
 
 
 def verify_replayed_transport_lineage(job, resume, review):
@@ -1014,11 +1104,13 @@ if __name__=="__main__":
     mode.add_argument("--ordinary-status",type=Path,help="Explicit exact historical HTTP429 recovery; affirmative native account receipt required")
     mode.add_argument("--tool-transport",action="store_true",help="Explicit reviewed native MCP fanout ReadError; original provider usage retained")
     mode.add_argument("--codex-parent-completion",action="store_true",help="Explicit reviewed native Codex parent final before pending specialist completion")
+    mode.add_argument("--bind-replay-executor",action="store_true",help="Bind exact compatible replay interpreter to an existing immutable page review")
     p.add_argument("--replay-undelivered-pages",nargs=2,type=Path,metavar=("SHARED","EXAMPLES"),
                    help="With --tool-transport only: independently reproduce exact read-only page audit against pinned data")
     a=p.parse_args()
     if a.replay_undelivered_pages and not a.tool_transport:p.error("Page audit replay requires explicit --tool-transport")
-    if a.codex_parent_completion: out=review_codex_parent_completion(a.job)
+    if a.bind_replay_executor:out=bind_replay_executor(a.job)
+    elif a.codex_parent_completion: out=review_codex_parent_completion(a.job)
     elif a.tool_transport: out=review_tool_transport(a.job,page_replay=a.replay_undelivered_pages)
     else: out=review(a.job,ordinary_status=a.ordinary_status)
     print(json.dumps(out,sort_keys=True))

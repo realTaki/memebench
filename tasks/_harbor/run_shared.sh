@@ -30,6 +30,10 @@ ZeroShot rate-limit recovery, an exactly replayed undelivered read-only page,
 or a distinct second read-only transport fault
 after the original coordinator ended, a new solo queue may specify its
 qualified --shared-image-source while no peer is available.
+Exact undelivered-page replay also requires MEME_READONLY_REPLAY_PYTHON
+when Harbor's Python lacks the originally pinned evaluator MCP/PyArrow.
+Use the compatible interpreter with the recorded executor dependency
+inventory; an incompatible or changed interpreter fails the review.
 
 After an authorized handoff at an idle lane's arm boundary, retire the old
 coordinator and adopt the still-running peer with either
