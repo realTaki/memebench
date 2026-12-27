@@ -411,6 +411,110 @@ class ReviewedToolTransportTests(unittest.TestCase):
                 with self.assertRaises(ValueError):verify_new_transport_mcp({**ins,field:value},prior,job,kernel)
             with self.assertRaises(ValueError):verify_new_transport_mcp(ins,prior,job,{**kernel,"cpus":3})
 
+    def replayed_pages_fixture(self, root):
+        """A first fault, two actual pending file-backed read-only requests."""
+        from tasks.copy_trading_zeroshot.mcp.evidence_projection import projection_sha256
+        from tasks.copy_trading_zeroshot.mcp.query_artifacts import materialize
+        job,t,r,record=self.source_addressed_fixture(root)
+        ev=t/"artifacts/evidence";tele=job/"private/agent-telemetry/case-004"
+        plan=load(job/"batch-plan.json");plan.update(size=10,evidence_projection_sha256=projection_sha256())
+        put(job/"batch-plan.json",plan)
+        record.update(sample_id="fixed-sample",release={"fixture":True},
+                      evidence_projection_sha256=plan["evidence_projection_sha256"])
+        for f in (ev/"result.json",job/"private/mcp-evidence/result.json",job/"private/mcp-evidence/decision.json"):put(f,record)
+        session=list(map(json.loads,(tele/"session.jsonl").read_text().splitlines()))
+        session[3]["name"]="token_history"
+        (tele/"session.jsonl").write_text("".join(json.dumps(e)+"\n" for e in session))
+        q,events=self.completed_undelivered_dispatch(t)
+        for e in events[-3:]:e["tool"]="token_history";e["role"]="coin"
+        events[-1]["at"]="2026-01-01T00:00:06.200Z"
+        events.extend([
+            {"request":"reply","event":"dispatch","role":"coin","tool":"token_replies","arguments":{},"at":"2026-01-01T00:00:06.250Z"},
+            {"request":"reply","event":"begin_execute","role":"coin","tool":"token_replies","at":"2026-01-01T00:00:06.260Z"},
+            {"request":"reply","event":"completed","role":"coin","tool":"token_replies","phase":"serialize","at":"2026-01-01T00:00:06.300Z"}])
+        q.write_text("".join(json.dumps(e)+"\n" for e in events))
+        pages={"token_history":{"rows":[{"value":"history"}],"count":1,"next_offset":None},
+               "token_replies":{"rows":[{"value":"reply"}],"count":1,"next_offset":None}}
+        with TemporaryDirectory() as td:
+            for name,page in pages.items():materialize(Path(td),ev/"query-audit.jsonl",name,{},page)
+        return job,t,r,record,pages
+
+    def mock_page_replay(self, job, pages):
+        """Mock input acquisition only; real deterministic materialization,
+        audit equality, chronology and receipt gates remain under test."""
+        from contextlib import ExitStack
+        from unittest.mock import patch,Mock
+        tools=Mock()
+        tools.tool_schemas=[{"name":name,"input_schema":{"type":"object","properties":{},"additionalProperties":False}} for name in pages]
+        tools.side_effect=lambda name,**args:pages[name]
+        task=Mock();task.run_with_tool.return_value=tools
+        sample={"sample_id":"fixed-sample","first_buy_timestamp":"2024-01-01T00:00:00Z","first_buy_block_id":123}
+        roster={"release":{"fixture":True},"dataset":{"fixture":True}}
+        stack=ExitStack()
+        stack.enter_context(patch("tasks.copy_trading_zeroshot.CopyTrading.from_dataset",return_value=task))
+        stack.enter_context(patch("tasks.copy_trading_zeroshot.harbor_batch.load_case",return_value=(sample,roster)))
+        stack.enter_context(patch("tasks.copy_trading_zeroshot.release.verify_files",return_value=1))
+        stack.enter_context(patch("tasks.copy_trading_zeroshot.evaluation_identity.evaluator_identity",return_value={}))
+        stack.enter_context(patch("tasks.copy_trading_zeroshot.agent.contract.bind_role_tools",return_value=tools))
+        stack.enter_context(patch("tasks.copy_trading_zeroshot.mcp.evidence_projection.mask_page",side_effect=lambda arm,name,page,**kw:page))
+        return stack
+
+    def test_independently_replayed_nonempty_pages_and_initial_lineage(self):
+        from tasks._harbor.provider_recovery import (review_tool_transport,verified_replayed_transport,
+            verify_replayed_transport_lineage,READONLY_PAGE_REPLAY)
+        with TemporaryDirectory() as root:
+            job,t,r,record,pages=self.replayed_pages_fixture(root)
+            with self.assertRaises(ValueError):review_tool_transport(job) # no exact replay proof
+            with self.mock_page_replay(job,pages):
+                review_tool_transport(job,page_replay=(job,job))
+                verified,page=verified_replayed_transport(job)
+                self.assertEqual((verified["item"],page["queries"]),(4,2))
+                review=load(job/"private/reviewed-infrastructure.json")["reviewed"][0]
+                self.assertEqual((review["verified_replayed_query_audits"],review["completed_during_child_shutdown_readonly_calls"]),(2,2))
+                chain={"prior_jobs":[str(job)],"retained":[1,2,3],"missing":list(range(4,11)),
+                    "invalidated_infrastructure_attempts":[verified],
+                    "execution_lineage":[{"item":i,"job":job.name,"status":"answered"} for i in range(1,4)]}
+                self.assertEqual(len(verify_replayed_transport_lineage(job,chain,verified)),64)
+                for k in ("prior_jobs","retained","missing","invalidated_infrastructure_attempts","execution_lineage"):
+                    with self.assertRaises(ValueError):verify_replayed_transport_lineage(job,{**chain,k:chain[k][1:]},verified)
+                proof=job/"private"/READONLY_PAGE_REPLAY
+                altered={**load(proof),"first_buy_block_id":456};put(proof,altered)
+                with self.assertRaisesRegex(ValueError,"replay receipt differs"):verified_replayed_transport(job)
+
+    def test_replayed_pages_fail_closed_on_nonexact_audit_or_trace(self):
+        from tasks._harbor.provider_recovery import review_tool_transport
+        for fault in ("sha","bytes","count","rows","args","wrong_tool","wrong_role","late_after_exit","duplicate",
+                      "partial","delivered","submit","local","decision","wrong_release","changed_source","unmatched"):
+            with self.subTest(fault=fault),TemporaryDirectory() as root:
+                job,t,r,record,pages=self.replayed_pages_fixture(root)
+                q=t/"artifacts/evidence/query-events.jsonl";ev=list(map(json.loads,q.read_text().splitlines()))
+                au=t/"artifacts/evidence/query-audit.jsonl";audit=list(map(json.loads,au.read_text().splitlines()))
+                tele=job/"private/agent-telemetry/case-004/session.jsonl";es=list(map(json.loads,tele.read_text().splitlines()))
+                if fault in ("sha","bytes","count","rows"):
+                    audit[0][fault if fault!="sha" else "sha256"]="f"*64 if fault=="sha" else 2
+                elif fault=="args":audit[0]["arguments"]={"limit":9}
+                elif fault=="wrong_tool":audit[0]["tool"]="wallet_history"
+                elif fault=="wrong_role":
+                    for e in ev[-3:]:e["role"]="wallet"
+                elif fault=="late_after_exit":ev[-1]["at"]="2026-01-01T00:00:07.010Z"
+                elif fault=="duplicate":ev.extend([{**e,"request":"duplicate"} for e in ev[-3:]])
+                elif fault=="partial":ev.pop()
+                elif fault=="delivered":
+                    es.insert(-1,{"seq":6,"at":"2026-01-01T00:00:05.900Z","event":"tool_result","id":"pending2",
+                                  "agent":"parent","name":"token_replies","result":{"content":[{"text":"delivered"}]}})
+                    es[-1]["seq"]=7
+                elif fault=="submit":es[3]["name"]="submit_follow"
+                elif fault=="local":put(job/"private/agent-telemetry/case-004/session-files/file.json",{})
+                elif fault=="decision":put(job/"private/mcp-evidence/decision.json",{**record,"status":"submitted","follow":True})
+                elif fault=="wrong_release":record["release"]={"fixture":False};put(t/"artifacts/evidence/result.json",record)
+                elif fault=="changed_source":
+                    p=job/"batch-plan.json";x=load(p);x["agent_source_commit"]="different";put(p,x)
+                elif fault=="unmatched":audit.append({**audit[0],"arguments":{"limit":9}})
+                for p,rr in ((q,ev),(au,audit),(tele,es)):p.write_text("".join(json.dumps(e)+"\n" for e in rr))
+                with self.mock_page_replay(job,pages),self.assertRaises(ValueError):
+                    review_tool_transport(job,page_replay=(job,job))
+                self.assertFalse((job/"private/reviewed-infrastructure.json").exists())
+
     def test_completed_undelivered_dispatch_fails_closed(self):
         from tasks._harbor.provider_recovery import review_tool_transport
         for fault in ("submit","unknown","wrong_args","duplicate","after_failure","before_call",
