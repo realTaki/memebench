@@ -285,8 +285,122 @@ def native_execution(job, task, plan, retention, trial_ids):
                 "resource_condition": {k: host[k] for k in (*host_keys, "shared_mcp", "concurrent_agent_ceiling", "mcp_cpu_ceiling_shared")}}
     actual = {"native_job_id": result["id"], "main_container_ids": sorted(main_ids),
               "mcp_container_id": next(iter(mcp_ids)), "mcp_session_path": lane["MEME_MCP_EVIDENCE_DIR"],
+              "mcp_image_id": identity["mcp_image_id"],
               "started_at": start.isoformat(), "finished_at": end.isoformat()}
     return identity, actual
+
+
+def stopped_zeroshot_peer(other, result, plan, resources, actual, pstart):
+    """Prove observed environmental load, never turn an interrupted job into a scored run.
+
+    A ZeroShot queue can stop before Harbor writes its job finished_at.  Only
+    already finished, individually resource-bound native trials and the real
+    nonzero coordinator stop establish a lower observation bound.  No guessed
+    job end and no partial ledger admission.
+    """
+    task = "copy_trading_zeroshot"
+    config = plan.get("configuration")
+    need(other.parent.name in ("zero", "zero-peer")
+         and config in DESIGN["conditions"][task]["configurations"]
+         and result.get("finished_at") is None
+         and (other / "stopped.json").is_file()
+         and not (other / "batch-result.json").exists()
+         and not (other / "aggregate.json").exists(),
+         "Missing actual native stopped-peer evidence")
+    stopped, stop_hash = read(other / "stopped.json")
+    profile = json.loads(source_bytes(plan["commit"], config))
+    need(plan.get("synthetic") is False and plan.get("official_cohort") is True
+         and (plan.get("seed"), plan.get("size"), plan.get("paper_sample"))
+         == (DESIGN["seed"], design_value(task, "size"), DESIGN["paper_sample"])
+         and plan.get("execution_topology") == "two-agents-shared-mcp"
+         and plan.get("evaluation_protocol") == design_value(task, "evaluation_protocol")
+         and plan.get("requested_model") == profile["model"] == DESIGN["model"]
+         and plan.get("reasoning_effort") == profile["reasoning_effort"] == DESIGN["reasoning_effort"]
+         and plan.get("harness") == profile["harness"]
+         and plan.get("evidence_projection") == "full",
+         "Stopped peer profile or condition differs")
+    verify_prompt(task, plan)
+    host = resources["host"]
+    trials = resources["trials"]
+    size = plan["size"]
+    stats = result["stats"]
+    need(host.get("shared_mcp") is True and host.get("concurrent_agent_ceiling") == 2
+         and host.get("mcp_cpu_ceiling_shared") is True and host.get("parallel_trials") == 1
+         and host.get("swap_total_bytes") == 0 and resources.get("expected_trials") == size
+         and result.get("n_total_trials") == size and 0 < len(trials) < size
+         and stats.get("n_completed_trials") == len(trials) and stats.get("n_errored_trials") == 1
+         and stats.get("n_pending_trials") == size - len(trials)
+         and stats.get("n_running_trials") == stats.get("n_cancelled_trials") == stats.get("n_retries") == 0,
+         "Stopped peer lacks an exact observed native trial prefix")
+    need(set(trials) == {p.parent.name for p in other.glob("case-*/result.json")},
+         "Stopped peer native resource/trial coverage differs")
+    last, trial_ids, main_ids = None, set(), set()
+    last_hash = None
+    for ordinal, (name, services) in enumerate(sorted(trials.items()), 1):
+        need(re.fullmatch(rf"case-{ordinal:03d}__[A-Za-z0-9]+", name) is not None
+             and set(services) == {"main", "mcp-server"}
+             and all(row.get("kernel_cgroup") is not None for row in services.values())
+             and verify_resource_limits(services, reviewed_host_swap_total_bytes=0),
+             "Stopped peer native trial order or resources differ")
+        main, mcp = services["main"], services["mcp-server"]
+        need(re.fullmatch(r"sha256:[0-9a-f]{64}", str(plan.get("agent_image_id"))) is not None
+             and main["image_id"] == plan["agent_image_id"]
+             and re.fullmatch(r"[0-9a-f]{64}", str(main.get("container_id"))) is not None
+             and main["container_id"] not in main_ids
+             and mcp["container_id"] == actual["mcp_container_id"]
+             and re.fullmatch(r"sha256:[0-9a-f]{64}", str(actual.get("mcp_image_id"))) is not None
+             and mcp["image_id"] == actual["mcp_image_id"],
+             "Stopped peer image or physical shared MCP differs")
+        trial, trial_hash = read(other / name / "result.json")
+        start, end = utc_stamp(trial.get("started_at")), utc_stamp(trial.get("finished_at"))
+        tc = trial.get("config", {})
+        agent = tc.get("agent", {})
+        need(trial.get("trial_name") == name and tc.get("job_id") == result["id"]
+             and trial.get("id") and trial["id"] not in trial_ids
+             and agent.get("model_name") == profile["model"]
+             and agent.get("kwargs", {}).get("harness") == profile["harness"]
+             and agent.get("kwargs", {}).get("task_instruction_version") == plan["task_instruction_version"]
+             and agent.get("kwargs", {}).get("task_instruction_sha256") == plan["task_instruction_sha256"]
+             and pstart <= start <= end and (last is None or last <= start),
+             "Stopped peer actual native trial stamp differs")
+        if ordinal < len(trials):
+            need(not trial.get("exception_info")
+                 and (trial.get("verifier_result") or {}).get("rewards", {}).get("scored_cases") == 1,
+                 "Stopped peer preceding native trial is not sealed")
+        else:
+            need(stopped.get("trial") == name
+                 and (trial.get("exception_info") or {}).get("exception_type") == stopped.get("error")
+                 and bool(trial.get("exception_info")) and trial.get("verifier_result") is None,
+                 "Stopped peer last native failure differs")
+            ev, _ = read(other / name / "artifacts/evidence/result.json")
+            need(ev.get("item") == ordinal and ev.get("status") == "unanswered"
+                 and ev.get("follow") is None and ev.get("submitted_at") is None
+                 and ev.get("metrics") is None,
+                 "Stopped peer last native failure is not an unscored attempt")
+            verify_full_projection(task, plan, ev)
+            last_hash = trial_hash
+        trial_ids.add(trial["id"]); main_ids.add(main["container_id"]); last = end
+    label = Path(config).parent.name
+    lane = other.parent.name
+    log = other.parent.parent / "status.log"
+    need(log.is_file(), "Missing actual stopped peer coordinator status")
+    starts, stops = [], []
+    for line in log.read_text().splitlines():
+        match = re.fullmatch(rf"(\S+) LAUNCH {re.escape(lane)} {re.escape(label)} source=([0-9a-f]{{40}})", line)
+        if match and match[2] == plan["commit"] and utc_stamp(match[1]) <= pstart:
+            starts.append(utc_stamp(match[1]))
+        match = re.fullmatch(rf"(\S+) STOP {re.escape(lane)} {re.escape(label)} exit=([1-9]\d*); preserve native evidence", line)
+        if match and utc_stamp(match[1]) >= pstart:
+            stops.append(utc_stamp(match[1]))
+    need(len(starts) == len(stops) == 1 and starts[0] <= pstart <= last <= stops[0],
+         "Stopped peer lacks an exact ordered coordinator launch/stop")
+    return last, {"peer_status": "stopped_observed_load", "finished_at": None,
+                  "last_observed_native_trial": stopped["trial"],
+                  "last_observed_native_trial_finished_at": last.isoformat(),
+                  "coordinator_stopped_at": stops[0].isoformat(),
+                  "stopped_receipt_sha256": stop_hash,
+                  "last_observed_native_trial_sha256": last_hash,
+                  "coordinator_status_sha256": sha256(log.read_bytes()).hexdigest()}
 
 
 def actual_peer_overlap(job, actual):
@@ -306,13 +420,17 @@ def actual_peer_overlap(job, actual):
             pstart = utc_stamp(result.get("started_at"))
             if pstart >= end:
                 continue
-            pend = utc_stamp(result.get("finished_at"))
+            plan, _ = read(other / "batch-plan.json")
+            resources, _ = read(other / "resources.json")
+            stopped_proof = {}
+            if result.get("finished_at") is None:
+                pend, stopped_proof = stopped_zeroshot_peer(other, result, plan, resources, actual, pstart)
+            else:
+                pend = utc_stamp(result.get("finished_at"))
             need(pend >= pstart, "Peer native job timestamps differ")
             overlap_start, overlap_end = max(start, pstart), min(end, pend)
             if overlap_start >= overlap_end:
                 continue
-            plan, _ = read(other / "batch-plan.json")
-            resources, _ = read(other / "resources.json")
             services = resources.get("trials", {}).values() if "trials" in resources else [resources["services"]]
             need(any(row["mcp-server"]["container_id"] == actual["mcp_container_id"] for row in services),
                  "Peer load does not bind to the actual shared MCP")
@@ -323,7 +441,8 @@ def actual_peer_overlap(job, actual):
                           "profile_sha256": profile_hash, "evaluation_protocol": plan["evaluation_protocol"],
                           "evidence_projection": plan["evidence_projection"],
                           "started_at": pstart.isoformat(), "finished_at": pend.isoformat(),
-                          "overlap_start": overlap_start.isoformat(), "overlap_end": overlap_end.isoformat()})
+                          "overlap_start": overlap_start.isoformat(), "overlap_end": overlap_end.isoformat(),
+                          **stopped_proof})
     return sorted(peers, key=lambda p: (p["overlap_start"], p["job"]))
 
 

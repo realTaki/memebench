@@ -183,6 +183,116 @@ class ActualPeerCondition(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Missing actual native"):
                 q4.actual_peer_overlap(job, actual)
 
+    def test_stopped_peer_observed_load_never_scored_and_strict(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            job = root / "modeling" / "modeling-complete"
+            job.mkdir(parents=True)
+            other = root / "zero" / "stopped-peer"
+            shared, mcp_image, agent_image = "d"*64, "sha256:"+"e"*64, "sha256:"+"a"*64
+            actual = {"started_at": "2026-12-25T01:10:00Z",
+                      "finished_at": "2026-12-25T01:20:00Z",
+                      "mcp_container_id": shared, "mcp_image_id": mcp_image}
+            task = "copy_trading_zeroshot"
+            config = q4.DESIGN["conditions"][task]["configurations"][0]
+            commit = "c"*40
+            profile = {"model": q4.DESIGN["model"], "reasoning_effort": q4.DESIGN["reasoning_effort"],
+                       "harness": "simple-agent"}
+            profile_raw = json.dumps(profile).encode()
+            projection_raw = b"exact full projection"
+            projection = sha256(projection_raw).hexdigest()
+            prompt = q4.DESIGN["conditions"][task]["task_instruction_sha256"]
+            version = q4.design_value(task, "task_instruction_version")
+            protocol = q4.design_value(task, "evaluation_protocol")
+            plan = {"configuration": config, "commit": commit, "mcp_source_commit": commit,
+                    "synthetic": False, "official_cohort": True, "seed": 42, "size": 200,
+                    "paper_sample": True, "execution_topology": "two-agents-shared-mcp",
+                    "evaluation_protocol": protocol, "requested_model": profile["model"],
+                    "reasoning_effort": profile["reasoning_effort"], "harness": profile["harness"],
+                    "task_instruction_sha256": prompt, "task_instruction_version": version,
+                    "agent_image_id": agent_image, "evidence_projection": "full",
+                    "evidence_projection_sha256": projection}
+            stamp = {"id": "actual-native-peer", "started_at": "2026-12-25T01:00:00Z",
+                     "finished_at": None, "n_total_trials": 200,
+                     "stats": {"n_completed_trials": 2, "n_errored_trials": 1, "n_pending_trials": 198,
+                               "n_running_trials": 0, "n_cancelled_trials": 0, "n_retries": 0}}
+            stopped = {"trial": "case-002__failed", "error": "RuntimeError"}
+            def service(image, container, cpu, ram):
+                return {"image_id": image, "container_id": container, "cpus": cpu,
+                        "memory_bytes": ram, "memory_and_swap_bytes": ram,
+                        "kernel_cgroup": {"cpus": cpu, "memory_bytes": ram, "swap_bytes": 0,
+                                          "host_swap_total_bytes": 0}}
+            resources = {"host": {"shared_mcp": True, "concurrent_agent_ceiling": 2,
+                                   "mcp_cpu_ceiling_shared": True, "parallel_trials": 1, "swap_total_bytes": 0},
+                         "expected_trials": 200, "trials": {}}
+            trials = {}
+            for n, name, start, end in ((1,"case-001__good","01:00:00","01:11:00"),
+                                        (2,"case-002__failed","01:11:00","01:25:00")):
+                resources["trials"][name] = {
+                    "main": service(agent_image, str(n)*64, 1, 6*1024**3),
+                    "mcp-server": service(mcp_image, shared, 2, 8*1024**3)}
+                trials[name] = {"id": f"actual-trial-{n}", "trial_name": name,
+                                "started_at": f"2026-12-25T{start}Z", "finished_at": f"2026-12-25T{end}Z",
+                                "config": {"job_id": stamp["id"], "agent": {
+                                    "model_name": profile["model"], "kwargs": {"harness": profile["harness"],
+                                    "task_instruction_sha256": prompt, "task_instruction_version": version}}},
+                                "exception_info": None if n == 1 else {"exception_type": "RuntimeError"},
+                                "verifier_result": {"rewards": {"scored_cases": 1}} if n == 1 else None}
+            failed_ev = {"item": 2, "status": "unanswered", "follow": None, "submitted_at": None,
+                         "metrics": None, "evidence_projection": "full", "evidence_projection_sha256": projection}
+            ev = other / "case-002__failed/artifacts/evidence/result.json"
+            label = Path(config).parent.name
+            log = (f"2026-12-25T00:59:59Z LAUNCH zero {label} source={commit}\n"
+                   f"2026-12-25T01:26:00Z STOP zero {label} exit=1; preserve native evidence\n")
+            def restore():
+                put(other/"result.json", stamp); put(other/"batch-plan.json", plan)
+                put(other/"stopped.json", stopped); put(other/"resources.json", resources)
+                for name, trial in trials.items(): put(other/name/"result.json", trial)
+                put(ev, failed_ev); (root/"status.log").write_text(log)
+            restore()
+            policy = {"mode": "paired", "configuration": config,
+                      "profile_sha256": sha256(profile_raw).hexdigest(),
+                      "evaluation_protocol": protocol, "evidence_projection": "full"}
+            with patch.object(q4, "source_bytes", side_effect=lambda _, path:
+                              profile_raw if path == config else projection_raw), patch.object(q4, "verify_prompt"):
+                peers = q4.actual_peer_overlap(job, actual)
+                q4.verify_peer_policy(peers, policy)
+                self.assertEqual(len(peers), 1)
+                self.assertEqual(peers[0]["peer_status"], "stopped_observed_load")
+                self.assertIsNone(peers[0]["finished_at"])
+                self.assertEqual(peers[0]["last_observed_native_trial_finished_at"], "2026-12-25T01:25:00+00:00")
+                self.assertEqual(peers[0]["coordinator_stopped_at"], "2026-12-25T01:26:00+00:00")
+                self.assertEqual(peers[0]["overlap_end"], "2026-12-25T01:20:00+00:00")
+                with self.assertRaises(ValueError): q4.verify_peer_policy(peers, policy | {"profile_sha256":"wrong"})
+                with self.assertRaises(ValueError): q4.verify_peer_policy(peers, {"mode":"solo"})
+                with self.assertRaises(ValueError):
+                    q4.verify_peer_policy(q4.actual_peer_overlap(job, actual | {
+                        "started_at":"2026-12-25T01:25:01Z", "finished_at":"2026-12-25T01:30:00Z"}), policy)
+                failed = other/"case-002__failed/result.json"
+                mutations = [
+                    lambda: (other/"stopped.json").unlink(),
+                    lambda: put(failed, trials["case-002__failed"] | {"finished_at": None}),
+                    lambda: put(failed, trials["case-002__failed"] | {"started_at":"2026-12-25T01:10:00Z"}),
+                    lambda: (root/"status.log").write_text(log.replace("01:26:00Z","01:24:00Z")),
+                    lambda: put(ev, failed_ev | {"follow": True, "status": "submitted"}),
+                    lambda: put(other/"batch-plan.json", plan | {"requested_model":"different"}),
+                    lambda: put(other/"batch-plan.json", plan | {"agent_image_id":"sha256:"+"b"*64}),
+                    lambda: put(other/"result.json", stamp | {"stats":stamp["stats"] | {"n_retries":1}}),
+                    lambda: put(other/"case-001__good/result.json", trials["case-001__good"] | {"verifier_result":None}),
+                    lambda: put(other/"stopped.json", stopped | {"trial":"case-001__good"}),
+                    lambda: put(other/"batch-plan.json", plan | {"evidence_projection":"no-comments"}),
+                ]
+                for mutate in mutations:
+                    restore()
+                    mutate()
+                    with self.assertRaises(ValueError):
+                        q4.actual_peer_overlap(job, actual)
+                restore()
+                for changed in ({"mcp_container_id":"f"*64}, {"mcp_image_id":"sha256:"+"f"*64}):
+                    with self.assertRaises(ValueError): q4.actual_peer_overlap(job, actual | changed)
+                put(other/"batch-result.json", {"not_a_valid_repetition": True})
+                with self.assertRaises(ValueError): q4.actual_peer_overlap(job, actual)
+
 
 class TaskCohort(unittest.TestCase):
     modeling="copy_trading_modeling"

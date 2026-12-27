@@ -169,6 +169,18 @@ Each overlap entry includes those four peer identity fields, `job`, `started_at`
 `finished_at`, `overlap_start`, and `overlap_end` (times in UTC ISO format). Source them from
 native `result.json`, the peer plan and actual shared MCP resource receipts;
 do not invent a peer's finish time if its native job has not closed.
+An independently completed repetition may have observed environmental load
+from a ZeroShot peer that later stopped with an unscored infrastructure
+failure. This is not a completed peer repetition. The analyzer admits only
+the actual contiguous native trial/resource prefix, an unsubmitted final
+failed trial, matching frozen profile and physical MCP image/container, and
+the matching nonzero coordinator stop. Such an overlap is explicitly labeled
+`stopped_observed_load`; the native job `finished_at` stays null, while
+`last_observed_native_trial_finished_at` and `coordinator_stopped_at` are
+separate real stamps. The overlap ends no later than the last observed
+finished native trial, not at a guessed job finish. The stopped peer's
+partial decisions are never a scored Q4 repetition and cannot be spliced
+into a fresh repetition.
 Different peer job IDs and overlap durations are allowed under the same
 predeclared configuration. Independent trial/container IDs, actual images,
 private evaluator lane paths, individual server-roster admission digests, and Modeling fit/live clock receipts are checked
