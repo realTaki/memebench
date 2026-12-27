@@ -50,7 +50,7 @@ For the current arms, retain job/source and projection hash, exact ordered
 roster, complete ledger, usage and submitted/failed/timeout status. Keep
 private per-case logs outside published results.
 
-### Current native ZeroShot N200 (4/5 verified)
+### Current native ZeroShot N200 (5/5 verified)
 
 | Arm | Verified cases | Follow rate | P&L | ROI | Report |
 | --- | ---: | ---: | ---: | ---: | --- |
@@ -58,7 +58,7 @@ private per-case logs outside published results.
 | No name/symbol | 200 | 44.5% | +$4.38 | +2.24% | [Arm report](no-name-symbol/native-zeroshot-v5-result-n200.md) |
 | No comments | 200 | 45.5% | +$19.42 | 9.31% | [Arm report](no-comments/native-zeroshot-v5-result-n200.md) |
 | No derived finance | 200 | 6.5% | +$4.30 | 30.30% | [Arm report](no-derived-finance/native-zeroshot-v5-result-n200.md) |
-| No basic metadata | Pending | | | | |
+| No basic metadata | 200 | 43.5% | +$17.38 | 10.58% | [Arm report](no-basic-metadata/native-zeroshot-v5-result-n200.md) |
 
 The exact paired 200-case V1 replay gives 38 changed decisions (23 skip→follow,
 15 follow→skip), +$9.33 P&L, descriptive mint-cluster 95% case-mix interval
@@ -83,6 +83,15 @@ observations matched, 848 exact fixed unavailable tool returns verified;
 raw history and local computation remained available. Two reviewed
 infrastructure attempts are separate from the final sampled score.
 [Verified aggregate](no-derived-finance/native-zeroshot-v5-result-n200.json).
+
+Exact paired no-basic-metadata V1 replay: 50 changed decisions (22 follow→skip,
+28 skip→follow), +$22.34 P&L (case-mix interval −$6.63 to +$58.49).
+All 200 initial observations matched the exact projection; 1,356 affected
+tool pages across 200 cases contained no direct registered lifecycle fields
+versus 1,282 of 1,284 in full. One reviewed infrastructure attempt was
+separate from the final 200 answered cases. All five conditions are now
+verified in both modes; the single runs are descriptive, not causal.
+[Verified aggregate](no-basic-metadata/native-zeroshot-v5-result-n200.json).
 
 ## Current Modeling v6 / N500: the same scientific question in a persistent session
 

@@ -72,10 +72,10 @@
       </div>
     </section>
     <section id="q1">
-      <div class="scope"><b>Q1 · Evidence</b><span data-progress-task="ZeroShot">ZeroShot 4/5</span><span data-progress-task="Modeling">Modeling 500 · 5/5</span></div>
+      <div class="scope"><b>Q1 · Evidence</b><span data-progress-task="ZeroShot">ZeroShot 5/5</span><span data-progress-task="Modeling">Modeling 500 · 5/5</span></div>
       <h2>Which clues change the decision?</h2>
       <div data-progress-task="ZeroShot">
-      <p>Name/symbol changed <strong>38 decisions</strong>, no comments <strong>42</strong>, derived finance <strong>84</strong> (including one scored timeout). Full evidence delivered positive comment data in 149/200 cases, the comment mask none. One mask remains pending.</p>
+      <p>Name/symbol changed <strong>38 decisions</strong>, no comments <strong>42</strong>, derived finance <strong>84</strong> (including one scored timeout), basic metadata <strong>50</strong>. Full evidence delivered positive comment data in 149/200 cases, the comment mask none. Differences describe these runs, not causal effects.</p>
       <table data-original-plot="q1" class="dense">
         <caption>One category hidden at a time · Simple + GPT-6 Luna</caption>
         <thead><tr><th scope="col">Hidden</th><th scope="col">Followed</th><th scope="col">Invested</th><th scope="col">P&amp;L</th><th scope="col">ROI</th></tr></thead>
@@ -84,7 +84,7 @@
           <tr data-task="ZeroShot" data-arm="no-name-symbol" data-status="complete" data-evidence-use-count="200" data-follow-to-skip="15" data-skip-to-follow="23"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q1-mcp-ablation/no-name-symbol/native-zeroshot-v5-result-n200.md">Name &amp; symbol</a></th><td>89 (44.5%)</td><td>$195.26</td><td class="up">+$4.38</td><td class="up">+2.24%</td></tr>
           <tr data-task="ZeroShot" data-arm="no-comments" data-status="complete" data-evidence-use-count="200" data-follow-to-skip="16" data-skip-to-follow="26"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q1-mcp-ablation/no-comments/native-zeroshot-v5-result-n200.md">Reply data</a></th><td>91 (45.5%)</td><td>$208.56</td><td class="up">+$19.42</td><td class="up">+9.31%</td></tr>
           <tr data-task="ZeroShot" data-arm="no-derived-finance" data-status="complete" data-evidence-use-count="200" data-follow-to-skip="76" data-skip-to-follow="8"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q1-mcp-ablation/no-derived-finance/native-zeroshot-v5-result-n200.md">Derived finance</a></th><td>13 (6.5%)</td><td>$14.20</td><td class="up">+$4.30</td><td class="up">+30.30%</td></tr>
-          <tr data-task="ZeroShot" data-arm="no-basic-metadata" data-status="pending"><th scope="row">Basic metadata</th><td colspan="4">Pending</td></tr>
+          <tr data-task="ZeroShot" data-arm="no-basic-metadata" data-status="complete" data-evidence-use-count="200" data-follow-to-skip="22" data-skip-to-follow="28"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q1-mcp-ablation/no-basic-metadata/native-zeroshot-v5-result-n200.md">Basic metadata</a></th><td>87 (43.5%)</td><td>$164.34</td><td class="up">+$17.38</td><td class="up">+10.58%</td></tr>
         </tbody>
       </table>
       <p class="note"><a href="https://github.com/realTaki/memebench/tree/main/experiments/Q1-mcp-ablation">Results</a> · <a href="https://github.com/realTaki/memebench/blob/main/experiments/Q1-mcp-ablation/README.md">Protocol</a></p>
