@@ -50,13 +50,13 @@ For the current arms, retain job/source and projection hash, exact ordered
 roster, complete ledger, usage and submitted/failed/timeout status. Keep
 private per-case logs outside published results.
 
-### Current native ZeroShot N200 (2/5 verified)
+### Current native ZeroShot N200 (3/5 verified)
 
 | Arm | Verified cases | Follow rate | P&L | ROI | Report |
 | --- | ---: | ---: | ---: | ---: | --- |
 | Full | 200 | 40.5% | −$4.96 | −2.88% | [Current full control](../../benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-luna-simple-seed42-200.md) |
 | No name/symbol | 200 | 44.5% | +$4.38 | +2.24% | [Arm report](no-name-symbol/native-zeroshot-v5-result-n200.md) |
-| No comments | Pending | | | | |
+| No comments | 200 | 45.5% | +$19.42 | 9.31% | [Arm report](no-comments/native-zeroshot-v5-result-n200.md) |
 | No derived finance | Pending | | | | |
 | No basic metadata | Pending | | | | |
 
@@ -67,6 +67,14 @@ The masked arm retained 65 original accepted answers and resumed its remaining
 135 after a reviewed host-only transport repair; the invalidated infrastructure
 attempt is disclosed separately. One run per condition with distinct source and
 peer exposure; no causal or pooled five-arm claim. [Verified aggregate](no-name-symbol/native-zeroshot-v5-result-n200.json).
+
+Exact paired no-comments V1 replay: 42 changed decisions (26 skip→follow,
+16 follow→skip), +$24.38 P&L (descriptive mint-cluster interval +$1.09 to
++$57.27). Full delivered positive comment content or aggregate in 149/200
+cases, restricted returned fixed unavailable in 193/200, no positive values.
+Only three explicit full-control local reply-file references are observed;
+delivery does not prove consumption. Both read other market/history data
+in 200/200. [Verified aggregate](no-comments/native-zeroshot-v5-result-n200.json).
 
 ## Current Modeling v6 / N500: the same scientific question in a persistent session
 
