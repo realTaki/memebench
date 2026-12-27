@@ -178,7 +178,7 @@
       <details><summary>How much did a few trades matter?</summary><p data-progress-task="ZeroShot">The 47 all-three copies earned +$0.56. The 26 Sol+Astra-only copies earned +$25.73; the 13 Luna+Sol-only copies lost $8.91. Joint totals use the same verified 200-case ledger.</p><p data-progress-task="Modeling">The 327 Sol-and-Astra-only copies earned +$64.52; the one shared by all three earned +$0.60. The 72 Sol-only copies lost $25.68; 46 Astra-only copies earned +$10.64.</p><p>This comparison does not establish a causal model ranking.</p></details>
     </section>
     <section id="q4">
-      <div class="scope"><b>Q4 · Repeatability</b><span data-progress-task="ZeroShot">ZeroShot 3/9 independent repetitions</span><span data-progress-task="Modeling">Modeling 500 · 4/9 independent repetitions</span></div>
+      <div class="scope"><b>Q4 · Repeatability</b><span data-progress-task="ZeroShot">ZeroShot 4/9 independent repetitions</span><span data-progress-task="Modeling">Modeling 500 · 5/9 independent repetitions</span></div>
       <h2>How stable are decisions when repeated?</h2>
       <p>Three independent runs per native Luna Medium harness on the same cohort. Compare repeats within each harness, not across harnesses.</p>
       <div data-progress-task="ZeroShot">
@@ -192,17 +192,17 @@
           <tr data-task="ZeroShot" data-arm="r3" data-status="pending"><th scope="row">R3</th><td colspan="4">Pending</td></tr>
         </tbody>
       </table>
-      <h3>Pi <small>2/3 verified</small></h3>
-      <table data-original-plot="q4" class="dense" data-joint="{&quot;arms&quot;:[&quot;r1&quot;,&quot;r2&quot;],&quot;groups&quot;:{&quot;00&quot;:{&quot;count&quot;:74},&quot;10&quot;:{&quot;count&quot;:21},&quot;01&quot;:{&quot;count&quot;:19},&quot;11&quot;:{&quot;count&quot;:86}}}">
+      <h3>Pi <small>3/3 verified</small></h3>
+      <table data-original-plot="q4" class="dense" data-joint="{&quot;arms&quot;:[&quot;r1&quot;,&quot;r2&quot;,&quot;r3&quot;],&quot;groups&quot;:{&quot;000&quot;:{&quot;count&quot;:72},&quot;010&quot;:{&quot;count&quot;:8},&quot;111&quot;:{&quot;count&quot;:79},&quot;001&quot;:{&quot;count&quot;:2},&quot;100&quot;:{&quot;count&quot;:8},&quot;101&quot;:{&quot;count&quot;:13},&quot;110&quot;:{&quot;count&quot;:7},&quot;011&quot;:{&quot;count&quot;:11}}}">
         <caption>ZeroShot · Pi · matched repetitions</caption>
         <thead><tr><th scope="col">Repeat</th><th scope="col">Followed</th><th scope="col">Invested</th><th scope="col">P&amp;L</th><th scope="col">ROI</th></tr></thead>
         <tbody>
           <tr data-task="ZeroShot" data-arm="r1" data-status="complete"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q4-repeatability/zeroshot-pi-r1.md">R1</a></th><td>107 (53.5%)</td><td>$237.48</td><td class="up">+$0.45</td><td class="up">+0.19%</td></tr>
           <tr data-task="ZeroShot" data-arm="r2" data-status="complete"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q4-repeatability/zeroshot-pi-r2.md">R2</a></th><td>105 (52.5%)</td><td>$208.31</td><td class="up">+$3.82</td><td class="up">+1.84%</td></tr>
-          <tr data-task="ZeroShot" data-arm="r3" data-status="pending"><th scope="row">R3</th><td colspan="4">Pending</td></tr>
+          <tr data-task="ZeroShot" data-arm="r3" data-status="complete"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q4-repeatability/zeroshot-pi-r3.md">R3</a></th><td>105 (52.5%)</td><td>$218.58</td><td class="up">+$11.14</td><td class="up">+5.10%</td></tr>
         </tbody>
       </table>
-      <p class="note" title="Two completed repeats only: 86 shared follows, 74 shared skips, 21 R1-only follows, 19 R2-only follows.">R1/R2 · 53.5% vs 52.5% follow · agreement 80% · follow overlap 86/126 · κ ≈ 0.599</p>
+      <p class="note" title="Two completed repeats only: 86 shared follows, 74 shared skips, 21 R1-only follows, 19 R2-only follows.">R1/R2 · 53.5% vs 52.5% follow · agreement 80% · follow overlap 86/126 · κ ≈ 0.599; R1/R3 agreement 86%, R2/R3 85% · all three 75.5% · <a href="https://github.com/realTaki/memebench/blob/main/experiments/Q4-repeatability/pi-repeatability.md">Triplet</a></p>
       <h3>Codex <small>0/3 verified</small></h3>
       <table data-original-plot="q4" class="dense">
         <caption>ZeroShot · Codex · matched repetitions</caption>
@@ -228,17 +228,17 @@
         </tbody>
       </table>
       <p class="note" title="Two completed repeats only: 344 shared skips, 156 R1-only follows, no R2-only or shared follows. Expected chance agreement equals observed agreement.">R1/R2 · 31.2% vs 0% follow · agreement 68.8% (all skips) · follow overlap 0/156 · κ = 0</p>
-      <h3>Pi <small>2/3 verified</small></h3>
-      <table data-original-plot="q4" data-count="500" class="dense" data-joint="{&quot;arms&quot;:[&quot;r1&quot;,&quot;r2&quot;],&quot;groups&quot;:{&quot;00&quot;:{&quot;count&quot;:283},&quot;10&quot;:{&quot;count&quot;:215},&quot;01&quot;:{&quot;count&quot;:1},&quot;11&quot;:{&quot;count&quot;:1}}}">
+      <h3>Pi <small>3/3 verified</small></h3>
+      <table data-original-plot="q4" data-count="500" class="dense" data-joint="{&quot;arms&quot;:[&quot;r1&quot;,&quot;r2&quot;,&quot;r3&quot;],&quot;groups&quot;:{&quot;101&quot;:{&quot;count&quot;:157},&quot;011&quot;:{&quot;count&quot;:1},&quot;001&quot;:{&quot;count&quot;:54},&quot;100&quot;:{&quot;count&quot;:58},&quot;000&quot;:{&quot;count&quot;:229},&quot;110&quot;:{&quot;count&quot;:1}}}">
         <caption>Modeling 500 · Pi · matched repetitions</caption>
         <thead><tr><th scope="col">Repeat</th><th scope="col">Followed</th><th scope="col">Invested</th><th scope="col">P&amp;L</th><th scope="col">ROI</th></tr></thead>
         <tbody>
           <tr data-task="Modeling" data-arm="r1" data-status="complete"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q4-repeatability/modeling-pi-r1.md">R1</a></th><td>216 (43.2%)</td><td>$530.05</td><td class="up">+$17.28</td><td class="up">+3.26%</td></tr>
           <tr data-task="Modeling" data-arm="r2" data-status="complete"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q4-repeatability/modeling-pi-r2.md">R2</a></th><td>2 (0.4%)</td><td>$3.00</td><td class="down">−$1.20</td><td class="down">−39.95%</td></tr>
-          <tr data-task="Modeling" data-arm="r3" data-status="pending"><th scope="row">R3</th><td colspan="4">Pending</td></tr>
+          <tr data-task="Modeling" data-arm="r3" data-status="complete"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q4-repeatability/modeling-pi-r3.md">R3</a></th><td>212 (42.4%)</td><td>$479.69</td><td class="up">+$24.38</td><td class="up">+5.08%</td></tr>
         </tbody>
       </table>
-      <p class="note" title="Two completed repeats only: 283 shared skips, 215 R1-only follows, one R2-only follow, one shared follow.">R1/R2 · 43.2% vs 0.4% follow · agreement 56.8% · follow overlap 1/217 · κ ≈ 0.0013</p>
+      <p class="note" title="Two completed repeats only: 283 shared skips, 215 R1-only follows, one R2-only follow, one shared follow.">R1/R2 · 43.2% vs 0.4% follow · agreement 56.8% · follow overlap 1/217 · κ ≈ 0.0013; R1/R3 77.2%, R2/R3 57.6% · all three 45.8% (all skips) · <a href="https://github.com/realTaki/memebench/blob/main/experiments/Q4-repeatability/pi-repeatability.md">Triplet</a></p>
       <h3>Codex <small>0/3 verified</small></h3>
       <table data-original-plot="q4" data-count="500" class="dense">
         <caption>Modeling 500 · Codex · matched repetitions</caption>

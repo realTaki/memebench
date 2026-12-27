@@ -1,0 +1,353 @@
+{
+  "identity": {
+    "agent_image_id": "sha256:70375a1c5226f23fd1f41ab4f7eeabd043db03843424ba718a881b8f4ecc2c46",
+    "commit": "a8cda96faf13ae21834c28d55f5b5174f3194226",
+    "configuration": "benchmarks/copy_trading_modeling/pi-agent-session+GPT-6-Luna-Medium/config.json",
+    "cutoff": "2024-10-17T14:43:57.963000+00:00",
+    "dataset": {
+      "ref": "takiwang/memebench",
+      "task": {
+        "ref": "takiwang/memebench-copytrading-task",
+        "version": 2
+      },
+      "version": 1
+    },
+    "evaluation_protocol": "local-query-artifact-native-direct-pnl-v6-modeling-dynamic-t",
+    "evidence_projection": "full",
+    "evidence_projection_sha256": "b46cc649edc8e5d21759d9ed5b026533d7d751c0a443152a16cecd1ac634d0c9",
+    "execution_topology": "two-agents-shared-mcp",
+    "history_pagination_policy": "asof-time-ordered-keyset-v1",
+    "history_policy": "progressive-asof-current-signal-v1",
+    "mcp_image_id": "sha256:a17f9c5f3cbf2ad21308ab3122fc81457ff67148f37ef3205e3d10d13fb55812",
+    "mcp_image_source_commit": "89efbb781a15a3b66312daee9811652507b308fd",
+    "mcp_image_source_sha256": "72a26befe5140d039c69a5293ce2c5955c05e7cac9ab1614173b10aeb515e2d3",
+    "mcp_service_source_sha256": null,
+    "mcp_source_commit": "89efbb781a15a3b66312daee9811652507b308fd",
+    "mcp_source_sha256": "72a26befe5140d039c69a5293ce2c5955c05e7cac9ab1614173b10aeb515e2d3",
+    "network_policy": "native-provider-ipv4-https-and-mcp",
+    "ordered_identity_sha256": "838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5",
+    "paper_sample": true,
+    "profile_sha256": "ddab937955eb5f085c3f19db63457bdfbe7a3ed2254974750565394a18963bbd",
+    "resource_condition": {
+      "architecture": "aarch64",
+      "available_logical_cpus": 4,
+      "concurrent_agent_ceiling": 2,
+      "cpu_model": "Neoverse-N1",
+      "mcp_cpu_ceiling_shared": true,
+      "parallel_trials": 1,
+      "shared_mcp": true,
+      "swap_total_bytes": 0
+    },
+    "returned_model": "gpt-6-luna",
+    "roster_origin": "mcp-server",
+    "roster_sha256": "ba23f78e8b28ce6ef9859d2b577632649066025530078e6c14752d5d11bcdaa7",
+    "seed": 42,
+    "server_roster_admission_sha256": "9deaeed12561fdade4af59bcc82e368d832d686ef3e612208d51d62792eb78b5",
+    "signal_identity_policy": "launch-tx-initial-metadata-before-signal-v1",
+    "signal_metadata_proof_sha256": "4f367588460616b7f276da68ecbbdaa1fe8e46c8b282a2bd050093b1d97d7699",
+    "size": 500,
+    "source_sha256": "72a26befe5140d039c69a5293ce2c5955c05e7cac9ab1614173b10aeb515e2d3",
+    "task_instruction_sha256": "267b6ba7667fe6e4fbcba33d0fca3e0c63c7afd3033683e027bacdfc1672f4f8",
+    "task_instruction_version": "paper-aligned-copy-pnl-v6-modeling-dynamic-t"
+  },
+  "artifact_hashes": {
+    "batch-plan.json": "93f2ae9ab53b8d5c8e8d52b456a1832cfe2074f77b9f1c6e49e088a7fa244cf9",
+    "batch-result.json": "35f0787e6a3cd1ec5c164535f3b98ced6fbcc152421c4c7d68ebed801dc4cbe2",
+    "native-job-input.json": "f7fb5377f42e75e724f84176be4f2b254808b74c8889568a03f53fab9ee9e635",
+    "private/mcp-evidence/accepted-times.jsonl": "4183a7439270b4a4b0f137746e2ada42b42018c878c43b1cd5c934e11da91800",
+    "private/mcp-evidence/ledger/decisions.jsonl": "eee4c708dc7e74199434699632f4b50bb555cc8bd6efb62cadf3010b366dd112",
+    "private/mcp-evidence/result.json": "72b000bcd86ca62b13142e7108e54c2981a5d227e558fdcc971eb6edada992ea",
+    "private/mcp-evidence/roster-admission.json": "9deaeed12561fdade4af59bcc82e368d832d686ef3e612208d51d62792eb78b5",
+    "private/roster/roster.json": "ba23f78e8b28ce6ef9859d2b577632649066025530078e6c14752d5d11bcdaa7",
+    "resources.json": "2c3e82579edf732622c055dbf073487020bb9b293ea5743c742f5c2595b0d5eb",
+    "result.json": "6410de4c8e68069d2ed272539d486c0f5e4eafbd73a463240c5dfab6abe3041f"
+  },
+  "batch_sha256": "35f0787e6a3cd1ec5c164535f3b98ced6fbcc152421c4c7d68ebed801dc4cbe2",
+  "ledger_sha256": "eee4c708dc7e74199434699632f4b50bb555cc8bd6efb62cadf3010b366dd112",
+  "metrics": {
+    "followed_cases": 212,
+    "gross_buy_usd": 479.6864481829473,
+    "realized_pnl_usd": 24.38398100010338,
+    "return_pct": 5.083316631618409,
+    "scored_cases": 500
+  },
+  "all_follow": {
+    "followed_cases": 500,
+    "gross_buy_usd": 1054.7161855088777,
+    "realized_pnl_usd": 67.33285591864579,
+    "return_pct": 6.383978632712377,
+    "scored_cases": 500
+  },
+  "verified_modeling": {
+    "attempt_scope": "This complete native job only. Abandoned, incompatible prompt versions are separately archived, never pooled.",
+    "compaction": {
+      "attempts": 1,
+      "native_event_counts": {
+        "compaction_completed": {
+          "attempts_reported": 0,
+          "observed_count": null
+        },
+        "compaction_start": {
+          "attempts_reported": 0,
+          "observed_count": null
+        }
+      }
+    },
+    "fit_deadline_steered": false,
+    "fit_transition": "sealed",
+    "metrics": {
+      "followed_cases": 212,
+      "gross_buy_usd": 479.6864481829473,
+      "realized_pnl_usd": 24.38398100010338,
+      "return_pct": 5.083316631618409,
+      "scored_cases": 500
+    },
+    "native_agent_phase_seconds": 7195.959306,
+    "provenance": {
+      "batch_sha256": "35f0787e6a3cd1ec5c164535f3b98ced6fbcc152421c4c7d68ebed801dc4cbe2",
+      "code_commit": "a8cda96faf13ae21834c28d55f5b5174f3194226",
+      "configuration": {
+        "path": "benchmarks/copy_trading_modeling/pi-agent-session+GPT-6-Luna-Medium/config.json",
+        "sha256": "ddab937955eb5f085c3f19db63457bdfbe7a3ed2254974750565394a18963bbd"
+      },
+      "cutoff": "2024-10-17T14:43:57.963000+00:00",
+      "dataset": {
+        "ref": "takiwang/memebench",
+        "task": {
+          "ref": "takiwang/memebench-copytrading-task",
+          "version": 2
+        },
+        "version": 1
+      },
+      "evaluator_receipt_sha256": "72b000bcd86ca62b13142e7108e54c2981a5d227e558fdcc971eb6edada992ea",
+      "evidence_projection": "full",
+      "evidence_projection_sha256": "b46cc649edc8e5d21759d9ed5b026533d7d751c0a443152a16cecd1ac634d0c9",
+      "harness": "pi-agent-session",
+      "mcp_source": {
+        "declared_image_build_source_sha256": "5fe0a1f3df38a7ba92aae06f65c6aae8ffe3084e27392a0d46d312a837970f78",
+        "image_id": "sha256:a17f9c5f3cbf2ad21308ab3122fc81457ff67148f37ef3205e3d10d13fb55812",
+        "image_source_commit": "89efbb781a15a3b66312daee9811652507b308fd",
+        "resources_sha256": "2c3e82579edf732622c055dbf073487020bb9b293ea5743c742f5c2595b0d5eb",
+        "service_overlay_sha256": null,
+        "service_source_commit": "89efbb781a15a3b66312daee9811652507b308fd"
+      },
+      "network": {
+        "egress_sha256": "3f64d610857abd04ac8a453f8dc6bd28b9234e93cc0c82e42371ec5d0d7d4cb6",
+        "execution_topology": "two-agents-shared-mcp",
+        "external_dns": "disabled_by_agent_resolver_and_bridge_policy",
+        "network_policy": "native-provider-ipv4-https-and-mcp",
+        "provider_hosts": [
+          "chatgpt.com",
+          "auth.openai.com"
+        ],
+        "scope": "direct provider IP+port and internal MCP, not TLS path allowlist"
+      },
+      "ordered_identity_sha256": "838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5",
+      "plan_sha256": "93f2ae9ab53b8d5c8e8d52b456a1832cfe2074f77b9f1c6e49e088a7fa244cf9",
+      "progressive_history": {
+        "accepted_times_sha256": "4183a7439270b4a4b0f137746e2ada42b42018c878c43b1cd5c934e11da91800",
+        "final_history_before_block": 340458603,
+        "final_history_cutoff": "2025-05-16T19:19:55+00:00",
+        "history_pagination_policy": "asof-time-ordered-keyset-v1",
+        "history_policy": "progressive-asof-current-signal-v1",
+        "ledger_sha256": "eee4c708dc7e74199434699632f4b50bb555cc8bd6efb62cadf3010b366dd112",
+        "verified_signal_boundaries": 500
+      },
+      "protocol": "local-query-artifact-native-direct-pnl-v6-modeling-dynamic-t",
+      "requested_model": "gpt-6-luna",
+      "returned_model": "gpt-6-luna",
+      "roster_origin": "mcp-server",
+      "roster_sha256": "ba23f78e8b28ce6ef9859d2b577632649066025530078e6c14752d5d11bcdaa7",
+      "runtime_configuration": {
+        "provider_hosts": [
+          "chatgpt.com",
+          "auth.openai.com"
+        ]
+      },
+      "server_roster_admission_sha256": "9deaeed12561fdade4af59bcc82e368d832d686ef3e612208d51d62792eb78b5",
+      "signal_identity_policy": "launch-tx-initial-metadata-before-signal-v1",
+      "signal_metadata_proof_sha256": "4f367588460616b7f276da68ecbbdaa1fe8e46c8b282a2bd050093b1d97d7699",
+      "task_instruction_sha256": "267b6ba7667fe6e4fbcba33d0fca3e0c63c7afd3033683e027bacdfc1672f4f8",
+      "task_instruction_template_sha256": "4ead0aa9a2c0d3d9e5c41e567eb7867be1e00bbfb534d69578d1cc3bdb062696",
+      "task_instruction_version": "paper-aligned-copy-pnl-v6-modeling-dynamic-t"
+    },
+    "provider_usage": {
+      "attempts": 1,
+      "meter_files_missing": 0,
+      "meter_files_present": 1,
+      "usage": {
+        "cache_hit_responses": 1516,
+        "cache_metered_input_tokens": 212282438,
+        "cache_metered_responses": 1523,
+        "cache_missing_responses": 0,
+        "cache_request_hit_rate": 0.9954038082731451,
+        "cache_token_hit_rate": 0.9920732868161237,
+        "cached_input_tokens": 210599736,
+        "http_requests": 0,
+        "incomplete_responses": 0,
+        "input_tokens_reported": 212282438,
+        "missing_terminal_responses": 0,
+        "models": [
+          "gpt-6-luna"
+        ],
+        "output_tokens_reported": 73201,
+        "terminal_responses": 1523
+      }
+    },
+    "time": {
+      "fit_plus_live_seconds": 7190.148022319,
+      "fit_seconds": 14.88617376,
+      "live_seconds": 7175.261848559,
+      "scored_cases": 500,
+      "time_per_task_seconds": 14.380296044638,
+      "time_scope": "Actual evaluator fit start through live final submission; excludes setup/verifier."
+    }
+  },
+  "usage": {
+    "cache_hit_responses": 1516,
+    "cache_metered_input_tokens": 212282438,
+    "cache_metered_responses": 1523,
+    "cache_missing_responses": 0,
+    "cache_request_hit_rate": 0.9954038082731451,
+    "cache_token_hit_rate": 0.9920732868161237,
+    "cached_input_tokens": 210599736,
+    "http_requests": 0,
+    "incomplete_responses": 0,
+    "input_tokens_reported": 212282438,
+    "missing_terminal_responses": 0,
+    "models": [
+      "gpt-6-luna"
+    ],
+    "output_tokens_reported": 73201,
+    "terminal_responses": 1523
+  },
+  "tool_calls": {
+    "bash": 4,
+    "current_signal": 500,
+    "history_catalog": 1,
+    "history_query": 502,
+    "read": 1,
+    "seal_fit": 1,
+    "session_status": 6,
+    "submit_follow": 502,
+    "token_market_summary": 500
+  },
+  "compaction_observed": [
+    {
+      "at": "2026-12-27T17:31:17.357Z",
+      "event": "context_compaction",
+      "seq": 1124,
+      "status": "started"
+    },
+    {
+      "at": "2026-12-27T17:31:29.636Z",
+      "event": "context_compaction",
+      "seq": 1125,
+      "status": "completed"
+    },
+    {
+      "at": "2026-12-27T18:08:04.477Z",
+      "event": "context_compaction",
+      "seq": 2408,
+      "status": "started"
+    },
+    {
+      "at": "2026-12-27T18:08:30.321Z",
+      "event": "context_compaction",
+      "seq": 2409,
+      "status": "completed"
+    },
+    {
+      "at": "2026-12-27T18:42:03.744Z",
+      "event": "context_compaction",
+      "seq": 3680,
+      "status": "started"
+    },
+    {
+      "at": "2026-12-27T18:42:41.243Z",
+      "event": "context_compaction",
+      "seq": 3681,
+      "status": "completed"
+    }
+  ],
+  "observed_peers": [
+    {
+      "actual_native_finish": "2026-12-27T16:56:41.235358+00:00",
+      "actual_native_start": "2026-12-27T15:19:22.546470+00:00",
+      "job": "copy_trading_zeroshot-c18f4ad4c1ac",
+      "note": "Both native job stamps sealed.",
+      "observed_overlap_end": "2026-12-27T16:56:41.235358+00:00",
+      "observed_overlap_seconds": 261.28832,
+      "observed_overlap_start": "2026-12-27T16:52:19.947038+00:00",
+      "peer_running_when_verified": false,
+      "repetition": 2
+    },
+    {
+      "actual_native_finish": "2026-12-27T18:40:43.579693+00:00",
+      "actual_native_start": "2026-12-27T16:59:59.975489+00:00",
+      "job": "copy_trading_zeroshot-d126a1922f3d",
+      "note": "Both native job stamps sealed.",
+      "observed_overlap_end": "2026-12-27T18:40:43.579693+00:00",
+      "observed_overlap_seconds": 6043.604204,
+      "observed_overlap_start": "2026-12-27T16:59:59.975489+00:00",
+      "peer_running_when_verified": false,
+      "repetition": 3
+    }
+  ],
+  "effective_corrected_condition_sha256": "1a8109e889a80623b7017775c4e226da7d65ff80b66fee1baa9df1bd74f481f0",
+  "paired_vs": {
+    "R1": {
+      "n": 500,
+      "agreement": 386,
+      "agreement_rate_pct": 77.2,
+      "follow_to_skip": 59,
+      "skip_to_follow": 55,
+      "both_follow": 157,
+      "either_follow": 271,
+      "follow_intersection_over_union": 0.5793357933579336,
+      "cohen_kappa": 0.5343745915566592,
+      "pnl_delta_usd": 7.107013883390714
+    },
+    "R2": {
+      "n": 500,
+      "agreement": 288,
+      "agreement_rate_pct": 57.6,
+      "follow_to_skip": 1,
+      "skip_to_follow": 211,
+      "both_follow": 1,
+      "either_follow": 213,
+      "follow_intersection_over_union": 0.004694835680751174,
+      "cohen_kappa": 0.0014319089607351511,
+      "pnl_delta_usd": 25.584051283145353
+    }
+  },
+  "joint_decision_counts": {
+    "101": 157,
+    "011": 1,
+    "001": 54,
+    "100": 58,
+    "000": 229,
+    "110": 1
+  },
+  "longest_skip_streak": 16,
+  "schema": "memebench-q4-individual-repetition-v1",
+  "experiment": "Q4-repeatability",
+  "task": "copy_trading_modeling",
+  "harness": "pi-agent-session",
+  "model": "gpt-6-luna",
+  "repetition": 3,
+  "status": "native_complete_independent_official_V2_and_Q4_frozen_identity_replay_PASS_500",
+  "job_id": "copy_trading_modeling-155ed6f47cab",
+  "independent_receipt_sha256": "bda18b833d1d016eebde05b6df176c4a751045770866262f88484f9aeb33a481",
+  "actual_execution": {
+    "started_at": "2026-12-27T16:52:19.947038+00:00",
+    "finished_at": "2026-12-27T18:52:30.211290+00:00"
+  },
+  "paired_overlap_status": "Both overlapping ZeroShot native job stamps sealed and independently verified.",
+  "reference_api_equivalent_cost": {
+    "usd": 2.31086806,
+    "max_selected_metered_input_per_request": 255630,
+    "scope": "All observed native terminal usage including compaction. Pinned reference rates, not subscription billing."
+  },
+  "triplet_summary_sha256": "72eda04790056f9e3fe0c530711c6b7704600fd43b4ff63adbb99cfbab34bb2f"
+}
