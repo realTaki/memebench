@@ -50,14 +50,14 @@ For the current arms, retain job/source and projection hash, exact ordered
 roster, complete ledger, usage and submitted/failed/timeout status. Keep
 private per-case logs outside published results.
 
-### Current native ZeroShot N200 (3/5 verified)
+### Current native ZeroShot N200 (4/5 verified)
 
 | Arm | Verified cases | Follow rate | P&L | ROI | Report |
 | --- | ---: | ---: | ---: | ---: | --- |
 | Full | 200 | 40.5% | −$4.96 | −2.88% | [Current full control](../../benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-luna-simple-seed42-200.md) |
 | No name/symbol | 200 | 44.5% | +$4.38 | +2.24% | [Arm report](no-name-symbol/native-zeroshot-v5-result-n200.md) |
 | No comments | 200 | 45.5% | +$19.42 | 9.31% | [Arm report](no-comments/native-zeroshot-v5-result-n200.md) |
-| No derived finance | Pending | | | | |
+| No derived finance | 200 | 6.5% | +$4.30 | 30.30% | [Arm report](no-derived-finance/native-zeroshot-v5-result-n200.md) |
 | No basic metadata | Pending | | | | |
 
 The exact paired 200-case V1 replay gives 38 changed decisions (23 skip→follow,
@@ -75,6 +75,14 @@ cases, restricted returned fixed unavailable in 193/200, no positive values.
 Only three explicit full-control local reply-file references are observed;
 delivery does not prove consumption. Both read other market/history data
 in 200/200. [Verified aggregate](no-comments/native-zeroshot-v5-result-n200.json).
+
+Exact paired no-derived-finance V1 replay: 84 scored decision changes
+(76 full-follow→no-copy, including one genuine cap timeout; 8 skip→follow),
++$9.26 P&L (case-mix interval −$10.47 to +$29.88). All 200 initial
+observations matched, 848 exact fixed unavailable tool returns verified;
+raw history and local computation remained available. Two reviewed
+infrastructure attempts are separate from the final sampled score.
+[Verified aggregate](no-derived-finance/native-zeroshot-v5-result-n200.json).
 
 ## Current Modeling v6 / N500: the same scientific question in a persistent session
 

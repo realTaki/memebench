@@ -1,0 +1,952 @@
+{
+  "metrics": {
+    "followed_cases": 13,
+    "gross_buy_usd": 14.197014435695538,
+    "realized_pnl_usd": 4.30231187389387,
+    "return_pct": 30.304342461444367,
+    "scored_cases": 200
+  },
+  "status_counts": {
+    "answered": 199,
+    "timeout": 1,
+    "no_answer": 0
+  },
+  "observations": {
+    "time_scope": "Native Agent execution phase only; excludes setup and verifier.",
+    "selected_time_per_task_seconds": 42.60211576,
+    "selected_all_scored_agent_phase": {
+      "attempts": 200,
+      "observed": 200,
+      "missing": 0,
+      "seconds_observed": 8520.423152,
+      "mean_seconds_observed": 42.60211576,
+      "median_seconds_observed": 35.375938000000005
+    },
+    "answered_only_agent_phase": {
+      "attempts": 199,
+      "observed": 199,
+      "missing": 0,
+      "seconds_observed": 8220.327691,
+      "mean_seconds_observed": 41.308179351758795,
+      "median_seconds_observed": 35.157961
+    },
+    "answered_only_submission_latency": {
+      "attempts": 199,
+      "observed": 199,
+      "missing": 0,
+      "seconds_observed": 8188.298285,
+      "mean_seconds_observed": 41.14722756281407,
+      "median_seconds_observed": 34.992449
+    },
+    "all_consumed_attempt_agent_phase": {
+      "attempts": 204,
+      "observed": 202,
+      "missing": 2,
+      "seconds_observed": 8546.217038,
+      "mean_seconds_observed": 42.308005138613865,
+      "median_seconds_observed": 35.055439
+    },
+    "all_consumed_agent_seconds_per_scored_task": null,
+    "all_consumed_time_coverage": "Observed phase durations; interrupted attempts may lack end times.",
+    "selected_all_scored_usage": {
+      "attempts": 200,
+      "meter_files_present": 200,
+      "meter_files_missing": 0,
+      "usage": {
+        "http_requests": 1459,
+        "terminal_responses": 1458,
+        "missing_terminal_responses": 1,
+        "input_tokens_reported": 9594919,
+        "output_tokens_reported": 157882,
+        "cache_metered_responses": 1458,
+        "cache_missing_responses": 0,
+        "cache_hit_responses": 1319,
+        "cache_metered_input_tokens": 9594919,
+        "cached_input_tokens": 7570326,
+        "cache_token_hit_rate": 0.788993216096978,
+        "cache_request_hit_rate": 0.9046639231824417,
+        "models": [
+          "gpt-6-luna"
+        ],
+        "incomplete_responses": 0,
+        "http_status_counts": {
+          "200": 1459
+        },
+        "successful_http_without_terminal": 1
+      }
+    },
+    "answered_only_usage": {
+      "attempts": 199,
+      "meter_files_present": 199,
+      "meter_files_missing": 0,
+      "usage": {
+        "http_requests": 1452,
+        "terminal_responses": 1452,
+        "missing_terminal_responses": 0,
+        "input_tokens_reported": 9554812,
+        "output_tokens_reported": 157487,
+        "cache_metered_responses": 1452,
+        "cache_missing_responses": 0,
+        "cache_hit_responses": 1314,
+        "cache_metered_input_tokens": 9554812,
+        "cached_input_tokens": 7537445,
+        "cache_token_hit_rate": 0.7888637683295077,
+        "cache_request_hit_rate": 0.9049586776859504,
+        "models": [
+          "gpt-6-luna"
+        ],
+        "incomplete_responses": 0,
+        "http_status_counts": {
+          "200": 1452
+        },
+        "successful_http_without_terminal": 0
+      }
+    },
+    "all_consumed_attempt_usage": {
+      "attempts": 204,
+      "meter_files_present": 203,
+      "meter_files_missing": 1,
+      "usage": {
+        "http_requests": 1463,
+        "terminal_responses": 1462,
+        "missing_terminal_responses": 1,
+        "input_tokens_reported": 9618099,
+        "output_tokens_reported": 158417,
+        "cache_metered_responses": 1462,
+        "cache_missing_responses": 0,
+        "cache_hit_responses": 1322,
+        "cache_metered_input_tokens": 9618099,
+        "cached_input_tokens": 7583526,
+        "cache_token_hit_rate": 0.788464123731727,
+        "cache_request_hit_rate": 0.9042407660738714,
+        "models": [
+          "gpt-6-luna"
+        ],
+        "incomplete_responses": 0,
+        "http_status_counts": {
+          "200": 1463
+        },
+        "successful_http_without_terminal": 1
+      }
+    },
+    "selected_compaction": {
+      "attempts": 200,
+      "native_event_counts": {
+        "compaction_start": {
+          "attempts_reported": 0,
+          "observed_count": null
+        },
+        "compaction_completed": {
+          "attempts_reported": 199,
+          "observed_count": 0
+        }
+      },
+      "simple_context_events": {
+        "meter_files_present": 200,
+        "observed_completed": 0,
+        "observed_failed": 0
+      }
+    },
+    "all_consumed_compaction": {
+      "attempts": 204,
+      "native_event_counts": {
+        "compaction_start": {
+          "attempts_reported": 0,
+          "observed_count": null
+        },
+        "compaction_completed": {
+          "attempts_reported": 199,
+          "observed_count": 0
+        }
+      },
+      "simple_context_events": {
+        "meter_files_present": 203,
+        "observed_completed": 0,
+        "observed_failed": 0
+      }
+    }
+  },
+  "provenance": {
+    "batch_sha256": "cb4c700e031b6795dacfed59cd8f0c7b56e4d4ca82242db620ecfe2c52665611",
+    "ledger_sha256": "26afe09c17a430b14179eb8e1469896ebfa4920cbf7eb3f818e8c0d0de1844f7",
+    "roster_sha256": "264412a4e5b69ac46b1ed5ba71e01c3c3ac7322402bc11ec9bcad83678ab3073",
+    "plan_sha256": "2561e2b61e007cdd033a33fba9b0743837af7ba93afdff40dc16ac556641dda0",
+    "aggregate_sha256": "39747672fd9edc2cc355ac509221458041baf5ed1437070a5ab8c6ffa5606d76",
+    "code_commit": "e977953503c9d17cc44e9687f264bea4da5a0a1c",
+    "configuration": {
+      "path": "benchmarks/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/config.json",
+      "sha256": "6b686c3815ea6156eacab0307e6dc861ad8a63a8736b6f8796dd99d2c98c1891"
+    },
+    "task_instruction_version": "paper-aligned-copy-pnl-v5-zeroshot-initial-metadata",
+    "task_instruction_sha256": "0e1c13073630b40771a4c1a2c69f49a6a7363e99f1a26b85c1f1a75b3e01969b",
+    "evaluation_protocol": "local-query-artifact-native-direct-pnl-v5",
+    "evidence_projection": "no-derived-finance",
+    "evidence_projection_sha256": "66092fee3b848af9b48dace8d5802493e4d526abf637d53e3244690f5b40e651",
+    "signal_identity_policy": "launch-tx-initial-metadata-before-signal-v1",
+    "signal_metadata_proof_sha256": "4970d914091f5c98440f15f846e1f11414a90fcf9ef2821798d373e3a161f891",
+    "runtime_configuration": {
+      "provider_hosts": [
+        "chatgpt.com",
+        "auth.openai.com"
+      ],
+      "context_window_tokens": 272000,
+      "context_reserve_tokens": 16384
+    },
+    "native_network_receipts": [
+      {
+        "network_policy": "native-provider-ipv4-https-and-mcp",
+        "provider_hosts": [
+          "chatgpt.com",
+          "auth.openai.com"
+        ],
+        "egress_sha256": "41daef332bf242ae3553d1813cbf12247e7bcb83c34a2a7a767bc939b2675e7e",
+        "external_dns": "disabled_by_agent_resolver_and_bridge_policy",
+        "scope": "direct provider IP+port and internal MCP, not TLS path allowlist",
+        "execution_topology": "two-agents-shared-mcp"
+      },
+      {
+        "network_policy": "native-provider-ipv4-https-and-mcp",
+        "provider_hosts": [
+          "chatgpt.com",
+          "auth.openai.com"
+        ],
+        "egress_sha256": "0d613f5c27cb59030fd423f1e0e2e7b111453e489b395f90e9631c7191d7a86b",
+        "external_dns": "disabled_by_agent_resolver_and_bridge_policy",
+        "scope": "direct provider IP+port and internal MCP, not TLS path allowlist",
+        "execution_topology": "two-agents-shared-mcp"
+      },
+      {
+        "network_policy": "native-provider-ipv4-https-and-mcp",
+        "provider_hosts": [
+          "chatgpt.com",
+          "auth.openai.com"
+        ],
+        "egress_sha256": "13a1dfd514fe5be42a5e762451d67ca811e6f839b7b78f25cf31115f694d8442",
+        "external_dns": "disabled_by_agent_resolver_and_bridge_policy",
+        "scope": "direct provider IP+port and internal MCP, not TLS path allowlist",
+        "execution_topology": "two-agents-shared-mcp"
+      }
+    ],
+    "harness": "simple-agent",
+    "harness_version": "1.8.0",
+    "model": "gpt-6-luna",
+    "returned_model": "gpt-6-luna",
+    "server_revision": null,
+    "auth_mode": "subscription_oauth",
+    "provider_usage": {
+      "cache_hit_responses": 1319,
+      "cache_metered_input_tokens": 9594919,
+      "cache_metered_responses": 1458,
+      "cache_missing_responses": 0,
+      "cache_request_hit_rate": 0.9046639231824417,
+      "cache_token_hit_rate": 0.788993216096978,
+      "cached_input_tokens": 7570326,
+      "http_requests": 1459,
+      "http_status_counts": {
+        "200": 1459
+      },
+      "incomplete_responses": 0,
+      "input_tokens_reported": 9594919,
+      "missing_terminal_responses": 1,
+      "models": [
+        "gpt-6-luna"
+      ],
+      "output_tokens_reported": 157882,
+      "successful_http_without_terminal": 1,
+      "terminal_responses": 1458
+    },
+    "infrastructure_attempt_count": 2,
+    "infrastructure_attempt_usage": {
+      "cache_hit_responses": 3,
+      "cache_metered_input_tokens": 23180,
+      "cache_metered_responses": 4,
+      "cache_missing_responses": 0,
+      "cache_request_hit_rate": 0.75,
+      "cache_token_hit_rate": 0.5694564279551337,
+      "cached_input_tokens": 13200,
+      "http_requests": 4,
+      "http_status_counts": {
+        "200": 4
+      },
+      "incomplete_responses": 0,
+      "input_tokens_reported": 23180,
+      "missing_terminal_responses": 0,
+      "models": [
+        "gpt-6-luna"
+      ],
+      "output_tokens_reported": 535,
+      "successful_http_without_terminal": 0,
+      "terminal_responses": 4
+    },
+    "execution_commits": [
+      "2a1f7e2dbcb6d1acd87c17a9af54f06fe1287245",
+      "ace3ce36344840cd84742e345d0f71faef2afd84",
+      "e977953503c9d17cc44e9687f264bea4da5a0a1c"
+    ]
+  },
+  "matched_full_control": {
+    "metrics": {
+      "followed_cases": 81,
+      "gross_buy_usd": 171.91069524391577,
+      "realized_pnl_usd": -4.958250271914363,
+      "return_pct": -2.8842011632140405,
+      "scored_cases": 200
+    },
+    "job_id": "copy_trading_zeroshot-1fcb0861fbd8",
+    "provenance": {
+      "code_commit": "714d1dd13171b8838b6dcd9f224b034b55412979",
+      "batch_sha256": "6c06b36729ffb40cf1e1d900f961dd2d5003be483754093fcaea58ae60a15b62",
+      "ledger_sha256": "df95422862d09365238ad4995e4906bfd55c31c7764427f577c35396051e21f5",
+      "roster_sha256": "46af13f853e9c06ad925e94d52ea92d8c922a9c6b8093316b13ddfaff4c274f2",
+      "task_instruction_sha256": "0e1c13073630b40771a4c1a2c69f49a6a7363e99f1a26b85c1f1a75b3e01969b",
+      "evidence_projection_sha256": "66092fee3b848af9b48dace8d5802493e4d526abf637d53e3244690f5b40e651",
+      "signal_metadata_proof_sha256": "4970d914091f5c98440f15f846e1f11414a90fcf9ef2821798d373e3a161f891"
+    }
+  },
+  "paired_contrast": {
+    "first": {
+      "scored_cases": 200,
+      "followed_cases": 81,
+      "gross_buy_usd": 171.91069524391577,
+      "realized_pnl_usd": -4.958250271914363,
+      "return_pct": -2.8842011632140405,
+      "follow_rate_pct": 40.5
+    },
+    "second": {
+      "scored_cases": 200,
+      "followed_cases": 13,
+      "gross_buy_usd": 14.197014435695538,
+      "realized_pnl_usd": 4.30231187389387,
+      "return_pct": 30.304342461444367,
+      "follow_rate_pct": 6.5
+    },
+    "delta": {
+      "follow_rate_pct": -34.0,
+      "gross_buy_usd": -157.71368080822023,
+      "realized_pnl_usd": 9.260562145808233,
+      "return_pct": 33.18854362465841
+    },
+    "paired_flips": {
+      "follow_to_skip": 76,
+      "skip_to_follow": 8
+    },
+    "status_pairs": {
+      "answered->answered": 199,
+      "answered->timeout": 1
+    },
+    "uncertainty": {
+      "unit": "mint",
+      "clusters": 183,
+      "seed": 42,
+      "paired_draws": 10000,
+      "follow_rate_pp": {
+        "valid_draws": 10000,
+        "percentile_95": [
+          -41.90512265512265,
+          -26.107838937674018
+        ],
+        "leave_one_valid": 183,
+        "leave_one_range": [
+          -34.84848484848485,
+          -33.333333333333336
+        ],
+        "leave_one_sign_reversals": 0
+      },
+      "gross_buy_usd": {
+        "valid_draws": 10000,
+        "percentile_95": [
+          -226.02440718589588,
+          -102.70046370873138
+        ],
+        "leave_one_valid": 183,
+        "leave_one_range": [
+          -161.32695031133358,
+          -137.24487265726358
+        ],
+        "leave_one_sign_reversals": 0
+      },
+      "realized_pnl_usd": {
+        "valid_draws": 10000,
+        "percentile_95": [
+          -10.466659739526325,
+          29.879177738787213
+        ],
+        "leave_one_valid": 183,
+        "leave_one_range": [
+          3.7628777691989006,
+          12.2903707055568
+        ],
+        "leave_one_sign_reversals": 0
+      },
+      "roi_pp": {
+        "valid_draws": 10000,
+        "percentile_95": [
+          -10.081610027636625,
+          79.07412760761785
+        ],
+        "leave_one_valid": 183,
+        "leave_one_range": [
+          20.253589896377054,
+          42.19432584139343
+        ],
+        "leave_one_sign_reversals": 0
+      }
+    },
+    "influence": {
+      "exclude_top1_descriptive": {
+        "omitted_count": 1,
+        "retained_count": 199,
+        "first": {
+          "scored_cases": 199,
+          "followed_cases": 80,
+          "gross_buy_usd": 165.92435022798495,
+          "realized_pnl_usd": 0.3380628823869582,
+          "return_pct": 0.20374518985456314,
+          "follow_rate_pct": 40.20100502512563
+        },
+        "second": {
+          "scored_cases": 199,
+          "followed_cases": 13,
+          "gross_buy_usd": 14.197014435695538,
+          "realized_pnl_usd": 4.30231187389387,
+          "return_pct": 30.304342461444367,
+          "follow_rate_pct": 6.532663316582915
+        },
+        "delta": {
+          "follow_rate_pct": -33.66834170854272,
+          "gross_buy_usd": -151.7273357922894,
+          "realized_pnl_usd": 3.9642489915069117,
+          "return_pct": 30.100597271589805
+        }
+      },
+      "exclude_top2_descriptive": {
+        "omitted_count": 2,
+        "retained_count": 198,
+        "first": {
+          "scored_cases": 198,
+          "followed_cases": 79,
+          "gross_buy_usd": 164.92435022798495,
+          "realized_pnl_usd": -2.630293823833826,
+          "return_pct": -1.5948486807422986,
+          "follow_rate_pct": 39.898989898989896
+        },
+        "second": {
+          "scored_cases": 198,
+          "followed_cases": 13,
+          "gross_buy_usd": 14.197014435695538,
+          "realized_pnl_usd": 4.30231187389387,
+          "return_pct": 30.304342461444367,
+          "follow_rate_pct": 6.565656565656566
+        },
+        "delta": {
+          "follow_rate_pct": -33.33333333333333,
+          "gross_buy_usd": -150.7273357922894,
+          "realized_pnl_usd": 6.932605697727696,
+          "return_pct": 31.899191142186666
+        }
+      },
+      "answered_by_both_descriptive": {
+        "omitted_count": 1,
+        "retained_count": 199,
+        "first": {
+          "scored_cases": 199,
+          "followed_cases": 80,
+          "gross_buy_usd": 170.91069524391577,
+          "realized_pnl_usd": -4.558473610831169,
+          "return_pct": -2.6671669694664386,
+          "follow_rate_pct": 40.20100502512563
+        },
+        "second": {
+          "scored_cases": 199,
+          "followed_cases": 13,
+          "gross_buy_usd": 14.197014435695538,
+          "realized_pnl_usd": 4.30231187389387,
+          "return_pct": 30.304342461444367,
+          "follow_rate_pct": 6.532663316582915
+        },
+        "delta": {
+          "follow_rate_pct": -33.66834170854272,
+          "gross_buy_usd": -156.71368080822023,
+          "realized_pnl_usd": 8.860785484725039,
+          "return_pct": 32.97150943091081
+        }
+      },
+      "scope": "Post-hoc sensitivity only. Primary scores retain every case. A large contribution is not evidence of a bug; investigate decision, data and execution separately."
+    }
+  },
+  "same_roster_all_follow": {
+    "scored_cases": 200,
+    "followed_cases": 200,
+    "gross_buy_usd": 402.4580558179832,
+    "realized_pnl_usd": 29.171244880371233,
+    "return_pct": 7.2482695919905495,
+    "follow_rate_pct": 100.0
+  },
+  "visible_session_observations": {
+    "full": {
+      "scored": 200,
+      "status_counts": {
+        "answered": 200
+      },
+      "matched_calls_results": 3149,
+      "tool_counts": {
+        "token_early_buy_signals": 227,
+        "token_launches": 166,
+        "token_metadata": 164,
+        "token_market_summary": 247,
+        "token_gradual_bundle_evidence": 218,
+        "token_bump_evidence": 218,
+        "token_comment_bot": 205,
+        "wallet_rolling_returns": 259,
+        "wallet_closed_projects": 250,
+        "wallet_open_positions": 129,
+        "timing_amount_quantity": 231,
+        "timing_entry_context": 262,
+        "wallet_history": 113,
+        "submit_follow": 200,
+        "ask_wallet": 51,
+        "ask_coin": 16,
+        "ask_timing": 12,
+        "token_replies": 40,
+        "token_history": 56,
+        "local_shell": 66,
+        "token_ohlcv": 7,
+        "token_candlestick_chart": 12
+      },
+      "fixed_withheld_counts": {},
+      "unique_tool_case_counts": {
+        "token_early_buy_signals": 200,
+        "token_launches": 147,
+        "token_metadata": 144,
+        "token_market_summary": 200,
+        "token_gradual_bundle_evidence": 200,
+        "token_bump_evidence": 200,
+        "token_comment_bot": 195,
+        "wallet_rolling_returns": 200,
+        "wallet_closed_projects": 191,
+        "wallet_open_positions": 110,
+        "timing_amount_quantity": 198,
+        "timing_entry_context": 200,
+        "wallet_history": 88,
+        "submit_follow": 200,
+        "ask_wallet": 51,
+        "ask_coin": 16,
+        "ask_timing": 12,
+        "token_replies": 38,
+        "token_history": 50,
+        "local_shell": 53,
+        "token_ohlcv": 7,
+        "token_candlestick_chart": 12
+      },
+      "role_counts": {
+        "token_early_buy_signals": {
+          "parent": 200,
+          "coin": 16,
+          "timing": 6,
+          "wallet": 5
+        },
+        "token_launches": {
+          "parent": 139,
+          "coin": 16,
+          "timing": 5,
+          "wallet": 6
+        },
+        "token_metadata": {
+          "parent": 139,
+          "timing": 5,
+          "wallet": 11,
+          "coin": 9
+        },
+        "token_market_summary": {
+          "parent": 200,
+          "coin": 16,
+          "timing": 12,
+          "wallet": 19
+        },
+        "token_gradual_bundle_evidence": {
+          "parent": 200,
+          "coin": 14,
+          "timing": 1,
+          "wallet": 3
+        },
+        "token_bump_evidence": {
+          "parent": 200,
+          "coin": 14,
+          "timing": 1,
+          "wallet": 3
+        },
+        "token_comment_bot": {
+          "parent": 195,
+          "coin": 9,
+          "wallet": 1
+        },
+        "wallet_rolling_returns": {
+          "parent": 200,
+          "wallet": 47,
+          "coin": 5,
+          "timing": 7
+        },
+        "wallet_closed_projects": {
+          "parent": 201,
+          "wallet": 48,
+          "coin": 1
+        },
+        "wallet_open_positions": {
+          "parent": 92,
+          "wallet": 37
+        },
+        "timing_amount_quantity": {
+          "parent": 198,
+          "coin": 10,
+          "wallet": 11,
+          "timing": 12
+        },
+        "timing_entry_context": {
+          "parent": 200,
+          "wallet": 36,
+          "coin": 14,
+          "timing": 12
+        },
+        "wallet_history": {
+          "parent": 89,
+          "wallet": 24
+        },
+        "submit_follow": {
+          "participant": 200
+        },
+        "ask_wallet": {
+          "parent": 51
+        },
+        "ask_coin": {
+          "parent": 16
+        },
+        "ask_timing": {
+          "parent": 12
+        },
+        "token_replies": {
+          "parent": 39,
+          "coin": 1
+        },
+        "token_history": {
+          "parent": 55,
+          "wallet": 1
+        },
+        "local_shell": {
+          "parent": 37,
+          "wallet": 29
+        },
+        "token_ohlcv": {
+          "parent": 6,
+          "timing": 1
+        },
+        "token_candlestick_chart": {
+          "parent": 11,
+          "coin": 1
+        }
+      },
+      "retained_partial_field_names": {},
+      "market_history_use": {
+        "unique_cases": 200,
+        "market_cases": 200,
+        "history_cases": 94,
+        "denominator": 200
+      },
+      "selected_lineage_counts": {
+        "copy_trading_zeroshot-1fcb0861fbd8": 200
+      },
+      "timeout": null
+    },
+    "no-derived-finance": {
+      "scored": 200,
+      "status_counts": {
+        "answered": 199,
+        "timeout": 1
+      },
+      "matched_calls_results": 4260,
+      "tool_counts": {
+        "token_market_summary": 280,
+        "token_metadata": 179,
+        "token_launches": 208,
+        "token_early_buy_signals": 252,
+        "token_gradual_bundle_evidence": 238,
+        "token_bump_evidence": 237,
+        "token_comment_bot": 232,
+        "wallet_rolling_returns": 292,
+        "wallet_closed_projects": 289,
+        "wallet_open_positions": 201,
+        "timing_amount_quantity": 245,
+        "timing_entry_context": 282,
+        "submit_follow": 199,
+        "token_history": 186,
+        "token_replies": 116,
+        "wallet_history": 310,
+        "local_shell": 295,
+        "token_ohlcv": 46,
+        "ask_wallet": 76,
+        "ask_coin": 36,
+        "ask_timing": 23,
+        "token_transfers": 18,
+        "token_candlestick_chart": 20
+      },
+      "fixed_withheld_counts": {
+        "wallet_rolling_returns": 292,
+        "wallet_closed_projects": 289,
+        "wallet_open_positions": 201,
+        "token_ohlcv": 46,
+        "token_candlestick_chart": 20
+      },
+      "unique_tool_case_counts": {
+        "token_market_summary": 200,
+        "token_metadata": 146,
+        "token_launches": 163,
+        "token_early_buy_signals": 200,
+        "token_gradual_bundle_evidence": 200,
+        "token_bump_evidence": 200,
+        "token_comment_bot": 198,
+        "wallet_rolling_returns": 200,
+        "wallet_closed_projects": 198,
+        "wallet_open_positions": 156,
+        "timing_amount_quantity": 200,
+        "timing_entry_context": 200,
+        "submit_follow": 199,
+        "token_history": 136,
+        "token_replies": 109,
+        "wallet_history": 160,
+        "local_shell": 151,
+        "token_ohlcv": 44,
+        "ask_wallet": 76,
+        "ask_coin": 36,
+        "ask_timing": 23,
+        "token_transfers": 18,
+        "token_candlestick_chart": 19
+      },
+      "role_counts": {
+        "token_market_summary": {
+          "parent": 203,
+          "coin": 36,
+          "wallet": 19,
+          "timing": 22
+        },
+        "token_metadata": {
+          "parent": 131,
+          "coin": 30,
+          "wallet": 8,
+          "timing": 10
+        },
+        "token_launches": {
+          "parent": 157,
+          "coin": 36,
+          "timing": 11,
+          "wallet": 4
+        },
+        "token_early_buy_signals": {
+          "parent": 200,
+          "coin": 36,
+          "timing": 14,
+          "wallet": 2
+        },
+        "token_gradual_bundle_evidence": {
+          "parent": 200,
+          "coin": 35,
+          "timing": 2,
+          "wallet": 1
+        },
+        "token_bump_evidence": {
+          "parent": 200,
+          "coin": 34,
+          "timing": 2,
+          "wallet": 1
+        },
+        "token_comment_bot": {
+          "parent": 197,
+          "coin": 33,
+          "wallet": 1,
+          "timing": 1
+        },
+        "wallet_rolling_returns": {
+          "parent": 210,
+          "wallet": 70,
+          "coin": 5,
+          "timing": 7
+        },
+        "wallet_closed_projects": {
+          "parent": 217,
+          "wallet": 70,
+          "coin": 2
+        },
+        "wallet_open_positions": {
+          "parent": 138,
+          "wallet": 62,
+          "coin": 1
+        },
+        "timing_amount_quantity": {
+          "parent": 200,
+          "coin": 13,
+          "timing": 21,
+          "wallet": 11
+        },
+        "timing_entry_context": {
+          "parent": 203,
+          "wallet": 30,
+          "coin": 27,
+          "timing": 22
+        },
+        "submit_follow": {
+          "participant": 199
+        },
+        "token_history": {
+          "parent": 163,
+          "wallet": 8,
+          "coin": 15
+        },
+        "token_replies": {
+          "parent": 103,
+          "coin": 12,
+          "wallet": 1
+        },
+        "wallet_history": {
+          "parent": 193,
+          "wallet": 116,
+          "coin": 1
+        },
+        "local_shell": {
+          "parent": 157,
+          "wallet": 123,
+          "coin": 15
+        },
+        "token_ohlcv": {
+          "parent": 40,
+          "wallet": 2,
+          "timing": 2,
+          "coin": 2
+        },
+        "ask_wallet": {
+          "parent": 76
+        },
+        "ask_coin": {
+          "parent": 36
+        },
+        "ask_timing": {
+          "parent": 23
+        },
+        "token_transfers": {
+          "parent": 12,
+          "coin": 6
+        },
+        "token_candlestick_chart": {
+          "coin": 3,
+          "parent": 16,
+          "timing": 1
+        }
+      },
+      "retained_partial_field_names": {
+        "token_market_summary": [
+          "blocks_since_launch",
+          "graduated",
+          "launch_block_id",
+          "launch_timestamp",
+          "seconds_since_launch",
+          "token_address"
+        ],
+        "timing_entry_context": [
+          "blocks_since_launch",
+          "entry_amount_usd",
+          "entry_unit_price_usd",
+          "graduated_before_entry",
+          "seconds_since_launch"
+        ]
+      },
+      "market_history_use": {
+        "unique_cases": 200,
+        "market_cases": 200,
+        "history_cases": 165,
+        "denominator": 200
+      },
+      "selected_lineage_counts": {
+        "copy_trading_zeroshot-cb310401e678": 20,
+        "copy_trading_zeroshot-f359a2ed98b6": 88,
+        "copy_trading_zeroshot-b601aa797e8e": 92
+      },
+      "timeout": {
+        "scored_cases": 1,
+        "answered": false,
+        "ordinal": 185,
+        "http_200": 7,
+        "terminal": 6,
+        "missing_terminal": 1,
+        "actual_agent_seconds": 300.095461,
+        "receipt_sha256": "7e7b56fc9461091c0515fdb5e5148db6ce1fc1d149d6f6815978ff3582e24c6d"
+      }
+    },
+    "exact_matching_initial_parent_observations": 200,
+    "scope": "Same unique successful structured market/history read coverage definition over 200 scored cases, including partial permitted lifecycle summary data. Delivery does not establish consumption. No per-case payloads."
+  },
+  "reference_api_equivalent_cost": {
+    "currency": "USD",
+    "selected_reported_usd": 0.35710356,
+    "per_scored_task_reported_usd": 0.0017855178,
+    "invalidated_reported_usd": 0.0013975,
+    "all_known_reported_usd": 0.35850106,
+    "max_selected_metered_input_per_request": 17901,
+    "rate_reference_sha256": "13feb85b20d146751535492fee3e690dbda199be301d24ac0375eea3beab20ae",
+    "scope": "Selected reported terminal usage includes timeout6 known completed turns, excludes one missing terminal unknown usage; two invalidated infrastructure attempts metered separately. Not actual subscription billing."
+  },
+  "artifact_hashes": {
+    "aggregate.json": "39747672fd9edc2cc355ac509221458041baf5ed1437070a5ab8c6ffa5606d76",
+    "batch-plan.json": "2561e2b61e007cdd033a33fba9b0743837af7ba93afdff40dc16ac556641dda0",
+    "batch-result.json": "cb4c700e031b6795dacfed59cd8f0c7b56e4d4ca82242db620ecfe2c52665611",
+    "native-job-input.json": "9476d1e1ef3817b732444947a17b6b7cfbfbe836d13bf6e59dc0a5d214918a6a",
+    "private/decisions.json": "26afe09c17a430b14179eb8e1469896ebfa4920cbf7eb3f818e8c0d0de1844f7",
+    "private/mcp-evidence/roster-admission.json": "b9e9ef7116b915de8e2b557072bfde93f24f0196d3fd3b4e187ce9933fd9ccf5",
+    "private/mcp-evidence/transport-recovery-admission.json": "42734d4efc605520349400c0dd41433bda49e80156f6353859619c66e3e46fa7",
+    "private/resume.json": "30d123ae246d11cbb052690669a9af998beef9f45dd8dcb5296c03c58381a72e",
+    "private/roster.json": "264412a4e5b69ac46b1ed5ba71e01c3c3ac7322402bc11ec9bcad83678ab3073",
+    "resources.json": "2afd852ba738cb6561fbe3d894c7fea2346cc3d180a3d175ea380a6ec4d7755d"
+  },
+  "reviewed_infrastructure_attempts": [
+    {
+      "item": 21,
+      "actual_provider_requests": 2,
+      "previous_agent_seconds": 12.955184,
+      "reason": "native_tool_transport_read_error_after_completed_provider",
+      "review_sha256": "efd09e3b5896f7712aa4e90a4ac00df28df9ff9456eaacf731c8645d0b567383"
+    },
+    {
+      "item": 109,
+      "actual_provider_requests": 2,
+      "previous_agent_seconds": 12.838702,
+      "reason": "native_tool_transport_read_error_after_completed_provider",
+      "review_sha256": "0e6d12b96b87d5d128a51ab3f41385a40b84af5b24e93ab6820658a60b00cbf8"
+    }
+  ],
+  "resource_summary": {
+    "near_terminal_mcp": {
+      "at_utc": "2026-12-27T04:48:40Z",
+      "cpu_throttled_periods": 362,
+      "cpu_throttled_usec": 46506915,
+      "io_pressure_full_total_usec": 18026135,
+      "io_pressure_some_total_usec": 18977925,
+      "max_events": 0,
+      "memory_current_bytes": 6845997056,
+      "memory_peak_bytes": 7057707008,
+      "memory_pressure_full_total_usec": 5605516,
+      "memory_pressure_some_total_usec": 5661458,
+      "oom": 0,
+      "oom_kill": 0
+    },
+    "selected_same_agent_image": true,
+    "mcp_container_counts": [
+      108,
+      92
+    ],
+    "scope": "Observed physical near-terminal snapshot only, not a per-request cause."
+  },
+  "schema": "memebench-q1-native-zeroshot-paired-report-v1",
+  "experiment": "Q1",
+  "arm": "no-derived-finance",
+  "status": "complete",
+  "job_id": "copy_trading_zeroshot-b601aa797e8e",
+  "seed": 42,
+  "cohort_size": 200,
+  "analyzer_commit": "34eea7d4eb814614f810d4eb01ea405e330903d0"
+}
