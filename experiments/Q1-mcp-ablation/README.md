@@ -114,17 +114,17 @@ run is not a full 500-decision score. A completed N200 arm cannot supply any
 part of its replacement; the new current five-arm contrast requires all
 five complete matching N500 arms.
 
-### Current native Modeling N500 (3/5 verified)
+### Current native Modeling N500 (4/5 verified)
 
 | Arm | Verified cases | Follow rate | P&L | ROI | Report |
 | --- | ---: | ---: | ---: | ---: | --- |
 | Full | 500 | 0.2% | +$0.60 | 15.12% | [Current full control](../../benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-luna-simple-seed42-500.md) |
 | No name/symbol | 500 | 20.0% | +$21.24 | 6.59% | [Arm report](no-name-symbol/native-modeling-v6-result-n500.md) |
 | No comments | 500 | 47.0% | +$20.47 | 4.03% | [Arm report](no-comments/native-modeling-v6-result-n500.md) |
-| No derived finance | Pending | | | | |
+| No derived finance | 500 | 0.4% | +$0.87 | 20.73% | [Arm report](no-derived-finance/native-modeling-v6-result-n500.md) |
 | No basic metadata | Pending | | | | |
 
-Exact matched 500-case replay: 101 changed decisions (100 skip→follow, one follow→skip), +$20.63 paired P&L (case-mix interval −$15.91 to +$60.64). One run per condition with different source/peer exposure; two other masks remain pending, and no causal or pooled five-arm claim is made. [Verified aggregate](no-name-symbol/native-modeling-v6-result-n500.json).
+Exact matched 500-case replay: 101 changed decisions (100 skip→follow, one follow→skip), +$20.63 paired P&L (case-mix interval −$15.91 to +$60.64). One run per condition with different source/peer exposure; one other mask remains pending, and no causal or pooled five-arm claim is made. [Verified aggregate](no-name-symbol/native-modeling-v6-result-n500.json).
 
 Exact paired no-comments V2 replay: 236 changed decisions (235 skip→follow,
 one follow→skip), +$19.86 P&L (case-mix interval −$25.80 to +$77.35). Neither
@@ -132,6 +132,15 @@ the full nor masked session requested or received comment-specific evidence
 in fit or live. Successful market/history use was 3/500 vs 500/500; direct
 removal of consumed comments cannot explain the observed difference.
 [Verified aggregate](no-comments/native-modeling-v6-result-n500.json).
+
+Exact paired no-derived-finance V2 replay: 3 changed decisions (2 skip→follow,
+one follow→skip), +$0.26427 P&L (case-mix interval −$1.65 to +$2.24). One
+actual market summary matched the registered mask projection; legal raw
+trading and local analysis remained available. The Agent investigated
+signal 7 before skipping, then explicitly claimed and skipped signals
+8–500; 494 consecutive genuine skips from signal 7. Success coverage for
+market/history was 5/500 versus full 3/500. No causal attribution or
+inferred explanation; [verified aggregate](no-derived-finance/native-modeling-v6-result-n500.json).
 
 ## Analysis
 
