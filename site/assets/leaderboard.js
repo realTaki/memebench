@@ -13,6 +13,29 @@
   const runs = [...section.querySelectorAll("#runs article")];
   const baselineEntries = [...section.querySelectorAll("#baseline-references article")];
   const baselineKey = figure.querySelector("#baseline-key");
+  const trimButton = figure.querySelector("#trim-extremes");
+  const sensitivityNote = figure.querySelector("#sensitivity-note");
+  let trimActive = false;
+  // The alternative holds the exclusion set fixed within each task. Never
+  // divide actual run cost/time by the shorter sensitivity denominator.
+  function values(entry) {
+    const raw = entry.dataset;
+    if (!trimActive) return raw;
+    const d = {...raw};
+    for (const name of ["cases", "copied", "invested", "pnl", "roi", "profitable", "loss", "flat"]) {
+      if (raw["trim" + name[0].toUpperCase() + name.slice(1)] !== undefined)
+        d[name] = raw["trim" + name[0].toUpperCase() + name.slice(1)];
+    }
+    return d;
+  }
+  const validTrim = entry => {
+    const d = entry.dataset, n = d.task === "Modeling" ? 500 : 200;
+    return Number(d.cases) === n && Number(d.trimCases) === n - 2 * Math.floor(n * .025)
+      && ["trimCopied", "trimInvested", "trimPnl"].every(k => number(d[k]) !== null)
+      && (number(d.trimRoi) !== null || (Number(d.trimInvested) === 0 && d.trimRoi === ""));
+  };
+  const trimReady = !!(trimButton && sensitivityNote && runs.length && baselineEntries.length === 2
+    && [...runs, ...baselineEntries].every(validTrim));
   const metric = {copied: "Copies", invested: "Capital", cost: "estimated cost per task (US cents)", time: "Answer time per task (seconds)", pnl: "P&L", roi: "ROI"};
   const captions = {
     copied: "Copies count the buys the agent chose to follow in the selected cohort.",
@@ -77,6 +100,35 @@
       group.setAttribute("aria-expanded", String(entry === selected));
     }
     const card = p.entry.cloneNode(true);
+    if (trimActive) {
+      const d = values(p.entry);
+      const metricValues = {
+        "Realized P&L": ["pnl", number(d.pnl)], "ROI": ["roi", number(d.roi)],
+        "Copies": ["copied", number(d.copied)], "Capital": ["invested", number(d.invested)]
+      };
+      for (const row of card.querySelectorAll("dl > div")) {
+        const key = row.querySelector("dt")?.textContent.trim(), value = row.querySelector("dd");
+        if (!value) continue;
+        if (key === "Profit / loss / flat") {
+          value.textContent = [d.profitable, d.loss, d.flat].join(" / ");
+        } else if (metricValues[key]) {
+          const [kind, v] = metricValues[key];
+          value.textContent = v === null ? "N/A" : kind === "copied"
+            ? v + " (" + (100 * v / Number(d.cases)).toFixed(1).replace(/\.0$/, "") + "%)"
+            : ((kind === "pnl" || kind === "roi") && v > 0 ? "+" : "") + format(kind, v);
+          if (kind === "pnl" || kind === "roi") {
+            row.classList.toggle("positive", v !== null && v > 0);
+            row.classList.toggle("negative", v !== null && v < 0);
+          }
+        }
+      }
+      const note = document.createElement("p");
+      note.className = "time-explainer";
+      note.textContent = "Sensitivity · " + d.cases + "/" + p.entry.dataset.cases +
+        " cases. " + (p.entry.dataset.arm ? "Cost and time retain the full measured run. " : "") +
+        "Linked report contains the official full-cohort result.";
+      card.querySelector("dl")?.after(note);
+    }
     if (p.entry.dataset.currency === "CNY" && p.cost !== null) {
       const estimate = document.createElement("div");
       const key = document.createElement("dt"), value = document.createElement("dd");
@@ -292,13 +344,13 @@
     svg.setAttribute("aria-label", metric[y] + " by " + metric[x] + ". Select an agent to see its report.");
     // Main chart only: current 200-case ZeroShot and 500-case Modeling. Historical reports remain in the repository.
     for (const entry of runs) {
-      const d = entry.dataset;
-      if (d.task === "Modeling" && d.cases !== "500") continue;
+      const raw = entry.dataset, d = values(entry);
+      if (raw.task === "Modeling" && raw.cases !== "500") continue;
       const {task, model, harness} = labels(entry);
       const protocol = d.protocol || "v9";
       const historical = false;
       const name = harness + " · " + model.replace(/^GPT-/, "");
-      const n = number(d.cases);
+      const n = number(raw.cases);
       const rate = usdRates.get(d.currency);
       const centsPerTask = value => value !== null && value >= 0 && n > 0 && rate !== undefined
         ? 100 * value * rate / n : null;
@@ -321,7 +373,7 @@
       .sort((u, v) => v.b - u.b);
     const visibleBaselines = baselineEntries
       .filter(entry => !excluded.task.has(taskFor(entry)))
-      .map(entry => ({entry, task: taskFor(entry), b: number(entry.dataset[y]), cost: null}))
+      .map(entry => ({entry, task: taskFor(entry), b: number(values(entry)[y]), cost: null}))
       .filter(p => p.b !== null);
     resetFilters.hidden = excluded.model.size === 0 && excluded.harness.size === 0;
     emptySelection.hidden = points.length > 0 || visibleBaselines.length > 0;
@@ -329,6 +381,15 @@
     const status = points.length ? "Showing " + points.length + " of " + candidates.filter(p=>!excluded.task.has(p.task)).length + " plottable runs in this cohort." : visibleBaselines.length ? "Reference only; no qualified scored runs in this selection." : emptySelection.textContent;
     if (filterStatus.textContent !== status) filterStatus.textContent = status;
     const omissionNotes = [];
+    if (trimReady) {
+      const n = excluded.task.has(taskKeys[0]) ? 500 : 200, each = Math.floor(n * .025), retained = n - each * 2;
+      trimButton.setAttribute("aria-pressed", String(trimActive));
+      sensitivityNote.hidden = !trimActive;
+      sensitivityNote.textContent = trimActive
+        ? "Sensitivity only · " + retained + "/" + n + " cases; same " + each +
+          " highest and " + each + " lowest all-follow P&L cases excluded for every arm. Cost/time remain full-run estimates and measurements."
+        : "";
+    }
     if (omitted.length) omissionNotes.push("Missing comparable " + metric[x] + " or " + metric[y] + ": " + omitted.join(", ") + ".");
     if (unavailableRoi.length) omissionNotes.push("ROI N/A (no invested capital): " + unavailableRoi.join(", ") + ". View P&L to compare.");
     figure.querySelector("#omitted").textContent = omissionNotes.join(" ");
@@ -336,8 +397,8 @@
     const fx = figure.querySelector("#fx-note");
     if (fx) fx.hidden = x !== "cost" || !points.some(p => p.entry.dataset.currency === "CNY");
     taskNote.textContent = !excluded.task.has(taskKeys[0])
-      ? "ZeroShot · 200 seed-42 cases. Current native Harbor results."
-      : "Modeling · current 500 chronological cases; independent cohort, with only verified 500-case scores and their matching all-follow reference.";
+      ? (trimActive ? "ZeroShot · seed-42 cohort." : "ZeroShot · 200 seed-42 cases. Current native Harbor results.")
+      : (trimActive ? "Modeling · seed-42 chronological cohort." : "Modeling · current 500 chronological cases; independent cohort, with only verified 500-case scores and their matching all-follow reference.");
     svg.classList.toggle("empty", !points.length && !visibleBaselines.length);
     const currentPoints = points.filter(p => !p.historical);
     figure.querySelector("#frontier-key").hidden = !currentPoints.length;
@@ -372,9 +433,9 @@
       button.setAttribute("aria-controls", "point-details");
       button.setAttribute("aria-pressed", "false");
       button.setAttribute("aria-expanded", "false");
-      const label = p.task + " all-follow " + (p.b > 0 ? "+" : "") + format(y, p.b);
+      const label = (trimActive ? p.task.replace(/\d+$/, values(p.entry).cases) : p.task) + " all-follow " + (p.b > 0 ? "+" : "") + format(y, p.b);
       button.textContent = label;
-      button.setAttribute("aria-label", label + ", view reference details");
+      button.setAttribute("aria-label", label + (trimActive ? ", sensitivity " + values(p.entry).cases + " retained cases" : "") + ", view reference details");
       button.addEventListener("click", () => {
         if (pinned && selected === p.entry) clearDetails();
         else {
@@ -405,7 +466,7 @@
     for (const p of points) {
       const group = shape(svg, "g", {class: "point", "data-task": p.task, "data-protocol": p.protocol, "data-ink": modelColor(p.model), "data-marker": harnessShape(p.harness), role: "button", tabindex: "0", "aria-pressed": "false", "aria-expanded": "false", "aria-controls": "point-details",
         "aria-label": p.task + ": " + p.name + ", " + metric[x] + " " + format(x, p.a) + ", " + metric[y] + " " + format(y, p.b) +
-          (frontierSet.has(p) ? ", on the Pareto frontier." : "")});
+          (trimActive ? ", sensitivity " + values(p.entry).cases + " retained cases" : "") + (frontierSet.has(p) ? ", on the Pareto frontier." : "")});
       const px = X(p.a), py = Y(p.b);
       Object.assign(p, {group, px, py});
       if (p.range) shape(group, "line", {class: "interval", x1: X(p.low), x2: X(p.high), y1: py, y2: py});
@@ -470,6 +531,13 @@
   initLegend(taskLegend, [...series.map(p => p.task), ...baselineEntries.map(taskFor)], "task");
   initLegend(modelLegend, series.map(p => p.model), "model");
   initLegend(harnessLegend, series.map(p => p.harness), "harness");
+  if (trimReady) {
+    trimButton.hidden = false;
+    trimButton.addEventListener("click", () => {
+      trimActive = !trimActive;
+      update();
+    });
+  }
   resetFilters.addEventListener("click", () => {
     const disabled = [...modelLegend.querySelectorAll('.legend-toggle[aria-pressed="false"]'), ...harnessLegend.querySelectorAll('.legend-toggle[aria-pressed="false"]')];
     excluded.model.clear(); excluded.harness.clear();

@@ -387,6 +387,10 @@ path.up, path.down { stroke: currentColor; }
   font-size: .82rem;
 }
 .series-legend .legend-reset:hover { background: var(--faint); }
+#trim-extremes { color: var(--ink); background: var(--paper); border: 1px solid var(--rule); }
+#trim-extremes:hover { color: var(--accent); border-color: var(--accent); }
+#trim-extremes[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); background: var(--faint); }
+#sensitivity-note { color: var(--quiet); }
 .series-legend svg { width: .95rem; height: .95rem; flex: none; }
 .series-legend .swatch { fill: var(--point-ink, #505867); }
 .series-legend button[aria-pressed="false"] .swatch {

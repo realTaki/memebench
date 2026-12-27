@@ -7,8 +7,8 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Copy trading leaderboard · MEMEBench</title>
-  <link rel="stylesheet" href="assets/site.css?v=7d2302338398">
-  <script src="assets/leaderboard.js?v=ab2561e44081" defer></script>
+  <link rel="stylesheet" href="assets/site.css?v=34c5eaeafd95">
+  <script src="assets/leaderboard.js?v=5f0b86d430b4" defer></script>
 </head>
 <body class="leaderboard">
   <a class="skip" href="#main">Skip to content</a>
@@ -21,7 +21,7 @@
       <h1>Copy trading leaderboard</h1>
       <p>Public blockchains let anyone see what individual wallets buy. In memecoin markets, retail traders already use bots to act on that information. MEMEBench tests the judgment behind that automation: given a real buy and only the information available at the time, can an AI agent decide whether it’s worth copying?</p>
     </header>
-    <section id="current-ranking" data-chart="3" aria-label="Copy trading results">
+    <section id="current-ranking" data-chart="3" data-trim-receipt-sha256="46bb257e47c03e2a696ee4ee84501a895ff3cebefbefd06343459a5bedf1b6a8" aria-label="Copy trading results">
       <figure id="comparison" hidden>
         <div class="series-legend">
           <div class="legend-group">
@@ -36,6 +36,7 @@
             <span id="harness-legend-label" class="legend-label">Harness</span>
             <ul id="harness-legend" role="list" aria-labelledby="harness-legend-label"></ul>
           </div>
+          <button type="button" id="trim-extremes" class="legend-reset" aria-pressed="false" aria-controls="comparison-plot" title="Exclude 2.5% of cases per tail" hidden>Exclude extremes</button>
           <button type="button" id="show-all" class="legend-reset" hidden>Show all</button>
           <span id="filter-status" class="sr" role="status"></span>
         </div>
@@ -63,6 +64,7 @@
         </div>
         <figcaption>
           <span id="task-note">Separate seed-42 cohorts: ZeroShot 200; Modeling current 500. No mixed-cohort comparison.</span>
+          <span id="sensitivity-note" hidden></span>
           <span id="measure"></span>
           <span id="omitted" role="status"></span>
           <span id="baseline-key" class="baseline-key" hidden></span>
@@ -70,7 +72,7 @@
         </figcaption>
       </figure>
       <div id="runs" class="scorecard">
-        <article data-task="ZeroShot" data-protocol="harbor-direct-pnl-v5" data-cases="200" data-arm="simple-agent+GPT-6-Luna-Medium+ZeroShot-PnL-v5-Direct" data-copied="81" data-invested="171.91069524391577" data-pnl="-4.958250271914363" data-roi="-2.8842011632140405" data-currency="USD" data-cost="0.26390709" data-time="25.764617604999998" data-time-n="200" data-time-scope="agent-accepted">
+        <article data-task="ZeroShot" data-protocol="harbor-direct-pnl-v5" data-cases="200" data-arm="simple-agent+GPT-6-Luna-Medium+ZeroShot-PnL-v5-Direct" data-copied="81" data-invested="171.91069524391577" data-pnl="-4.958250271914363" data-roi="-2.8842011632140405" data-currency="USD" data-cost="0.26390709" data-time="25.764617604999998" data-time-n="200" data-time-scope="agent-accepted" data-trim-cases="190" data-trim-copied="79" data-trim-invested="159.92435022798495" data-trim-pnl="3.260057767297444" data-trim-roi="2.03849992990434">
           <h3>Simple Agent</h3>
           <p>GPT-6 Luna · Medium · Native direct ZeroShot</p>
           <dl>
@@ -85,7 +87,7 @@
           <p class="cost-explainer">Reference API base rates for measured native terminal responses; not actual billing.</p>
           <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-luna-simple-seed42-200.md">View report<span class="sr"> for Simple Agent + GPT-6 Luna ZeroShot</span></a>
         </article>
-        <article data-task="ZeroShot" data-protocol="harbor-direct-pnl-v5" data-cases="200" data-arm="pi-agent-session+GPT-6-Luna-Medium+ZeroShot-PnL-v5-Direct" data-copied="103" data-invested="235.88093268941753" data-pnl="26.89787695737279" data-roi="11.403158640545568" data-currency="USD" data-cost="0.28747916" data-time="19.534278790000002" data-time-n="200" data-time-scope="agent-accepted">
+        <article data-task="ZeroShot" data-protocol="harbor-direct-pnl-v5" data-cases="200" data-arm="pi-agent-session+GPT-6-Luna-Medium+ZeroShot-PnL-v5-Direct" data-copied="103" data-invested="235.88093268941753" data-pnl="26.89787695737279" data-roi="11.403158640545568" data-currency="USD" data-cost="0.28747916" data-time="19.534278790000002" data-time-n="200" data-time-scope="agent-accepted" data-trim-cases="190" data-trim-copied="99" data-trim-invested="213.40662103875687" data-trim-pnl="5.89461253370273" data-trim-roi="2.7621507266319574">
           <h3>Pi</h3>
           <p>GPT-6 Luna · Medium · Native direct ZeroShot</p>
           <dl>
@@ -100,7 +102,7 @@
           <p class="cost-explainer">Reference API base rates for selected attempts; failed-attempt metering is separate.</p>
           <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-pi-seed42-200.md">View report<span class="sr"> for Pi + native direct ZeroShot</span></a>
         </article>
-        <article data-task="ZeroShot" data-protocol="harbor-direct-pnl-v5" data-cases="200" data-arm="simple-agent+GPT-6.3-Astra-Medium+ZeroShot-PnL-v5-Direct" data-copied="87" data-invested="205.52285682736826" data-pnl="24.907555769451676" data-roi="12.119117140519858" data-currency="USD" data-cost="32.93628" data-time="44.278418224999996" data-time-n="200" data-time-scope="agent-accepted">
+        <article data-task="ZeroShot" data-protocol="harbor-direct-pnl-v5" data-cases="200" data-arm="simple-agent+GPT-6.3-Astra-Medium+ZeroShot-PnL-v5-Direct" data-copied="87" data-invested="205.52285682736826" data-pnl="24.907555769451676" data-roi="12.119117140519858" data-currency="USD" data-cost="32.93628" data-time="44.278418224999996" data-time-n="200" data-time-scope="agent-accepted" data-trim-cases="190" data-trim-copied="81" data-trim-invested="176.0485451767076" data-trim-pnl="0.23776705365374745" data-trim-roi="0.13505766458625962">
           <h3>Simple Agent</h3>
           <p>GPT-6.3 Astra · Medium</p>
           <dl>
@@ -115,7 +117,7 @@
           <p class="cost-explainer">Base reference API rates for measured terminal tokens, not a subscription bill; rejected-request usage and cache-write TTL fees unobserved.</p>
           <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-astra-simple-seed42-200.md">View report<span class="sr"> for Simple Agent + GPT-6.3 Astra ZeroShot</span></a>
         </article>
-        <article data-task="ZeroShot" data-protocol="harbor-direct-pnl-v5" data-cases="200" data-arm="pi-agent-session+GPT-6.3-Astra-Medium+ZeroShot-PnL-v5-Direct" data-copied="92" data-invested="219.98603891704684" data-pnl="17.142652972006456" data-roi="7.792609502128756" data-currency="USD" data-cost="27.5566908" data-time="50.016899685" data-time-n="200" data-time-scope="agent-all-scored">
+        <article data-task="ZeroShot" data-protocol="harbor-direct-pnl-v5" data-cases="200" data-arm="pi-agent-session+GPT-6.3-Astra-Medium+ZeroShot-PnL-v5-Direct" data-copied="92" data-invested="219.98603891704684" data-pnl="17.142652972006456" data-roi="7.792609502128756" data-currency="USD" data-cost="27.5566908" data-time="50.016899685" data-time-n="200" data-time-scope="agent-all-scored" data-trim-cases="190" data-trim-copied="85" data-trim-invested="184.52538225045535" data-trim-pnl="-2.230822589490153" data-trim-roi="-1.208951615373038">
           <h3>Pi</h3>
           <p>GPT-6.3 Astra · Medium</p>
           <dl>
@@ -130,7 +132,7 @@
           <p class="cost-explainer">Base reference API rates for all measured terminal tokens including timeout trials, not a subscription bill; SDK HTTP status and cache-write TTL fees unobserved.</p>
           <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-astra-pi-seed42-200.md">View report<span class="sr"> for Pi + GPT-6.3 Astra ZeroShot</span></a>
         </article>
-        <article data-task="ZeroShot" data-protocol="harbor-direct-pnl-v5" data-cases="200" data-arm="codex-sdk+GPT-6.3-Astra-Medium+ZeroShot-PnL-v5-Direct" data-copied="82" data-invested="203.4567861302454" data-pnl="26.494868201983696" data-roi="13.022356592727595" data-currency="USD" data-cost="56.0720252" data-time="53.842266120000005" data-time-n="200" data-time-scope="agent-accepted">
+        <article data-task="ZeroShot" data-protocol="harbor-direct-pnl-v5" data-cases="200" data-arm="codex-sdk+GPT-6.3-Astra-Medium+ZeroShot-PnL-v5-Direct" data-copied="82" data-invested="203.4567861302454" data-pnl="26.494868201983696" data-roi="13.022356592727595" data-currency="USD" data-cost="56.0720252" data-time="53.842266120000005" data-time-n="200" data-time-scope="agent-accepted" data-trim-cases="190" data-trim-copied="76" data-trim-invested="173.98247447958477" data-trim-pnl="1.825079486185767" data-trim-roi="1.049001913350717">
           <h3>Codex</h3>
           <p>GPT-6.3 Astra · Medium</p>
           <dl>
@@ -145,7 +147,7 @@
           <p class="cost-explainer">Short-context base reference rates on SDK turn aggregates, not a subscription bill; individual wire request lengths/HTTP status and cache-write TTL fees are unobserved.</p>
           <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-astra-codex-seed42-200.md">View report<span class="sr"> for Codex + GPT-6.3 Astra ZeroShot</span></a>
         </article>
-        <article data-task="ZeroShot" data-protocol="harbor-direct-pnl-v5" data-cases="200" data-arm="pi-agent-session+GPT-6.2-Sol-Medium+ZeroShot-PnL-v5-Direct" data-copied="91" data-invested="187.34856103148968" data-pnl="27.249863320556745" data-roi="14.545008069731889" data-currency="USD" data-cost="9.2215052" data-time="53.67466848" data-time-n="200" data-time-scope="agent-accepted">
+        <article data-task="ZeroShot" data-protocol="harbor-direct-pnl-v5" data-cases="200" data-arm="pi-agent-session+GPT-6.2-Sol-Medium+ZeroShot-PnL-v5-Direct" data-copied="91" data-invested="187.34856103148968" data-pnl="27.249863320556745" data-roi="14.545008069731889" data-currency="USD" data-cost="9.2215052" data-time="53.67466848" data-time-n="200" data-time-scope="agent-accepted" data-trim-cases="190" data-trim-copied="85" data-trim-invested="157.88790436489822" data-trim-pnl="4.954392874149651" data-trim-roi="3.1379179387291405">
           <h3>Pi</h3>
           <p>GPT-6.2 Sol · Medium</p>
           <dl>
@@ -160,7 +162,7 @@
           <p class="cost-explainer">Base reference API rates on selected measured terminal tokens, not a subscription bill; rejected-request usage and cache-write TTL fees unobserved.</p>
           <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-sol-pi-seed42-200.md">View report<span class="sr"> for Pi + GPT-6.2 Sol ZeroShot</span></a>
         </article>
-        <article data-task="ZeroShot" data-protocol="harbor-direct-pnl-v5" data-cases="200" data-arm="simple-agent+GPT-6.2-Sol-Medium+ZeroShot-PnL-v5-Direct" data-copied="99" data-invested="229.49119395168265" data-pnl="21.536537237129306" data-roi="9.384472173543895" data-currency="USD" data-cost="11.6581739" data-time="55.78487652" data-time-n="200" data-time-scope="agent-accepted">
+        <article data-task="ZeroShot" data-protocol="harbor-direct-pnl-v5" data-cases="200" data-arm="simple-agent+GPT-6.2-Sol-Medium+ZeroShot-PnL-v5-Direct" data-copied="99" data-invested="229.49119395168265" data-pnl="21.536537237129306" data-roi="9.384472173543895" data-currency="USD" data-cost="11.6581739" data-time="55.78487652" data-time-n="200" data-time-scope="agent-accepted" data-trim-cases="190" data-trim-copied="92" data-trim-invested="194.03053728509119" data-trim-pnl="2.163061675632698" data-trim-roi="1.1148047652182131">
           <h3>Simple Agent</h3>
           <p>GPT-6.2 Sol · Medium</p>
           <dl>
@@ -175,7 +177,7 @@
           <p class="cost-explainer">Base reference API rates on selected measured terminal tokens, not a subscription bill; rejected-request usage and cache-write TTL fees unobserved.</p>
           <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-sol-simple-seed42-200.md">View report<span class="sr"> for Simple Agent + GPT-6.2 Sol ZeroShot</span></a>
         </article>
-        <article data-task="ZeroShot" data-protocol="harbor-direct-pnl-v5" data-cases="200" data-arm="simple-agent+GPT-6.1-Terra-Medium+ZeroShot-PnL-v5-Direct" data-copied="95" data-invested="202.7248695036104" data-pnl="33.54640014906151" data-roi="16.547747807756792" data-currency="USD" data-cost="4.08626435" data-time="37.613287265" data-time-n="200" data-time-scope="agent-accepted">
+        <article data-task="ZeroShot" data-protocol="harbor-direct-pnl-v5" data-cases="200" data-arm="simple-agent+GPT-6.1-Terra-Medium+ZeroShot-PnL-v5-Direct" data-copied="95" data-invested="202.7248695036104" data-pnl="33.54640014906151" data-roi="16.547747807756792" data-currency="USD" data-cost="4.08626435" data-time="37.613287265" data-time-n="200" data-time-scope="agent-accepted" data-trim-cases="190" data-trim-copied="91" data-trim-invested="193.7248695036104" data-trim-pnl="7.294625626193511" data-trim-roi="3.7654564666296313">
           <h3>Simple Agent</h3>
           <p>GPT-6.1 Terra · Medium</p>
           <dl>
@@ -190,7 +192,7 @@
           <p class="cost-explainer">Base reference API rates on selected measured terminal tokens, not a subscription bill; cache-write TTL fees unobserved.</p>
           <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-terra-simple-seed42-200.md">View report<span class="sr"> for Simple Agent + GPT-6.1 Terra ZeroShot</span></a>
         </article>
-        <article data-task="ZeroShot" data-protocol="harbor-direct-pnl-v5" data-cases="200" data-arm="codex-sdk+GPT-6.2-Sol-Medium+ZeroShot-PnL-v5-Direct" data-copied="89" data-invested="207.39164380591833" data-pnl="16.05556145509699" data-roi="7.741662663189138" data-currency="USD" data-cost="15.5253257" data-time="59.893749005" data-time-n="200" data-time-scope="agent-accepted">
+        <article data-task="ZeroShot" data-protocol="harbor-direct-pnl-v5" data-cases="200" data-arm="codex-sdk+GPT-6.2-Sol-Medium+ZeroShot-PnL-v5-Direct" data-copied="89" data-invested="207.39164380591833" data-pnl="16.05556145509699" data-roi="7.741662663189138" data-currency="USD" data-cost="15.5253257" data-time="59.893749005" data-time-n="200" data-time-scope="agent-accepted" data-trim-cases="190" data-trim-copied="81" data-trim-invested="167.9339158734629" data-trim-pnl="-0.8096160263475536" data-trim-roi="-0.4821039407891816">
           <h3>Codex</h3>
           <p>GPT-6.2 Sol · Medium</p>
           <dl>
@@ -205,7 +207,7 @@
           <p class="cost-explainer">Base reference API equivalent on native SDK whole-turn aggregate usage; wire-level premiums and actual billed cost are unobserved.</p>
           <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-sol-codex-seed42-200.md">View report<span class="sr"> for Codex SDK + GPT-6.2 Sol ZeroShot</span></a>
         </article>
-        <article data-task="ZeroShot" data-protocol="harbor-direct-pnl-v5" data-cases="200" data-arm="pi-agent-session+GPT-6.1-Terra-Medium+ZeroShot-PnL-v5-Direct" data-copied="117" data-invested="245.25177965851705" data-pnl="30.956665818552654" data-roi="12.622402113312289" data-currency="USD" data-cost="1.45632985" data-time="18.911918685" data-time-n="200" data-time-scope="agent-accepted">
+        <article data-task="ZeroShot" data-protocol="harbor-direct-pnl-v5" data-cases="200" data-arm="pi-agent-session+GPT-6.1-Terra-Medium+ZeroShot-PnL-v5-Direct" data-copied="117" data-invested="245.25177965851705" data-pnl="30.956665818552654" data-roi="12.622402113312289" data-currency="USD" data-cost="1.45632985" data-time="18.911918685" data-time-n="200" data-time-scope="agent-accepted" data-trim-cases="190" data-trim-copied="111" data-trim-invested="218.7768249210397" data-trim-pnl="2.2659489181386188" data-trim-roi="1.0357353522048958">
           <h3>Pi</h3>
           <p>GPT-6.1 Terra · Medium</p>
           <dl>
@@ -220,7 +222,7 @@
           <p class="cost-explainer">Base reference API equivalent on native SDK completed terminal usage; underlying HTTP and cache-write TTL fees unobserved.</p>
           <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-terra-pi-seed42-200.md">View report<span class="sr"> for Pi + GPT-6.1 Terra ZeroShot</span></a>
         </article>
-        <article data-task="ZeroShot" data-protocol="harbor-direct-pnl-v5" data-cases="200" data-arm="codex-sdk+GPT-6.1-Terra-Medium+ZeroShot-PnL-v5-Direct" data-copied="111" data-invested="245.55472906619875" data-pnl="24.298067426527012" data-roi="9.89517388605313" data-currency="USD" data-cost="4.3971933" data-time="23.021218325" data-time-n="200" data-time-scope="agent-accepted">
+        <article data-task="ZeroShot" data-protocol="harbor-direct-pnl-v5" data-cases="200" data-arm="codex-sdk+GPT-6.1-Terra-Medium+ZeroShot-PnL-v5-Direct" data-copied="111" data-invested="245.55472906619875" data-pnl="24.298067426527012" data-roi="9.89517388605313" data-currency="USD" data-cost="4.3971933" data-time="23.021218325" data-time-n="200" data-time-scope="agent-accepted" data-trim-cases="190" data-trim-copied="107" data-trim-invested="226.07977432872138" data-trim-pnl="1.5165732148861228" data-trim-roi="0.6708133088814111">
           <h3>Codex</h3>
           <p>GPT-6.1 Terra · Medium</p>
           <dl>
@@ -235,7 +237,7 @@
           <p class="cost-explainer">Base API-equivalent estimate from observed whole SDK turn aggregates. Not actual billing; per-request lengths and cache-write TTL unobserved.</p>
           <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-terra-codex-seed42-200.md">View report<span class="sr"> for Codex + GPT-6.1 Terra ZeroShot</span></a>
         </article>
-        <article data-task="ZeroShot" data-protocol="harbor-direct-pnl-v5" data-cases="200" data-arm="codex-sdk+GPT-6-Luna-Medium+ZeroShot-PnL-v5-Direct" data-copied="85" data-invested="190.19841117026672" data-pnl="15.90922710507855" data-roi="8.364542588547977" data-currency="USD" data-cost="1.29187368" data-time="42.39816362" data-time-n="200" data-time-scope="agent-accepted">
+        <article data-task="ZeroShot" data-protocol="harbor-direct-pnl-v5" data-cases="200" data-arm="codex-sdk+GPT-6-Luna-Medium+ZeroShot-PnL-v5-Direct" data-copied="85" data-invested="190.19841117026672" data-pnl="15.90922710507855" data-roi="8.364542588547977" data-currency="USD" data-cost="1.29187368" data-time="42.39816362" data-time-n="200" data-time-scope="agent-accepted" data-trim-cases="190" data-trim-copied="83" data-trim-invested="183.19841117026672" data-trim-pnl="6.177622999408326" data-trim-roi="3.372094201006346">
           <h3>Codex</h3>
           <p>GPT-6 Luna · Medium</p>
           <dl>
@@ -250,7 +252,7 @@
           <p class="cost-explainer">Base API equivalent on selected SDK turn aggregates. Report separately records known unsubmitted attempt usage and one unmatched failed turn. Not actual billing.</p>
           <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-luna-codex-seed42-200.md">View report<span class="sr"> for Codex + GPT-6 Luna ZeroShot</span></a>
         </article>
-        <article data-task="Modeling" data-protocol="harbor-direct-pnl-v6-dynamic-t" data-cases="500" data-arm="simple-agent+GPT-6-Luna-Medium+Modeling-PnL-v6-Dynamic-T-N500" data-copied="1" data-invested="4.0" data-pnl="0.6046755975833985" data-roi="15.116889939584963" data-currency="USD" data-cost="1.29329394" data-time="4.325460950552" data-total-time-per-task="4.351716770374" data-total-seconds="2175.858385187" data-time-n="500" data-time-scope="live-only" data-fit-seconds="13.127909911" data-live-seconds="2162.730475276">
+        <article data-task="Modeling" data-protocol="harbor-direct-pnl-v6-dynamic-t" data-cases="500" data-arm="simple-agent+GPT-6-Luna-Medium+Modeling-PnL-v6-Dynamic-T-N500" data-copied="1" data-invested="4.0" data-pnl="0.6046755975833985" data-roi="15.116889939584963" data-currency="USD" data-cost="1.29329394" data-time="4.325460950552" data-total-time-per-task="4.351716770374" data-total-seconds="2175.858385187" data-time-n="500" data-time-scope="live-only" data-fit-seconds="13.127909911" data-live-seconds="2162.730475276" data-trim-cases="476" data-trim-copied="1" data-trim-invested="4.0" data-trim-pnl="0.6046755975833985" data-trim-roi="15.116889939584963">
           <h3>Simple Agent</h3>
           <p>GPT-6 Luna · Medium</p>
           <dl>
@@ -265,7 +267,7 @@
           <p class="cost-explainer">Base reference API equivalent on observed fit + live terminal tokens; all below long-context threshold. Not actual billing; cache-write TTL unobserved.</p>
           <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-luna-simple-seed42-500.md">View report<span class="sr"> for Simple Agent + GPT-6 Luna Modeling 500</span></a>
         </article>
-        <article data-task="Modeling" data-protocol="harbor-direct-pnl-v6-dynamic-t" data-cases="500" data-arm="pi-agent-session+GPT-6-Luna-Medium+Modeling-PnL-v6-Dynamic-T-N500" data-copied="94" data-invested="193.4438882498102" data-pnl="13.648114859011153" data-roi="7.055335261554609" data-currency="USD" data-cost="1.8546519" data-time="7.949986747664" data-total-time-per-task="7.997123853254" data-total-seconds="3998.561926627" data-time-n="500" data-time-scope="live-only" data-fit-seconds="23.568552795" data-live-seconds="3974.993373832">
+        <article data-task="Modeling" data-protocol="harbor-direct-pnl-v6-dynamic-t" data-cases="500" data-arm="pi-agent-session+GPT-6-Luna-Medium+Modeling-PnL-v6-Dynamic-T-N500" data-copied="94" data-invested="193.4438882498102" data-pnl="13.648114859011153" data-roi="7.055335261554609" data-currency="USD" data-cost="1.8546519" data-time="7.949986747664" data-total-time-per-task="7.997123853254" data-total-seconds="3998.561926627" data-time-n="500" data-time-scope="live-only" data-fit-seconds="23.568552795" data-live-seconds="3974.993373832" data-trim-cases="476" data-trim-copied="87" data-trim-invested="166.3525996251303" data-trim-pnl="1.769836821826484" data-trim-roi="1.0639069216920858">
           <h3>Pi</h3>
           <p>GPT-6 Luna · Medium</p>
           <dl>
@@ -280,7 +282,7 @@
           <p class="cost-explainer">Reference API equivalent on measured fit + live terminal tokens, all below long-context threshold. Not actual billing; cache-write TTL unobserved.</p>
           <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-luna-pi-seed42-500.md">View report<span class="sr"> for Pi + GPT-6 Luna Modeling 500</span></a>
         </article>
-        <article data-task="Modeling" data-protocol="harbor-direct-pnl-v6-dynamic-t" data-cases="500" data-arm="codex-sdk+GPT-6-Luna-Medium+Modeling-PnL-v6-Dynamic-T-N500" data-copied="146" data-invested="248.74850807601143" data-pnl="53.03576890808944" data-roi="21.321040000723546" data-currency="USD" data-cost="0.0641597" data-time="4.394871213084" data-total-time-per-task="4.442974760284" data-total-seconds="2221.487380142" data-time-n="500" data-time-scope="live-only" data-fit-seconds="24.0517736" data-live-seconds="2197.435606542">
+        <article data-task="Modeling" data-protocol="harbor-direct-pnl-v6-dynamic-t" data-cases="500" data-arm="codex-sdk+GPT-6-Luna-Medium+Modeling-PnL-v6-Dynamic-T-N500" data-copied="146" data-invested="248.74850807601143" data-pnl="53.03576890808944" data-roi="21.321040000723546" data-currency="USD" data-cost="0.0641597" data-time="4.394871213084" data-total-time-per-task="4.442974760284" data-total-seconds="2221.487380142" data-time-n="500" data-time-scope="live-only" data-fit-seconds="24.0517736" data-live-seconds="2197.435606542" data-trim-cases="476" data-trim-copied="140" data-trim-invested="226.7477132582579" data-trim-pnl="19.93168584712401" data-trim-roi="8.790247787161805">
           <h3>Codex</h3>
           <p>GPT-6 Luna · Medium</p>
           <dl>
@@ -295,7 +297,7 @@
           <p class="cost-explainer">Base reference API equivalent on measured fit + live SDK aggregate; individual request lengths and long-context surcharge unobserved, not actual billing.</p>
           <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-luna-codex-seed42-500.md">View report<span class="sr"> for Codex + GPT-6 Luna Modeling 500</span></a>
         </article>
-        <article data-task="Modeling" data-protocol="harbor-direct-pnl-v6-dynamic-t" data-cases="500" data-arm="simple-agent+GPT-6.1-Terra-Medium+Modeling-PnL-v6-Dynamic-T-N500" data-copied="361" data-invested="808.3567907036374" data-pnl="105.9065587798323" data-roi="13.101462126352091" data-currency="USD" data-cost="34.3320065" data-time="23.512702327856" data-total-time-per-task="23.540028020424" data-total-seconds="11770.014010212" data-time-n="500" data-time-scope="live-only" data-fit-seconds="13.662846284" data-live-seconds="11756.351163928" data-completion="reviewed-evaluator-complete">
+        <article data-task="Modeling" data-protocol="harbor-direct-pnl-v6-dynamic-t" data-cases="500" data-arm="simple-agent+GPT-6.1-Terra-Medium+Modeling-PnL-v6-Dynamic-T-N500" data-copied="361" data-invested="808.3567907036374" data-pnl="105.9065587798323" data-roi="13.101462126352091" data-currency="USD" data-cost="34.3320065" data-time="23.512702327856" data-total-time-per-task="23.540028020424" data-total-seconds="11770.014010212" data-time-n="500" data-time-scope="live-only" data-fit-seconds="13.662846284" data-live-seconds="11756.351163928" data-completion="reviewed-evaluator-complete" data-trim-cases="476" data-trim-copied="342" data-trim-invested="653.8227837770868" data-trim-pnl="40.43830316202574" data-trim-roi="6.184902723703906">
           <h3>Simple</h3>
           <p>GPT-6.1 Terra · Medium</p>
           <dl>
@@ -310,7 +312,7 @@
           <p class="cost-explainer">Reference API equivalent on measured terminal tokens including 636 long-context responses; three recovered unmetered gaps excluded. Not actual billing.</p>
           <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-terra-simple-seed42-500.md">View reviewed report<span class="sr"> for Simple + GPT-6.1 Terra Modeling 500</span></a>
         </article>
-        <article data-task="Modeling" data-protocol="harbor-direct-pnl-v6-dynamic-t" data-cases="500" data-arm="pi-agent-session+GPT-6.1-Terra-Medium+Modeling-PnL-v6-Dynamic-T-N500" data-copied="366" data-invested="807.8469958334999" data-pnl="79.86550517728114" data-roi="9.886216769906971" data-currency="USD" data-cost="40.16246985" data-time="29.022835805166" data-total-time-per-task="29.062667451853997" data-total-seconds="14531.333725927" data-time-n="500" data-time-scope="live-only" data-fit-seconds="19.915823344" data-live-seconds="14511.417902583">
+        <article data-task="Modeling" data-protocol="harbor-direct-pnl-v6-dynamic-t" data-cases="500" data-arm="pi-agent-session+GPT-6.1-Terra-Medium+Modeling-PnL-v6-Dynamic-T-N500" data-copied="366" data-invested="807.8469958334999" data-pnl="79.86550517728114" data-roi="9.886216769906971" data-currency="USD" data-cost="40.16246985" data-time="29.022835805166" data-total-time-per-task="29.062667451853997" data-total-seconds="14531.333725927" data-time-n="500" data-time-scope="live-only" data-fit-seconds="19.915823344" data-live-seconds="14511.417902583" data-trim-cases="476" data-trim-copied="349" data-trim-invested="657.4057016210071" data-trim-pnl="34.943062316041384" data-trim-roi="5.315296510188465">
           <h3>Pi</h3>
           <p>GPT-6.1 Terra · Medium</p>
           <dl>
@@ -325,7 +327,7 @@
           <p class="cost-explainer">Reference API equivalent on measured fit + live terminal tokens including 842 long-context responses; 14 provider errors have unobserved usage. Not actual billing; cache-write TTL unobserved.</p>
           <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-terra-pi-seed42-500.md">View report<span class="sr"> for Pi + GPT-6.1 Terra Modeling 500</span></a>
         </article>
-        <article data-task="Modeling" data-protocol="harbor-direct-pnl-v6-dynamic-t" data-cases="500" data-arm="codex-sdk+GPT-6.1-Terra-Medium+Modeling-PnL-v6-Dynamic-T-N500" data-copied="455" data-invested="988.2656298746917" data-pnl="62.276985130699714" data-roi="6.301644340155409" data-currency="USD" data-cost="0.3009417" data-time="8.872600134392" data-total-time-per-task="10.615006774168" data-total-seconds="5307.503387084" data-time-n="500" data-time-scope="live-only" data-fit-seconds="871.203319888" data-live-seconds="4436.300067196">
+        <article data-task="Modeling" data-protocol="harbor-direct-pnl-v6-dynamic-t" data-cases="500" data-arm="codex-sdk+GPT-6.1-Terra-Medium+Modeling-PnL-v6-Dynamic-T-N500" data-copied="455" data-invested="988.2656298746917" data-pnl="62.276985130699714" data-roi="6.301644340155409" data-currency="USD" data-cost="0.3009417" data-time="8.872600134392" data-total-time-per-task="10.615006774168" data-total-seconds="5307.503387084" data-time-n="500" data-time-scope="live-only" data-fit-seconds="871.203319888" data-live-seconds="4436.300067196" data-trim-cases="476" data-trim-copied="435" data-trim-invested="809.4314433902354" data-trim-pnl="23.49001519873881" data-trim-roi="2.902038880569411">
           <h3>Codex</h3>
           <p>GPT-6.1 Terra · Medium</p>
           <dl>
@@ -340,7 +342,7 @@
           <p class="cost-explainer">Base reference API equivalent on measured fit + live SDK aggregate. Individual request lengths and long-context surcharge unobserved; not actual billing.</p>
           <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-terra-codex-seed42-500.md">View report<span class="sr"> for Codex + GPT-6.1 Terra Modeling 500</span></a>
         </article>
-        <article data-task="Modeling" data-protocol="harbor-direct-pnl-v6-dynamic-t" data-cases="500" data-arm="simple-agent+GPT-6.3-Astra-Medium+Modeling-PnL-v6-Dynamic-T-N500" data-copied="374" data-invested="745.1428491748768" data-pnl="75.77112734321827" data-roi="10.168671339612576" data-currency="USD" data-cost="69.3403504" data-time="10.954037139358" data-total-time-per-task="11.050963257558" data-total-seconds="5525.481628779" data-time-n="500" data-time-scope="live-only" data-fit-seconds="48.4630591" data-live-seconds="5477.018569679">
+        <article data-task="Modeling" data-protocol="harbor-direct-pnl-v6-dynamic-t" data-cases="500" data-arm="simple-agent+GPT-6.3-Astra-Medium+Modeling-PnL-v6-Dynamic-T-N500" data-copied="374" data-invested="745.1428491748768" data-pnl="75.77112734321827" data-roi="10.168671339612576" data-currency="USD" data-cost="69.3403504" data-time="10.954037139358" data-total-time-per-task="11.050963257558" data-total-seconds="5525.481628779" data-time-n="500" data-time-scope="live-only" data-fit-seconds="48.4630591" data-live-seconds="5477.018569679" data-trim-cases="476" data-trim-copied="357" data-trim-invested="599.7056259666489" data-trim-pnl="31.8222538064108" data-trim-roi="5.306312368692121">
           <h3>Simple Agent</h3>
           <p>GPT-6.3 Astra · Medium</p>
           <dl>
@@ -355,7 +357,7 @@
           <p class="cost-explainer">Base reference API estimate on observed terminal tokens, fit and live including one native compaction. Not actual billing; cache-write TTL unobserved.</p>
           <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-astra-simple-seed42-500.md">View report<span class="sr"> for Simple Agent + GPT-6.3 Astra Modeling 500</span></a>
         </article>
-        <article data-task="Modeling" data-protocol="harbor-direct-pnl-v6-dynamic-t" data-cases="500" data-arm="simple-agent+GPT-6.2-Sol-Medium+Modeling-PnL-v6-Dynamic-T-N500" data-copied="400" data-invested="750.7607145710265" data-pnl="39.44200290866004" data-roi="5.253605062592628" data-currency="USD" data-cost="32.9907873" data-time="6.665925140604" data-total-time-per-task="7.458987780118" data-total-seconds="3729.493890059" data-time-n="500" data-time-scope="live-only" data-fit-seconds="396.531319757" data-live-seconds="3332.962570302">
+        <article data-task="Modeling" data-protocol="harbor-direct-pnl-v6-dynamic-t" data-cases="500" data-arm="simple-agent+GPT-6.2-Sol-Medium+Modeling-PnL-v6-Dynamic-T-N500" data-copied="400" data-invested="750.7607145710265" data-pnl="39.44200290866004" data-roi="5.253605062592628" data-currency="USD" data-cost="32.9907873" data-time="6.665925140604" data-total-time-per-task="7.458987780118" data-total-seconds="3729.493890059" data-time-n="500" data-time-scope="live-only" data-fit-seconds="396.531319757" data-live-seconds="3332.962570302" data-trim-cases="476" data-trim-copied="381" data-trim-invested="610.4235853633327" data-trim-pnl="23.402340345676542" data-trim-roi="3.8337870467025192">
           <h3>Simple Agent</h3>
           <p>GPT-6.2 Sol · Medium</p>
           <dl>
@@ -370,7 +372,7 @@
           <p class="cost-explainer">Base API-equivalent estimate from observed terminals, including 266 long-context request tiers. Not actual billing; cache-write TTL unobserved.</p>
           <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-sol-simple-seed42-500.md">View report<span class="sr"> for Simple Agent + GPT-6.2 Sol Modeling 500</span></a>
         </article>
-        <article data-task="Modeling" data-protocol="harbor-direct-pnl-v6-dynamic-t" data-cases="500" data-arm="pi-agent-session+GPT-6.3-Astra-Medium+Modeling-PnL-v6-Dynamic-T-N500" data-copied="317" data-invested="552.3741662713095" data-pnl="71.07971590668996" data-roi="12.868037690194539" data-currency="USD" data-cost="52.4992488" data-time="4.850717322346" data-total-time-per-task="4.962362416457999" data-total-seconds="2481.181208229" data-time-n="500" data-time-scope="live-only" data-fit-seconds="55.822547056" data-live-seconds="2425.358661173">
+        <article data-task="Modeling" data-protocol="harbor-direct-pnl-v6-dynamic-t" data-cases="500" data-arm="pi-agent-session+GPT-6.3-Astra-Medium+Modeling-PnL-v6-Dynamic-T-N500" data-copied="317" data-invested="552.3741662713095" data-pnl="71.07971590668996" data-roi="12.868037690194539" data-currency="USD" data-cost="52.4992488" data-time="4.850717322346" data-total-time-per-task="4.962362416457999" data-total-seconds="2481.181208229" data-time-n="500" data-time-scope="live-only" data-fit-seconds="55.822547056" data-live-seconds="2425.358661173" data-trim-cases="476" data-trim-copied="300" data-trim-invested="474.3109341428958" data-trim-pnl="34.5982531053938" data-trim-roi="7.2944245251091715">
           <h3>Pi</h3>
           <p>GPT-6.3 Astra · Medium</p>
           <dl>
@@ -385,7 +387,7 @@
           <p class="cost-explainer">Base reference API equivalent on observed terminal tokens, fit and live. Not actual billing; cache-write TTL unobserved.</p>
           <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-astra-pi-seed42-500.md">View report<span class="sr"> for Pi + GPT-6.3 Astra Modeling 500</span></a>
         </article>
-        <article data-task="Modeling" data-protocol="harbor-direct-pnl-v6-dynamic-t" data-cases="500" data-arm="pi-agent-session+GPT-6.2-Sol-Medium+Modeling-PnL-v6-Dynamic-T-N500" data-copied="344" data-invested="730.2168872128807" data-pnl="88.43053609675808" data-roi="12.110174065445552" data-currency="USD" data-cost="1.3247222" data-time="2.243505460244" data-total-time-per-task="3.993510118822" data-total-seconds="1996.755059411" data-time-n="500" data-time-scope="live-only" data-fit-seconds="875.002329289" data-live-seconds="1121.752730122">
+        <article data-task="Modeling" data-protocol="harbor-direct-pnl-v6-dynamic-t" data-cases="500" data-arm="pi-agent-session+GPT-6.2-Sol-Medium+Modeling-PnL-v6-Dynamic-T-N500" data-copied="344" data-invested="730.2168872128807" data-pnl="88.43053609675808" data-roi="12.110174065445552" data-currency="USD" data-cost="1.3247222" data-time="2.243505460244" data-total-time-per-task="3.993510118822" data-total-seconds="1996.755059411" data-time-n="500" data-time-scope="live-only" data-fit-seconds="875.002329289" data-live-seconds="1121.752730122" data-trim-cases="476" data-trim-copied="331" data-trim-invested="601.730303769536" data-trim-pnl="36.837628904401676" data-trim-roi="6.12195009518925">
           <h3>Pi</h3>
           <p>GPT-6.2 Sol · Medium</p>
           <dl>
@@ -400,7 +402,7 @@
           <p class="cost-explainer">Base reference API equivalent on observed terminal tokens, fit and live. Agent-written local driver submitted 470 validated decisions. Not actual billing; cache-write TTL unobserved.</p>
           <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-sol-pi-seed42-500.md">View report<span class="sr"> for Pi + GPT-6.2 Sol Modeling 500</span></a>
         </article>
-        <article data-task="Modeling" data-protocol="harbor-direct-pnl-v6-dynamic-t" data-cases="500" data-arm="codex-sdk+GPT-6.3-Astra-Medium+Modeling-PnL-v6-Dynamic-T-N500" data-copied="411" data-invested="865.9380519913533" data-pnl="73.7980669039838" data-roi="8.522326364371466" data-currency="USD" data-cost="1.7875956" data-time="1.436186192824" data-total-time-per-task="2.1972611127059998" data-total-seconds="1098.630556353" data-time-n="500" data-time-scope="live-only" data-fit-seconds="380.537459941" data-live-seconds="718.093096412">
+        <article data-task="Modeling" data-protocol="harbor-direct-pnl-v6-dynamic-t" data-cases="500" data-arm="codex-sdk+GPT-6.3-Astra-Medium+Modeling-PnL-v6-Dynamic-T-N500" data-copied="411" data-invested="865.9380519913533" data-pnl="73.7980669039838" data-roi="8.522326364371466" data-currency="USD" data-cost="1.7875956" data-time="1.436186192824" data-total-time-per-task="2.1972611127059998" data-total-seconds="1098.630556353" data-time-n="500" data-time-scope="live-only" data-fit-seconds="380.537459941" data-live-seconds="718.093096412" data-trim-cases="476" data-trim-copied="393" data-trim-invested="713.0566473738678" data-trim-pnl="33.64106038780491" data-trim-roi="4.71786645727269">
           <h3>Codex</h3>
           <p>GPT-6.3 Astra · Medium</p>
           <dl>
@@ -415,7 +417,7 @@
           <p class="cost-explainer">Base API-equivalent estimate from whole native SDK turn, fit and live. Not actual billing; per-request lengths and cache-write TTL unobserved.</p>
           <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-astra-codex-seed42-500.md">View report<span class="sr"> for Codex + GPT-6.3 Astra Modeling 500</span></a>
         </article>
-        <article data-task="Modeling" data-protocol="harbor-direct-pnl-v6-dynamic-t" data-cases="500" data-arm="codex-sdk+GPT-6.2-Sol-Medium+Modeling-PnL-v6-Dynamic-T-N500" data-copied="384" data-invested="775.0650805432051" data-pnl="54.34796883481146" data-roi="7.01205230362354" data-currency="USD" data-cost="1.2400395" data-time="2.055398241678" data-total-time-per-task="3.5891633828160003" data-total-seconds="1794.581691408" data-time-n="500" data-time-scope="live-only" data-fit-seconds="766.882570569" data-live-seconds="1027.699120839">
+        <article data-task="Modeling" data-protocol="harbor-direct-pnl-v6-dynamic-t" data-cases="500" data-arm="codex-sdk+GPT-6.2-Sol-Medium+Modeling-PnL-v6-Dynamic-T-N500" data-copied="384" data-invested="775.0650805432051" data-pnl="54.34796883481146" data-roi="7.01205230362354" data-currency="USD" data-cost="1.2400395" data-time="2.055398241678" data-total-time-per-task="3.5891633828160003" data-total-seconds="1794.581691408" data-time-n="500" data-time-scope="live-only" data-fit-seconds="766.882570569" data-live-seconds="1027.699120839" data-trim-cases="476" data-trim-copied="367" data-trim-invested="651.8073903479557" data-trim-pnl="31.662767938302114" data-trim-roi="4.857687778194646">
           <h3>Codex</h3>
           <p>GPT-6.2 Sol · Medium</p>
           <dl>
@@ -433,7 +435,7 @@
       </div>
       <section id="baseline-references" aria-label="All-follow references">
         <h2>All-follow references</h2>
-        <article data-task="ZeroShot" data-cases="200" data-copied="200" data-invested="402.4580558179832" data-pnl="29.171244880371233" data-roi="7.2482695919905495" data-profitable="92" data-loss="106" data-flat="2">
+        <article data-task="ZeroShot" data-cases="200" data-copied="200" data-invested="402.4580558179832" data-pnl="29.171244880371233" data-roi="7.2482695919905495" data-profitable="92" data-loss="106" data-flat="2" data-trim-exclusion-sha256="390faa0714174c733e492d0eba9601cb24b36957094bdbe1ec0ccc5548a4cbd5" data-trim-cases="190" data-trim-copied="190" data-trim-invested="355.53025938738597" data-trim-pnl="8.511612923690924" data-trim-roi="2.3940614614230813" data-trim-profitable="87" data-trim-loss="101" data-trim-flat="2">
           <h3>ZeroShot · All-follow</h3>
           <p>Fixed seed-42 paper cohort · no model inference</p>
           <dl>
@@ -445,7 +447,7 @@
           </dl>
           <a href="https://github.com/realTaki/memebench/blob/b5b71ec49e925a17ed21495d6e0facda06881ef6/benchmarks/copy_trading_zeroshot/all-follow-paper-seed42-200.md">View reference report</a>
         </article>
-        <article data-task="Modeling" data-cases="500" data-copied="500" data-invested="1054.7161855088777" data-pnl="67.33285591864579" data-roi="6.383978632712377" data-profitable="227" data-loss="265" data-flat="8">
+        <article data-task="Modeling" data-cases="500" data-copied="500" data-invested="1054.7161855088777" data-pnl="67.33285591864579" data-roi="6.383978632712377" data-profitable="227" data-loss="265" data-flat="8" data-trim-exclusion-sha256="ab7a400c10e31960f335380a0cb2d8b2f8121afbe50f6b0dc77bc06921da9e40" data-trim-cases="476" data-trim-copied="476" data-trim-invested="865.1668383841159" data-trim-pnl="22.06807319296409" data-trim-roi="2.5507303578788267" data-trim-profitable="215" data-trim-loss="253" data-trim-flat="8">
           <h3>Modeling · 500 cases · All-follow</h3>
           <p>New independent seed-42 paper cohort · no model inference</p>
           <dl>
