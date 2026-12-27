@@ -150,6 +150,50 @@ commit and native artifacts; final replay uses the original release and
 preserves per-case execution lineage. A partial or mixed/unverified ledger
 does not produce a final cohort score.
 
+#### Reviewed undelivered read-only pages
+
+A positively evidenced native MCP connection failure may have completed an
+idempotent read-only history/replies request without delivering its result
+to the participant. A nonempty audit is **not** sufficient for recovery:
+the explicit review must independently reproduce every original page's
+arguments, issued sample and decision-time boundary, projection, row count,
+bytes and SHA-256, and verify the original failed native trace has no
+submitted decision, local execution or delivered result for that batch.
+The original failed attempt and its actual provider usage remain separate.
+
+Use a separate compatible Python environment for this **model-free**
+verification (the Harbor CLI environment may have another MCP version).
+For the current evaluator, the required MCP and PyArrow versions are
+specified in `tasks/copy_trading_zeroshot/agent/requirements-mcp.txt`
+and `tasks/_harbor/Dockerfile`. Use those pinned requirements, not the
+Harbor CLI's versions. For a previously reviewed job, reproduce the recorded
+Python version and complete package-version inventory in its private
+`reviewed-readonly-page-executor.json`; it also binds the exact requirement
+and Dockerfile hashes. The environment is an independent deterministic
+verifier, not a second model or evaluator service.
+
+```sh
+# In a clean checkout with the original job and its pinned read-only data:
+export MEME_READONLY_REPLAY_PYTHON=/path/to/compatible/venv/bin/python
+"$MEME_READONLY_REPLAY_PYTHON" -m tasks._harbor.provider_recovery /path/to/original/native-job \
+  --tool-transport --replay-undelivered-pages /path/to/shared /path/to/examples
+# For an existing exact page review without an executor receipt, bind it
+# once instead of rewriting either immutable original review or replay:
+# "$MEME_READONLY_REPLAY_PYTHON" -m tasks._harbor.provider_recovery /path/to/original/native-job --bind-replay-executor
+```
+
+Only after the explicit reviewed source transition, use the ordinary shared
+coordinator with `--zero-resume`, the original `--shared-image-source`,
+and `--dry-run --qualify-server-roster` to admit the remaining independent
+ordinals. On a retired physical evaluator boundary the original immutable
+MCP and Agent images and recorded kernel resource limits must match.
+Qualification and actual resume both rerun the tracked page verifier in
+the configured interpreter, compare its byte-exact results and executor
+fingerprint, and reject absent or different dependencies, source, audit,
+or accepted lineage. An actual authorized launch uses the same command
+without the two dry-run flags and an exclusive dispatch marker; it cannot
+retry an already-accepted ordinal or a previously consumed reviewed fault.
+
 For an explicitly authorized unattended Luna ZeroShot job, add
 `--recover-provider-failed` to the Harbor run command. This is a host-side
 recovery only: a verified upstream HTTP 200 failed terminal with no submitted
