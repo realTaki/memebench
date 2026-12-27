@@ -259,6 +259,66 @@ class ReviewedToolTransportTests(unittest.TestCase):
             self.assertEqual(receipt["reported_usage"]["input_tokens_reported"],10096)
             with self.assertRaisesRegex(ValueError,"Already reviewed"):review_tool_transport(job)
 
+    def completed_undelivered_dispatch(self, trial):
+        q=trial/"artifacts/evidence/query-events.jsonl"
+        entries=[json.loads(x) for x in q.read_text().splitlines()]
+        entries.extend([
+            {"request":"late","event":"dispatch","role":"wallet","tool":"wallet_history",
+             "arguments":{},"at":"2026-01-01T00:00:05.100Z"},
+            {"request":"late","event":"begin_execute","role":"wallet","tool":"wallet_history",
+             "at":"2026-01-01T00:00:05.200Z"},
+            {"request":"late","event":"completed","role":"wallet","tool":"wallet_history",
+             "phase":"serialize","at":"2026-01-01T00:00:05.300Z"}])
+        q.write_text("".join(json.dumps(x)+"\n" for x in entries))
+        return q,entries
+
+    def test_source_addressed_completed_undelivered_readonly(self):
+        from tasks._harbor.provider_recovery import review_tool_transport
+        from tasks.copy_trading_zeroshot.harbor_batch import reviewed_infrastructure
+        with TemporaryDirectory() as root:
+            job,trial,result,record=self.source_addressed_fixture(root)
+            self.completed_undelivered_dispatch(trial)
+            review_tool_transport(job)
+            receipt=load(job/"private/reviewed-infrastructure.json")["reviewed"][0]
+            self.assertEqual((receipt["completed_readonly_calls"],receipt["undelivered_readonly_calls"],
+                              receipt["completed_but_undelivered_readonly_calls"]),(1,2,1))
+            self.assertEqual(reviewed_infrastructure(job,trial,result,record)["item"],4)
+            self.assertEqual(receipt["reported_usage"]["input_tokens_reported"],10096)
+            with self.assertRaisesRegex(ValueError,"Already reviewed"):
+                review_tool_transport(job)
+            with self.assertRaisesRegex(ValueError,"sealed"):
+                reviewed_infrastructure(job,trial,result,{**record,"status":"submitted","follow":True})
+
+    def test_completed_undelivered_dispatch_fails_closed(self):
+        from tasks._harbor.provider_recovery import review_tool_transport
+        for fault in ("submit","unknown","wrong_args","duplicate","after_failure","before_call",
+                      "incomplete","failed","wrong_phase","artifact","accepted","ambiguous"):
+            with self.subTest(fault=fault), TemporaryDirectory() as root:
+                job,trial,result,record=self.source_addressed_fixture(root)
+                q,entries=self.completed_undelivered_dispatch(trial)
+                trace_path=job/"private/agent-telemetry/case-004/session.jsonl"
+                trace=[json.loads(x) for x in trace_path.read_text().splitlines()]
+                if fault in ("submit","unknown"):
+                    name="submit_follow" if fault=="submit" else "unknown"
+                    trace[3]["name"]=name
+                    for e in entries[-3:]:e["tool"]=name
+                elif fault=="wrong_args":entries[-3]["arguments"]={"limit":5}
+                elif fault=="duplicate":entries.extend([{**e,"request":"duplicate"} for e in entries[-3:]])
+                elif fault=="after_failure":entries[-1]["at"]="2026-01-01T00:00:06.001Z"
+                elif fault=="before_call":entries[-3]["at"]="2026-01-01T00:00:04.999Z"
+                elif fault=="incomplete":entries.pop()
+                elif fault=="failed":entries[-1]["event"]="failed"
+                elif fault=="wrong_phase":entries[-1]["phase"]="submit"
+                elif fault=="artifact":(trial/"artifacts/evidence/query-audit.jsonl").write_text("{}\n")
+                elif fault=="accepted":
+                    record.update(status="submitted",follow=True)
+                    put(trial/"artifacts/evidence/result.json",record)
+                elif fault=="ambiguous":trace[4]["name"]="wallet_history"
+                q.write_text("".join(json.dumps(x)+"\n" for x in entries))
+                trace_path.write_text("".join(json.dumps(x)+"\n" for x in trace))
+                with self.assertRaises(ValueError):review_tool_transport(job)
+                self.assertFalse((job/"private/reviewed-infrastructure.json").exists())
+
     def test_source_addressed_fanout_negative(self):
         from tasks._harbor.provider_recovery import review_tool_transport
         changes=("submit","unknown","partial_dispatch","failed_dispatch","wrong_args","missing_result","earlier_write",
@@ -309,7 +369,7 @@ class ReviewedToolTransportTests(unittest.TestCase):
         from unittest.mock import patch
         from tasks._harbor.provider_recovery import reviewed_same_source_transport,_TOOL_TRANSPORT_HOST_PATHS
         changes=set(_TOOL_TRANSPORT_HOST_PATHS);raw={"original":b"grader","current":b"grader","mcp":b"grader"}
-        canonical_host=b"host"; ancestry=True
+        canonical_host=b"host"; ancestry=True; canonical_runner=b"runner"
         def fake_git(args,**kwargs):
             if args[1]=="diff":return "\n".join(changes).encode()
             if args[1]=="merge-base":
@@ -317,10 +377,19 @@ class ReviewedToolTransportTests(unittest.TestCase):
                 import subprocess
                 raise subprocess.CalledProcessError(1,args)
             rev,path=args[-1].split(":",1)
+            if path=="tasks/_harbor/run.py":return canonical_runner if rev=="canonical" else b"runner"
             return raw[rev] if path=="grader" else canonical_host if rev=="canonical" else b"host"
         with patch("tasks._harbor.provider_recovery.subprocess.check_output",side_effect=fake_git),patch(
              "tasks.copy_trading_zeroshot.evaluation_identity.evaluator_identity",return_value={"grader":"normalized"}):
             self.assertTrue(reviewed_same_source_transport(".","original","current","mcp","canonical"))
+            changes.remove("tasks/_harbor/run.py")
+            self.assertTrue(reviewed_same_source_transport(".","original","current","mcp","canonical"))
+            canonical_runner=b"unexpected runner"
+            self.assertFalse(reviewed_same_source_transport(".","original","current","mcp","canonical"))
+            canonical_runner=b"runner"
+            changes.remove("tasks/tests/test_harbor_provider_recovery.py")
+            self.assertFalse(reviewed_same_source_transport(".","original","current","mcp","canonical"))
+            changes.update(("tasks/tests/test_harbor_provider_recovery.py","tasks/_harbor/run.py"))
             changes.add("participant")
             self.assertFalse(reviewed_same_source_transport(".","original","current","mcp","canonical"))
             changes.remove("participant")

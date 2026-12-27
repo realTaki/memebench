@@ -60,7 +60,16 @@ def reviewed_same_source_transport(root, original, current, mcp_source, canonica
         return subprocess.check_output(["git",*args],cwd=root)
     try:
         changes=set(git("diff","--name-only",original,current).decode().splitlines())
-        if changes != _TOOL_TRANSPORT_HOST_PATHS:
+        # The follow-up receipt-only refinement leaves the previously reviewed
+        # runner byte-identical, rather than requiring a gratuitous runner edit.
+        receipt_paths = _TOOL_TRANSPORT_HOST_PATHS - {"tasks/_harbor/run.py"}
+        if changes not in (_TOOL_TRANSPORT_HOST_PATHS, receipt_paths):
+            return False
+        if changes == receipt_paths and not (
+            git("show",f"{original}:tasks/_harbor/run.py") ==
+            git("show",f"{current}:tasks/_harbor/run.py") ==
+            git("show",f"{canonical}:tasks/_harbor/run.py")
+        ):
             return False
         git("merge-base","--is-ancestor",original,current)
         if any(git("show",f"{current}:{p}") != git("show",f"{canonical}:{p}") for p in changes):
@@ -76,8 +85,11 @@ def _readonly_undelivered_fanout(session, query_events, provider):
     """Only a final undelivered read-only batch, not a partially executed submit.
 
     Earlier read-only calls must have exactly one matching completed evaluator
-    dispatch and successful result. The final batch has no dispatch or result;
-    all its calls follow the last actual completed native turn.
+    dispatch and successful result. The final batch has no native result.
+    A read-only pending call may have reached a fully completed evaluator
+    dispatch, but only if its exact call, arguments and times prove it was
+    completed before the failed harness without a returned result. The outer
+    review still forbids scoring, local execution or query-file creation.
     """
     from tasks.copy_trading_zeroshot.mcp.schema import _TOOL_DESCRIPTIONS
     allowed=set(_TOOL_DESCRIPTIONS)
@@ -118,28 +130,52 @@ def _readonly_undelivered_fanout(session, query_events, provider):
     def key(name,args):
         return name,json.dumps(args,sort_keys=True,separators=(",",":"))
     completed=Counter()
+    earlier_groups=[]
+    late_calls=set()
+    first_pending=min(_instant(x["at"]) for x in pending)
+    failed_at=_instant(session[-1]["at"])
     for events in matches.values():
         require([x["event"] for x in events]==["dispatch","begin_execute","completed"]
                 and len({x["tool"] for x in events})==1
                 and len({x.get("role") for x in events})==1
                 and isinstance(events[0].get("arguments"),dict)
-                and _instant(events[0]["at"])<=_instant(events[1]["at"])<=_instant(events[2]["at"])
-                <min(_instant(x["at"]) for x in pending),"Unmatched or late evaluator dispatch")
-        completed[key(events[0]["tool"],events[0]["arguments"])]+=1
+                and _instant(events[0]["at"])<=_instant(events[1]["at"])<=_instant(events[2]["at"]),
+                "Incomplete, failed or unmatched read-only evaluator dispatch")
+        k=key(events[0]["tool"],events[0]["arguments"])
+        if _instant(events[2]["at"]) < first_pending:
+            earlier_groups.append(events)
+            completed[k]+=1
+            continue
+        # A completed read-only dispatch after this batch began is admissible
+        # only as a unique matching pending call. Its output never reached the
+        # model, and completion after harness failure is not proof of safety.
+        candidates=[x for x in pending
+                    if key(x["name"],json.loads(x["args"]))==k
+                    and _instant(x["at"])<=_instant(events[0]["at"])
+                    and _instant(events[2]["at"])<=failed_at]
+        require(len(candidates)==1 and candidates[0]["id"] not in late_calls
+                and events[2].get("phase") in ("serialize","output_policy")
+                and isinstance(events[0].get("role"),str) and bool(events[0]["role"]),
+                "Unmatched, duplicate or late-after-failure read-only dispatch")
+        late_calls.add(candidates[0]["id"])
     expected=Counter(key(calls[i]["name"],json.loads(calls[i]["args"])) for i in results)
     require(completed==expected,"Earlier read-only native results and evaluator dispatches differ")
     # A later request cannot accidentally be counted as an earlier one: bind
     # exact result IDs and require each prior dispatch to precede its result.
     outstanding=defaultdict(list)
     for i,x in results.items():outstanding[key(x["name"],json.loads(calls[i]["args"]))].append((calls[i],x))
-    for events in matches.values():
+    for events in earlier_groups:
         k=key(events[0]["tool"],events[0]["arguments"])
         candidates=[(c,r) for c,r in outstanding[k]
                     if _instant(c["at"])<=_instant(events[0]["at"])<=_instant(events[2]["at"])<=_instant(r["at"])]
         require(len(candidates)==1,"Ambiguous or unmatched read-only result timing")
         outstanding[k].remove(candidates[0])
     require(all(not x for x in outstanding.values()),"Unmatched read-only result")
-    return {"completed_readonly_calls":len(results),"undelivered_readonly_calls":len(pending)}
+    receipt={"completed_readonly_calls":len(results),"undelivered_readonly_calls":len(pending)}
+    # Preserve the exact old fully undispatched review receipt format.
+    if late_calls:receipt["completed_but_undelivered_readonly_calls"]=len(late_calls)
+    return receipt
+
 
 def exact_agent_archive_transition(root, original, current, original_paths, current_paths, expected_changes):
     """Prove every archived participant input, including its Dockerfile.
