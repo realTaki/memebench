@@ -21,8 +21,6 @@
 !/copy_trading_zeroshot/simple-agent+GPT-6.2-Sol-Medium/
 !/copy_trading_zeroshot/simple-agent+GPT-6.2-Sol-Medium/run.sh
 !/copy_trading_zeroshot/simple-agent+GPT-6.2-Sol-Medium/config.json
-!/copy_trading_zeroshot/simple-agent+GPT-6.2-Astra-Medium/
-!/copy_trading_zeroshot/simple-agent+GPT-6.2-Astra-Medium/README.md
 !/copy_trading_zeroshot/simple-agent+GPT-6.3-Astra-Medium/
 !/copy_trading_zeroshot/simple-agent+GPT-6.3-Astra-Medium/run.sh
 !/copy_trading_zeroshot/simple-agent+GPT-6.3-Astra-Medium/config.json
@@ -54,65 +52,14 @@
 !/copy_trading_zeroshot/pi-agent-session+GPT-6.3-Astra-Medium/config.json
 !/copy_trading_zeroshot/pi-agent-session+GPT-6.3-Astra-Medium/README.md
 
-# AGY API participant arm (generated results and logs stay local).
-!/copy_trading_zeroshot/agy+Gemini-4-Neon-Medium/
-!/copy_trading_zeroshot/agy+Gemini-4-Neon-Medium/README.md
-
 # Shared local Step-5 setup validation and participant instructions.
 !/copy_trading_zeroshot/simple-agent+Step-5-Medium/README.md
 
-# Reviewed per-case scalar results and reports.
-!/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/v8-paper-seed42-200/
-!/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/v8-paper-seed42-200/results.jsonl
-!/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/v8-paper-seed42-200/report.md
-!/copy_trading_zeroshot/pi-agent-session+GPT-6-Luna-Medium/v8-paper-seed42-200/
-!/copy_trading_zeroshot/pi-agent-session+GPT-6-Luna-Medium/v8-paper-seed42-200/results.jsonl
-!/copy_trading_zeroshot/pi-agent-session+GPT-6-Luna-Medium/v8-paper-seed42-200/report.md
-!/copy_trading_zeroshot/codex-sdk+GPT-6-Luna-Medium/v8-paper-seed42-200/
-!/copy_trading_zeroshot/codex-sdk+GPT-6-Luna-Medium/v8-paper-seed42-200/results.jsonl
-!/copy_trading_zeroshot/codex-sdk+GPT-6-Luna-Medium/v8-paper-seed42-200/report.md
-
-
-# Validated 200-case Simple Luna public result.
-!/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/v9-paper-seed42-200/
-!/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/v9-paper-seed42-200/provenance.json
-!/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/v9-paper-seed42-200/report.md
-!/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/v9-paper-seed42-200/results.json
-!/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/v9-paper-seed42-200/results.jsonl
-
-# Reviewed 500-case appendices, separate from the website leaderboard.
-!/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/v9-paper-seed42-500/
-!/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/v9-paper-seed42-500/provenance.json
-!/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/v9-paper-seed42-500/report.md
-!/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/v9-paper-seed42-500/results.json
-!/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium/v9-paper-seed42-500/results.jsonl
-!/copy_trading_zeroshot/pi-agent-session+GPT-6-Luna-Medium/v9-paper-seed42-500/
-!/copy_trading_zeroshot/pi-agent-session+GPT-6-Luna-Medium/v9-paper-seed42-500/provenance.json
-!/copy_trading_zeroshot/pi-agent-session+GPT-6-Luna-Medium/v9-paper-seed42-500/report.md
-!/copy_trading_zeroshot/pi-agent-session+GPT-6-Luna-Medium/v9-paper-seed42-500/results.json
-!/copy_trading_zeroshot/pi-agent-session+GPT-6-Luna-Medium/v9-paper-seed42-500/results.jsonl
-
-# Reviewed Terra 200-case result.
-!/copy_trading_zeroshot/pi-agent-session+GPT-6.1-Terra-Medium/v9-paper-seed42-200/
-!/copy_trading_zeroshot/pi-agent-session+GPT-6.1-Terra-Medium/v9-paper-seed42-200/report.md
-!/copy_trading_zeroshot/pi-agent-session+GPT-6.1-Terra-Medium/v9-paper-seed42-200/results.jsonl
-!/copy_trading_zeroshot/pi-agent-session+GPT-6.1-Terra-Medium/v9-paper-seed42-200/results.json
-!/copy_trading_zeroshot/pi-agent-session+GPT-6.1-Terra-Medium/v9-paper-seed42-200/provenance.json
 !/copy_trading_zeroshot/pi-agent-session+GPT-6.1-Terra-Medium/
 
 !/copy_trading_zeroshot/simple-agent+GPT-6.1-Terra-Medium/
-!/copy_trading_zeroshot/simple-agent+GPT-6.1-Terra-Medium/v9-paper-seed42-200/
-!/copy_trading_zeroshot/simple-agent+GPT-6.1-Terra-Medium/v9-paper-seed42-200/report.md
-!/copy_trading_zeroshot/simple-agent+GPT-6.1-Terra-Medium/v9-paper-seed42-200/results.jsonl
-!/copy_trading_zeroshot/simple-agent+GPT-6.1-Terra-Medium/v9-paper-seed42-200/results.json
-!/copy_trading_zeroshot/simple-agent+GPT-6.1-Terra-Medium/v9-paper-seed42-200/provenance.json
 
 !/copy_trading_zeroshot/codex-sdk+GPT-6.1-Terra-Medium/
-!/copy_trading_zeroshot/codex-sdk+GPT-6.1-Terra-Medium/v9-paper-seed42-200/
-!/copy_trading_zeroshot/codex-sdk+GPT-6.1-Terra-Medium/v9-paper-seed42-200/report.md
-!/copy_trading_zeroshot/codex-sdk+GPT-6.1-Terra-Medium/v9-paper-seed42-200/results.jsonl
-!/copy_trading_zeroshot/codex-sdk+GPT-6.1-Terra-Medium/v9-paper-seed42-200/results.json
-!/copy_trading_zeroshot/codex-sdk+GPT-6.1-Terra-Medium/v9-paper-seed42-200/provenance.json
 
 # Checked model/harness entry points; raw Harbor jobs stay local.
 !/copy_trading_modeling/
@@ -151,18 +98,6 @@
 !/copy_trading_zeroshot/pi-agent-session+GPT-6.1-Terra-Medium/README.md
 !/copy_trading_zeroshot/pi-agent-session+Step-5-Medium/README.md
 !/copy_trading_zeroshot/simple-agent+GPT-6.1-Terra-Medium/README.md
-
-# Reviewed native Modeling v6 aggregate and report, not raw receipts.
-!/copy_trading_modeling/native-direct-pnl-v6-dynamic-simple-seed42-200.json
-!/copy_trading_modeling/native-direct-pnl-v6-dynamic-simple-seed42-200.md
-
-# Reviewed native Modeling v6 Pi aggregate and report.
-!/copy_trading_modeling/native-direct-pnl-v6-dynamic-pi-seed42-200.json
-!/copy_trading_modeling/native-direct-pnl-v6-dynamic-pi-seed42-200.md
-
-# Reviewed native Modeling v6 Codex aggregate and report.
-!/copy_trading_modeling/native-direct-pnl-v6-dynamic-codex-seed42-200.json
-!/copy_trading_modeling/native-direct-pnl-v6-dynamic-codex-seed42-200.md
 
 # Current native GPT model/Harness entries (only configuration and launch code).
 !/copy_trading_zeroshot/simple-agent+GPT-6.1-Terra-Medium/
@@ -248,21 +183,3 @@
 !/copy_trading_modeling/codex-sdk+Step-5-Medium/run.sh
 
 # Verified native Terra Modeling result.
-!/copy_trading_modeling/native-direct-pnl-v6-dynamic-terra-simple-seed42-200.json
-!/copy_trading_modeling/native-direct-pnl-v6-dynamic-terra-simple-seed42-200.md
-!/copy_trading_modeling/native-direct-pnl-v6-dynamic-terra-pi-seed42-200.json
-!/copy_trading_modeling/native-direct-pnl-v6-dynamic-terra-pi-seed42-200.md
-!/copy_trading_modeling/native-direct-pnl-v6-dynamic-terra-codex-seed42-200.json
-!/copy_trading_modeling/native-direct-pnl-v6-dynamic-terra-codex-seed42-200.md
-!/copy_trading_modeling/native-direct-pnl-v6-dynamic-astra-simple-seed42-200.json
-!/copy_trading_modeling/native-direct-pnl-v6-dynamic-astra-simple-seed42-200.md
-!/copy_trading_modeling/native-direct-pnl-v6-dynamic-sol-simple-seed42-200.json
-!/copy_trading_modeling/native-direct-pnl-v6-dynamic-sol-simple-seed42-200.md
-!/copy_trading_modeling/native-direct-pnl-v6-dynamic-astra-pi-seed42-200.json
-!/copy_trading_modeling/native-direct-pnl-v6-dynamic-astra-pi-seed42-200.md
-!/copy_trading_modeling/native-direct-pnl-v6-dynamic-astra-codex-seed42-200.json
-!/copy_trading_modeling/native-direct-pnl-v6-dynamic-astra-codex-seed42-200.md
-!/copy_trading_modeling/native-direct-pnl-v6-dynamic-sol-pi-seed42-200.json
-!/copy_trading_modeling/native-direct-pnl-v6-dynamic-sol-pi-seed42-200.md
-!/copy_trading_modeling/native-direct-pnl-v6-dynamic-sol-codex-seed42-200.json
-!/copy_trading_modeling/native-direct-pnl-v6-dynamic-sol-codex-seed42-200.md

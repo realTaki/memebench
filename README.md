@@ -44,7 +44,7 @@ python3 -m pip install 'kaggle>=2.2.5' pyarrow
 python3 datasets/download_datasets.py --version 1 --dry-run
 python3 datasets/download_datasets.py --version 1
 
-# Task examples V1 (ZeroShot200; historical Modeling200)
+# Task examples V1 (ZeroShot200)
 python3 tasks/download_tasks.py --version 1 --dry-run
 python3 tasks/download_tasks.py --version 1
 
@@ -97,7 +97,7 @@ repeatability.
 - [`tasks/`](tasks/) owns each task’s rules, MCP service and grading. Both Copy Trading tasks use the [shared Harbor infrastructure](tasks/_harbor/README.md) for local two-container runs.
 - [`benchmarks/`](benchmarks/) is the official benchmark release: comparable
   scores and rankings, plus the runnable code and configuration for each entry.
-  The [Batch01 archive](benchmarks/README.md#batch01-archive) preserves the earlier MCP pilot.
+  Previous protocols are available only in Git history, not the current ranking.
 - [`experiments/`](experiments/) contains the paper's research questions:
   controlled comparisons, ablation settings and aggregate results. These
   experiment tables do not enter the official ranking.

@@ -18,7 +18,7 @@
   const pct = n => Number(n.toFixed(1)) + "%";
   const mode = table => {
     const p = table.closest("div[data-progress-task]");
-    return [p.dataset.progressTask, p.dataset.progressCohort || "200"].join("-");
+    return p.dataset.progressTask;
   };
   const limits = (values, baseline) => {
     const lo = Math.min(0, ...values, baseline);
@@ -95,8 +95,8 @@
           const value=report(a.source,a.pnlLabel,text);value.className=a.pnl<0?"pv-value down":"pv-value up";
           value.append(el("small","pv-muted",a.follows));line.append(value);
         } else {
-          line.append(report(a.source,a.harness,a.status==="superseded"?"Archived report; replaced by the current 500-case result":"Pending"));
-          line.append(el("span","pv-pending",a.status==="superseded"?"Replaced by 500":"Pending"));
+          line.append(report(a.source,a.harness,"Pending"));
+          line.append(el("span","pv-pending","Pending"));
         }
         group.append(line);
       }
@@ -132,9 +132,9 @@
     axes.append(el("span"),axis(evidenceScale,pct),axis(scale,cash));fig.append(axes);
     for (const r of rows) {
       const line=el("div","pv-q1-row");
-      line.append(report(r.source,r.label,r.status==="complete"?`${r.label}: ${r.pnlLabel} realized P&L. Open report.`:r.status==="superseded"?"Archived report":"Pending"));
+      line.append(report(r.source,r.label,r.status==="complete"?`${r.label}: ${r.pnlLabel} realized P&L. Open report.`:"Pending"));
       if (r.status!=="complete") {
-        line.append(el("span","pv-pending",r.status==="superseded"?"Archived":"Pending"));
+        line.append(el("span","pv-pending","Pending"));
       } else {
         const ev=el("div","pv-q1-metric"),pnl=el("div","pv-q1-metric");
         if (Number.isInteger(r.evidence)&&r.evidence>=0&&r.evidence<=n) {

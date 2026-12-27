@@ -49,8 +49,6 @@ source `fc3f69d`, seed 42) is **$1,054.7162 invested, +$67.3329 net P&L,
 6.38398% ROI**, with 227 winning, 265 losing and 8 flat trades.
 The analyzer recomputes this reference with the existing scorer and checks
 the fixed roster identity, rather than scaling the 200-question result.
-The earlier 200-question all-follow reference was $333.8315 invested,
-+$53.4873 net P&L, 16.02225% ROI. It remains a different condition.
 
 For a combination, freeze the profile bytes, task instruction digest, relevant
 execution source and MCP source, ordered roster identity, resource/network

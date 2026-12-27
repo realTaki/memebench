@@ -11,13 +11,9 @@ It uses the existing V1 evaluator and makes zero model requests.
 The [machine-readable receipt](all-follow-paper-seed42-200.json) contains
 unrounded values and the release and source hashes.
 
-## Historical V9 comparison
+## Independent current-cohort verification
 
-The archived [V9 Simple Agent case economics](simple-agent+GPT-6-Luna-Medium/v9-paper-seed42-200/results.jsonl)
-have the same **200/200 ordered normalized gross-buy and P&L pairs**, giving
-the exact same aggregate all-follow values. This is economic equality, not
-proof of identical visible evidence or dataset releases. The V9 reference is
-separately identified in the receipt.
+The [completed Luna Simple full-control report](native-direct-pnl-v5-luna-simple-seed42-200.md) independently reports the exact same all-follow metrics. A current-source offline replay read all 200 server-admitted sample IDs (41 selected row groups from task V1) using `replay_metrics`; the full ordered roster and scoring-label SHA-256 both matched the original receipt, as did every unrounded metric and win/loss/flat count. The immutable baseline JSON is retained unchanged for the hash-bound sensitivity proof. Its historical comparison source remains available in [the pinned Git tree](https://github.com/realTaki/memebench/blob/9f234d902198f9f4e53b69004984886801870469/benchmarks/copy_trading_zeroshot/simple-agent%2BGPT-6-Luna-Medium/v9-paper-seed42-200/results.jsonl).
 
 ## Reproduction
 

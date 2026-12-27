@@ -5,9 +5,6 @@ The target native **ZeroShot** experiment uses **Simple + GPT-6 Luna (Medium)** 
 OAuth and a 300-second Harbor Agent phase. The mask must act inside the
 evaluator after the normal evidence policy and before materializing **any**
 JSONL page or chart in the participant's read-only query directory.
-The historical delegated adapter supplied identity text to the coin analyst
-and forwarded scalar citations; its architecture differs from native local
-analysis. Do not pool those results with native attempts.
 
 | Arm | Information withheld |
 | --- | --- |
@@ -47,14 +44,8 @@ as the native benchmark (seed 42, 200 paper-cohort cases, independent Agent
 containers, 300 seconds, 1 CPU/6 GiB Agent and 2 CPU/8 GiB MCP).
 Reuse the exact contemporaneous native Simple + Luna full control across
 Q1, Q2 and Q3 when its prompt, source, inputs and execution condition match;
-otherwise rerun it. The prior reviewed native 200-case Simple baseline
-([report](../../benchmarks/copy_trading_zeroshot/native-local-luna-medium-seed42-200.md),
-77/200 follow) used a different protocol. It is historical, not a matched
-current direct-P&L control. The current native full and no-name-symbol ZeroShot arms now have
-verified scores; keep original archived results unmodified.
+otherwise rerun it.
 
-The historical `policy.py`, `audit.py` and scorer are not current native
-execution interfaces; use the pinned historical checkout to reproduce them.
 For the current arms, retain job/source and projection hash, exact ordered
 roster, complete ledger, usage and submitted/failed/timeout status. Keep
 private per-case logs outside published results.
@@ -142,35 +133,12 @@ in fit or live. Successful market/history use was 3/500 vs 500/500; direct
 removal of consumed comments cannot explain the observed difference.
 [Verified aggregate](no-comments/native-modeling-v6-result-n500.json).
 
-### Historical native Modeling N200 observations (not current N500)
-
-| Arm | Verified cases | Follow rate | P&L | ROI | Report |
-| --- | ---: | ---: | ---: | ---: | --- |
-| Full | 200 | 0% | $0.00 | N/A | [Original full control](../../benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-simple-seed42-200.md) |
-| No name/symbol | 200 | 64.5% | +$47.45 | 28.32% | [Arm report](no-name-symbol/native-modeling-v6-result.md) |
-| No comments | Not run (N200) | | | | |
-| No derived finance | Not run (N200) | | | | |
-| No basic metadata | Not run (N200) | | | | |
-
-The historical completed no-name-symbol arm reused the original verified full control, with no duplicate model inference. Its same-roster paired P&L contrast is +$47.45 (case-mix 95% mint-cluster interval +$8.45 to +$99.55); excluding two largest absolute flips leaves +$16.65 as descriptive sensitivity. All 200 initial names/symbols were explicitly null and intended legal signal fields remained present. Distinct executable revisions, recovery/logger and actual peer exposure, and one run per arm prevent causal attribution to the mask alone. The [aggregate](no-name-symbol/native-modeling-v6-result.json) records exact jobs and condition evidence. It is a restricted historical Q1 result rather than a full-evidence mainline leaderboard point. These N200 observations stay archived, not reused as current controls or reported as progress toward the N500 five-arm comparison. ZeroShot is a separate task.
-
-## Historical V9 results (not Harbor)
-
-[results.json](results.json) remains the reviewed old 1,000-decision result
-from the pinned V9 execution. Full followed 18/200 (9%); the largest old
-follow-rate contrast was derived-finance removal (−8 percentage points).
-Native full follows 77/200 (38.5%, +29.5 pp relative to the old full).
-The baseline shift exceeds every historical masking contrast; those effects
-cannot be treated as results of the native architecture. V9's 198/200
-displayable name/symbol pairs and the repaired release's 200/200 availability
-are also distinct input conditions.
-
 ## Analysis
 
 The current benchmark objective is realized USD P&L. Compare it and ROI
 (undefined at zero investment), gross USD investment, follow-rate difference
 in percentage points, and paired flips versus full across **all matched
-decisions (ZeroShot 200; Modeling 500)**. The historical follow-rate analysis remains a useful diagnostic. Scale the first copied buy to $1 and mirror subsequent
+decisions (ZeroShot 200; Modeling 500)**. Scale the first copied buy to $1 and mirror subsequent
 adds and reductions. A secondary identity comparison uses only the pairs
 available before inference, irrespective of observed tool calls.
 
@@ -180,4 +148,4 @@ to the matched task's case count, recompute each ROI as total P&L / total invest
 valid denominators and leave-one-mint influence. These are descriptive,
 unadjusted case-mix intervals, not model-repeat uncertainty or tests of
 four independent effects. Keep raw ledgers, trace files and drafts private;
-only reviewed aggregate results belong in `results.json`.
+only reviewed aggregate results belong in the current arm report.

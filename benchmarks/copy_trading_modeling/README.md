@@ -10,19 +10,27 @@ The [task](../../tasks/copy_trading_modeling/README.md) draws a seeded time spli
 | GPT-6.3-Astra | [run](simple-agent+GPT-6.3-Astra-Medium/run.sh) | [run](pi-agent-session+GPT-6.3-Astra-Medium/run.sh) | [run](codex-sdk+GPT-6.3-Astra-Medium/run.sh) |
 | Step-5 (offline only) | [run](simple-agent+Step-5-Medium/run.sh) | [run](pi-agent-session+Step-5-Medium/run.sh) | [run](codex-sdk+Step-5-Medium/run.sh) |
 
-Default `--seed 42 --size 200 --paper-sample` (use `--no-paper-sample` for all eligible post-cutoff cases); use `--dry-run` to validate the private roster without inference. Historical non-native launch methods have been removed; the current profiles are the same native Harbor task entry. See the [shared Harbor infrastructure](../../tasks/_harbor/README.md) and [Modeling task](../../tasks/copy_trading_modeling/README.md) for data and runtime setup.
+For the official current cohort pass `--seed 42 --size 500 --paper-sample` (use `--no-paper-sample` for all eligible post-cutoff cases); use `--dry-run` to validate the private roster without inference. Historical non-native launch methods have been removed; the current profiles are the same native Harbor task entry. See the [shared Harbor infrastructure](../../tasks/_harbor/README.md) and [Modeling task](../../tasks/copy_trading_modeling/README.md) for data and runtime setup.
 
 
-## Completed dynamic v6 runs
+## Current Modeling 500 results
 
-| Harness / model | Scored | Followed | P&L | ROI | Report |
+| Arm | Scored | Followed | Net P&L | ROI | Evidence |
 | --- | ---: | ---: | ---: | ---: | --- |
-| Simple Agent / GPT-6 Luna Medium | 200 | 0 | $0.00 | N/A (no capital) | [Report](native-direct-pnl-v6-dynamic-simple-seed42-200.md) · [Aggregate](native-direct-pnl-v6-dynamic-simple-seed42-200.json) |
-| Pi Agent Session / GPT-6 Luna Medium | 200 | 15 | −$1.89 | −8.08% | [Report](native-direct-pnl-v6-dynamic-pi-seed42-200.md) · [Aggregate](native-direct-pnl-v6-dynamic-pi-seed42-200.json) |
-| Codex SDK / GPT-6 Luna Medium | 200 | 5 | +$2.05 | +40.90% | [Report](native-direct-pnl-v6-dynamic-codex-seed42-200.md) · [Aggregate](native-direct-pnl-v6-dynamic-codex-seed42-200.json) |
-| Simple Agent / GPT-6.1 Terra Medium | 200 | 152 | +$62.58 | +24.68% | [Report](native-direct-pnl-v6-dynamic-terra-simple-seed42-200.md) · [Aggregate](native-direct-pnl-v6-dynamic-terra-simple-seed42-200.json) |
+| Astra-Codex | 500 | 411 | +$73.80 | 8.52% | [Report](native-direct-pnl-v6-dynamic-astra-codex-seed42-500.md) · [Aggregate](native-direct-pnl-v6-dynamic-astra-codex-seed42-500.json) |
+| Astra-Pi | 500 | 317 | +$71.08 | 12.87% | [Report](native-direct-pnl-v6-dynamic-astra-pi-seed42-500.md) · [Aggregate](native-direct-pnl-v6-dynamic-astra-pi-seed42-500.json) |
+| Astra-Simple | 500 | 374 | +$75.77 | 10.17% | [Report](native-direct-pnl-v6-dynamic-astra-simple-seed42-500.md) · [Aggregate](native-direct-pnl-v6-dynamic-astra-simple-seed42-500.json) |
+| Luna-Codex | 500 | 146 | +$53.04 | 21.32% | [Report](native-direct-pnl-v6-dynamic-luna-codex-seed42-500.md) · [Aggregate](native-direct-pnl-v6-dynamic-luna-codex-seed42-500.json) |
+| Luna-Pi | 500 | 94 | +$13.65 | 7.06% | [Report](native-direct-pnl-v6-dynamic-luna-pi-seed42-500.md) · [Aggregate](native-direct-pnl-v6-dynamic-luna-pi-seed42-500.json) |
+| Luna-Simple | 500 | 1 | +$0.60 | 15.12% | [Report](native-direct-pnl-v6-dynamic-luna-simple-seed42-500.md) · [Aggregate](native-direct-pnl-v6-dynamic-luna-simple-seed42-500.json) |
+| Sol-Codex | 500 | 384 | +$54.35 | 7.01% | [Report](native-direct-pnl-v6-dynamic-sol-codex-seed42-500.md) · [Aggregate](native-direct-pnl-v6-dynamic-sol-codex-seed42-500.json) |
+| Sol-Pi | 500 | 344 | +$88.43 | 12.11% | [Report](native-direct-pnl-v6-dynamic-sol-pi-seed42-500.md) · [Aggregate](native-direct-pnl-v6-dynamic-sol-pi-seed42-500.json) |
+| Sol-Simple | 500 | 400 | +$39.44 | 5.25% | [Report](native-direct-pnl-v6-dynamic-sol-simple-seed42-500.md) · [Aggregate](native-direct-pnl-v6-dynamic-sol-simple-seed42-500.json) |
+| Terra-Codex | 500 | 455 | +$62.28 | 6.30% | [Report](native-direct-pnl-v6-dynamic-terra-codex-seed42-500.md) · [Aggregate](native-direct-pnl-v6-dynamic-terra-codex-seed42-500.json) |
+| Terra-Pi | 500 | 366 | +$79.87 | 9.89% | [Report](native-direct-pnl-v6-dynamic-terra-pi-seed42-500.md) · [Aggregate](native-direct-pnl-v6-dynamic-terra-pi-seed42-500.json) |
+| Terra-Simple | 500 | 361 | +$105.91 | 13.10% | [Report](native-direct-pnl-v6-dynamic-terra-simple-seed42-500.md) · [Aggregate](native-direct-pnl-v6-dynamic-terra-simple-seed42-500.json) |
 
-Modeling v6 uses progressive as-of visibility with chronological keyset history pagination. These completed groups are distinct from all retired conditions and from ZeroShot. All-follow reference remains separate.
+All use the canonical seed-42/500 chronological cohort, progressive as-of visibility, and verified task V2. The [all-follow baseline](all-follow-paper-seed42-500-v2.md) is a separate economic reference.
 
 ## Simple Agent provider fault recovery (new execution source)
 
@@ -38,28 +46,3 @@ For a real running Simple Modeling job, check the host-mounted private `session.
 Do not send these to a healthy run, restart the container, or change the Agent's answer, input, provider, credentials, or strategy. Resume grants one manual retry; after a manual hold, another unresolved stream failure waits for another operator decision. The session records failures, waiting, pause/resume/abort, retry counts and measured outage duration separately. HTTP/terminal token metering still records actual attempts, including failure; no time is silently credited back. Pi and Codex retain their own native retry behavior.
 
 No-model regression: `node tasks/tests/test_modeling_provider_recovery.mjs` (existing pinned npm dependencies installed). The new Simple runtime source and any actual recovery events must accompany results; earlier completed groups are not rerun merely because this repair landed.
-
-## Retired fixed-T executions
-
-The owner retired the following completed groups on 2026-12-25. The live-stage history interface remained fixed at the fit cutoff T instead of advancing to each current signal time t; the scores are not valid for the intended Modeling comparison. Their published result files and independent private evidence were removed. Existing Git history was not rewritten. The deterministic all-follow reference remains unaffected.
-
-| Retired condition | Job ID suffix | Execution commit |
-| --- | --- | --- |
-| Relay Simple | `a2a6160f17a0` | `1045f37a` |
-| Native direct profit-sign Simple | `c1eb6c00bb6e` | `fb900058` |
-| Native direct profit-sign Pi | `e98b62b8175b` | `274127ba` |
-| Native direct profit-sign Codex | `3d2df39a411b` | `c3bb2a78` |
-| Native direct P&L v2 Simple | `6fdf1958c944` | `69217e8` |
-| Native direct P&L v3 Simple | `b37fef45ec4b` | `d84f812` |
-
-Previous result-document commits: `e090378`, `a27688e`, `6e7231a`. Do not use these retired results as controls or pool them into subsequent dynamically bounded Modeling runs.
-
-## Retired progressive-history v4 execution
-
-The owner retired the completed Simple Agent dynamic v4 group on 2026-12-25
-because the initial signal was missing direct token name/symbol metadata and
-MCP was to be revised under the updated data standard before repeating the
-experiment. Its job identifier was `2c182491977c` and execution source
-`2aa8d21084a1d8d0d3016f5c4d9f5f3e185d54fc`. The published report and point,
-and this group's independent private artifacts, were removed. Git history
-was not rewritten; do not use this retired condition as a scored control.

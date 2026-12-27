@@ -1,34 +1,21 @@
 # ZeroShot: Pi × GPT-6 Luna Medium (native v5)
 
-**Result:** 200/200 completed Boolean decisions, 103 follow and 97 explicit skip. Realized P&L **+$26.90** on $235.88 gross buy capital (11.40% ROI). This is a completed native-direct v5 group, not the historical relay or V9 protocol, and no live orders were placed.
+**Result:** 200/200 completed Boolean decisions, 103 follow and 97 explicit skip. Realized P&L **+$26.90** on $235.88 gross buy capital (11.40% ROI). This is a completed native-direct v5 group; no live orders were placed.
 
-| Metric | Current Pi (native direct v5) | Historical Pi (Harbor relay) | Historical Pi (V9) | All-follow reference |
-|---|---:|---:|---:|---:|
-| Scored cases | 200 | 200 | 200 | 200 |
-| Followed | 103 (51.5%) | 104 (52.0%) | 4 (2.0%) | 200 (100%) |
-| Gross capital | $235.880933 | $220.498840 | $6.661739 | $402.458056 |
-| Realized P&L | +$26.897877 | +$3.353444 | +$0.311848 | +$29.171245 |
-| ROI | 11.4032% | 1.5208% | 4.6812% | 7.2483% |
-| Agent phase / task (s) | 19.5343 | 32.59 | 17.25¹ | — |
-| Input / output tokens | 6,636,131 / 64,530 | 17,563,007 / 285,784 | 11,786,503 / 87,215 | — |
-| Cached input | 4,537,766 | 13,165,223 | 1,382,784 | — |
-| Cache hit (weighted) | 68.3797% | 74.96% | 11.73% | — |
-| API-equivalent selected base cost | $0.28747916 | $0.71432263 | $1.09780724 | $0 |
+| Metric | Current Pi (native direct v5) | All-follow reference |
+|---|---:|---:|
+| Scored cases | 200 | 200 |
+| Followed | 103 (51.5%) | 200 (100%) |
+| Gross capital | $235.880933 | $402.458056 |
+| Realized P&L | +$26.897877 | +$29.171245 |
+| ROI | 11.4032% | 7.2483% |
+| Agent phase / task (s) | 19.5343 | — |
+| Input / output tokens | 6,636,131 / 64,530 | — |
+| Cached input | 4,537,766 | — |
+| Cache hit (weighted) | 68.3797% | — |
+| API-equivalent selected base cost | $0.28747916 | $0 |
 
-¹ V9 reports accepted decision latency, not the exact current native Agent phase. The historical [Harbor relay](native-local-luna-medium-seed42-200.md) and [V9 report](pi-agent-session+GPT-6-Luna-Medium/v9-paper-seed42-200/report.md) used earlier task and evidence interfaces. The new run uses realized P&L directly rather than the historical profit-sign objective. Results are descriptive across changed conditions, not an isolated prompt, transport or harness effect. Different peer-lane activity and provider/cache state may affect duration. The [all-follow reference](all-follow-paper-seed42-200.md) is deterministic on the same ordered 200-case roster, not a ranked model.
-
-## Paired replay versus the earlier relay run
-
-All 200 original sample IDs in both private ledgers matched in the same order. Independent replay of the canonical rows matched both reported aggregates and the deterministic reference. The following values use the same if-follow economics, not a new run:
-
-| Decision pattern | Cases | Gross capital if followed | Realized P&L if followed |
-|---|---:|---:|---:|
-| Both follow | 76 | $170.527455 | +$8.108544 |
-| Both skip | 69 | $116.605738 | +$7.028467 |
-| Current follows only | 27 | $65.353478 | +$18.789333 |
-| Earlier relay follows only | 28 | $49.971385 | −$4.755099 |
-
-Current P&L exceeds the earlier relay by $23.544433; both the new follow choices and the earlier-only losses avoided contribute. Compared with all-follow, current P&L is $2.273368 lower while committing $166.577123 less capital. This is a realized-paper-P&L comparison, not a claim of real investment suitability or causation.
+Compared with the [same-roster all-follow reference](all-follow-paper-seed42-200.md), current P&L is $2.273368 lower while committing $166.577123 less capital. The baseline is deterministic, not a ranked model.
 
 ## Execution, metering, and recovery
 

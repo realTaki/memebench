@@ -577,19 +577,13 @@ path.up, path.down { stroke: currentColor; }
   .series-legend ul { gap: .28rem; }
 }
 
-/* Modeling cohort switch: current 500 and old 200 never share a visual. */
-.progress .progress-cohort-switch { width: fit-content; gap:.125rem; padding:.2rem; margin:-.4rem 0 1rem; background:var(--faint); border:1px solid var(--rule); border-radius:.85rem; color:var(--quiet); font-size:.86rem; }
-#progress-zeroshot:checked ~ .progress-cohort-switch { display:none; }
-#modeling-500:checked ~ .progress-cohort-switch [for="modeling-500"], #modeling-200:checked ~ .progress-cohort-switch [for="modeling-200"] { background:var(--paper); color:var(--accent); font-weight:650; box-shadow:0 1px 4px #1d345824; }
-#modeling-500:focus-visible ~ .progress-cohort-switch [for="modeling-500"], #modeling-200:focus-visible ~ .progress-cohort-switch [for="modeling-200"] { outline:2px solid var(--accent); outline-offset:2px; }
-#modeling-500:checked ~ .progress-mode-content [data-progress-cohort="200"], #modeling-200:checked ~ .progress-mode-content [data-progress-cohort="500"] { display:none; }
+/* Modeling baseline styling. */
 #comparison .baseline-line[data-task^="Modeling"], #comparison .baseline-toggle[data-task^="Modeling"] { --baseline-ink:#95631d; }
 #comparison .baseline-line[data-task^="Modeling"] { stroke-dasharray:7 3; }
 #comparison .baseline-toggle[data-task^="Modeling"]::before { border-top-style:dashed; }
-#comparison .point[data-task="Modeling · 200 old"] :is(.dot, .interval) { opacity: .5; }
 
 
-/* Only mode and pending-data accommodations for the restored historical figures. */
+/* Mode and pending-data accommodations for the experiment figures. */
 .progress .waffle[data-pending] {color:var(--quiet);}
 .progress .waffle[data-pending] small {margin-top:0;}
 .progress .waffle[data-pending] svg {display:none;}

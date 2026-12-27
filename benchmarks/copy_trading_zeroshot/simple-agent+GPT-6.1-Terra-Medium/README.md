@@ -1,3 +1,3 @@
 # simple-agent+GPT-6.1-Terra-Medium
 
-Historical non-Harbor configuration. Existing results and provenance are retained in this directory. Its prior executable entry is archived in [Git at c7d3fc8](https://github.com/realTaki/memebench/tree/c7d3fc899e70eadd0dfff3911b4e5439c02be3d9/benchmarks/copy_trading_zeroshot/simple-agent+GPT-6.1-Terra-Medium); use each result’s own pinned execution revision for exact reproduction. A new comparison requires a qualified native Harbor model/Harness profile; this configuration is not a supported current live entry.
+Use the [canonical native Harbor entry](../../../tasks/_harbor/README.md) with the containing [profile](config.json). Start with `./run.sh --shared /path/to/shared-v1 --examples /path/to/examples-v1 --seed 42 --size 200 --paper-sample --dry-run`. The exact configured model and Harness use the current native ZeroShot200 protocol.

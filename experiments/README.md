@@ -16,14 +16,7 @@ independent question. Never pool their decisions, scores, or time budgets.
 | [Q3: Model comparison](Q3-model-comparison/) | Keep Simple, task prompts, full evidence and the cohort fixed; change the model. | Three profiles per task; Luna controls and Sol/Astra require exact native model receipts. |
 | [Q4: Repeatability](Q4-repeatability/) | Run the same frozen model, Harness and task three independent times; measure agreement and economic variation. | Six Luna combinations, three repetitions each: 9 ZeroShot/N200 and 9 Modeling/N500 groups; see separate repeatability manifest. |
 
-Historical reviewed `results.json` files remain their original non-Harbor V9
-evidence. Q2 has a separate reviewed [native-results.json](Q2-harness-comparison/native-results.json).
-The previous reviewed Modeling N200 reports and JSON are historical evidence;
-they cannot qualify any N500 arm, control or matched aggregate. Replace a
-current displayed arm only after its own complete verified N500 run, and
-publish new matched comparisons separately when all required N500 arms
-qualify. No numerical result from one execution protocol is silently
-relabelled as another. Query-specific logs, usage, decision ledgers and raw comparison
+Query-specific logs, usage, decision ledgers and raw comparison
 receipts stay in ignored local storage. Current entry options:
 `--task copy_trading_zeroshot|copy_trading_modeling --shared PATH --examples PATH --dry-run`
 (optional `--jobs-dir PATH`). ZeroShot remains the default. Add
@@ -73,6 +66,4 @@ ARM=PATH ...` to replay completed Modeling arms and paired contrasts, or
 model identity, exact history and evidence treatment, ordered row binding,
 canonical score, and all-follow reference are checked separately for each
 mode. Modeling incomplete/late runs do not receive an imputed score.
-The legacy full-matrix `--question modeling --modeling-job HARNESS=PATH`
-report is standalone only. Do not combine it with a ZeroShot experiment
-under a single `--examples` path: the task dataset releases differ.
+Do not combine Modeling with a ZeroShot experiment under one examples path: the task dataset releases differ.
