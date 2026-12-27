@@ -38,8 +38,9 @@ it may be explicitly reviewed as repetition 1; otherwise all 18 groups remain
 new. Earlier groups and ablation arms cannot be relabeled as Q4 repetitions.
 The pre-freeze audit at `fff17e4` established no automatic R1 reuse; this
 larger Modeling cohort does not alter the ZeroShot eligibility rules.
-No Q4 runs have started. Launch only after current core and Q1–Q3 finish
-and the actual execution inputs are frozen. Prioritize Modeling + Simple +
+Q4 launched after current core and Q1–Q3 completed and actual
+execution inputs were frozen. The verified individual Modeling R1 below
+is complete; no three-repetition aggregate is available yet. Prioritize Modeling + Simple +
 Luna first; never force follows or change prompts based on scores.
 
 The 500-question Modeling roster uses the same UTC cutoff
@@ -103,6 +104,23 @@ peer configuration, not a specific peer job ID or a time threshold. Record the
 actual overlap intervals; durations can naturally differ across repeats.
 The evidence covers other native jobs in the same shared coordinator, not
 unmeasured operating-system activity or unrelated services.
+
+## Current individual repetitions
+
+| Task | Harness | R1 | R2 | R3 |
+| --- | --- | --- | --- | --- |
+| ZeroShot 200 | Simple | Pending | Pending | Pending |
+| ZeroShot 200 | Pi | Pending | Pending | Pending |
+| ZeroShot 200 | Codex | Pending | Pending | Pending |
+| Modeling 500 | Simple | [156/500 follows, +$49.27](modeling-simple-r1.md) | Pending | Pending |
+| Modeling 500 | Pi | Pending | Pending | Pending |
+| Modeling 500 | Codex | Pending | Pending | Pending |
+
+Modeling 1/9, ZeroShot 0/9: complete individual receipts only. Modeling
+Simple R1 independently passes the exact official V2 replay and frozen
+identity check, 17.56% ROI on $280.50 capital, versus +$67.33 all-follow.
+Paired cross-task overlap requires both terminal receipts. Three-repetition
+agreement and variation remain pending; no core run or ablation is reused.
 
 ## Execution and receipt
 
