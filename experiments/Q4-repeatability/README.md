@@ -110,14 +110,16 @@ unmeasured operating-system activity or unrelated services.
 
 | Task | Harness | R1 | R2 | R3 |
 | --- | --- | --- | --- | --- |
-| ZeroShot 200 | Simple | [74/200 follows, +$12.17](zeroshot-simple-r1.md) | Pending | Pending |
+| ZeroShot 200 | Simple | [74/200 follows, +$12.17](zeroshot-simple-r1.md) | [Prospective R2](simple-provider-block-v1-results.md) | [Prospective R3](simple-provider-block-v1-results.md) |
 | ZeroShot 200 | Pi | [107/200 follows, +$0.45](zeroshot-pi-r1.md) | [105/200 follows, +$3.82](zeroshot-pi-r2.md) | [105/200 follows, +$11.14](zeroshot-pi-r3.md) |
 | ZeroShot 200 | Codex | [86/200 follows, +$19.57](zeroshot-codex-r1-replacement.md) | [89/200 follows, +$20.80](zeroshot-codex-r2-replacement.md) | [82/200 follows, +$10.44](zeroshot-codex-r3-replacement.md) |
-| Modeling 500 | Simple | [156/500 follows, +$49.27](modeling-simple-r1.md) | [0/500 follows, $0 (ROI N/A)](modeling-simple-r2.md) | Pending |
+| Modeling 500 | Simple | [156/500 follows, +$49.27](modeling-simple-r1.md) | [0/500 follows, $0 (ROI N/A)](modeling-simple-r2.md) | [Prospective R3](simple-provider-block-v1-results.md) |
 | Modeling 500 | Pi | [216/500 follows, +$17.28](modeling-pi-r1.md) | [2/500 follows, −$1.20](modeling-pi-r2.md) | [212/500 follows, +$24.38](modeling-pi-r3.md) |
 | Modeling 500 | Codex | [213/500 follows, +$72.98](modeling-codex-r1-replacement.md) | [298/500 follows, +$65.31](modeling-codex-r2-replacement.md) | [252/500 follows, +$82.53](modeling-codex-r3-replacement.md) |
 
-Modeling 8/9, ZeroShot 7/9: strict-qualified complete repetitions. Two other original Codex Modeling attempts have complete independently verified native scores but are not counted. Both Pi triplets verified. Both Simple
+**18 allocated Q4 slots completed: 15 strict original-policy + 3 separately verified prospective-policy.** The [prospective protocol](provider-block-v1-plan.md) and [verified Simple results](simple-provider-block-v1-results.md) remain separate from the original strict manifest and scores. New ZeroShot R2/R3: 83/200 follows, +$5.17, and 77/200, +$27.53; new Modeling R3: 1/500, −$0.97. All 900 answered, zero observed provider blocks. The two new ZeroShot repeats have 74% exact decision agreement and $11.18 two-observation descriptive population P&L SD. There is no pooled old/new Simple triplet, and one new Modeling result does not yield a repeatability estimate. All three native completions satisfy their prospectively frozen same-profile physical peer condition.
+
+Modeling 8/9, ZeroShot 7/9: **original-policy** strict-qualified complete repetitions. Two other original Codex Modeling attempts have complete independently verified native scores but are not counted. Both Pi triplets verified. Both Simple
 Modeling repeats and the fresh ZeroShot R1 independently pass their exact
 official V2/V1 replay and frozen identity gates. Modeling R1: 17.56% ROI
 on $280.50, +$49.27 P&L; R2: all 500 genuine skips, $0 capital/$0 P&L
