@@ -192,6 +192,10 @@ agreement 151/200 (75.5%), pair 80/86/85%; Modeling 229/500 (45.8%),
 pair 56.8/77.2/57.6%. All 229 Modeling unanimous decisions are skips.
 Exact canonical [ZeroShot JSON](pi-zero-triplet.json) and [Modeling JSON](pi-modeling-triplet.json).
 
+## Separate Terra solo extension
+
+[Terra Medium × Simple Modeling500 solo repeatability](terra-simple-modeling-solo-results.md) is a separately preregistered three-repeat cohort with the prospective persistent STOP policy. R1 independently verified all 500 cases, 349 follows (69.8%), +$83.34 net (10.55% ROI). R2 is running independently; R3 pending. No repeatability estimate until more verified same-policy solo repetitions. The original 15 strict + 3 prospective Luna Q4 slots remain unchanged.
+
 ## Execution and receipt
 
 Reuse the existing `benchmarks/<task>/<model+Harness>/` profile and its canonical

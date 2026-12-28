@@ -37,6 +37,7 @@
       <a href="#q2">Q2 · Harness</a>
       <a href="#q3">Q3 · Model</a>
       <a href="#q4">Q4 · Repeatability</a>
+      <a href="#terra-solo" data-progress-task="Modeling">Terra · Solo repeats</a>
       <a href="#scoring">Scoring</a>
     </nav>
     <section id="core">
@@ -291,6 +292,21 @@
       <p class="note research-source"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q4-repeatability/README.md">Protocol</a></p>
       </div>
       <p class="note">Original-policy and prospective-policy figures are separate; the new Simple outcomes are not pooled with old repeats. A timeout or a verified provider block is a measured no-trade outcome, not an intentional skip. The report records actual overlap and separate native policy receipts.</p>
+    </section>
+    <section id="terra-solo" data-progress-task="Modeling">
+      <div class="scope"><b>Separate follow-up · Terra solo</b><span>Modeling 500 · 1/3 verified</span></div>
+      <h2>Does Terra repeat its Modeling behavior?</h2>
+      <p>Terra Medium · Simple · three independent solo sessions. Same V2 seed-42 roster and prospective persistent outcome policy; distinct from Luna Q4.</p>
+      <table data-original-plot="q4" data-count="500" class="dense">
+        <caption>Modeling 500 · Terra solo · independent repetitions</caption>
+        <thead><tr><th scope="col">Repeat</th><th scope="col">Followed</th><th scope="col">Invested</th><th scope="col">P&amp;L</th><th scope="col">ROI</th></tr></thead>
+        <tbody>
+          <tr data-task="Modeling" data-arm="r1" data-status="complete"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q4-repeatability/terra-simple-modeling-solo-results.md">R1</a></th><td>349 (69.8%)</td><td>$789.91</td><td class="up">+$83.34</td><td class="up">+10.55%</td></tr>
+          <tr data-task="Modeling" data-arm="r2" data-status="pending"><th scope="row">R2</th><td colspan="4">Running · unscored</td></tr>
+          <tr data-task="Modeling" data-arm="r3" data-status="pending"><th scope="row">R3</th><td colspan="4">Pending</td></tr>
+        </tbody>
+      </table>
+      <p class="note">All-follow reference +$67.33 · R1 500 answered · 0 provider blocks · 1 native compaction · <a href="https://github.com/realTaki/memebench/blob/main/experiments/Q4-repeatability/terra-simple-modeling-solo-results.md">Verified result and protocol</a></p>
     </section>
     <details id="methods">
       <summary>Shared settings, uncertainty and reproduction</summary>

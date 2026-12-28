@@ -1,0 +1,243 @@
+{
+  "cohort": "Separate prospective Terra Medium Simple Modeling500 solo condition",
+  "frozen_condition_sha256": "752268a214bcdf95ae56f68c376c7cd8821cb7a40ff26183c31706ed8f4619f7",
+  "harness": "simple-agent",
+  "model": "gpt-6.1-terra",
+  "numbered_task_release": "V2",
+  "original_q4_counts_unchanged": {
+    "original_strict": 15,
+    "prospective_luna": 3
+  },
+  "peer_load_policy": {
+    "mode": "solo"
+  },
+  "reasoning_effort": "medium",
+  "registered_repeats": 3,
+  "remaining_repeats": {
+    "R2": {
+      "actual_plan_sha256": "2dce5a810f27b50e717f690311b09229177276fc72524009dd2b7f0767f2fedf",
+      "native_job": "copy_trading_modeling-f1790d526882",
+      "prelaunch_gate_sha256": "4ff43cbeedcb85ad66b0be8caddefd9c40f579cd39b52610e81cef6b656e59bb",
+      "source_commit": "b5770b4fe37246c13545be6aab7f6a943f71bbed",
+      "status": "running_at_publication; unscored until native terminal independent verification"
+    },
+    "R3": {
+      "status": "pending independent qualification"
+    }
+  },
+  "repeat_variance": null,
+  "runs": {
+    "R1": {
+      "actual_execution": {
+        "actual_benchmark_peer_count": 0,
+        "finished_at": "2026-12-28T15:30:09.466619+00:00",
+        "fresh_agent_container_count": 1,
+        "fresh_logical_mcp_session_count": 1,
+        "fresh_physical_mcp_count": 1,
+        "native_complete_exit": 0,
+        "started_at": "2026-12-28T12:36:52.906419+00:00"
+      },
+      "actual_peer_overlap": [],
+      "after20_follow": 14,
+      "all_follow": {
+        "follow_rate_pct": 100.0,
+        "followed_cases": 500,
+        "gross_buy_usd": 1054.7161855088777,
+        "realized_pnl_usd": 67.33285591864579,
+        "return_pct": 6.383978632712377,
+        "scored_cases": 500
+      },
+      "analysis_source_sha256": "b0dcf394d2edf5e48ac98b06d0c55d8808fdd86c946c64e7dab501c68dd6b84e",
+      "artifact_hashes": {
+        "batch-plan.json": "121af8c599ab89512244609cfe65c4dc6d9e07ee071bba035f9273c74a570ea4",
+        "batch-result.json": "25d3205632dda06b07643115e590f4645a192563daf927cfc9b328951a02961f",
+        "native-job-input.json": "029d7d7166144838d6ceb5403edf4e95e91775784d40d247239e6bff6f578ee8",
+        "private/agent-telemetry/provider.jsonl": "a49d5582f04d57d86a3c3f1baa6a2c6d7b632e5e3393a8dbaa2b33f091172277",
+        "private/mcp-evidence/accepted-times.jsonl": "e56f1030b89938032055f91a7d88b7e9d9236ea2d1ff822527b936e3878922e0",
+        "private/mcp-evidence/ledger/decisions.jsonl": "3fe9e7104256b4df3bbf6ccb46fa3e92f9dbf6f13a2f3220e4da7c5d145e5be7",
+        "private/mcp-evidence/result.json": "0d23df14596a368908e3219140be467c85a0878ae47933c546c88e3e3bc38e24",
+        "private/retention.json": "20443778253aaadbef98c771bd9117ac77ddd7b87bf3354c7fa00b6ce8aed753",
+        "private/roster/roster.json": "c2ee8e08fc330b8bde4310bc445d7813f09f5df1cf9cf1d91403f45417f8461b",
+        "private/session.jsonl": "dfcc5428ef6f6db8cf1dbb03e3cfda3d385c0702e53d5eaf170484c73187f495",
+        "resources.json": "ae894602c19153760ccdd0b98b7fd58f9a9ee1a91c3bedea544164415595ca0c",
+        "result.json": "7caedb1622206ae11e0a4b68f4fc29d72d040c21e16cca57d4841ee9882ed839"
+      },
+      "before20_follow": 14,
+      "compaction_boundary_ordinal": 405,
+      "context_compaction": [
+        {
+          "after_estimated_tokens": 34187,
+          "before_estimated_tokens": 484114,
+          "event": "context.compaction",
+          "previous_measured_tokens": 483047,
+          "removed_items": 3208,
+          "reserve_tokens": 16384,
+          "retained_items": 40,
+          "status": "completed",
+          "summary_usage": {
+            "cache_write_12h_tokens": 0,
+            "cache_write_30m_tokens": 0,
+            "cache_write_tokens": 0,
+            "cached_input": 0,
+            "input": 477656,
+            "output": 662,
+            "reasoning": 0,
+            "total": 478318
+          },
+          "summary_wall_ms": 20299,
+          "window_tokens": 500000
+        }
+      ],
+      "context_resumed_input": [
+        8783
+      ],
+      "coord_status_sha256": "a224b97a6ec32c722b4b19ae167971da6c2e1882acbfdfd2d8e5de742c81d90e",
+      "frozen_condition_sha256": "752268a214bcdf95ae56f68c376c7cd8821cb7a40ff26183c31706ed8f4619f7",
+      "identity": {
+        "agent_image_id": "sha256:73c8809373aefbe734f1bb125da8442bce8ef6ee45a1d96fc94c9070ed0d33a0",
+        "configuration": "benchmarks/copy_trading_modeling/simple-agent+GPT-6.1-Terra-Medium/config.json",
+        "dataset": {
+          "ref": "takiwang/memebench",
+          "task": {
+            "ref": "takiwang/memebench-copytrading-task",
+            "version": 2
+          },
+          "version": 1
+        },
+        "evaluation_protocol": "local-query-artifact-native-direct-pnl-v6-modeling-dynamic-t",
+        "evidence_projection": "full",
+        "evidence_projection_sha256": "b46cc649edc8e5d21759d9ed5b026533d7d751c0a443152a16cecd1ac634d0c9",
+        "execution_topology": "two-agents-shared-mcp",
+        "history_pagination_policy": "asof-time-ordered-keyset-v1",
+        "history_policy": "progressive-asof-current-signal-v1",
+        "mcp_image_id": "sha256:cce82614553456c87ed24327f1ad3c03d814a66639bf89d223b86596b3becd2b",
+        "mcp_image_source_sha256": "44c6704f79032198150943fca2ba8641fb8ae745ffbb98a883015ec77ddebc94",
+        "mcp_service_source_sha256": null,
+        "mcp_source_sha256": "44c6704f79032198150943fca2ba8641fb8ae745ffbb98a883015ec77ddebc94",
+        "network_policy": "native-provider-ipv4-https-and-mcp",
+        "ordered_identity_sha256": "838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5",
+        "paper_sample": true,
+        "profile_sha256": "c6ab4099efaa3281fef326c02380b0442ab9e8b58ec47c1dcbb94e95136bbd0d",
+        "provider_block_policy": "explicit-provider-block-v1-stop-persistent",
+        "resource_condition": {
+          "architecture": "aarch64",
+          "available_logical_cpus": 4,
+          "concurrent_agent_ceiling": 2,
+          "cpu_model": "Neoverse-N1",
+          "mcp_cpu_ceiling_shared": true,
+          "parallel_trials": 1,
+          "shared_mcp": true,
+          "swap_total_bytes": 0
+        },
+        "roster_origin": "mcp-server",
+        "seed": 42,
+        "signal_identity_policy": "launch-tx-initial-metadata-before-signal-v1",
+        "signal_metadata_proof_sha256": "4f367588460616b7f276da68ecbbdaa1fe8e46c8b282a2bd050093b1d97d7699",
+        "size": 500,
+        "source_sha256": "44c6704f79032198150943fca2ba8641fb8ae745ffbb98a883015ec77ddebc94",
+        "task_instruction_sha256": "267b6ba7667fe6e4fbcba33d0fca3e0c63c7afd3033683e027bacdfc1672f4f8"
+      },
+      "independent_review_receipt_sha256": "7d7241f747e47c332904334140fb570f329cb1a2a2d2ca1dcb55b1537ab1abcf",
+      "job": "copy_trading_modeling-3fe05cc6aa3e",
+      "meter": {
+        "cached_input_tokens": 418402410,
+        "input_tokens": 419489530,
+        "output_tokens": 70751
+      },
+      "metrics": {
+        "follow_rate_pct": 69.8,
+        "followed_cases": 349,
+        "gross_buy_usd": 789.9074064243059,
+        "realized_pnl_usd": 83.34269881635564,
+        "return_pct": 10.550945356193731,
+        "scored_cases": 500
+      },
+      "native_http": {
+        "200": 1996
+      },
+      "native_meter_receipt": {
+        "cache_hit_responses": 1993,
+        "cache_metered_input_tokens": 419489530,
+        "cache_metered_responses": 1996,
+        "cache_missing_responses": 0,
+        "cache_request_hit_rate": 0.998496993987976,
+        "cache_token_hit_rate": 0.9974084692888521,
+        "cached_input_tokens": 418402410,
+        "context_compactions_completed": 1,
+        "context_compactions_failed": 0,
+        "context_resumed_input_tokens": [
+          8783
+        ],
+        "context_summary_input_tokens_reported": 477656,
+        "context_summary_output_tokens_reported": 662,
+        "context_summary_terminal_responses": 1,
+        "context_summary_usage_missing": 0,
+        "context_summary_wall_ms": 20299,
+        "http_requests": 1996,
+        "http_status_counts": {
+          "200": 1996
+        },
+        "incomplete_responses": 0,
+        "input_tokens_reported": 419489530,
+        "missing_terminal_responses": 0,
+        "models": [
+          "gpt-6.1-terra"
+        ],
+        "output_tokens_reported": 70751,
+        "successful_http_without_terminal": 0,
+        "terminal_responses": 1996
+      },
+      "native_returned": {
+        "gpt-6.1-terra": 1996
+      },
+      "native_score_source_sha256": "628b706c723afe80e67a7761686fe66a24db56382181a45514ca940c96e8c802",
+      "provider_block_policy": "explicit-provider-block-v1-stop-persistent",
+      "provider_blocked_count": 0,
+      "repeat": 1,
+      "schema": "memebench-terra-simple-modeling500-solo-r1-independent-v1",
+      "source_commit": "d1c81d81c03382a2649911bef0ec589f62c11345",
+      "time": {
+        "fit_plus_live_seconds": 10379.128612738,
+        "fit_seconds": 21.891998657,
+        "live_seconds": 10357.236614081,
+        "scored_cases": 500,
+        "time_per_task_seconds": 20.758257225476,
+        "time_scope": "Actual evaluator fit start through live final submission; excludes setup/verifier."
+      },
+      "verified_at_utc": "2026-12-28T15:31:03.213136+00:00",
+      "verified_frozen_keys": [
+        "agent_image_id",
+        "configuration",
+        "dataset",
+        "evaluation_protocol",
+        "evidence_projection",
+        "evidence_projection_sha256",
+        "execution_topology",
+        "history_pagination_policy",
+        "history_policy",
+        "mcp_image_id",
+        "mcp_image_source_sha256",
+        "mcp_service_source_sha256",
+        "mcp_source_sha256",
+        "network_policy",
+        "ordered_identity_sha256",
+        "paper_sample",
+        "profile_sha256",
+        "provider_block_policy",
+        "resource_condition",
+        "roster_origin",
+        "seed",
+        "signal_identity_policy",
+        "signal_metadata_proof_sha256",
+        "size",
+        "source_sha256",
+        "task_instruction_sha256"
+      ]
+    }
+  },
+  "schema": "memebench-terra-simple-modeling500-solo-repeatability-v1",
+  "scope": "Independent fresh solo M500 repetitions under the same prospective persistent STOP policy. Not part of the original Luna Q4 18 slots. No partial score or three-repeat estimate. Actual metered native usage is not subscription billing. Only aggregate and proof digests are public.",
+  "seed": 42,
+  "size": 500,
+  "verified_repeats": 1
+}
