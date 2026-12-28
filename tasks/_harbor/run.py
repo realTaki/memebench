@@ -508,7 +508,7 @@ agent_source=(ORIGINAL_SOURCE if historical_recovery else
               codex_completion_recovery["canonical_repair_source"] if codex_completion_recovery else commit)
 def participant_archive_inputs(source):
     selected = tracked_at(source,[
-    "tasks/copy_trading_zeroshot","tasks/copy_trading_modeling/agent","tasks/_harbor/participant.py","tasks/_harbor/outcome.py","tasks/_harbor/session-log.mjs","tasks/_harbor/session_log.py","tasks/input_releases.py",
+    "tasks/copy_trading_zeroshot","tasks/copy_trading_modeling/agent","tasks/_harbor/participant.py","tasks/_harbor/outcome.py","tasks/_harbor/provider-block.mjs","tasks/_harbor/provider_block.py","tasks/_harbor/session-log.mjs","tasks/_harbor/session_log.py","tasks/input_releases.py",
     "benchmarks/copy_trading_zeroshot/_shared",
     "benchmarks/copy_trading_zeroshot/simple-agent+GPT-6-Luna-Medium",
     "benchmarks/copy_trading_zeroshot/simple-agent+GPT-6.2-Sol-Medium/config.json",
