@@ -13,7 +13,7 @@ from tasks._harbor.native_profile import native_supported,expected_auth_mode
 _MODELING_REASONS = {
     "mcp_transport_closed","mcp_transport_error","evaluator_status_error","invalid_evaluator_status",
     "invalid_task_instruction","invalid_modeling_inventory","evaluator_size_mismatch","evaluator_incomplete",
-    "provider_terminal_failure","provider_catalog_missing","native_pi_oauth_missing","sdk_turn_failed",
+    "provider_terminal_failure","provider_blocked","provider_catalog_missing","native_pi_oauth_missing","sdk_turn_failed",
     "pi_turn_failed","unexpected_provider_endpoint","native_harness_error",
 }
 _MODELING_STAGES = {
@@ -166,7 +166,7 @@ class LunaHarness(BaseAgent):
             (self.logs_dir/"diagnostic.txt").write_text(((result.stderr or "")+"\n"+(result.stdout or ""))[-2000:])
             raise RuntimeError("Existing harness stopped; see private diagnostic")
         receipt=json.loads(result.stdout)
-        if receipt.get("status","answered")=="answered":self.verify_consumed_instruction(receipt)
+        if receipt.get("status","answered")=="answered" or receipt.get("reason")=="provider_blocked":self.verify_consumed_instruction(receipt)
         (self.logs_dir/"inference.json").write_text(json.dumps(receipt))
         usage=receipt["usage"]
         context.n_input_tokens=usage.get("input_tokens")

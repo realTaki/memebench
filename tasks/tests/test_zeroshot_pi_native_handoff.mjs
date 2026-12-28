@@ -22,6 +22,7 @@ const dataModule=source=>'data:text/javascript,'+encodeURIComponent(source);
 
 if(process.env.MEMEBENCH_PI_HANDOFF_CHILD==='1'){
   const dir=process.env.MEMEBENCH_PI_HANDOFF_SCRATCH;
+  const blocked=process.env.MEMEBENCH_PI_BLOCK_FIXTURE==='1';
   globalThis.fetch=()=>{throw Error('Network forbidden in offline fixture');};
   const fixture=globalThis[F]={
     runtime(){return {
@@ -36,6 +37,7 @@ if(process.env.MEMEBENCH_PI_HANDOFF_CHILD==='1'){
         if(first.includes('Parent fixture')||first==='Parent context checkpoint')assert.equal(wire.text.format.name,'memebench_decision');
         else assert.equal(wire.text,undefined);
         await opts.onResponse({status:200,headers:{}},m);
+        if(blocked){await opts.onProviderStreamEvent({type:'error',error:{code:'invalid_request_error',message:'Request blocked.'}},m);return;}
         await opts.onProviderStreamEvent({type:'response.completed',response:{model:m.id,status:'completed',
           usage:{input_tokens:12,output_tokens:3,input_tokens_details:{cached_tokens:2}}}},m);
       }
@@ -47,6 +49,12 @@ if(process.env.MEMEBENCH_PI_HANDOFF_CHILD==='1'){
           assert.equal(opts.expandPromptTemplates,false);
           const turn=async value=>options.modelRuntime.streamSimple(options.model,{messages:[{role:'user',content:[{type:'text',text:value}]}]},{});
           await turn(text);
+          if(blocked){
+            // Test the production adapter stop latch before an invented new
+            // fixture call could dispatch. No real provider or blocked replay.
+            await assert.rejects(async()=>turn('synthetic unavailable next call'),/provider_blocked/);
+            s.messages.push({role:'assistant',stopReason:'error',content:[]});return;
+          }
           if(isParent){
             // Two concurrent consultations of the SAME role each own their
             // own native session and independent request index.
@@ -118,5 +126,18 @@ if(process.env.MEMEBENCH_PI_HANDOFF_CHILD==='1'){
     const terms=events.filter(x=>x.event==='response.completed');assert.equal(terms.length,6);
     assert.ok(terms.every(x=>x.model===model));assert.equal(new Set(terms.map(x=>x.request)).size,6);
     console.log('PASS production ZeroShot Pi: exact first handoff, subsequent native turn, two independent same-role sessions, six actual mock stream receipts, one final Boolean; zero network');
+    const blockedDir=join(dir,'blocked');mkdirSync(blockedDir);mkdirSync(join(blockedDir,'session-files'));
+    writeFileSync(join(blockedDir,'session.jsonl'),'');const blockedMeter=join(blockedDir,'provider.jsonl');
+    const stopped=spawnSync(process.execPath,['--import',fileURLToPath(import.meta.url),fileURLToPath(adapter)],{
+      input:JSON.stringify({model,effort:'medium',harness:'pi-agent-session',mcp_config:join(blockedDir,'mcp.json'),
+        task_instruction:instruction,task_instruction_sha256:sha(instruction),case_timeout_seconds:10}),encoding:'utf8',timeout:15000,
+      env:{PATH:process.env.PATH,HOME:blockedDir,MEMEBENCH_PI_HANDOFF_CHILD:'1',MEMEBENCH_PI_HANDOFF_SCRATCH:blockedDir,
+        MEMEBENCH_PI_BLOCK_FIXTURE:'1',MEMEBENCH_PROVIDER_METER:blockedMeter,MEMEBENCH_PI_AUTH_MODE:'oauth'}});
+    assert.ifError(stopped.error);assert.equal(stopped.status,0,stopped.stderr);
+    const blockAnswer=JSON.parse(stopped.stdout);assert.equal(blockAnswer.reason,'provider_blocked');assert.equal(blockAnswer.follow,null);
+    assert.equal(blockAnswer.task_instruction_sha256,sha(instruction));assert.equal(blockAnswer.usage.requests,1);assert.equal(blockAnswer.usage.metered_requests,0);
+    const blockEvents=readFileSync(blockedMeter,'utf8').trim().split('\n').map(JSON.parse);
+    assert.equal(blockEvents.length,2);assert.equal(blockEvents[1].provider_block.message,'Request blocked.');
+    console.log('PASS production Pi exact block one native callback, no subsequent request, bound prompt and no Boolean');
   }finally{rmSync(dir,{recursive:true,force:true});}
 }

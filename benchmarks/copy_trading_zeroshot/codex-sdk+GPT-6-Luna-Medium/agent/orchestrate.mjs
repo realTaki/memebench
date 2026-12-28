@@ -1,3 +1,4 @@
+import {sdkBlock} from '../../../../tasks/_harbor/provider-block.mjs';
 import {commandAudit} from './local-trace.mjs';
 import {PARENT_OUTPUT_SCHEMA, parseParentDecision} from '../../../../tasks/copy_trading_zeroshot/runtime/decision.mjs';
 import assert from 'node:assert/strict';
@@ -17,12 +18,12 @@ const codeOf=(e,fallback)=>e instanceof Fault?e.code:fallback;
 // disposable adapter; no exception messages, model text or hidden reasoning.
 const harborFaults=new Set(['missing_final_frame','invalid_final_output','missing_specialist_analysis',
   'forbidden_web_search','unexpected_parent_route','cross_role_tool','sdk_turn_init_failed','sdk_turn_failed',
-  'sdk_event_stream_failed','missing_turn_completion','missing_turn_meter','specialist_launch_failed',
+  'provider_blocked','sdk_event_stream_failed','missing_turn_completion','missing_turn_meter','specialist_launch_failed',
   'specialist_turn_invalid','specialist_unavailable','canonical_mcp_preflight_failed','parent_launch_failed',
   'incomplete_parent_dependencies','orchestrator_validation_failed','case_deadline','task_instruction_mismatch']);
 export function harborFaultReceipt(error,usage,auth){
   return {status:'error',follow:null,reason:harborFaults.has(error?.code)?error.code:'codex_unclassified_fault',
-    usage,auth,auth_mode:auth.mode};
+    usage,auth,auth_mode:auth.mode,...(error?.code==='provider_blocked'&&/^[a-f0-9]{64}$/.test(error.task_instruction_sha256??'')?{task_instruction_sha256:error.task_instruction_sha256}:{})};
 }
 
 const gateScript=fileURLToPath(new URL('./mcp_gate.py',import.meta.url));
@@ -43,7 +44,7 @@ export function emptyNativeDiscovery(item) {
   const block=r.content[0];
   return block?.type==='text'&&Object.keys(block).length===2&&block.text===JSON.stringify({[key]:[]});
 }
-async function turn(thread,prompt,role,caseSignal,record,onNative,trace,checkDeadline=()=>{},onCompleted=()=>{},outputSchema=undefined,nativeTrace=undefined,cwd=undefined,sessionLog=undefined){
+async function turn(thread,prompt,role,caseSignal,record,onNative,trace,checkDeadline=()=>{},onCompleted=()=>{},outputSchema=undefined,nativeTrace=undefined,cwd=undefined,sessionLog=undefined,onBlocked=()=>{}){
   // SDK iteration may close its child before the case-level cleanup runs.
   // Detach a finished turn so a later case abort cannot reach that stale child
   // after the SDK has removed its error listeners. Active turns still receive
@@ -69,7 +70,7 @@ async function turn(thread,prompt,role,caseSignal,record,onNative,trace,checkDea
   record({role,state:'turn_requested'});
   try{for await(const e of events){
     nativeTrace?.sdk(role,e,cwd);sessionLog?.sdk(e,sessionAgent);
-    if(e.type==='turn.failed')throw new Fault('sdk_turn_failed');
+    if(e.type==='turn.failed'){if(sdkBlock(e)){onBlocked();throw new Fault('provider_blocked');}throw new Fault('sdk_turn_failed');}
     if(e.type==='error'){record({role,state:'sdk_diagnostic',reason:'sdk_error_event'});continue;}
     if(e.type==='item.completed'&&e.item.type==='error'){record({role,state:'sdk_diagnostic',reason:'sdk_error_item'});continue;}
     if(e.type==='turn.completed'){
@@ -144,7 +145,8 @@ export async function orchestrate({inventory,binding,work,socket,receiptJournal,
   const checkDeadline=()=>{const observed=nowNs();if(observed>=deadlineAt&&!ac.signal.aborted)ac.abort(Error('case deadline'));ac.signal.throwIfAborted();return observed;};
   const fd=openSync(receiptJournal,'ax',0o600);
   const record=x=>{writeSync(fd,JSON.stringify({...row,...x})+'\n');fsyncSync(fd);};
-  let requested=0,metered=0,done=false,failure,brokerFailure,parentCompletedNs,parentReady=false;
+  let requested=0,metered=0,done=false,failure,brokerFailure,parentCompletedNs,parentReady=false,providerBlocked=false,consumedHash;
+  const markBlocked=()=>{providerBlocked=true;};
   const batches=new Set(), reports=[];
   const tally=(x)=>{requested+=Number(x.state==='turn_requested');metered+=Number(x.state==='turn_metered');record(x);};
   const clients=new Set();
@@ -160,7 +162,7 @@ export async function orchestrate({inventory,binding,work,socket,receiptJournal,
       const validTasks=Array.isArray(selected)&&selected.length&&selected.every(
         t=>t&&typeof t==='object'&&!Array.isArray(t)&&roles.includes(t.role)&&typeof t.prompt==='string'&&t.prompt.trim().length>0
       );
-      if(!validTasks||ac.signal.aborted||parentCompletedNs!==undefined){
+      if(!validTasks||providerBlocked||ac.signal.aborted||parentCompletedNs!==undefined){
         record({state:'parent_broker_reject',reason:'invalid_delegate'});sock.end();return;
       }
       record({state:'parent_broker_dispatch'});
@@ -171,7 +173,7 @@ export async function orchestrate({inventory,binding,work,socket,receiptJournal,
           let thread,roleCwd;
           try{roleCwd=await mkdtemp(join(work,specialist+'-'));thread=await launchRole(specialist,spec,threadOptions(treatment,roleCwd),ac.signal);}
           catch{record({role:specialist,state:'specialist_fault',reason:'specialist_launch_failed'});throw new Fault('specialist_launch_failed');}
-          try{return await turn(thread,specialistPrompt(h,task.prompt),specialist,ac.signal,tally,onNative,trace,checkDeadline,undefined,undefined,nativeTrace,roleCwd,sessionLog);}
+          try{check(!providerBlocked,'provider_blocked');return await turn(thread,specialistPrompt(h,task.prompt),specialist,ac.signal,tally,onNative,trace,checkDeadline,undefined,undefined,nativeTrace,roleCwd,sessionLog,markBlocked);}
           catch(e){record({role:specialist,state:'specialist_fault',reason:codeOf(e,'specialist_turn_invalid')});throw e;}
         }));
       batches.add(batch);
@@ -211,7 +213,7 @@ export async function orchestrate({inventory,binding,work,socket,receiptJournal,
     if(preflight){try{inventory=await preflight(ac.signal);}catch{throw new Fault('canonical_mcp_preflight_failed');}}
     validateInventory(inventory,binding);
     const prompt=parentPrompt(inventory,taskInstruction,taskInstructionSha256,caseTimeoutSeconds);
-    const consumedHash=taskInstruction===undefined?undefined:createHash('sha256').update(prompt.slice(0,taskInstruction.length),'utf8').digest('hex');
+    consumedHash=taskInstruction===undefined?undefined:createHash('sha256').update(prompt.slice(0,taskInstruction.length),'utf8').digest('hex');
     await mkdir(join(work,'parent'),{mode:0o700});
     ac.signal.throwIfAborted();
     await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(socket,resolve);});
@@ -233,7 +235,7 @@ export async function orchestrate({inventory,binding,work,socket,receiptJournal,
       }else{
         record({state:'parent_dependencies_draining',pending_batches:batches.size});
       }
-    },parentSchema,nativeTrace,join(work,'parent'),sessionLog);
+    },parentSchema,nativeTrace,join(work,'parent'),sessionLog,markBlocked);
     if(!parentReady){
       // The original case alarm remains in force during the drain. The
       // broker's own completion handler records faults and removes batches.
@@ -245,7 +247,8 @@ export async function orchestrate({inventory,binding,work,socket,receiptJournal,
     done=true;
     record({state:'answered',prediction:result.prediction,roles:reports.map(({role})=>role),wall_ms:Math.round(performance.now()-started)});
     return {...result,model_calls:requested,meter_complete:true,...(consumedHash?{task_instruction_sha256:consumedHash}:{})};
-  }catch(e){failure=brokerFailure??codeOf(e,'orchestrator_validation_failed');throw new Fault(failure);}
+  }catch(e){failure=brokerFailure??(providerBlocked?'provider_blocked':codeOf(e,'orchestrator_validation_failed'));
+    const fault=new Fault(failure);if(failure==='provider_blocked'&&consumedHash)fault.task_instruction_sha256=consumedHash;throw fault;}
   finally{
     const deadline=ac.signal.aborted;ac.abort();clearTimeout(alarm);
     for(const sock of clients)sock.destroy();

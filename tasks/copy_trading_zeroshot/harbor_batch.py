@@ -120,6 +120,8 @@ def reconcile_trial(trial, record, *, timeout, expected, synthetic, participant_
         raise ValueError("Unresolved trial infrastructure/agent failure: " + str(exc))
     cutoff = min(finish, start + timedelta(seconds=timeout))
     answered = record["status"] == "submitted"
+    if participant_no_answer and participant_no_answer.get("reason")=="provider_blocked" and (answered or exc is not None or record.get("follow") is not None or record.get("submitted_at") is not None):
+        raise ValueError("Provider blocked outcome conflicts with native decision or execution failure")
     submitted_at = _instant(record["submitted_at"]) if answered else None
     timely = answered and start <= submitted_at < cutoff
     if timely and type(record["follow"]) is bool:
@@ -139,6 +141,8 @@ def reconcile_trial(trial, record, *, timeout, expected, synthetic, participant_
          "seconds": (submitted_at-start).total_seconds() if timely else (finish-start).total_seconds() if status=="no_answer" else timeout}
     if status=="no_answer":
         row.update(no_answer_reason=participant_no_answer["reason"],legacy_uncertain=reviewed_legacy)
+        if participant_no_answer["reason"]=="provider_blocked":
+            row["provider_block"]=participant_no_answer["provider_block"]
     return row
 
 
@@ -213,11 +217,20 @@ def prior_jobs(job):
     return chain
 
 
-def participant_receipt(directory, expected_auth_mode="subscription_oauth"):
+def participant_receipt(directory, expected_auth_mode="subscription_oauth", *, harness=None, model=None, block_policy=None):
     path=directory/"agent/inference.json"
     if not path.is_file():return None
     data=json.loads(path.read_text())
     from tasks._harbor.outcome import receipt_is_no_answer
+    if data.get("reason")=="provider_blocked":
+        from tasks._harbor.provider_block import POLICY,verify_meter
+        if block_policy!=POLICY or not receipt_is_no_answer(data,expected_auth_mode):
+            raise ValueError("Provider block requires the prospective pinned outcome policy")
+        proof=verify_meter(directory/"artifacts/evidence/provider.jsonl",harness,model)
+        prompt=json.loads((directory/"agent/task-instruction.json").read_text())
+        if (not isinstance(data.get("task_instruction_sha256"),str) or data["task_instruction_sha256"]!=prompt.get("task_instruction_sha256")
+                or data.get("harness")!=harness or data.get("provider_block")!=proof):
+            raise ValueError("Provider blocked receipt differs from native evidence")
     return data if receipt_is_no_answer(data,expected_auth_mode) else None
 
 
@@ -598,7 +611,7 @@ def read_verified_prior(jobs, roster, entry, *, current_commit):
                 meter=directory/"artifacts/evidence/provider.jsonl"
                 observed=[json.loads(line) for line in meter.read_text().splitlines()]
                 historical=reviewed_legacy_no_answer(job,directory,result,record,observed)
-                noanswer=historical or participant_receipt(directory,expected_auth_mode)
+                noanswer=historical or participant_receipt(directory,expected_auth_mode,harness=cfg["harness"],model=cfg["model"],block_policy=plan.get("provider_block_policy"))
                 row=reconcile_trial(result,record,timeout=SECONDS,expected=expected[i],synthetic=False,
                                     participant_no_answer=noanswer,reviewed_legacy=bool(historical),expected_auth_mode=expected_auth_mode)
                 if plan.get("evaluation_protocol") in ("local-query-artifact-native-direct-pnl-v4","local-query-artifact-native-direct-pnl-v5"):
@@ -616,14 +629,14 @@ def read_verified_prior(jobs, roster, entry, *, current_commit):
                 if not historical and (reward is None or reward.get("scored_cases")!=int(record["status"]=="submitted")):
                     raise ValueError("Prior native verifier missing")
                 returned={r.get("model") for r in observed if r.get("event") in ("response.completed","response.done","response.incomplete")}
-                if row["status"]=="answered" or (row["status"]=="no_answer" and row.get("no_answer_reason")!="adapter_timeout"):
+                if row["status"]=="answered" or (row["status"]=="no_answer" and row.get("no_answer_reason") not in ("adapter_timeout","provider_blocked")):
                     if plan.get("evaluation_protocol") in ("local-query-artifact-native-direct-v3","local-query-artifact-native-direct-pnl-v4","local-query-artifact-native-direct-pnl-v5"):
                         from tasks._harbor.meter import summarize,identity_evidence
                         identity_evidence(summarize([meter]),cfg["harness"],cfg["model"])
                     elif not returned or not all(isinstance(m,str) and (m=="gpt-6-luna" or m.startswith("gpt-6-luna-20")) for m in returned):
                         raise ValueError("Prior provider identity absent or mismatched")
             except (OSError,ValueError,KeyError,TypeError):
-                if (record.get("status")=="submitted" or participant_receipt(directory,expected_auth_mode) or
+                if (record.get("status")=="submitted" or participant_receipt(directory,expected_auth_mode,harness=cfg["harness"],model=cfg["model"],block_policy=plan.get("provider_block_policy")) or
                     (job/"private/reviewed-no-answer.json").exists() and i in
                     {r["item"] for r in json.loads((job/"private/reviewed-no-answer.json").read_text()).get("reviewed",[])}):
                     raise ValueError(f"Prior ordinal {i} has a sealed answer requiring verifier recovery; do not rerun")
@@ -631,7 +644,7 @@ def read_verified_prior(jobs, roster, entry, *, current_commit):
             if i in rows:raise ValueError("Duplicate verified ordinal in recovery chain")
             row["auth_mode"]=expected_auth_mode
             rows[i]=row
-            models.update(returned)
+            models.update({m for m in returned if isinstance(m,str)} if row.get("no_answer_reason")=="provider_blocked" else returned)
             details.append({"item":i,"status":row["status"],"trial_id":result["id"],
                             "evidence_sha256":sha256(ev.read_bytes()).hexdigest(),
                             "execution_commit":plan["commit"],"job":job.name,
@@ -768,7 +781,7 @@ def reconcile_job(job, ordinals, *, roster=None, synthetic=False, entry=None, sh
             raise ValueError("Missing individual trial resource receipt")
         timeout = 8 if synthetic and i == 3 else SECONDS
         rows[i] = reconcile_trial(result, record, timeout=timeout, expected=expected[i], synthetic=synthetic,
-                                  participant_no_answer=None if synthetic else participant_receipt(directory,expected_auth_mode),expected_auth_mode=expected_auth_mode)
+                                  participant_no_answer=None if synthetic else participant_receipt(directory,expected_auth_mode,harness=entry["system"]["harness"],model=entry["system"]["requested_model"],block_policy=plan.get("provider_block_policy")),expected_auth_mode=expected_auth_mode)
         exit_code = directory/"agent/exit-code.txt"
         if exit_code.is_file() and exit_code.read_text().strip() != "0" and rows[i]["status"] != "timeout":
             raise ValueError("Agent exit was not successful")
@@ -776,7 +789,7 @@ def reconcile_job(job, ordinals, *, roster=None, synthetic=False, entry=None, sh
             meter=directory/"artifacts/evidence/provider.jsonl"
             observed=[json.loads(line) for line in meter.read_text().splitlines()]
             returned={r.get("model") for r in observed if r.get("event") in ("response.completed","response.done","response.incomplete")}
-            if rows[i]["status"]=="answered" or (rows[i]["status"]=="no_answer" and rows[i].get("no_answer_reason")!="adapter_timeout"):
+            if rows[i]["status"]=="answered" or (rows[i]["status"]=="no_answer" and rows[i].get("no_answer_reason") not in ("adapter_timeout","provider_blocked")):
                 if entry["system"].get("evaluation_protocol") in ("local-query-artifact-native-direct-v3","local-query-artifact-native-direct-pnl-v4","local-query-artifact-native-direct-pnl-v5"):
                     from tasks._harbor.meter import summarize,identity_evidence
                     identity_evidence(summarize([meter]),entry["system"]["harness"],entry["system"]["requested_model"])
@@ -835,6 +848,14 @@ def reconcile_job(job, ordinals, *, roster=None, synthetic=False, entry=None, sh
                "status_counts": {status: sum(r["status"] == status for r in ledger) for status in ("answered", "timeout", "no_answer")},
                "cases": sorted(details, key=lambda d: d["item"]),
                "ledger_sha256": sha256((private/"decisions.json").read_bytes()).hexdigest()}
+    if "provider_block_policy" in plan:
+        from tasks._harbor.provider_block import POLICY
+        if plan["provider_block_policy"]!=POLICY:raise ValueError("Unknown provider block policy")
+        blocked=[r["item"] for r in ledger if r.get("no_answer_reason")=="provider_blocked"]
+        summary["provider_block_policy"]=POLICY
+        summary["provider_blocked"]={"count":len(blocked),"ordinals":blocked,"score_treatment":"no_answer_zero_trade"}
+    elif any(r.get("no_answer_reason")=="provider_blocked" for r in ledger):
+        raise ValueError("Historical policy cannot accept provider blocks")
     summary.update({key:plan[key] for key in (*PROJECTION_KEYS,"signal_identity_policy","signal_metadata_proof_sha256","server_roster_admission_sha256","roster_origin") if key in plan})
     if plan.get("historical_recovery_review_sha256"):
         summary["historical_recovery_source"]={key:plan[key] for key in (

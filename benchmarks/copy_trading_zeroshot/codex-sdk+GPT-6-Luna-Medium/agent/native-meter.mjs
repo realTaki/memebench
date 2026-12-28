@@ -1,4 +1,5 @@
 // SDK usage is one completed native turn, not one HTTP response.
+import {sdkBlock} from '../../../../tasks/_harbor/provider-block.mjs';
 import {appendFileSync} from 'node:fs';
 import {randomUUID} from 'node:crypto';
 export const NATIVE_METER_PATH='/tmp/memebench-provider.jsonl';
@@ -14,7 +15,7 @@ export function nativeMeter(thread,{model,role,webSearchMode,configuredProvider,
     const interrupted=()=>role==='modeling'&&args[1]?.signal?.aborted&&args[1].signal.reason==='memebench_fit_deadline';
     // For an incomplete turn absence of a search item is unknown, not proof.
     const observation=()=>webSearchObserved?true:null;
-    const failure=()=>interrupted()?record('native.turn.interrupted',{reason:'fit_deadline',web_search_observed:observation()}):record('native.turn.failed',{web_search_observed:observation()});
+    const failure=(block)=>interrupted()&&!block?record('native.turn.interrupted',{reason:'fit_deadline',web_search_observed:observation()}):record('native.turn.failed',{web_search_observed:observation(),...(block?{provider_block:block}:{})});
     let result;
     try{result=await thread.runStreamed(...args);}
     catch(error){failure();throw error;}
@@ -34,7 +35,7 @@ export function nativeMeter(thread,{model,role,webSearchMode,configuredProvider,
             record('native.turn.completed',{usage,web_search_observed:webSearchObserved});
             terminal=true;
           }else if(event.type==='turn.failed'&&!terminal){
-            failure();terminal=true;
+            failure(sdkBlock(event));terminal=true;
           }
           yield event;
         }

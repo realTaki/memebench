@@ -1,3 +1,4 @@
+import {responseBlock,httpBlock,errorBlock,recordedBlock} from '../../../../tasks/_harbor/provider-block.mjs';
 import {nativeProfile} from '../../../../tasks/_harbor/native-profile.mjs';
 import {step5Profile,step5Model,readStep5Key,step5Wire,step5RestoreOutput,STEP5_PROVIDER} from '../../../../tasks/_harbor/step5-provider.mjs';
 import { mkdtemp, rm } from "node:fs/promises";
@@ -127,7 +128,7 @@ const enumValue = (value, allowed) => value === undefined || value === null ? "a
 export const PROVIDER_METER_PATH = "/tmp/memebench-provider.jsonl";
 const ERROR_CODES = new Set(["server_error","internal_server_error","rate_limit_exceeded","insufficient_quota",
   "invalid_api_key","authentication_error","permission_denied","context_length_exceeded","invalid_request_error",
-  "model_not_found","service_unavailable","overloaded","subscription_sharing_usage_limit_exceeded",
+  "model_not_found","service_unavailable","overloaded","content_policy_violation","content_filter","request_blocked","subscription_sharing_usage_limit_exceeded",
   "subscription_sharing_workplace_individual_usage_limit_exceeded"]);
 const TERMINAL_EVENTS = new Set(["response.completed","response.done","response.incomplete","response.failed"]);
 const recordError = e => enumValue(e?.response?.error?.code ?? e?.error?.code ?? e?.code,ERROR_CODES);
@@ -232,35 +233,44 @@ async function observedHttpError(response,payload){
   }catch{}finally{if(reader)void reader.cancel().catch(()=>{});}
   const resets={};
   for(const k of ["resets_at","resets_in_seconds"]){const v=error?.[k];if(typeof v==="number"&&Number.isFinite(v)&&v>=0)resets[k]=v;}
-  return {error_code:enumValue(error?.code,HTTP_ERROR_CODES),error_type:enumValue(error?.type,ERROR_TYPES),error_reset:resets,usage:null,...errorDetails(error,{},payload)};
+  const block=httpBlock(response.status,error);
+  return {...(block?{provider_block:block}:{}),error_code:enumValue(error?.code,HTTP_ERROR_CODES),error_type:enumValue(error?.type,ERROR_TYPES),error_reset:resets,usage:null,...errorDetails(error,{},payload)};
 }
 
-export function directReceipt({mode="oauth",step5,fetchOnce=globalThis.fetch,record=process.env.MEMEBENCH_HARBOR==="1"
+export function directReceipt({mode="oauth",step5,requestedModel,role,fetchOnce=globalThis.fetch,record=process.env.MEMEBENCH_HARBOR==="1"
   ? row=>appendFileSync(PROVIDER_METER_PATH,JSON.stringify(row)+"\n",{mode:0o600}) : ()=>{}}={}) {
   const endpoint=step5?step5.provider_base_url+"/responses":mode==="oauth"?"https://chatgpt.com/backend-api/codex/responses":"https://api.openai.com/v1/responses";
-  let request=null, terminalRecorded=false, startedAt=null, startedMono=null, payload=null;
+  let request=null, terminalRecorded=false, startedAt=null, startedMono=null, payload=null,httpStatus=null,blocked=false;
+  const blockBinding={requested_model:requestedModel,role};
   const timing=()=>{const observedMono=performance.now();return {started_at:startedAt,started_monotonic_ms:startedMono,
     observed_at:new Date().toISOString(),observed_monotonic_ms:observedMono,
     elapsed_ms:Math.max(0,observedMono-startedMono)};};
   return {
+    get blocked(){return blocked;},
     payload:value=>{payload=value;}, // SDK callback value; only structural diagnostics on failure
     fetch:async(url,init)=>{
+      if(blocked||(role!=="modeling"&&role&&process.env.MEMEBENCH_HARBOR==="1"&&recordedBlock()))throw Error("provider_blocked");
       if(String(url)!==endpoint||init.method!=="POST")throw Error("Unexpected provider endpoint");
       request=randomUUID(); terminalRecorded=false;startedAt=new Date().toISOString();startedMono=performance.now();
       let response;
       try {response=await fetchOnce(url,init);}
       catch(e){record({event:"transport_error",request,...timing(),exception_kind:enumValue(e?.name,ERROR_NAMES),usage:null});throw e;}
-      const observed=timing();
+      const observed=timing();httpStatus=response.status;
+      const details=!response.ok?await observedHttpError(response,payload):{};
+      if(details.provider_block)blocked=true;
       record({event:"http",request,status:response.status,...observed,...observedHeaders(response.headers),
         quota:Object.fromEntries(["x-codex-primary-used-percent","x-codex-secondary-used-percent"].flatMap(k=>{
           const v=response.headers.get(k);return v!==null&&/^\d+(?:\.\d+)?$/.test(v)?[[k,v]]:[];
-        })),...(!response.ok?await observedHttpError(response,payload):{})});
+        })),...details,...(details.provider_block?blockBinding:{})});
       return response;
     },
     event:e=>{
       if(!request)return;
+      const block=httpStatus===200?responseBlock(e):null;
+      if(block)blocked=true;
+      const bind=block?{provider_block:block,...blockBinding}:{};
       if(e?.type==="error")record({event:"provider_error",request,...timing(),error_code:recordError(e),error_type:errorType(e),usage:null,
-        provider_request_id:safeRequestId(e.request_id??e.error?.request_id),...errorDetails(e.error??e,e,payload)});
+        provider_request_id:safeRequestId(e.request_id??e.error?.request_id),...errorDetails(e.error??e,e,payload),...bind});
       if(terminalRecorded||!TERMINAL_EVENTS.has(e?.type))return;
       terminalRecorded=true;
       const r=e.response??{},u=measuredUsage(r.usage);
@@ -271,7 +281,7 @@ export function directReceipt({mode="oauth",step5,fetchOnce=globalThis.fetch,rec
           provider_request_id:safeRequestId(e.request_id??r.error?.request_id),...errorDetails(r.error??e,e,payload)}:{}),
         usage:Object.fromEntries([["input_tokens",u.input],["output_tokens",u.output],["total_tokens",u.total],
           ["cached_input_tokens",u.cached_input],["reasoning_tokens",u.reasoning]].filter(([,v])=>v!==null)),
-        usage_reported:r.usage==null?null:true});
+        usage_reported:r.usage==null?null:true,...bind});
     },
   };
 }
@@ -298,6 +308,8 @@ export async function httpFailure(response){
   try{raw=await response.clone().text();error=JSON.parse(raw)?.error??{};}catch{}
   const now=Date.now(),delay=delayFromResponse(response.headers,error,now);
   const status=response.status,description=[error?.code,error?.type,error?.message,raw].join(' ');
+  if(status===429&&(errorBlock(error)||["invalid_request_error","context_length_exceeded","model_not_found","content_policy_violation","content_filter","request_blocked"].includes(error?.code??error?.type)))
+    return {status,kind:"provider_rejected",retryable:false};
   if(status===429&&(PERMANENT_LIMIT.test(description)||(/usage_limit_reached/i.test(description)&&delay===null)))
     return {status,kind:'quota_denied',retryable:false};
   if([408,429,500,502,503,504].includes(status))
@@ -345,7 +357,7 @@ export async function invoke(body,variant,role,token,fetchOnce=globalThis.fetch,
     terminal_output_array:Array.isArray(terminal?.output),
   });
   const selectedStream=mode==="oauth"?codexStream:apiStream;
-  const receipt=directReceipt({mode,step5,fetchOnce,record});
+  const receipt=directReceipt({mode,step5,fetchOnce,record,requestedModel:body.model,role});
   try {
     const answer = await selectedStream(model,{messages:[]},{
       apiKey:token,reasoningEffort:"medium",transport:"sse",maxRetries:0,
@@ -376,6 +388,7 @@ export async function invoke(body,variant,role,token,fetchOnce=globalThis.fetch,
       },
     }).result();
     stopReason=enumValue(answer.stopReason,STOP_REASONS);
+    if(receipt.blocked)throw new ProviderResponseError(diagnostic("provider_blocked"));
     if (!attempts || answer.stopReason==="error" || answer.stopReason==="aborted" ||
         terminal?.status!=="completed" || !Array.isArray(terminal.output)) throw new ProviderResponseError(diagnostic("incomplete_response"),!terminal&&eventType==="absent"?recovery:null);
     // The SDK initializes some counters to 0 when usage is absent. Preserve
@@ -384,7 +397,7 @@ export async function invoke(body,variant,role,token,fetchOnce=globalThis.fetch,
   } catch (error) {
     if (error instanceof ProviderResponseError) throw error;
     // Deliberately omit cause: dependency exceptions may contain sensitive text.
-    throw new ProviderResponseError(diagnostic("stream_exception",enumValue(error?.name,ERROR_NAMES)),!terminal&&eventType==="absent"?recovery:null);
+    throw new ProviderResponseError(diagnostic(receipt.blocked?"provider_blocked":"stream_exception",enumValue(error?.name,ERROR_NAMES)),!terminal&&eventType==="absent"?recovery:null);
   }
 }
 

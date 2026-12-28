@@ -161,8 +161,9 @@ export async function run(job,client,meter,prompt,initial,contextOptions={}){
       if(phase.pending)throw Error(FIT_DEADLINE_REASON);
       meter.request();
       let terminal,failure,httpStatus,responseHeaders,unclassifiedStreamError;
-      const receipt=directReceipt({...(step5?{mode:'api-key',step5}:{}),...(maxTokens?{record:row=>contextEvent({...row,purpose:'context_compaction'})}:{})});
-      const answer=await (step5?apiStream:codexStream)(model,{messages:[]},{
+      const receipt=directReceipt({requestedModel:job.model,role:"modeling",...(step5?{mode:'api-key',step5}:{}),...(maxTokens?{record:row=>contextEvent({...row,purpose:'context_compaction'})}:{})});
+      let answer;
+      try{answer=await (step5?apiStream:codexStream)(model,{messages:[]},{
         apiKey:token,reasoningEffort:job.effort,transport:'sse',sessionId,signal:phase.signal,maxRetries:0,
         ...(maxTokens?{maxTokens}:{}),
         onPayload:p=>{
@@ -196,7 +197,8 @@ export async function run(job,client,meter,prompt,initial,contextOptions={}){
               unclassifiedStreamError={status:200,kind:'provider_stream_unclassified',retryable:true,operatorOnly:true,delay:streamRetryDelay(responseHeaders,error)};
           }
         }
-      }).result();
+      }).result();}catch(error){if(receipt.blocked)throw Error("provider_blocked");throw error;}
+      if(receipt.blocked){recoveryLog({status:"terminal_failure",reason:"provider_blocked",http_status:httpStatus});throw Error("provider_blocked");}
       if(terminal?.usage)meter.observe(terminal.usage);
       if(answer.stopReason!=='error'&&answer.stopReason!=='aborted'&&terminal?.status==='completed'&&Array.isArray(terminal.output)){
         finishOutage('recovered');
@@ -245,6 +247,7 @@ export async function run(job,client,meter,prompt,initial,contextOptions={}){
       turn=await request({...body,input});
       if(checkpoint.compacted)event({event:'context.resumed',input_tokens:turn.usage.input});
     }catch(error){
+      if(error?.message==="provider_blocked")throw error;
       if(phase.takeSteer()){steer();continue;}
       throw error;
     }

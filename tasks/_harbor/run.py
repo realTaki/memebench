@@ -78,6 +78,9 @@ if a.recover_provider_failed and (not real_native or a.dry_run):
 if a.resume and (not real_native or a.case is not None):
     p.error("Resume requires an existing exact native ZeroShot job")
 prior=json.loads((a.resume.resolve(strict=True)/"batch-plan.json").read_text()) if a.resume else None
+from tasks._harbor.provider_block import POLICY as PROVIDER_BLOCK_POLICY
+if prior is not None and prior.get("provider_block_policy")!=PROVIDER_BLOCK_POLICY:
+    p.error("Cannot resume across the prospective provider-block outcome policy; use the original pinned source")
 from tasks._harbor.provider_recovery import selected_resume_projection
 try:
     a.evidence_projection=selected_resume_projection(a.evidence_projection,prior,PROJECTIONS)
@@ -721,7 +724,7 @@ if zero:
             plan.update(configuration=str(entry.relative_to(ROOT)),requested_model=a.model,harness=a.agent,reasoning_effort=effort)
             digest=hashlib.sha256((task_dir/"instruction.md").read_bytes()).hexdigest()
             assert all(c["sha256"]["instruction.md"]==digest for c in plan["cases"])
-            plan.update(evaluation_protocol=DIRECT_PROTOCOL,task_instruction_version=TASK_PROMPT_VERSION,task_instruction_sha256=digest)
+            plan.update(evaluation_protocol=DIRECT_PROTOCOL,task_instruction_version=TASK_PROMPT_VERSION,task_instruction_sha256=digest,provider_block_policy=PROVIDER_BLOCK_POLICY)
             if a.resume:
                 previous=json.loads((a.resume/"batch-plan.json").read_text())
                 if any(previous.get(k)!=plan[k] for k in ("task_instruction_version","task_instruction_sha256")):
@@ -804,7 +807,17 @@ if zero:
                     from meter import summarize, identity_evidence
                     meter_paths=list(job.glob("*__*/artifacts/evidence/provider.jsonl"))
                     measured=summarize(meter_paths)
-                    identity=identity_evidence(measured,a.agent,a.model)
+                    # A complete batch of nothing but verified blocks has no returned
+                    # identity. Every individual request still binds the exact model.
+                    from tasks.copy_trading_zeroshot.harbor_batch import participant_receipt
+                    try:identity=identity_evidence(measured,a.agent,a.model)
+                    except ValueError:
+                        folders=[d for d in job.glob("case-*__*") if (d/"result.json").is_file()]
+                        receipts=[participant_receipt(d,selected_auth,harness=a.agent,model=a.model,block_policy=PROVIDER_BLOCK_POLICY) for d in folders]
+                        if (len(receipts)!=len(ordinals) or not all(r and r.get("reason")=="provider_blocked" for r in receipts)
+                                or measured.get("models") or measured.get("native_turns_completed",0)):
+                            raise
+                        identity=None
                     metadata={"configuration":str(entry.relative_to(ROOT)),"system":{
                         "provider":profile.get("provider","openai-codex"),"requested_model":a.model,"returned_model":identity,
                         "server_revision":None,"harness":a.agent,"harness_version":
@@ -886,7 +899,7 @@ else:
               "configuration":str(entry.relative_to(ROOT)),"paper_sample":a.paper_sample,"roster_sha256":env["MEME_ROSTER_SHA256"],
               "artifact_hashes":{str(f.relative_to(task)):hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(task.rglob("*")) if f.is_file()}}
         if not smoke:
-            doc=json.loads(roster.read_text());bind_roster(plan,doc);plan.update(cutoff=doc["cutoff"],ordered_identity_sha256=doc["ordered_identity_sha256"],evaluation_protocol=modeling_protocol,task_instruction_version=modeling_prompt_version,task_instruction_sha256=digest)
+            doc=json.loads(roster.read_text());bind_roster(plan,doc);plan.update(cutoff=doc["cutoff"],ordered_identity_sha256=doc["ordered_identity_sha256"],evaluation_protocol=modeling_protocol,task_instruction_version=modeling_prompt_version,task_instruction_sha256=digest,provider_block_policy="explicit-provider-block-v1-stop-persistent")
         if real_native:
             plan["network_policy"]="native-provider-ipv4-https-and-mcp"
             if a.model=="step-5":plan.update(auth_mode=selected_auth,provider=profile["provider"],provider_base_url=profile["provider_base_url"])

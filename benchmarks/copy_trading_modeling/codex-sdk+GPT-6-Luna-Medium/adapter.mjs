@@ -1,4 +1,5 @@
 // One native Codex SDK thread, normal tools/compaction inside Harbor's outer Docker boundary.
+import {sdkBlock} from '../../../tasks/_harbor/provider-block.mjs';
 import {realpathSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {homedir} from 'node:os';
@@ -52,12 +53,13 @@ export async function run(job,client,meter,prompt,initial,{sessionLog}={}){
         if(event.type==='item.completed'&&event.item?.type==='mcp_tool_call'&&
            event.item.status==='completed'&&!event.item.error)
           phase.observeTool(event.item.tool,event.item.result);
-        if(event.type==='turn.failed')throw Error('sdk_turn_failed');
+        if(event.type==='turn.failed')throw Error(sdkBlock(event)?'provider_blocked':'sdk_turn_failed');
         if(event.type==='turn.completed'){
           terminal=true;meter.observe(event.usage);break;
         }
       }
     }catch(error){turnError=error;}
+    if(turnError?.message==='provider_blocked')throw turnError;
     if(phase.takeSteer()){next=FIT_STEER;continue;}
     if(turnError||!terminal)throw Error('sdk_turn_failed');
     const status=await client.status();phase.observe(status);

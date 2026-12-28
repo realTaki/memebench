@@ -16,6 +16,7 @@ from tasks.copy_trading_zeroshot.agent.contract import ROLE_TOOLS
 from tasks._harbor.native_profile import native_supported,expected_auth_mode
 
 ROOT=Path(__file__).resolve().parents[2]
+NATIVE_TOOLS_PATH="/tmp/memebench-native-tools.jsonl"
 ARMS={
  "simple-agent":("agent/run.sh",),
  "pi-agent-session":("adapter.mjs",),
@@ -78,7 +79,7 @@ def run(harness):
     # A fresh, private best-effort file is collected by Harbor even on timeout.
     # Only adapters append sanitized native tool events; no model reasoning.
     try:
-        fd=os.open("/tmp/memebench-native-tools.jsonl",os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+        fd=os.open(NATIVE_TOOLS_PATH,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
         os.close(fd)
     except OSError:pass
     arm=ROOT/"benchmarks/copy_trading_zeroshot"/(harness+"+GPT-6-Luna-Medium")
@@ -104,6 +105,18 @@ def run(harness):
         try:parsed=json.loads(proc.stdout)
         except (ValueError,TypeError):parsed={}
         if not isinstance(parsed,dict):parsed={}
+        from tasks._harbor.provider_block import observed_block,verify_meter,METER
+        if observed_block():
+            if (parsed.get("reason")!="provider_blocked" or parsed.get("status")!="error" or parsed.get("follow") is not None
+                    or parsed.get("auth_mode")!=expected_auth_mode(model) or parsed.get("task_instruction_sha256")!=prompt_job["task_instruction_sha256"]):
+                raise RuntimeError("Ambiguous explicit provider block; no accepted decision")
+            proof=verify_meter(METER,harness,model)
+            # Preserve true unanswered status: never invoke submit_follow(false).
+            # Harbor's verifier observes the unchanged unanswered MCP receipt.
+            print(json.dumps({"harness":harness,"status":"no_answer","follow":None,"reason":"provider_blocked",
+                              "auth_mode":parsed["auth_mode"],"usage":parsed.get("usage") or {},"provider_block":proof,
+                              "task_instruction_sha256":parsed["task_instruction_sha256"]}))
+            return
         if proc.returncode!=0 or parsed.get("status","answered") not in ("answered","decided") or type(parsed.get("follow")) is not bool:
             from tasks._harbor.outcome import classify
             disposition,reason,details=classify(parsed,proc.stderr,proc.returncode,expected_auth_mode(model)) if model=="step-5" else classify(parsed,proc.stderr,proc.returncode)

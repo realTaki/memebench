@@ -192,6 +192,7 @@ async function main() {
   const usage=()=>({requests:started,metered_requests:metered,input_tokens:metered?input:null,
     ...(started===metered?details:{}),
     cached_input_tokens:metered&&cacheComplete?cached:null,output_tokens:metered?output:null,total_tokens:metered?input+output:null});
+  let providerBlocked=false;
   const timer=setTimeout(()=>{
     timedOut=true;child.kill();for(const s of sessions)void s.abort().catch(()=>{});
   },Math.max(0,caseSeconds*1000-(performance.now()-caseStarted)));
@@ -222,6 +223,7 @@ async function main() {
       let compacting=false,requestIndex=0;
       const actual=modelRuntime.streamSimple.bind(modelRuntime);
       modelRuntime.streamSimple=(m,ctx,opts={})=>{
+        if(providerBlocked)throw Error('provider_blocked');
         if(relayFailure || specialistFailures.length)throw Error('Case transport or specialist failure');
         assert.equal(m.id,arm.model); assert.equal(m.provider,provider);
         if(timedOut)throw Error('Case deadline reached');
@@ -237,7 +239,7 @@ async function main() {
         }
         ++started;++state.unmetered;let counted=false;
         const providerDiagnostic=createProviderDiagnostic(++requestIndex,opts.signal);
-        const observation=observePiProvider({enabled:true});
+        const observation=observePiProvider({enabled:true,requestedModel:arm.model,role});
         state.provider=providerDiagnostic;
         return actual(m,ctx,{...opts,
           ...(openaiKey?{apiKey,fetch:async(url,options)=>{
@@ -249,7 +251,8 @@ async function main() {
             await opts.onResponse?.(resp,...rest);
           },
           onProviderStreamEvent:async(event,...rest)=>{
-            observation.event(event);if(providerDiagnostic.event(event))trace.provider(role,providerDiagnostic.snapshot());
+            observation.event(event);if(observation.blocked)providerBlocked=true;
+            if(providerDiagnostic.event(event))trace.provider(role,providerDiagnostic.snapshot());
             await opts.onProviderStreamEvent?.(event,...rest);
             if(counted||!['response.completed','response.done','response.incomplete'].includes(event?.type))return;
             const u=event.response?.usage; const c=u?.input_tokens_details?.cached_tokens;
@@ -368,6 +371,7 @@ async function main() {
         return {content:[{type:'text',text:JSON.stringify(replies)}],details:{}};
       }}, ...dataTools('main',inventory.roles.coin)]);
     const out=await answer(parentState,parent,parentPrompt);
+    if(providerBlocked)throw Error('provider_blocked');
     trace.parent(out);
     if(timedOut)throw Error('Case deadline reached');
     if(relayFailure || specialistFailures.length)throw Error('Case transport or specialist failure');
@@ -377,6 +381,9 @@ async function main() {
   } catch(error) {
     logStatus=timedOut?'timeout':'failed';
     trace.finish(timedOut?'timeout':'error',timedOut?false:null,usage());
+    if(!timedOut && !relayFailure && providerBlocked){
+      console.log(JSON.stringify({status:'error',auth_mode:authMode,follow:null,reason:'provider_blocked',usage:usage(),...(instructionHandoff??{})}));return;
+    }
     if(!timedOut && relayFailure) {
       console.log(JSON.stringify({status:'error',auth_mode:authMode,follow:null,
         reason:relayFailure.kind,elapsed_ms:relayFailure.case_elapsed_ms,usage:usage()}));return;
