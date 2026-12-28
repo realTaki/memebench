@@ -1,0 +1,530 @@
+{
+  "experiment": "Q4-repeatability",
+  "task": "copy_trading_zeroshot",
+  "harness": "codex-sdk",
+  "model": "gpt-6-luna",
+  "scope": "three independent repetitions, not a model ranking",
+  "condition": {
+    "configuration": "benchmarks/copy_trading_zeroshot/codex-sdk+GPT-6-Luna-Medium/config.json",
+    "peer_load_policy": {
+      "configuration": "benchmarks/copy_trading_modeling/codex-sdk+GPT-6-Luna-Medium/config.json",
+      "evaluation_protocol": "local-query-artifact-native-direct-pnl-v6-modeling-dynamic-t",
+      "evidence_projection": "full",
+      "mode": "paired",
+      "profile_sha256": "ec3ae0aa139936b6aef99abcd1d7b0d5a5c1c4dc7a570eb2f6f452bb7d4a19b2"
+    },
+    "seed": 42,
+    "size": 200,
+    "paper_sample": true,
+    "profile_sha256": "2978a841d216db4674d7e03bc15409deae089946e5b6ea58990f4c7217ade258",
+    "source_sha256": "0d0f170b6f40a0f05239795094e8113354a67fecc70c9845a0a58f02f543dfaf",
+    "mcp_source_sha256": "0d0f170b6f40a0f05239795094e8113354a67fecc70c9845a0a58f02f543dfaf",
+    "task_instruction_sha256": "0e1c13073630b40771a4c1a2c69f49a6a7363e99f1a26b85c1f1a75b3e01969b",
+    "ordered_identity_sha256": "8a0d4213a4d455ad7e883f902b3101816e953be36357193aa5abe0f64161cf51",
+    "execution_topology": "two-agents-shared-mcp",
+    "network_policy": "native-provider-ipv4-https-and-mcp",
+    "signal_identity_policy": "launch-tx-initial-metadata-before-signal-v1",
+    "signal_metadata_proof_sha256": "4970d914091f5c98440f15f846e1f11414a90fcf9ef2821798d373e3a161f891",
+    "evidence_projection": "full",
+    "evidence_projection_sha256": "66092fee3b848af9b48dace8d5802493e4d526abf637d53e3244690f5b40e651",
+    "agent_image_id": "sha256:471236cdf44d834fb7cb24098018cad6f80657ce6388b103255b7bca2d5a2987",
+    "mcp_image_id": "sha256:a17f9c5f3cbf2ad21308ab3122fc81457ff67148f37ef3205e3d10d13fb55812",
+    "resource_condition": {
+      "architecture": "aarch64",
+      "available_logical_cpus": 4,
+      "concurrent_agent_ceiling": 2,
+      "cpu_model": "Neoverse-N1",
+      "mcp_cpu_ceiling_shared": true,
+      "parallel_trials": 1,
+      "shared_mcp": true,
+      "swap_total_bytes": 0
+    },
+    "dataset": {
+      "ref": "takiwang/memebench",
+      "task": {
+        "ref": "takiwang/memebench-copytrading-task",
+        "version": 1
+      },
+      "version": 1
+    },
+    "roster_origin": "mcp-server",
+    "repetitions": [
+      {
+        "repetition": 1,
+        "job": "copy_trading_zeroshot-7ea994285c4e",
+        "fresh_context": true,
+        "fresh_mcp_and_workspace": true,
+        "reused_core_run": false,
+        "peer_overlap": [
+          {
+            "configuration": "benchmarks/copy_trading_modeling/codex-sdk+GPT-6-Luna-Medium/config.json",
+            "evaluation_protocol": "local-query-artifact-native-direct-pnl-v6-modeling-dynamic-t",
+            "evidence_projection": "full",
+            "finished_at": "2026-12-27T22:49:20.794619+00:00",
+            "job": "copy_trading_modeling-6acd2b3d4344",
+            "overlap_end": "2026-12-27T22:49:20.794619+00:00",
+            "overlap_start": "2026-12-27T21:43:15.514298+00:00",
+            "profile_sha256": "ec3ae0aa139936b6aef99abcd1d7b0d5a5c1c4dc7a570eb2f6f452bb7d4a19b2",
+            "started_at": "2026-12-27T21:43:07.072161+00:00"
+          }
+        ]
+      },
+      {
+        "repetition": 2,
+        "job": "copy_trading_zeroshot-64cc42daa751",
+        "fresh_context": true,
+        "fresh_mcp_and_workspace": true,
+        "reused_core_run": false,
+        "peer_overlap": [
+          {
+            "configuration": "benchmarks/copy_trading_modeling/codex-sdk+GPT-6-Luna-Medium/config.json",
+            "evaluation_protocol": "local-query-artifact-native-direct-pnl-v6-modeling-dynamic-t",
+            "evidence_projection": "full",
+            "finished_at": "2026-12-28T02:59:47.988250+00:00",
+            "job": "copy_trading_modeling-d07bab54b3e6",
+            "overlap_end": "2026-12-28T02:59:47.988250+00:00",
+            "overlap_start": "2026-12-28T01:45:04.946649+00:00",
+            "profile_sha256": "ec3ae0aa139936b6aef99abcd1d7b0d5a5c1c4dc7a570eb2f6f452bb7d4a19b2",
+            "started_at": "2026-12-28T01:44:58.491164+00:00"
+          }
+        ]
+      },
+      {
+        "repetition": 3,
+        "job": "copy_trading_zeroshot-28618eec7c45",
+        "fresh_context": true,
+        "fresh_mcp_and_workspace": true,
+        "reused_core_run": false,
+        "peer_overlap": [
+          {
+            "configuration": "benchmarks/copy_trading_modeling/codex-sdk+GPT-6-Luna-Medium/config.json",
+            "evaluation_protocol": "local-query-artifact-native-direct-pnl-v6-modeling-dynamic-t",
+            "evidence_projection": "full",
+            "finished_at": "2026-12-28T06:43:19.245994+00:00",
+            "job": "copy_trading_modeling-5141b30beb46",
+            "overlap_end": "2026-12-28T06:43:19.245994+00:00",
+            "overlap_start": "2026-12-28T04:57:00.446878+00:00",
+            "profile_sha256": "ec3ae0aa139936b6aef99abcd1d7b0d5a5c1c4dc7a570eb2f6f452bb7d4a19b2",
+            "started_at": "2026-12-28T04:56:50.930239+00:00"
+          }
+        ]
+      }
+    ]
+  },
+  "receipt_hashes": [
+    {
+      "job": "copy_trading_zeroshot-7ea994285c4e",
+      "batch_sha256": "551215268bc1a3a2369a7e879106252ee1bf2a9abb70b609f9b997ccce4993fa",
+      "ledger_sha256": "7914b7a6a60c4bc2e4bf7f5f5accee1b6d54d873eff0b0405e33e47d52117269",
+      "usage": {
+        "cache_hit_responses": 418,
+        "cache_metered_input_tokens": 49569692,
+        "cache_metered_responses": 418,
+        "cache_missing_responses": 0,
+        "cache_request_hit_rate": null,
+        "cache_token_hit_rate": 0.8469632209939897,
+        "cached_input_tokens": 41983706,
+        "http_requests": 0,
+        "incomplete_responses": 0,
+        "input_tokens_reported": 49569692,
+        "missing_terminal_responses": 0,
+        "models": [],
+        "native_turns_completed": 418,
+        "native_turns_failed": 0,
+        "native_turns_interrupted": 0,
+        "native_turns_missing": 0,
+        "native_turns_requested": 418,
+        "output_tokens_reported": 387783,
+        "requested_models": [
+          "gpt-6-luna"
+        ],
+        "terminal_responses": 0,
+        "usage_scope": "native-sdk-turn"
+      },
+      "identity": {
+        "commit": "ea1a001d823a53cd53f7bcd48681fd31bbd8acbd",
+        "mcp_source_commit": "ea1a001d823a53cd53f7bcd48681fd31bbd8acbd",
+        "source_sha256": "0d0f170b6f40a0f05239795094e8113354a67fecc70c9845a0a58f02f543dfaf",
+        "mcp_source_sha256": "0d0f170b6f40a0f05239795094e8113354a67fecc70c9845a0a58f02f543dfaf",
+        "profile_sha256": "2978a841d216db4674d7e03bc15409deae089946e5b6ea58990f4c7217ade258",
+        "configuration": "benchmarks/copy_trading_zeroshot/codex-sdk+GPT-6-Luna-Medium/config.json",
+        "task_instruction_sha256": "0e1c13073630b40771a4c1a2c69f49a6a7363e99f1a26b85c1f1a75b3e01969b",
+        "task_instruction_version": "paper-aligned-copy-pnl-v5-zeroshot-initial-metadata",
+        "evaluation_protocol": "local-query-artifact-native-direct-pnl-v5",
+        "roster_sha256": "1ab673f4ab3aeb13c6da9143d9d2f06d352729c5d17603fb9882000691f23c30",
+        "execution_topology": "two-agents-shared-mcp",
+        "network_policy": "native-provider-ipv4-https-and-mcp",
+        "signal_identity_policy": "launch-tx-initial-metadata-before-signal-v1",
+        "signal_metadata_proof_sha256": "4970d914091f5c98440f15f846e1f11414a90fcf9ef2821798d373e3a161f891",
+        "evidence_projection": "full",
+        "evidence_projection_sha256": "66092fee3b848af9b48dace8d5802493e4d526abf637d53e3244690f5b40e651",
+        "roster_origin": "mcp-server",
+        "server_roster_admission_sha256": "648621eb4a5dd6bfdf02a09fe9cbe384e145bfd963ad8c01c609d44fd219ece1",
+        "dataset": {
+          "ref": "takiwang/memebench",
+          "version": 1,
+          "task": {
+            "ref": "takiwang/memebench-copytrading-task",
+            "version": 1
+          }
+        },
+        "ordered_identity_sha256": "8a0d4213a4d455ad7e883f902b3101816e953be36357193aa5abe0f64161cf51",
+        "returned_model": null,
+        "seed": 42,
+        "size": 200,
+        "paper_sample": true,
+        "agent_image_id": "sha256:471236cdf44d834fb7cb24098018cad6f80657ce6388b103255b7bca2d5a2987",
+        "mcp_image_id": "sha256:a17f9c5f3cbf2ad21308ab3122fc81457ff67148f37ef3205e3d10d13fb55812",
+        "resource_condition": {
+          "architecture": "aarch64",
+          "cpu_model": "Neoverse-N1",
+          "available_logical_cpus": 4,
+          "parallel_trials": 1,
+          "swap_total_bytes": 0,
+          "shared_mcp": true,
+          "concurrent_agent_ceiling": 2,
+          "mcp_cpu_ceiling_shared": true
+        }
+      }
+    },
+    {
+      "job": "copy_trading_zeroshot-64cc42daa751",
+      "batch_sha256": "1c9fc30ff96f3b9fc551d766a791bff67979f60be540f2a43b92ca226a46c1fa",
+      "ledger_sha256": "31ba7b9ef2c07fac35d167ac003ab7f9971cf76c0ad060242bed26029a7d0bfb",
+      "usage": {
+        "cache_hit_responses": 423,
+        "cache_metered_input_tokens": 49608522,
+        "cache_metered_responses": 423,
+        "cache_missing_responses": 0,
+        "cache_request_hit_rate": null,
+        "cache_token_hit_rate": 0.8414986844397421,
+        "cached_input_tokens": 41745506,
+        "http_requests": 0,
+        "incomplete_responses": 0,
+        "input_tokens_reported": 49608522,
+        "missing_terminal_responses": 0,
+        "models": [],
+        "native_turns_completed": 423,
+        "native_turns_failed": 0,
+        "native_turns_interrupted": 0,
+        "native_turns_missing": 0,
+        "native_turns_requested": 423,
+        "output_tokens_reported": 392468,
+        "requested_models": [
+          "gpt-6-luna"
+        ],
+        "terminal_responses": 0,
+        "usage_scope": "native-sdk-turn"
+      },
+      "identity": {
+        "commit": "8c4a5df7c0e52fb0150ca3f92636b236f4699530",
+        "mcp_source_commit": "8c4a5df7c0e52fb0150ca3f92636b236f4699530",
+        "source_sha256": "0d0f170b6f40a0f05239795094e8113354a67fecc70c9845a0a58f02f543dfaf",
+        "mcp_source_sha256": "0d0f170b6f40a0f05239795094e8113354a67fecc70c9845a0a58f02f543dfaf",
+        "profile_sha256": "2978a841d216db4674d7e03bc15409deae089946e5b6ea58990f4c7217ade258",
+        "configuration": "benchmarks/copy_trading_zeroshot/codex-sdk+GPT-6-Luna-Medium/config.json",
+        "task_instruction_sha256": "0e1c13073630b40771a4c1a2c69f49a6a7363e99f1a26b85c1f1a75b3e01969b",
+        "task_instruction_version": "paper-aligned-copy-pnl-v5-zeroshot-initial-metadata",
+        "evaluation_protocol": "local-query-artifact-native-direct-pnl-v5",
+        "roster_sha256": "2b666e79003f3349aeea617a08e2e230697a58b7822326f31d50a87e69160fa1",
+        "execution_topology": "two-agents-shared-mcp",
+        "network_policy": "native-provider-ipv4-https-and-mcp",
+        "signal_identity_policy": "launch-tx-initial-metadata-before-signal-v1",
+        "signal_metadata_proof_sha256": "4970d914091f5c98440f15f846e1f11414a90fcf9ef2821798d373e3a161f891",
+        "evidence_projection": "full",
+        "evidence_projection_sha256": "66092fee3b848af9b48dace8d5802493e4d526abf637d53e3244690f5b40e651",
+        "roster_origin": "mcp-server",
+        "server_roster_admission_sha256": "d7f5aad481493cbc26080fda7221b04ec89d4e8e6dff397b17b3d80305ef82f2",
+        "dataset": {
+          "ref": "takiwang/memebench",
+          "version": 1,
+          "task": {
+            "ref": "takiwang/memebench-copytrading-task",
+            "version": 1
+          }
+        },
+        "ordered_identity_sha256": "8a0d4213a4d455ad7e883f902b3101816e953be36357193aa5abe0f64161cf51",
+        "returned_model": null,
+        "seed": 42,
+        "size": 200,
+        "paper_sample": true,
+        "agent_image_id": "sha256:471236cdf44d834fb7cb24098018cad6f80657ce6388b103255b7bca2d5a2987",
+        "mcp_image_id": "sha256:a17f9c5f3cbf2ad21308ab3122fc81457ff67148f37ef3205e3d10d13fb55812",
+        "resource_condition": {
+          "architecture": "aarch64",
+          "cpu_model": "Neoverse-N1",
+          "available_logical_cpus": 4,
+          "parallel_trials": 1,
+          "swap_total_bytes": 0,
+          "shared_mcp": true,
+          "concurrent_agent_ceiling": 2,
+          "mcp_cpu_ceiling_shared": true
+        }
+      }
+    },
+    {
+      "job": "copy_trading_zeroshot-28618eec7c45",
+      "batch_sha256": "cc7aa1cbc3d8690873568bf42ad83e8adb5e7f1795c3cdfa4b9e09a741a48caf",
+      "ledger_sha256": "4e28234b6f308303abb9ada974c81f613d33a7df07061251237d22bfc7cd11d6",
+      "usage": {
+        "cache_hit_responses": 416,
+        "cache_metered_input_tokens": 48639133,
+        "cache_metered_responses": 416,
+        "cache_missing_responses": 0,
+        "cache_request_hit_rate": null,
+        "cache_token_hit_rate": 0.841866486394813,
+        "cached_input_tokens": 40947656,
+        "http_requests": 0,
+        "incomplete_responses": 0,
+        "input_tokens_reported": 48639133,
+        "missing_terminal_responses": 0,
+        "models": [],
+        "native_turns_completed": 416,
+        "native_turns_failed": 0,
+        "native_turns_interrupted": 0,
+        "native_turns_missing": 0,
+        "native_turns_requested": 416,
+        "output_tokens_reported": 386396,
+        "requested_models": [
+          "gpt-6-luna"
+        ],
+        "terminal_responses": 0,
+        "usage_scope": "native-sdk-turn"
+      },
+      "identity": {
+        "commit": "eb8ef1f742ddeeca4a28268717fe16e0016cc6ad",
+        "mcp_source_commit": "eb8ef1f742ddeeca4a28268717fe16e0016cc6ad",
+        "source_sha256": "0d0f170b6f40a0f05239795094e8113354a67fecc70c9845a0a58f02f543dfaf",
+        "mcp_source_sha256": "0d0f170b6f40a0f05239795094e8113354a67fecc70c9845a0a58f02f543dfaf",
+        "profile_sha256": "2978a841d216db4674d7e03bc15409deae089946e5b6ea58990f4c7217ade258",
+        "configuration": "benchmarks/copy_trading_zeroshot/codex-sdk+GPT-6-Luna-Medium/config.json",
+        "task_instruction_sha256": "0e1c13073630b40771a4c1a2c69f49a6a7363e99f1a26b85c1f1a75b3e01969b",
+        "task_instruction_version": "paper-aligned-copy-pnl-v5-zeroshot-initial-metadata",
+        "evaluation_protocol": "local-query-artifact-native-direct-pnl-v5",
+        "roster_sha256": "e37203549a60bda25c865412186351bd85f2bf6634c1fe99332de42ad7ec2269",
+        "execution_topology": "two-agents-shared-mcp",
+        "network_policy": "native-provider-ipv4-https-and-mcp",
+        "signal_identity_policy": "launch-tx-initial-metadata-before-signal-v1",
+        "signal_metadata_proof_sha256": "4970d914091f5c98440f15f846e1f11414a90fcf9ef2821798d373e3a161f891",
+        "evidence_projection": "full",
+        "evidence_projection_sha256": "66092fee3b848af9b48dace8d5802493e4d526abf637d53e3244690f5b40e651",
+        "roster_origin": "mcp-server",
+        "server_roster_admission_sha256": "3558715091ef5496cadcff66724c661726d9160b033beda899fae30fbcd96ef0",
+        "dataset": {
+          "ref": "takiwang/memebench",
+          "version": 1,
+          "task": {
+            "ref": "takiwang/memebench-copytrading-task",
+            "version": 1
+          }
+        },
+        "ordered_identity_sha256": "8a0d4213a4d455ad7e883f902b3101816e953be36357193aa5abe0f64161cf51",
+        "returned_model": null,
+        "seed": 42,
+        "size": 200,
+        "paper_sample": true,
+        "agent_image_id": "sha256:471236cdf44d834fb7cb24098018cad6f80657ce6388b103255b7bca2d5a2987",
+        "mcp_image_id": "sha256:a17f9c5f3cbf2ad21308ab3122fc81457ff67148f37ef3205e3d10d13fb55812",
+        "resource_condition": {
+          "architecture": "aarch64",
+          "cpu_model": "Neoverse-N1",
+          "available_logical_cpus": 4,
+          "parallel_trials": 1,
+          "swap_total_bytes": 0,
+          "shared_mcp": true,
+          "concurrent_agent_ceiling": 2,
+          "mcp_cpu_ceiling_shared": true
+        }
+      }
+    }
+  ],
+  "three_way_scored_action": {
+    "n": 200,
+    "agreement": 121,
+    "agreement_rate_pct": 60.5
+  },
+  "three_way_answered_only": {
+    "n": 200,
+    "agreement": 121,
+    "agreement_rate_pct": 60.5
+  },
+  "pairs": {
+    "R1-R2": {
+      "scored_action": {
+        "n": 200,
+        "agreement": 147,
+        "agreement_rate_pct": 73.5,
+        "follow_to_skip": 25,
+        "skip_to_follow": 28,
+        "both_follow": 61,
+        "either_follow": 114,
+        "follow_intersection_over_union": 0.5350877192982456
+      },
+      "answered_only": {
+        "n": 200,
+        "agreement": 147,
+        "agreement_rate_pct": 73.5,
+        "follow_to_skip": 25,
+        "skip_to_follow": 28,
+        "both_follow": 61,
+        "either_follow": 114,
+        "follow_intersection_over_union": 0.5350877192982456
+      }
+    },
+    "R1-R3": {
+      "scored_action": {
+        "n": 200,
+        "agreement": 146,
+        "agreement_rate_pct": 73.0,
+        "follow_to_skip": 29,
+        "skip_to_follow": 25,
+        "both_follow": 57,
+        "either_follow": 111,
+        "follow_intersection_over_union": 0.5135135135135135
+      },
+      "answered_only": {
+        "n": 200,
+        "agreement": 146,
+        "agreement_rate_pct": 73.0,
+        "follow_to_skip": 29,
+        "skip_to_follow": 25,
+        "both_follow": 57,
+        "either_follow": 111,
+        "follow_intersection_over_union": 0.5135135135135135
+      }
+    },
+    "R2-R3": {
+      "scored_action": {
+        "n": 200,
+        "agreement": 149,
+        "agreement_rate_pct": 74.5,
+        "follow_to_skip": 29,
+        "skip_to_follow": 22,
+        "both_follow": 60,
+        "either_follow": 111,
+        "follow_intersection_over_union": 0.5405405405405406
+      },
+      "answered_only": {
+        "n": 200,
+        "agreement": 149,
+        "agreement_rate_pct": 74.5,
+        "follow_to_skip": 29,
+        "skip_to_follow": 22,
+        "both_follow": 60,
+        "either_follow": 111,
+        "follow_intersection_over_union": 0.5405405405405406
+      }
+    }
+  },
+  "all_follow_baseline": {
+    "scored_cases": 200,
+    "followed_cases": 200,
+    "gross_buy_usd": 402.4580558179832,
+    "realized_pnl_usd": 29.171244880371233,
+    "return_pct": 7.2482695919905495
+  },
+  "repetitions": [
+    {
+      "scored_cases": 200,
+      "followed_cases": 86,
+      "gross_buy_usd": 189.74273649496155,
+      "realized_pnl_usd": 19.568852641272045,
+      "return_pct": 10.313360607504297,
+      "follow_rate_pct": 43.0,
+      "pnl_delta_vs_all_follow_usd": -9.602392239099188,
+      "roi_delta_vs_all_follow_pp": 3.0650910155137474,
+      "status_counts": {
+        "answered": 200,
+        "timeout": 0,
+        "no_answer": 0
+      }
+    },
+    {
+      "scored_cases": 200,
+      "followed_cases": 89,
+      "gross_buy_usd": 202.06269296218954,
+      "realized_pnl_usd": 20.802846297421777,
+      "return_pct": 10.295243516978394,
+      "follow_rate_pct": 44.5,
+      "pnl_delta_vs_all_follow_usd": -8.368398582949457,
+      "roi_delta_vs_all_follow_pp": 3.046973924987844,
+      "status_counts": {
+        "answered": 200,
+        "timeout": 0,
+        "no_answer": 0
+      }
+    },
+    {
+      "scored_cases": 200,
+      "followed_cases": 82,
+      "gross_buy_usd": 178.86218295056636,
+      "realized_pnl_usd": 10.442024160553567,
+      "return_pct": 5.838027909700463,
+      "follow_rate_pct": 41.0,
+      "pnl_delta_vs_all_follow_usd": -18.72922071981767,
+      "roi_delta_vs_all_follow_pp": -1.4102416822900867,
+      "status_counts": {
+        "answered": 200,
+        "timeout": 0,
+        "no_answer": 0
+      }
+    }
+  ],
+  "variation": {
+    "followed_cases": {
+      "values": [
+        86,
+        89,
+        82
+      ],
+      "valid_repetitions": 3,
+      "min": 82,
+      "max": 89,
+      "population_std": 2.8674417556808756
+    },
+    "follow_rate_pct": {
+      "values": [
+        43.0,
+        44.5,
+        41.0
+      ],
+      "valid_repetitions": 3,
+      "min": 41.0,
+      "max": 44.5,
+      "population_std": 1.4337208778404378
+    },
+    "gross_buy_usd": {
+      "values": [
+        189.74273649496155,
+        202.06269296218954,
+        178.86218295056636
+      ],
+      "valid_repetitions": 3,
+      "min": 178.86218295056636,
+      "max": 202.06269296218954,
+      "population_std": 9.477642918329611
+    },
+    "realized_pnl_usd": {
+      "values": [
+        19.568852641272045,
+        20.802846297421777,
+        10.442024160553567
+      ],
+      "valid_repetitions": 3,
+      "min": 10.442024160553567,
+      "max": 20.802846297421777,
+      "population_std": 4.620826931906477
+    },
+    "return_pct": {
+      "values": [
+        10.313360607504297,
+        10.295243516978394,
+        5.838027909700463
+      ],
+      "valid_repetitions": 3,
+      "min": 5.838027909700463,
+      "max": 10.313360607504297,
+      "population_std": 2.1054348179773865
+    }
+  }
+}
