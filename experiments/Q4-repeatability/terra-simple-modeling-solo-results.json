@@ -1,5 +1,19 @@
 {
   "cohort": "Separate prospective Terra Medium Simple Modeling500 solo condition",
+  "descriptive_pair_r1_r2": {
+    "agreement": 475,
+    "agreement_rate_pct": 95.0,
+    "both_follow": 345,
+    "both_skip": 130,
+    "cohen_kappa": 0.8774894150854633,
+    "either_follow": 370,
+    "follow_intersection_over_union": 0.9324324324324325,
+    "follow_to_skip": 4,
+    "n": 500,
+    "pnl_population_std_two_only": 1.5262052926133975,
+    "pnl_range": 3.052410585226795,
+    "skip_to_follow": 21
+  },
   "frozen_condition_sha256": "752268a214bcdf95ae56f68c376c7cd8821cb7a40ff26183c31706ed8f4619f7",
   "harness": "simple-agent",
   "model": "gpt-6.1-terra",
@@ -13,18 +27,7 @@
   },
   "reasoning_effort": "medium",
   "registered_repeats": 3,
-  "remaining_repeats": {
-    "R2": {
-      "actual_plan_sha256": "2dce5a810f27b50e717f690311b09229177276fc72524009dd2b7f0767f2fedf",
-      "native_job": "copy_trading_modeling-f1790d526882",
-      "prelaunch_gate_sha256": "4ff43cbeedcb85ad66b0be8caddefd9c40f579cd39b52610e81cef6b656e59bb",
-      "source_commit": "b5770b4fe37246c13545be6aab7f6a943f71bbed",
-      "status": "running_at_publication; unscored until native terminal independent verification"
-    },
-    "R3": {
-      "status": "pending independent qualification"
-    }
-  },
+  "remaining_repeats": 1,
   "repeat_variance": null,
   "runs": {
     "R1": {
@@ -233,11 +236,184 @@
         "source_sha256",
         "task_instruction_sha256"
       ]
+    },
+    "R2": {
+      "actual_execution": {
+        "actual_benchmark_peer_count": 0,
+        "finished_at": "2026-12-28T18:27:11.057017+00:00",
+        "fresh_agent_container_count": 1,
+        "fresh_logical_mcp_session_count": 1,
+        "fresh_physical_mcp_count": 1,
+        "native_complete_exit": 0,
+        "started_at": "2026-12-28T15:34:20.702872+00:00"
+      },
+      "actual_peer_overlap": [],
+      "after20_follow": null,
+      "all_follow": {
+        "follow_rate_pct": 100.0,
+        "followed_cases": 500,
+        "gross_buy_usd": 1054.7161855088777,
+        "realized_pnl_usd": 67.33285591864579,
+        "return_pct": 6.383978632712377,
+        "scored_cases": 500
+      },
+      "analysis_source_sha256": "b0dcf394d2edf5e48ac98b06d0c55d8808fdd86c946c64e7dab501c68dd6b84e",
+      "artifact_hashes": {
+        "batch-plan.json": "2dce5a810f27b50e717f690311b09229177276fc72524009dd2b7f0767f2fedf",
+        "batch-result.json": "ac9c2200726a6f47c90913134dd5d924cb063c31fcd87664d219e5ecd83f108a",
+        "native-job-input.json": "0e27eeb3d7afb375503bf82b54db6ccb25e5ca89dc3ccc37d078168eabf7cd8e",
+        "private/agent-telemetry/provider.jsonl": "8d883171900b9afe843150a7540013d5c0d493210172380fcedaf2a6bca0bb14",
+        "private/mcp-evidence/accepted-times.jsonl": "1547f25c294ef332dc6db5d2a38183702ded7ed2c4b8250809aa014ac46a7eef",
+        "private/mcp-evidence/ledger/decisions.jsonl": "f5b0f035b2a7b9e7b7c57551f7ffe184d7c14d12dfc26bd49a596352c262ce6f",
+        "private/mcp-evidence/result.json": "1550bb7ed68039b707e1034ebc924fb03557e807f211baf475425e1c4b44d135",
+        "private/retention.json": "dde6cf447dedaef70e73414642ca09506f0bf3f3b97cbfd04f67484b6173d855",
+        "private/roster/roster.json": "62f3addbd9e6c7426fa668a8ab84821112b44fbfd71c235d02507522beb3ccf3",
+        "private/session.jsonl": "73044b867f81c521ca6573433d35038508c29073ef276d1f831b99784b7ab3ce",
+        "resources.json": "fd669afd868ce0f0e5fc6ac2e25e97837fc350012f0794fc6c60b1fc193f8d0f",
+        "result.json": "364ca45830a21eb87c3a705c4fd9f814e65326a18d8d89a7ba0c4c561c768fce"
+      },
+      "before20_follow": null,
+      "compaction_boundary_ordinal": null,
+      "context_compaction": [],
+      "context_resumed_input": [],
+      "coord_status_sha256": "175673e85b217c56b34d99507c5a6a234e54ee30c2b307581f8454ba06b46a47",
+      "frozen_condition_sha256": "752268a214bcdf95ae56f68c376c7cd8821cb7a40ff26183c31706ed8f4619f7",
+      "identity": {
+        "agent_image_id": "sha256:73c8809373aefbe734f1bb125da8442bce8ef6ee45a1d96fc94c9070ed0d33a0",
+        "configuration": "benchmarks/copy_trading_modeling/simple-agent+GPT-6.1-Terra-Medium/config.json",
+        "dataset": {
+          "ref": "takiwang/memebench",
+          "task": {
+            "ref": "takiwang/memebench-copytrading-task",
+            "version": 2
+          },
+          "version": 1
+        },
+        "evaluation_protocol": "local-query-artifact-native-direct-pnl-v6-modeling-dynamic-t",
+        "evidence_projection": "full",
+        "evidence_projection_sha256": "b46cc649edc8e5d21759d9ed5b026533d7d751c0a443152a16cecd1ac634d0c9",
+        "execution_topology": "two-agents-shared-mcp",
+        "history_pagination_policy": "asof-time-ordered-keyset-v1",
+        "history_policy": "progressive-asof-current-signal-v1",
+        "mcp_image_id": "sha256:cce82614553456c87ed24327f1ad3c03d814a66639bf89d223b86596b3becd2b",
+        "mcp_image_source_sha256": "44c6704f79032198150943fca2ba8641fb8ae745ffbb98a883015ec77ddebc94",
+        "mcp_service_source_sha256": null,
+        "mcp_source_sha256": "44c6704f79032198150943fca2ba8641fb8ae745ffbb98a883015ec77ddebc94",
+        "network_policy": "native-provider-ipv4-https-and-mcp",
+        "ordered_identity_sha256": "838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5",
+        "paper_sample": true,
+        "profile_sha256": "c6ab4099efaa3281fef326c02380b0442ab9e8b58ec47c1dcbb94e95136bbd0d",
+        "provider_block_policy": "explicit-provider-block-v1-stop-persistent",
+        "resource_condition": {
+          "architecture": "aarch64",
+          "available_logical_cpus": 4,
+          "concurrent_agent_ceiling": 2,
+          "cpu_model": "Neoverse-N1",
+          "mcp_cpu_ceiling_shared": true,
+          "parallel_trials": 1,
+          "shared_mcp": true,
+          "swap_total_bytes": 0
+        },
+        "roster_origin": "mcp-server",
+        "seed": 42,
+        "signal_identity_policy": "launch-tx-initial-metadata-before-signal-v1",
+        "signal_metadata_proof_sha256": "4f367588460616b7f276da68ecbbdaa1fe8e46c8b282a2bd050093b1d97d7699",
+        "size": 500,
+        "source_sha256": "44c6704f79032198150943fca2ba8641fb8ae745ffbb98a883015ec77ddebc94",
+        "task_instruction_sha256": "267b6ba7667fe6e4fbcba33d0fca3e0c63c7afd3033683e027bacdfc1672f4f8"
+      },
+      "independent_review_receipt_sha256": "1d8c96e9ecbd1986a35bebbe844b54b0462b6bb0188c9c2c83dff42951e076d1",
+      "job": "copy_trading_modeling-f1790d526882",
+      "max_native_input_tokens": 481585,
+      "meter": {
+        "cached_input_tokens": 488200529,
+        "input_tokens": 488688096,
+        "output_tokens": 70938
+      },
+      "metrics": {
+        "follow_rate_pct": 73.2,
+        "followed_cases": 366,
+        "gross_buy_usd": 812.2248125038128,
+        "realized_pnl_usd": 80.29028823112884,
+        "return_pct": 9.88522967965251,
+        "scored_cases": 500
+      },
+      "native_http": {
+        "200": 1995
+      },
+      "native_meter_receipt": {
+        "cache_hit_responses": 1994,
+        "cache_metered_input_tokens": 488688096,
+        "cache_metered_responses": 1995,
+        "cache_missing_responses": 0,
+        "cache_request_hit_rate": 0.9994987468671679,
+        "cache_token_hit_rate": 0.9990022940931224,
+        "cached_input_tokens": 488200529,
+        "http_requests": 1995,
+        "http_status_counts": {
+          "200": 1995
+        },
+        "incomplete_responses": 0,
+        "input_tokens_reported": 488688096,
+        "missing_terminal_responses": 0,
+        "models": [
+          "gpt-6.1-terra"
+        ],
+        "output_tokens_reported": 70938,
+        "successful_http_without_terminal": 0,
+        "terminal_responses": 1995
+      },
+      "native_returned": {
+        "gpt-6.1-terra": 1995
+      },
+      "native_score_source_sha256": "628b706c723afe80e67a7761686fe66a24db56382181a45514ca940c96e8c802",
+      "provider_block_policy": "explicit-provider-block-v1-stop-persistent",
+      "provider_blocked_count": 0,
+      "repeat": 2,
+      "schema": "memebench-terra-simple-modeling500-solo-r2-independent-v1",
+      "source_commit": "b5770b4fe37246c13545be6aab7f6a943f71bbed",
+      "time": {
+        "fit_plus_live_seconds": 10353.952120258,
+        "fit_seconds": 13.507542504,
+        "live_seconds": 10340.444577754,
+        "scored_cases": 500,
+        "time_per_task_seconds": 20.707904240516,
+        "time_scope": "Actual evaluator fit start through live final submission; excludes setup/verifier."
+      },
+      "verified_at_utc": "2026-12-28T18:30:32.430059+00:00",
+      "verified_frozen_keys": [
+        "agent_image_id",
+        "configuration",
+        "dataset",
+        "evaluation_protocol",
+        "evidence_projection",
+        "evidence_projection_sha256",
+        "execution_topology",
+        "history_pagination_policy",
+        "history_policy",
+        "mcp_image_id",
+        "mcp_image_source_sha256",
+        "mcp_service_source_sha256",
+        "mcp_source_sha256",
+        "network_policy",
+        "ordered_identity_sha256",
+        "paper_sample",
+        "profile_sha256",
+        "provider_block_policy",
+        "resource_condition",
+        "roster_origin",
+        "seed",
+        "signal_identity_policy",
+        "signal_metadata_proof_sha256",
+        "size",
+        "source_sha256",
+        "task_instruction_sha256"
+      ]
     }
   },
   "schema": "memebench-terra-simple-modeling500-solo-repeatability-v1",
   "scope": "Independent fresh solo M500 repetitions under the same prospective persistent STOP policy. Not part of the original Luna Q4 18 slots. No partial score or three-repeat estimate. Actual metered native usage is not subscription billing. Only aggregate and proof digests are public.",
   "seed": 42,
   "size": 500,
-  "verified_repeats": 1
+  "verified_repeats": 2
 }

@@ -194,7 +194,7 @@ Exact canonical [ZeroShot JSON](pi-zero-triplet.json) and [Modeling JSON](pi-mod
 
 ## Separate Terra solo extension
 
-[Terra Medium × Simple Modeling500 solo repeatability](terra-simple-modeling-solo-results.md) is a separately preregistered three-repeat cohort with the prospective persistent STOP policy. R1 independently verified all 500 cases, 349 follows (69.8%), +$83.34 net (10.55% ROI). R2 is running independently; R3 pending. No repeatability estimate until more verified same-policy solo repetitions. The original 15 strict + 3 prospective Luna Q4 slots remain unchanged.
+[Terra Medium × Simple Modeling500 solo repeatability](terra-simple-modeling-solo-results.md) is a separately preregistered three-repeat cohort with the prospective persistent STOP policy. R1 and R2 independently verified all 500 cases: 349 / 366 follows, +$83.34 / +$80.29 net (10.55% / 9.89% ROI), 475/500 decisions agree (95.0%). R3 is running independently and remains unscored. The final three-repeat analysis awaits R3. The original 15 strict + 3 prospective Luna Q4 slots remain unchanged.
 
 ## Execution and receipt
 
