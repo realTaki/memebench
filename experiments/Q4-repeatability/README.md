@@ -40,7 +40,7 @@ The pre-freeze audit at `fff17e4` established no automatic R1 reuse; this
 larger Modeling cohort does not alter the ZeroShot eligibility rules.
 Q4 launched after current core and Q1–Q3 completed and actual
 execution inputs were frozen. The individual Simple Modeling R1/R2, fresh Simple ZeroShot R1, Pi ZeroShot
-R1/R2/R3 and Pi Modeling R1/R2/R3 plus the synchronized Codex replacement R1 pair below are strict-qualified complete. Original Codex Modeling R1/R2 native scores are complete but unqualified after the original ZeroShot R1 stopped; separately archived below. Both Pi canonical
+R1/R2/R3 and Pi Modeling R1/R2/R3 plus the synchronized Codex replacement R1/R2 pairs below are strict-qualified complete. Original Codex Modeling R1/R2 native scores are complete but unqualified after the original ZeroShot R1 stopped; separately archived below. Both Pi canonical
 triplet condition gates passed with all actual peer terminal receipts. Prioritize Modeling + Simple +
 Luna first; never force follows or change prompts based on scores.
 
@@ -112,12 +112,12 @@ unmeasured operating-system activity or unrelated services.
 | --- | --- | --- | --- | --- |
 | ZeroShot 200 | Simple | [74/200 follows, +$12.17](zeroshot-simple-r1.md) | Pending | Pending |
 | ZeroShot 200 | Pi | [107/200 follows, +$0.45](zeroshot-pi-r1.md) | [105/200 follows, +$3.82](zeroshot-pi-r2.md) | [105/200 follows, +$11.14](zeroshot-pi-r3.md) |
-| ZeroShot 200 | Codex | [86/200 follows, +$19.57](zeroshot-codex-r1-replacement.md) | Pending | Pending |
+| ZeroShot 200 | Codex | [86/200 follows, +$19.57](zeroshot-codex-r1-replacement.md) | [89/200 follows, +$20.80](zeroshot-codex-r2-replacement.md) | Pending |
 | Modeling 500 | Simple | [156/500 follows, +$49.27](modeling-simple-r1.md) | [0/500 follows, $0 (ROI N/A)](modeling-simple-r2.md) | Pending |
 | Modeling 500 | Pi | [216/500 follows, +$17.28](modeling-pi-r1.md) | [2/500 follows, −$1.20](modeling-pi-r2.md) | [212/500 follows, +$24.38](modeling-pi-r3.md) |
-| Modeling 500 | Codex | [213/500 follows, +$72.98](modeling-codex-r1-replacement.md) | Pending | Pending |
+| Modeling 500 | Codex | [213/500 follows, +$72.98](modeling-codex-r1-replacement.md) | [298/500 follows, +$65.31](modeling-codex-r2-replacement.md) | Pending |
 
-Modeling 6/9, ZeroShot 5/9: strict-qualified complete repetitions. Two other original Codex Modeling attempts have complete independently verified native scores but are not counted. Both Pi triplets verified. Both Simple
+Modeling 7/9, ZeroShot 6/9: strict-qualified complete repetitions. Two other original Codex Modeling attempts have complete independently verified native scores but are not counted. Both Pi triplets verified. Both Simple
 Modeling repeats and the fresh ZeroShot R1 independently pass their exact
 official V2/V1 replay and frozen identity gates. Modeling R1: 17.56% ROI
 on $280.50, +$49.27 P&L; R2: all 500 genuine skips, $0 capital/$0 P&L
@@ -145,7 +145,11 @@ no core run or ablation is reused.
 
 [Original Codex Modeling R1](modeling-codex-r1.md) and [original R2](modeling-codex-r2-unqualified.md) independently passed complete native 500-case score and source checks: 212 follows, +$64.39 (13.18% ROI), and 189 follows, +$39.41 (10.40% ROI), respectively. [Original Codex ZeroShot R1](zeroshot-codex-r1-stopped.md) stopped with 158 accepted cases; unchanged strict final peer gate failed on absent cancelled-successor artifact proof. Both original complete Modeling attempts are **unqualified**, not counted in formal repeatability. Observations remain visible as archive; fresh synchronized replacement pairs must qualify under the identical frozen protocol. No gate change or partial score admission.
 
-The **fresh synchronized Codex replacement R1 pair** passed both natural native terminal receipts, full official score replays and strict same-profile common-MCP peer policy. ZeroShot 86/200 follows, +$19.57 P&L; Modeling 213/500 follows, +$72.98 P&L. Actual overlap 3965.280321 s. The earlier complete unqualified scores remain archived separately. R2/R3 pending independent paired execution.
+The **fresh synchronized Codex replacement R1 pair** passed both natural native terminal receipts, full official score replays and strict same-profile common-MCP peer policy. ZeroShot 86/200 follows, +$19.57 P&L; Modeling 213/500 follows, +$72.98 P&L. Actual overlap 3965.280321 s. The earlier complete unqualified scores remain archived separately. R3 pending independent paired execution.
+
+The **synchronized Codex replacement R2 pair** independently passed all native terminal, full official replay and strict matched-physical-MCP gates. ZeroShot 89/200 follows, +$20.80 P&L; Modeling 298/500 follows, +$65.31 P&L. Actual overlap 4483.041601 s. The original first R2 replacement attempt lost its host coordinator; its Modeling ledger reached 500 and an independent diagnostic V2 replay found 195 follows and +$73.79, but native Harbor terminal proof is absent and it receives no strict score. Its ZeroShot stopped after one sealed result and the second native decision lacked original verifier/archived receipt. Original incident and all raw artifacts remain immutable and are excluded from the formal repeats.
+
+Interim exact R1/R2 agreement: ZeroShot 73.50% (follow overlap 61/114, κ 0.4617); Modeling 65.00% (follow overlap 168/343, κ 0.3193). Complete triplets await R3.
 
 Pi Modeling R1 has one explicitly reviewed prelaunch derived metadata
 correction, not an execution or score change: the original immutable record
