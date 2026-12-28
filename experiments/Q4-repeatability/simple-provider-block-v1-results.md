@@ -20,6 +20,14 @@ The two prospective ZeroShot repeats agree on **148/200 decisions (74%)** by exa
 
 The one prospective Modeling repeat followed only ordinal 2; 499 skips are genuine submitted model choices, not missing responses, provider failures or forced strategy. There is no same-policy Modeling repeatability estimate from one run. The earlier original-policy Simple R1/R2 and their existing comparison remain unchanged. Different runs, outcome policies and observed peer durations do not establish a causal effect.
 
+### Where did the $22.36 difference come from?
+
+On the same 200 original cases, the two runs' 54 shared follows contributed +$16.443957 to each; 94 shared skips contributed zero (their all-follow counterfactual was +$12.911148). R2's 29 exclusive follows lost $11.270458 on $90.451147 of capital; R3's 23 exclusive follows gained $11.086597 on $33.043925 of capital. The exact matched-dollar bridge is:
+
+**R2 +$5.173500 → +$11.270458 avoided R2-only net losses → +$11.086597 added R3-only net gains → R3 +$27.530555.** Full-roster all-follow remains +$29.171245.
+
+Post-hoc symmetric exclusion of the largest absolute P&L-flip case, two cases, or five cases (the same excluded cases for both repeats) leaves R3−R2 gaps of +$12.425404, +$7.129091 and +$5.013163, respectively. The established task-wide 5/5 all-follow tail trim is a different sensitivity: on its common retained 190 cases, R2 is −$2.183786, R3 +$7.867299, gap +$10.051085; retained all-follow +$8.511613. The ranking survives these descriptive removals, but the magnitude is concentrated in a few cases. None replaces the original complete 200-case score or establishes a causal effect. Full aggregate-only arithmetic and source digest are in the JSON.
+
 ## Native execution and actual load
 
 | Run | Actual native UTC start → finish (Dec 28) | HTTP200 / exact Luna terminals | Input / cached / output tokens | Cache token hit | Reference API equivalent* |

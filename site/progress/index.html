@@ -203,6 +203,20 @@
         </tbody>
       </table>
       <p class="note">R2/R3 · 74% agreement · 52 flips · follow overlap 54/106 · P&amp;L SD $11.18 (two repeats only) · 0 provider blocks · <a href="https://github.com/realTaki/memebench/blob/main/experiments/Q4-repeatability/simple-provider-block-v1-results.md">Verified results</a></p>
+      <figure id="q4-prospective-pnl-waterfall" aria-labelledby="q4-waterfall-title" data-primary-unchanged="true">
+        <figcaption id="q4-waterfall-title"><b>Matched P&amp;L bridge · ZeroShot R2 to R3</b></figcaption>
+        <svg viewBox="0 0 340 216" width="340" height="216" role="img" aria-label="R2 plus 5.17 dollars; avoided R2-only losses plus 11.27; added R3-only gains plus 11.09; R3 plus 27.53. Same-roster all-follow reference 29.17 dollars.">
+          <line x1="14" x2="326" y1="184" y2="184" stroke="#b2bdc5" stroke-width="1"/>
+          <line x1="14" x2="326" y1="49.812" y2="49.812" stroke="#7e8b98" stroke-width="1.2" stroke-dasharray="4 4"/>
+          <text x="324" y="42.812" text-anchor="end" fill="#536474" font-size="11.5">All-follow +$29.17</text>
+          <line x1="74" x2="104" y1="160.202" y2="160.202" stroke="#78909c" stroke-width="1.2" stroke-dasharray="3 3"/><line x1="154" x2="184" y1="108.358" y2="108.358" stroke="#78909c" stroke-width="1.2" stroke-dasharray="3 3"/><line x1="234" x2="264" y1="57.359" y2="57.359" stroke="#78909c" stroke-width="1.2" stroke-dasharray="3 3"/>
+          <rect x="24" y="160.202" width="50" height="23.798" rx="4" fill="#2862c8"/><rect x="104" y="108.358" width="50" height="51.844" rx="4" fill="#087f68"/><rect x="184" y="57.359" width="50" height="50.998" rx="4" fill="#087f68"/><rect x="264" y="57.359" width="50" height="126.641" rx="4" fill="#2862c8"/>
+          <text x="49" y="155.202" text-anchor="middle" font-size="11.5" font-weight="650" fill="#2862c8">+$5.17</text><text x="49" y="202" text-anchor="middle" fill="#24364a" font-size="12" font-weight="600">R2</text><text x="129" y="135.358" text-anchor="middle" font-size="11.5" font-weight="650" fill="#fff">+$11.27</text><text x="129" y="202" text-anchor="middle" fill="#24364a" font-size="12" font-weight="600">Avoided</text><text x="209" y="84.359" text-anchor="middle" font-size="11.5" font-weight="650" fill="#fff">+$11.09</text><text x="209" y="202" text-anchor="middle" fill="#24364a" font-size="12" font-weight="600">Added</text><text x="289" y="84.359" text-anchor="middle" font-size="11.5" font-weight="650" fill="#fff">+$27.53</text><text x="289" y="202" text-anchor="middle" fill="#24364a" font-size="12" font-weight="600">R3</text>
+        </svg>
+        <figcaption>54 shared follows: +$16.44 each · 94 shared skips · 29 R2-only: −$11.27 · 23 R3-only: +$11.09.</figcaption>
+        <p class="note waterfall-sensitivity">Symmetric largest-flip sensitivity (R3−R2): remove 1 / 2 / 5 cases → +$12.43 / +$7.13 / +$5.01. Separate 190-case common-tail trim: R2 −$2.18, R3 +$7.87 (gap +$10.05).</p>
+        <p class="note">A few cases concentrate the difference; full 200-case scores are unchanged. Descriptive, not causal.</p>
+      </figure>
       <h3>Pi <small>3/3 verified</small></h3>
       <table data-original-plot="q4" class="dense" data-joint="{&quot;arms&quot;:[&quot;r1&quot;,&quot;r2&quot;,&quot;r3&quot;],&quot;groups&quot;:{&quot;000&quot;:{&quot;count&quot;:72},&quot;010&quot;:{&quot;count&quot;:8},&quot;111&quot;:{&quot;count&quot;:79},&quot;001&quot;:{&quot;count&quot;:2},&quot;100&quot;:{&quot;count&quot;:8},&quot;101&quot;:{&quot;count&quot;:13},&quot;110&quot;:{&quot;count&quot;:7},&quot;011&quot;:{&quot;count&quot;:11}}}">
         <caption>ZeroShot · Pi · matched repetitions</caption>

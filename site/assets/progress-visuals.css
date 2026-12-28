@@ -44,3 +44,7 @@
   .pv-q1-head,.pv-q1-row { font-size:.75rem; }
   .pv-q1-metric b,.pv-caption { font-size:.72rem; }
 }
+
+/* Q4 paired descriptive P&L waterfall: CSP-safe, responsive SVG. */
+#q4-prospective-pnl-waterfall > svg { display:block; width:100%; max-width:560px; height:auto; margin:.6rem auto; }
+#q4-prospective-pnl-waterfall .waterfall-sensitivity { margin-top:.55rem; }

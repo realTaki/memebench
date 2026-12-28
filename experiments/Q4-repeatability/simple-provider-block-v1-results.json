@@ -7,6 +7,222 @@
   "native_score_source_sha256": "628b706c723afe80e67a7761686fe66a24db56382181a45514ca940c96e8c802",
   "old_strict_qualified_slots": 15,
   "pooled_triplet": false,
+  "posthoc_pnl_attribution": {
+    "analyzer_source_sha256": "15e79ff1112b29072303e7850bf23d369cca5df5f6dd9de61402ea5f71bb8b17",
+    "cohort_receipt_sha256": "b26661d523800066da9ffe4408c6a4ad429c78041953f8553b31d9c3df71da3a",
+    "common_tail_trim_190": {
+      "delta_r3_minus_r2_usd": 10.051085443541185,
+      "omitted_count": 10,
+      "r2": {
+        "follow_rate_pct": 42.63157894736842,
+        "followed_cases": 81,
+        "gross_buy_usd": 167.50599897755527,
+        "realized_pnl_usd": -2.1837862724779336,
+        "return_pct": -1.3037063065249066,
+        "scored_cases": 190
+      },
+      "r3": {
+        "follow_rate_pct": 38.94736842105263,
+        "followed_cases": 74,
+        "gross_buy_usd": 109.0851222689249,
+        "realized_pnl_usd": 7.867299171063252,
+        "return_pct": 7.212073477507033,
+        "scored_cases": 190
+      },
+      "retained_count": 190,
+      "same_retained_all_follow": {
+        "follow_rate_pct": 100.0,
+        "followed_cases": 190,
+        "gross_buy_usd": 355.53025938738597,
+        "realized_pnl_usd": 8.511612923690924,
+        "return_pct": 2.3940614614230813,
+        "scored_cases": 190
+      }
+    },
+    "common_tail_trim_ordinal_hash_reference": "390faa0714174c733e492d0eba9601cb24b36957094bdbe1ec0ccc5548a4cbd5",
+    "computed_utc": "2026-12-28T14:31:12.890185+00:00",
+    "frozen_roster_sha256": "a394de902526e02220f3549a514a26175eacf3dc08093c0a0445d8ccd5d28e8c",
+    "group_key": "R2/R3 binary follow, no sample IDs exported",
+    "groups": {
+      "00": {
+        "count": 94,
+        "delta_r3_minus_r2_usd": 0.0,
+        "flat_if_follow": 0,
+        "if_all_follow_capital_usd": 194.92178649114067,
+        "if_all_follow_pnl_usd": 12.91114812646258,
+        "losses_if_follow": 51,
+        "r2_pnl_usd": 0.0,
+        "r3_pnl_usd": 0.0,
+        "wins_if_follow": 43
+      },
+      "01": {
+        "count": 23,
+        "delta_r3_minus_r2_usd": 11.086597190107199,
+        "flat_if_follow": 0,
+        "if_all_follow_capital_usd": 33.04392533335648,
+        "if_all_follow_pnl_usd": 11.086597190107199,
+        "losses_if_follow": 12,
+        "r2_pnl_usd": 0.0,
+        "r3_pnl_usd": 11.086597190107199,
+        "wins_if_follow": 11
+      },
+      "10": {
+        "count": 29,
+        "delta_r3_minus_r2_usd": 11.270457762984247,
+        "flat_if_follow": 1,
+        "if_all_follow_capital_usd": 90.45114705791767,
+        "if_all_follow_pnl_usd": -11.270457762984247,
+        "losses_if_follow": 18,
+        "r2_pnl_usd": -11.270457762984247,
+        "r3_pnl_usd": 0.0,
+        "wins_if_follow": 10
+      },
+      "11": {
+        "count": 54,
+        "delta_r3_minus_r2_usd": 0.0,
+        "flat_if_follow": 1,
+        "if_all_follow_capital_usd": 84.04119693556842,
+        "if_all_follow_pnl_usd": 16.443957326785704,
+        "losses_if_follow": 25,
+        "r2_pnl_usd": 16.443957326785704,
+        "r3_pnl_usd": 16.443957326785704,
+        "wins_if_follow": 28
+      }
+    },
+    "independent_receipt_sha256": "82e8fdb6f7eeb610077f2ae2b86fdc30faa51d67090f184fb8d0d93699f12388",
+    "ledger_sha256": {
+      "R2": "f0627decf702f5304676c1ce23d860569d11ce5fb9771c5a97cca713ac4478bf",
+      "R3": "c6329479fade0b9099d2991e1c6c8fc26394a0b4415c79913cee38ab4a3dfb91"
+    },
+    "ordered_cohort_sha256": "8a0d4213a4d455ad7e883f902b3101816e953be36357193aa5abe0f64161cf51",
+    "primary_full_roster": {
+      "R2": {
+        "follow_rate_pct": 41.5,
+        "followed_cases": 83,
+        "gross_buy_usd": 174.4923439934861,
+        "realized_pnl_usd": 5.173499563801456,
+        "return_pct": 2.9648862783312637,
+        "scored_cases": 200
+      },
+      "R3": {
+        "follow_rate_pct": 38.5,
+        "followed_cases": 77,
+        "gross_buy_usd": 117.0851222689249,
+        "realized_pnl_usd": 27.5305545168929,
+        "return_pct": 23.513281605206704,
+        "scored_cases": 200
+      },
+      "delta_r3_minus_r2_usd": 22.357054953091442,
+      "n": 200,
+      "same_roster_all_follow": {
+        "followed_cases": 200,
+        "gross_buy_usd": 402.4580558179832,
+        "realized_pnl_usd": 29.171244880371233,
+        "return_pct": 7.2482695919905495,
+        "scored_cases": 200
+      }
+    },
+    "primary_unchanged": true,
+    "schema": "memebench-q4-prospective-z2-z3-descriptive-waterfall-v1",
+    "scope": "Descriptive same-policy matched attribution and post-hoc symmetric sensitivity. The 200-case primary scores are unchanged. No individual case ordinal, sample identifier, transaction or content is exported. Largest absolute flip contributions select removed cases identically for both runs; the canonical top/bottom 5 rule sorts by all-follow P&L independently of the model decisions. No causal claim or cross-policy pooling.",
+    "scorer_source_sha256": "9812d676f53d50b07c5568360c39fac7a2ab7df40bdefd43b4a66953b515b2d1",
+    "sensitivity": {
+      "exclude_top_1_absolute_pnl_flip": {
+        "delta_r3_minus_r2_usd": 12.425403712932017,
+        "omitted_count": 1,
+        "r2": {
+          "follow_rate_pct": 41.70854271356784,
+          "followed_cases": 83,
+          "gross_buy_usd": 174.4923439934861,
+          "realized_pnl_usd": 5.173499563801456,
+          "return_pct": 2.9648862783312637,
+          "scored_cases": 199
+        },
+        "r3": {
+          "follow_rate_pct": 38.19095477386934,
+          "followed_cases": 76,
+          "gross_buy_usd": 116.0851222689249,
+          "realized_pnl_usd": 17.598903276733473,
+          "return_pct": 15.16034348998103,
+          "scored_cases": 199
+        },
+        "retained_count": 199,
+        "same_retained_all_follow": {
+          "follow_rate_pct": 100.0,
+          "followed_cases": 199,
+          "gross_buy_usd": 401.4580558179832,
+          "realized_pnl_usd": 19.239593640211808,
+          "return_pct": 4.792429336362559,
+          "scored_cases": 199
+        }
+      },
+      "exclude_top_2_absolute_pnl_flip": {
+        "delta_r3_minus_r2_usd": 7.129090558630697,
+        "omitted_count": 2,
+        "r2": {
+          "follow_rate_pct": 41.41414141414141,
+          "followed_cases": 82,
+          "gross_buy_usd": 168.50599897755527,
+          "realized_pnl_usd": 10.469812718102776,
+          "return_pct": 6.213317497080527,
+          "scored_cases": 198
+        },
+        "r3": {
+          "follow_rate_pct": 38.38383838383838,
+          "followed_cases": 76,
+          "gross_buy_usd": 116.0851222689249,
+          "realized_pnl_usd": 17.598903276733473,
+          "return_pct": 15.16034348998103,
+          "scored_cases": 198
+        },
+        "retained_count": 198,
+        "same_retained_all_follow": {
+          "follow_rate_pct": 100.0,
+          "followed_cases": 198,
+          "gross_buy_usd": 395.4717108020524,
+          "realized_pnl_usd": 24.535906794513128,
+          "return_pct": 6.204212873975762,
+          "scored_cases": 198
+        }
+      },
+      "exclude_top_5_absolute_pnl_flip": {
+        "delta_r3_minus_r2_usd": 5.013162914907934,
+        "omitted_count": 5,
+        "r2": {
+          "follow_rate_pct": 42.05128205128205,
+          "followed_cases": 82,
+          "gross_buy_usd": 168.50599897755527,
+          "realized_pnl_usd": 10.469812718102776,
+          "return_pct": 6.213317497080527,
+          "scored_cases": 195
+        },
+        "r3": {
+          "follow_rate_pct": 37.43589743589744,
+          "followed_cases": 73,
+          "gross_buy_usd": 105.08503481811599,
+          "realized_pnl_usd": 15.48297563301071,
+          "return_pct": 14.73375886472233,
+          "scored_cases": 195
+        },
+        "retained_count": 195,
+        "same_retained_all_follow": {
+          "follow_rate_pct": 100.0,
+          "followed_cases": 195,
+          "gross_buy_usd": 384.4716233512435,
+          "realized_pnl_usd": 22.41997915079036,
+          "return_pct": 5.8313742261045975,
+          "scored_cases": 195
+        }
+      }
+    },
+    "source_commit": "d1c81d81c03382a2649911bef0ec589f62c11345",
+    "waterfall": {
+      "R2_pnl": 5.173499563801456,
+      "R3_pnl": 27.5305545168929,
+      "add_R3_only_contribution": 11.086597190107199,
+      "remove_R2_only_contribution": 11.270457762984247
+    }
+  },
   "previous_m3_receipt": "d066a95e6fe48569c0b09bb4af82565ddea431e47c801347c14154499e96e651",
   "previous_z2_receipt": "1644fe3b21efaea489bfb432cdd9976e7f3d962364bc123f5bf5600b36dfd458",
   "prospective_qualified_slots": 3,
