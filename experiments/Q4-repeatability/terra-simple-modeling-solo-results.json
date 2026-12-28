@@ -27,7 +27,15 @@
   },
   "reasoning_effort": "medium",
   "registered_repeats": 3,
-  "remaining_repeats": 1,
+  "remaining_repeats": {
+    "R3": {
+      "actual_plan_sha256": "8c03d861e8d37a921393991080c9ad55c6baedf5a7bc7352bd30f040ba5cbdaa",
+      "native_job": "copy_trading_modeling-4637d451ae45",
+      "prelaunch_gate_sha256": "b3125c8ebfb7d1b49bcd871be9fd6f68ccbb75ea95760cb87559ab965eb3739a",
+      "source_commit": "4df81df7ed677eb15444aca81c58fc5c0e75e921",
+      "status": "running_at_publication; unscored until native terminal independent verification"
+    }
+  },
   "repeat_variance": null,
   "runs": {
     "R1": {
@@ -367,6 +375,7 @@
         "gpt-6.1-terra": 1995
       },
       "native_score_source_sha256": "628b706c723afe80e67a7761686fe66a24db56382181a45514ca940c96e8c802",
+      "prelaunch_gate_sha256": "4ff43cbeedcb85ad66b0be8caddefd9c40f579cd39b52610e81cef6b656e59bb",
       "provider_block_policy": "explicit-provider-block-v1-stop-persistent",
       "provider_blocked_count": 0,
       "repeat": 2,
