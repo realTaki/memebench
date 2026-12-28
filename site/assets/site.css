@@ -503,6 +503,7 @@ path.up, path.down { stroke: currentColor; }
 #point-details .positive dd { color: var(--gain); }
 #point-details .negative dd { color: var(--loss); }
 #point-details .cost-explainer, #point-details .time-explainer { margin-bottom: .35rem; }
+#point-details .token-stat, #runs .token-stat { grid-column: 1 / -1; }
 #point-details a { font-size: .86rem; font-weight: 600; }
 #runs h3 { margin: .55rem 0 .15rem; font-size: 2rem; }
 #runs p { margin: 0; color: var(--quiet); font-size: .95rem; }
@@ -549,7 +550,7 @@ path.up, path.down { stroke: currentColor; }
   .series-legend button { min-height: 2.6rem; }
   #comparison .series-legend { gap: .55rem; margin-bottom: .9rem; }
   .axis-controls fieldset:first-child { flex-direction: row; justify-self: start; margin: 0; }
-  .axis-controls fieldset:last-child { margin: .15rem 0 0; max-width: 100%; }
+  .axis-controls fieldset:last-child { margin: .15rem 0 0; min-width: 0; max-width: 100%; flex-wrap: wrap; justify-content: center; }
   .axis-controls label span { min-height: 42px; min-width: 3.3rem; font-size: .865rem; padding-inline: .82rem; }
   #comparison .name { font-size: 12px; }
   #comparison .chart-plot > svg { font-size: 12px; height: 24rem; }
