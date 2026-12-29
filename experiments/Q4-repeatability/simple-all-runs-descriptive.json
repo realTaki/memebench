@@ -1,0 +1,139 @@
+{
+  "interpretation": "Post-hoc observed economic follow/no-trade agreement on identical ordered cases; no provider blocks occurred. The original strict-policy acceptance and same-policy repeatability estimates are retained. ZeroShot R1 has one timeout, counted as no trade.",
+  "schema": "simple-q4-cross-policy-descriptive-v1",
+  "tasks": {
+    "Modeling": {
+      "all_three_agreement_count": 344,
+      "cases": 500,
+      "joint": {
+        "arms": [
+          "r1",
+          "r2",
+          "r3"
+        ],
+        "groups": {
+          "000": {
+            "count": 344
+          },
+          "100": {
+            "count": 155
+          },
+          "101": {
+            "count": 1
+          }
+        }
+      },
+      "pair_agreement_count": {
+        "R1/R2": 344,
+        "R1/R3": 345,
+        "R2/R3": 499
+      },
+      "runs": {
+        "R1": {
+          "followed": 156,
+          "job": "copy_trading_modeling-e2fb55f804f5",
+          "ledger_sha256": "14805d799141929cca39cecfce393385bc9a1942d4e6ad89bd4cbf9b81bdd6b4",
+          "ordered_identity_sha256": "838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5",
+          "pnl_usd": 49.26887353997977,
+          "policy": "before_update",
+          "provider_blocks": 0,
+          "timeouts": 0
+        },
+        "R2": {
+          "followed": 0,
+          "job": "copy_trading_modeling-a3a0c16c11af",
+          "ledger_sha256": "2b2fee6c3f07fb9d40ffd18379a5f8bd285c15f06c8170dd2a56b992d69f30cc",
+          "ordered_identity_sha256": "838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5",
+          "pnl_usd": 0.0,
+          "policy": "before_update",
+          "provider_blocks": 0,
+          "timeouts": 0
+        },
+        "R3": {
+          "followed": 1,
+          "job": "copy_trading_modeling-9d04635d0547",
+          "ledger_sha256": "b58d3dd1a2104ec5c9da37f9ce5a03579a2fb4ca8d929b26c997a14f7a1ee1a1",
+          "ordered_identity_sha256": "838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5",
+          "pnl_usd": -0.96913985554826,
+          "policy": "after_update",
+          "provider_blocks": 0,
+          "timeouts": 0
+        }
+      }
+    },
+    "ZeroShot": {
+      "all_three_agreement_count": 124,
+      "cases": 200,
+      "joint": {
+        "arms": [
+          "r1",
+          "r2",
+          "r3"
+        ],
+        "groups": {
+          "000": {
+            "count": 85
+          },
+          "001": {
+            "count": 12
+          },
+          "010": {
+            "count": 14
+          },
+          "011": {
+            "count": 15
+          },
+          "100": {
+            "count": 9
+          },
+          "101": {
+            "count": 11
+          },
+          "110": {
+            "count": 15
+          },
+          "111": {
+            "count": 39
+          }
+        }
+      },
+      "pair_agreement_count": {
+        "R1/R2": 151,
+        "R1/R3": 149,
+        "R2/R3": 148
+      },
+      "runs": {
+        "R1": {
+          "followed": 74,
+          "job": "copy_trading_zeroshot-4ee84d0c3e3a",
+          "ledger_sha256": "28a0e9216f3ebceb336678d43b3843de2bb6df49f1d376e715deb81f2123c03d",
+          "ordered_identity_sha256": "8a0d4213a4d455ad7e883f902b3101816e953be36357193aa5abe0f64161cf51",
+          "pnl_usd": 12.171631974772762,
+          "policy": "before_update",
+          "provider_blocks": 0,
+          "timeouts": 1
+        },
+        "R2": {
+          "followed": 83,
+          "job": "copy_trading_zeroshot-e6eb7b112444",
+          "ledger_sha256": "f0627decf702f5304676c1ce23d860569d11ce5fb9771c5a97cca713ac4478bf",
+          "ordered_identity_sha256": "8a0d4213a4d455ad7e883f902b3101816e953be36357193aa5abe0f64161cf51",
+          "pnl_usd": 5.173499563801456,
+          "policy": "after_update",
+          "provider_blocks": 0,
+          "timeouts": 0
+        },
+        "R3": {
+          "followed": 77,
+          "job": "copy_trading_zeroshot-ceaa034b2b11",
+          "ledger_sha256": "c6329479fade0b9099d2991e1c6c8fc26394a0b4415c79913cee38ab4a3dfb91",
+          "ordered_identity_sha256": "8a0d4213a4d455ad7e883f902b3101816e953be36357193aa5abe0f64161cf51",
+          "pnl_usd": 27.5305545168929,
+          "policy": "after_update",
+          "provider_blocks": 0,
+          "timeouts": 0
+        }
+      }
+    }
+  }
+}

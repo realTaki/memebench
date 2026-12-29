@@ -179,31 +179,22 @@
       <details><summary>How much did a few trades matter?</summary><p data-progress-task="ZeroShot">The 47 all-three copies earned +$0.56. The 26 Sol+Astra-only copies earned +$25.73; the 13 Luna+Sol-only copies lost $8.91. Joint totals use the same verified 200-case ledger.</p><p data-progress-task="Modeling">The 327 Sol-and-Astra-only copies earned +$64.52; the one shared by all three earned +$0.60. The 72 Sol-only copies lost $25.68; 46 Astra-only copies earned +$10.64.</p><p>This comparison does not establish a causal model ranking.</p></details>
     </section>
     <section id="q4">
-      <div class="scope"><b>Q4 · Repeatability</b><span data-progress-task="ZeroShot">ZeroShot · 9/9 slots: 7 strict + 2 prospective</span><span data-progress-task="Modeling">Modeling 500 · 9/9 slots: 8 strict + 1 prospective</span></div>
+      <div class="scope"><b>Q4 · Repeatability</b><span data-progress-task="ZeroShot">ZeroShot · 9/9 completed</span><span data-progress-task="Modeling">Modeling 500 · 9/9 completed</span></div>
       <h2>How stable are decisions when repeated?</h2>
-      <p>All 18 allocated slots complete: 15 under the original strict policy and 3 under a separate prospective provider-block policy. Repeat variation is compared within the same harness, task and policy.</p>
+      <p>All 18 allocated slots completed. The last three Simple runs used the updated provider-block handling, but encountered no provider blocks. The same input cases and economic scoring are shown together; original same-policy estimates remain documented.</p>
       <div data-progress-task="ZeroShot">
-      <h3>Simple · original strict policy <small>1 verified</small></h3>
-      <table data-original-plot="q4" class="dense">
-        <caption>ZeroShot · Simple · matched repetitions</caption>
+      <h3>Simple <small>3/3 verified</small></h3>
+      <table data-original-plot="q4" data-count="200" class="dense" data-joint="{&quot;arms&quot;:[&quot;r1&quot;,&quot;r2&quot;,&quot;r3&quot;],&quot;groups&quot;:{&quot;000&quot;:{&quot;count&quot;:85},&quot;001&quot;:{&quot;count&quot;:12},&quot;010&quot;:{&quot;count&quot;:14},&quot;011&quot;:{&quot;count&quot;:15},&quot;100&quot;:{&quot;count&quot;:9},&quot;101&quot;:{&quot;count&quot;:11},&quot;110&quot;:{&quot;count&quot;:15},&quot;111&quot;:{&quot;count&quot;:39}}}">
+        <caption>ZeroShot · Simple · all completed repetitions</caption>
         <thead><tr><th scope="col">Repeat</th><th scope="col">Followed</th><th scope="col">Invested</th><th scope="col">P&amp;L</th><th scope="col">ROI</th></tr></thead>
         <tbody>
           <tr data-task="ZeroShot" data-arm="r1" data-status="complete"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q4-repeatability/zeroshot-simple-r1.md">R1</a></th><td>74 (37%)</td><td>$135.18</td><td class="up">+$12.17</td><td class="up">+9.00%</td></tr>
-          <tr data-task="ZeroShot" data-arm="r2" data-status="superseded"><th scope="row">R2</th><td colspan="4">Separate outcome policy</td></tr>
-          <tr data-task="ZeroShot" data-arm="r3" data-status="superseded"><th scope="row">R3</th><td colspan="4">Separate outcome policy</td></tr>
-        </tbody>
-      </table>
-      <h3>Simple · prospective block v1 <small>2 verified</small></h3>
-      <table data-original-plot="q4" data-count="200" class="dense" data-joint="{&quot;arms&quot;:[&quot;r2&quot;,&quot;r3&quot;],&quot;groups&quot;:{&quot;00&quot;:{&quot;count&quot;:94},&quot;01&quot;:{&quot;count&quot;:23},&quot;10&quot;:{&quot;count&quot;:29},&quot;11&quot;:{&quot;count&quot;:54}}}">
-        <caption>ZeroShot · Simple · prospective-policy repeats only</caption>
-        <thead><tr><th scope="col">Repeat</th><th scope="col">Followed</th><th scope="col">Invested</th><th scope="col">P&amp;L</th><th scope="col">ROI</th></tr></thead>
-        <tbody>
-          <tr data-task="ZeroShot" data-arm="r1" data-status="superseded"><th scope="row">R1</th><td colspan="4">Separate outcome policy</td></tr>
           <tr data-task="ZeroShot" data-arm="r2" data-status="complete"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q4-repeatability/simple-provider-block-v1-results.md">R2</a></th><td>83 (41.5%)</td><td>$174.49</td><td class="up">+$5.17</td><td class="up">+2.96%</td></tr>
           <tr data-task="ZeroShot" data-arm="r3" data-status="complete"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q4-repeatability/simple-provider-block-v1-results.md">R3</a></th><td>77 (38.5%)</td><td>$117.09</td><td class="up">+$27.53</td><td class="up">+23.51%</td></tr>
         </tbody>
       </table>
-      <p class="note">R2/R3 · 74% agreement · 52 flips · follow overlap 54/106 · P&amp;L SD $11.18 (two repeats only) · 0 provider blocks · <a href="https://github.com/realTaki/memebench/blob/main/experiments/Q4-repeatability/simple-provider-block-v1-results.md">Verified results</a></p>
+      <p class="note">Observed follow/no-trade agreement · R1/R2 75.5% · R1/R3 74.5% · R2/R3 74.0% · all three 62.0%. Same ordered cases; cross-policy-version descriptive comparison, not a newly qualified strict triplet.</p>
+      <p class="note">R1 had one timeout (scored as no trade). R2/R3 had 200/200 answers, zero provider blocks; their same-policy agreement was 74%, P&amp;L SD $11.18 (two repeats only). <a href="https://github.com/realTaki/memebench/blob/main/experiments/Q4-repeatability/simple-provider-block-v1-results.md">Run records and policy update</a> · <a href="https://github.com/realTaki/memebench/blob/main/experiments/Q4-repeatability/simple-all-runs-descriptive.json">Verified joint counts</a>.</p>
       <figure id="q4-prospective-pnl-waterfall" aria-labelledby="q4-waterfall-title" data-primary-unchanged="true">
         <figcaption id="q4-waterfall-title"><b>Matched P&amp;L bridge · ZeroShot R2 to R3</b></figcaption>
         <svg viewBox="0 0 340 216" width="340" height="216" role="img" aria-label="R2 plus 5.17 dollars; avoided R2-only losses plus 11.27; added R3-only gains plus 11.09; R3 plus 27.53. Same-roster all-follow reference 29.17 dollars.">
@@ -244,28 +235,18 @@
       </div>
       <div data-progress-task="Modeling">
 
-      <h3>Simple · original strict policy <small>2 verified</small></h3>
-      <table data-original-plot="q4" data-count="500" class="dense" data-joint="{&quot;arms&quot;:[&quot;r1&quot;,&quot;r2&quot;],&quot;groups&quot;:{&quot;00&quot;:{&quot;count&quot;:344},&quot;10&quot;:{&quot;count&quot;:156}}}">
-        <caption>Modeling 500 · Simple · matched repetitions</caption>
+      <h3>Simple <small>3/3 verified</small></h3>
+      <table data-original-plot="q4" data-count="500" class="dense" data-joint="{&quot;arms&quot;:[&quot;r1&quot;,&quot;r2&quot;,&quot;r3&quot;],&quot;groups&quot;:{&quot;000&quot;:{&quot;count&quot;:344},&quot;100&quot;:{&quot;count&quot;:155},&quot;101&quot;:{&quot;count&quot;:1}}}">
+        <caption>Modeling 500 · Simple · all completed repetitions</caption>
         <thead><tr><th scope="col">Repeat</th><th scope="col">Followed</th><th scope="col">Invested</th><th scope="col">P&amp;L</th><th scope="col">ROI</th></tr></thead>
         <tbody>
           <tr data-task="Modeling" data-arm="r1" data-status="complete"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q4-repeatability/modeling-simple-r1.md">R1</a></th><td>156 (31.2%)</td><td>$280.50</td><td class="up">+$49.27</td><td class="up">+17.56%</td></tr>
           <tr data-task="Modeling" data-arm="r2" data-status="complete"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q4-repeatability/modeling-simple-r2.md">R2</a></th><td>0 (0%)</td><td>$0.00</td><td>$0.00</td><td>N/A</td></tr>
-          <tr data-task="Modeling" data-arm="r3" data-status="superseded"><th scope="row">R3</th><td colspan="4">Separate outcome policy</td></tr>
-        </tbody>
-      </table>
-      <p class="note" title="Two completed repeats only: 344 shared skips, 156 R1-only follows, no R2-only or shared follows. Expected chance agreement equals observed agreement.">R1/R2 · 31.2% vs 0% follow · agreement 68.8% (all skips) · follow overlap 0/156 · κ = 0</p>
-      <h3>Simple · prospective block v1 <small>1 verified</small></h3>
-      <table data-original-plot="q4" data-count="500" class="dense">
-        <caption>Modeling 500 · Simple · prospective-policy repeat only</caption>
-        <thead><tr><th scope="col">Repeat</th><th scope="col">Followed</th><th scope="col">Invested</th><th scope="col">P&amp;L</th><th scope="col">ROI</th></tr></thead>
-        <tbody>
-          <tr data-task="Modeling" data-arm="r1" data-status="superseded"><th scope="row">R1</th><td colspan="4">Separate outcome policy</td></tr>
-          <tr data-task="Modeling" data-arm="r2" data-status="superseded"><th scope="row">R2</th><td colspan="4">Separate outcome policy</td></tr>
           <tr data-task="Modeling" data-arm="r3" data-status="complete"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q4-repeatability/simple-provider-block-v1-results.md">R3</a></th><td>1 (0.2%)</td><td>$2.00</td><td class="down">−$0.97</td><td class="down">−48.36%</td></tr>
         </tbody>
       </table>
-      <p class="note">One new-policy repeat; all 500 genuine decisions, 0 provider blocks. No cross-policy triplet or repeatability estimate. <a href="https://github.com/realTaki/memebench/blob/main/experiments/Q4-repeatability/simple-provider-block-v1-results.md">Verified results</a></p>
+      <p class="note">Observed follow/no-trade agreement · R1/R2 68.8% · R1/R3 69.0% · R2/R3 99.8% · all three 68.8%. Same ordered cases; cross-policy-version descriptive comparison, not a newly qualified strict triplet.</p>
+      <p class="note">R1/R2 had 500 scored cases each, R3 also had 500 genuine answers and zero provider blocks. The original-policy R1/R2 agreement was 68.8%; R3 is the only repeat under the updated policy. <a href="https://github.com/realTaki/memebench/blob/main/experiments/Q4-repeatability/simple-provider-block-v1-results.md">Run records and policy update</a> · <a href="https://github.com/realTaki/memebench/blob/main/experiments/Q4-repeatability/simple-all-runs-descriptive.json">Verified joint counts</a>.</p>
       <h3>Pi <small>3/3 verified</small></h3>
       <table data-original-plot="q4" data-count="500" class="dense" data-joint="{&quot;arms&quot;:[&quot;r1&quot;,&quot;r2&quot;,&quot;r3&quot;],&quot;groups&quot;:{&quot;101&quot;:{&quot;count&quot;:157},&quot;011&quot;:{&quot;count&quot;:1},&quot;001&quot;:{&quot;count&quot;:54},&quot;100&quot;:{&quot;count&quot;:58},&quot;000&quot;:{&quot;count&quot;:229},&quot;110&quot;:{&quot;count&quot;:1}}}">
         <caption>Modeling 500 · Pi · matched repetitions</caption>
