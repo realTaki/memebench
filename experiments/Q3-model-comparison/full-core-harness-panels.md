@@ -1,0 +1,5 @@
+# Q3 · Model comparison by harness (existing 24 core results)
+
+Three panels hold Simple, Pi or Codex fixed, and show the existing Luna, Terra, Sol and Astra Medium full-evidence benchmark groups for both task modes. All 24 published reports were read back against their exact retained native batch, plan, roster, ledger and historical configuration. The one previously reviewed evaluator-complete Terra Simple Modeling500 result retains its original Harbor STOP, exact offline verifier and null original batch hash; it was not re-run. Several historical ZeroShot reports already have reviewed recovery lineage. These remain descriptive full-core comparisons, not identical controlled peer-load conditions or new solo repeatability estimates.
+
+The original Simple/Luna–Sol–Astra three-way joint comparisons and their case-mix analysis remain exactly as published. No four-way joint distribution is invented. See [verified scalar and source receipts](full-core-harness-panels.json) and [verification code](verify_core_panels.py). No additional model inference.

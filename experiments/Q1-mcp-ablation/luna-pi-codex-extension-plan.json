@@ -1,0 +1,353 @@
+{
+  "conditions": "Match the exact native V1/Z200 or V2/M500 task, seed42, full-control and same evidence projection for the four masks, current instruction, submitted/scored semantics, original resource ceilings and native direct Luna Medium. Task/source/harness unchanged within each new comparison, no benchmark peer, actual independent fresh sessions. Do not pool old and new policy/source/load conditions. No extra paid/provider fallback, no external search, no rephrase, no unresolved failure scored as a successful decision.",
+  "historical_full_references": {
+    "Codex": {
+      "Modeling": {
+        "actual_code_commit": "b80bdf033692ad3d9ba865c4c4deddda9c81fd24",
+        "eligibility": "Historical verified full result; not same prospective explicit provider-block policy and fresh solo condition. Do not count as new Q1 matched control.",
+        "execution_topology": "two-agents-shared-mcp",
+        "job": "copy_trading_modeling-f0c979dd7831",
+        "metrics": {
+          "followed_cases": 146,
+          "gross_buy_usd": 248.74850807601143,
+          "realized_pnl_usd": 53.03576890808944,
+          "return_pct": 21.321040000723546,
+          "scored_cases": 500
+        },
+        "provider_block_policy": "older strict policy, no explicit prospective v1",
+        "report": "benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-luna-codex-seed42-500.json",
+        "report_sha256": "fbc1fede492bf91ffbfd92a9394ef7e8bdde3531cd6d3fef9f84d741bf558979"
+      },
+      "ZeroShot": {
+        "actual_code_commit": "5ac71ccecfe84c35592e15d21a20e02914adfb2e",
+        "eligibility": "Historical verified full result; not same prospective explicit provider-block policy and fresh solo condition. Do not count as new Q1 matched control.",
+        "execution_topology": "two-agents-shared-mcp",
+        "job": "copy_trading_zeroshot-a0f3aee09547",
+        "metrics": {
+          "followed_cases": 85,
+          "gross_buy_usd": 190.19841117026672,
+          "realized_pnl_usd": 15.90922710507855,
+          "return_pct": 8.364542588547977,
+          "scored_cases": 200
+        },
+        "provider_block_policy": "older strict policy, no explicit prospective v1",
+        "report": "benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-luna-codex-seed42-200.json",
+        "report_sha256": "bdb0e7288103919a9c5a7f968ba01fbcb847dff7e4267e9743c4174839fd5a27"
+      }
+    },
+    "Pi": {
+      "Modeling": {
+        "actual_code_commit": "b81554e2e433a6d83435dae575f7fa80f93701d3",
+        "eligibility": "Historical verified full result; not same prospective explicit provider-block policy and fresh solo condition. Do not count as new Q1 matched control.",
+        "execution_topology": "two-agents-shared-mcp",
+        "job": "copy_trading_modeling-f82b6738f120",
+        "metrics": {
+          "followed_cases": 94,
+          "gross_buy_usd": 193.4438882498102,
+          "realized_pnl_usd": 13.648114859011153,
+          "return_pct": 7.055335261554609,
+          "scored_cases": 500
+        },
+        "provider_block_policy": "older strict policy, no explicit prospective v1",
+        "report": "benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-luna-pi-seed42-500.json",
+        "report_sha256": "adad6d744f756fea378af1d4f6fc786bc0c98f2e025663392d648b1b4fdd247f"
+      },
+      "ZeroShot": {
+        "actual_code_commit": "86859c78a238f5ff1f9a5e56555060999add9f97",
+        "eligibility": "Historical verified full result; not same prospective explicit provider-block policy and fresh solo condition. Do not count as new Q1 matched control.",
+        "execution_topology": "two-agents-shared-mcp",
+        "job": "copy_trading_zeroshot-c6d5fe0e9c1b",
+        "metrics": {
+          "followed_cases": 103,
+          "gross_buy_usd": 235.88093268941753,
+          "realized_pnl_usd": 26.89787695737279,
+          "return_pct": 11.403158640545568,
+          "scored_cases": 200
+        },
+        "provider_block_policy": "older strict policy, no explicit prospective v1",
+        "report": "benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-pi-seed42-200.json",
+        "report_sha256": "a1a09029360630aa42c47c3ec6a985bb7feb7b4496bf89f626a607070cd8d289"
+      }
+    }
+  },
+  "provider_block_policies": {
+    "Modeling": "explicit-provider-block-v1-stop-persistent",
+    "ZeroShot": "explicit-provider-block-v1"
+  },
+  "purpose": "Add Luna Medium Pi and Codex five-arm evidence ablations for both task modes, preserve existing Simple results and historical full controls. One complete new run per arm, not a repeatability claim. No Terra ablation extension authorized by this plan.",
+  "queue_order": "After the six already registered Terra Modeling solo repetitions, subject to actual ordinary subscription admission and quota; no run begins before its model-free gate. One solo Agent and fresh physical MCP at a time. Each new harness/mode has a contemporaneous full control because existing historical full controls predate current explicit provider-block handling and differ in source/load. No Simple reruns.",
+  "registered_source": "7601359704376f8b2efa692f86113f41450a223c",
+  "schema": "memebench-q1-luna-pi-codex-prospective-extension-v1",
+  "slots": [
+    {
+      "count": 200,
+      "evidence_projection": "full",
+      "harness": "pi-agent-session",
+      "model": "gpt-6-luna",
+      "model_free_qualification_required": true,
+      "reasoning_effort": "medium",
+      "seed": 42,
+      "slot": "pi-zeroshot-full",
+      "state": "queued_no_model_inference",
+      "task": "ZeroShot"
+    },
+    {
+      "count": 200,
+      "evidence_projection": "no-name-symbol",
+      "harness": "pi-agent-session",
+      "model": "gpt-6-luna",
+      "model_free_qualification_required": true,
+      "reasoning_effort": "medium",
+      "seed": 42,
+      "slot": "pi-zeroshot-no-name-symbol",
+      "state": "queued_no_model_inference",
+      "task": "ZeroShot"
+    },
+    {
+      "count": 200,
+      "evidence_projection": "no-comments",
+      "harness": "pi-agent-session",
+      "model": "gpt-6-luna",
+      "model_free_qualification_required": true,
+      "reasoning_effort": "medium",
+      "seed": 42,
+      "slot": "pi-zeroshot-no-comments",
+      "state": "queued_no_model_inference",
+      "task": "ZeroShot"
+    },
+    {
+      "count": 200,
+      "evidence_projection": "no-derived-finance",
+      "harness": "pi-agent-session",
+      "model": "gpt-6-luna",
+      "model_free_qualification_required": true,
+      "reasoning_effort": "medium",
+      "seed": 42,
+      "slot": "pi-zeroshot-no-derived-finance",
+      "state": "queued_no_model_inference",
+      "task": "ZeroShot"
+    },
+    {
+      "count": 200,
+      "evidence_projection": "no-basic-metadata",
+      "harness": "pi-agent-session",
+      "model": "gpt-6-luna",
+      "model_free_qualification_required": true,
+      "reasoning_effort": "medium",
+      "seed": 42,
+      "slot": "pi-zeroshot-no-basic-metadata",
+      "state": "queued_no_model_inference",
+      "task": "ZeroShot"
+    },
+    {
+      "count": 500,
+      "evidence_projection": "full",
+      "harness": "pi-agent-session",
+      "model": "gpt-6-luna",
+      "model_free_qualification_required": true,
+      "reasoning_effort": "medium",
+      "seed": 42,
+      "slot": "pi-modeling-full",
+      "state": "queued_no_model_inference",
+      "task": "Modeling"
+    },
+    {
+      "count": 500,
+      "evidence_projection": "no-name-symbol",
+      "harness": "pi-agent-session",
+      "model": "gpt-6-luna",
+      "model_free_qualification_required": true,
+      "reasoning_effort": "medium",
+      "seed": 42,
+      "slot": "pi-modeling-no-name-symbol",
+      "state": "queued_no_model_inference",
+      "task": "Modeling"
+    },
+    {
+      "count": 500,
+      "evidence_projection": "no-comments",
+      "harness": "pi-agent-session",
+      "model": "gpt-6-luna",
+      "model_free_qualification_required": true,
+      "reasoning_effort": "medium",
+      "seed": 42,
+      "slot": "pi-modeling-no-comments",
+      "state": "queued_no_model_inference",
+      "task": "Modeling"
+    },
+    {
+      "count": 500,
+      "evidence_projection": "no-derived-finance",
+      "harness": "pi-agent-session",
+      "model": "gpt-6-luna",
+      "model_free_qualification_required": true,
+      "reasoning_effort": "medium",
+      "seed": 42,
+      "slot": "pi-modeling-no-derived-finance",
+      "state": "queued_no_model_inference",
+      "task": "Modeling"
+    },
+    {
+      "count": 500,
+      "evidence_projection": "no-basic-metadata",
+      "harness": "pi-agent-session",
+      "model": "gpt-6-luna",
+      "model_free_qualification_required": true,
+      "reasoning_effort": "medium",
+      "seed": 42,
+      "slot": "pi-modeling-no-basic-metadata",
+      "state": "queued_no_model_inference",
+      "task": "Modeling"
+    },
+    {
+      "count": 200,
+      "evidence_projection": "full",
+      "harness": "codex-sdk",
+      "model": "gpt-6-luna",
+      "model_free_qualification_required": true,
+      "reasoning_effort": "medium",
+      "seed": 42,
+      "slot": "codex-zeroshot-full",
+      "state": "queued_no_model_inference",
+      "task": "ZeroShot"
+    },
+    {
+      "count": 200,
+      "evidence_projection": "no-name-symbol",
+      "harness": "codex-sdk",
+      "model": "gpt-6-luna",
+      "model_free_qualification_required": true,
+      "reasoning_effort": "medium",
+      "seed": 42,
+      "slot": "codex-zeroshot-no-name-symbol",
+      "state": "queued_no_model_inference",
+      "task": "ZeroShot"
+    },
+    {
+      "count": 200,
+      "evidence_projection": "no-comments",
+      "harness": "codex-sdk",
+      "model": "gpt-6-luna",
+      "model_free_qualification_required": true,
+      "reasoning_effort": "medium",
+      "seed": 42,
+      "slot": "codex-zeroshot-no-comments",
+      "state": "queued_no_model_inference",
+      "task": "ZeroShot"
+    },
+    {
+      "count": 200,
+      "evidence_projection": "no-derived-finance",
+      "harness": "codex-sdk",
+      "model": "gpt-6-luna",
+      "model_free_qualification_required": true,
+      "reasoning_effort": "medium",
+      "seed": 42,
+      "slot": "codex-zeroshot-no-derived-finance",
+      "state": "queued_no_model_inference",
+      "task": "ZeroShot"
+    },
+    {
+      "count": 200,
+      "evidence_projection": "no-basic-metadata",
+      "harness": "codex-sdk",
+      "model": "gpt-6-luna",
+      "model_free_qualification_required": true,
+      "reasoning_effort": "medium",
+      "seed": 42,
+      "slot": "codex-zeroshot-no-basic-metadata",
+      "state": "queued_no_model_inference",
+      "task": "ZeroShot"
+    },
+    {
+      "count": 500,
+      "evidence_projection": "full",
+      "harness": "codex-sdk",
+      "model": "gpt-6-luna",
+      "model_free_qualification_required": true,
+      "reasoning_effort": "medium",
+      "seed": 42,
+      "slot": "codex-modeling-full",
+      "state": "queued_no_model_inference",
+      "task": "Modeling"
+    },
+    {
+      "count": 500,
+      "evidence_projection": "no-name-symbol",
+      "harness": "codex-sdk",
+      "model": "gpt-6-luna",
+      "model_free_qualification_required": true,
+      "reasoning_effort": "medium",
+      "seed": 42,
+      "slot": "codex-modeling-no-name-symbol",
+      "state": "queued_no_model_inference",
+      "task": "Modeling"
+    },
+    {
+      "count": 500,
+      "evidence_projection": "no-comments",
+      "harness": "codex-sdk",
+      "model": "gpt-6-luna",
+      "model_free_qualification_required": true,
+      "reasoning_effort": "medium",
+      "seed": 42,
+      "slot": "codex-modeling-no-comments",
+      "state": "queued_no_model_inference",
+      "task": "Modeling"
+    },
+    {
+      "count": 500,
+      "evidence_projection": "no-derived-finance",
+      "harness": "codex-sdk",
+      "model": "gpt-6-luna",
+      "model_free_qualification_required": true,
+      "reasoning_effort": "medium",
+      "seed": 42,
+      "slot": "codex-modeling-no-derived-finance",
+      "state": "queued_no_model_inference",
+      "task": "Modeling"
+    },
+    {
+      "count": 500,
+      "evidence_projection": "no-basic-metadata",
+      "harness": "codex-sdk",
+      "model": "gpt-6-luna",
+      "model_free_qualification_required": true,
+      "reasoning_effort": "medium",
+      "seed": 42,
+      "slot": "codex-modeling-no-basic-metadata",
+      "state": "queued_no_model_inference",
+      "task": "Modeling"
+    }
+  ],
+  "task_rosters": {
+    "Modeling": {
+      "count": 500,
+      "dataset": {
+        "ref": "takiwang/memebench",
+        "task": {
+          "ref": "takiwang/memebench-copytrading-task",
+          "version": 2
+        },
+        "version": 1
+      },
+      "instruction_sha256": "267b6ba7667fe6e4fbcba33d0fca3e0c63c7afd3033683e027bacdfc1672f4f8",
+      "ordered_identity_sha256": "838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5",
+      "seed": 42
+    },
+    "ZeroShot": {
+      "count": 200,
+      "dataset": {
+        "ref": "takiwang/memebench",
+        "task": {
+          "ref": "takiwang/memebench-copytrading-task",
+          "version": 1
+        },
+        "version": 1
+      },
+      "instruction_sha256": "0e1c13073630b40771a4c1a2c69f49a6a7363e99f1a26b85c1f1a75b3e01969b",
+      "ordered_identity_sha256": "8a0d4213a4d455ad7e883f902b3101816e953be36357193aa5abe0f64161cf51",
+      "seed": 42
+    }
+  }
+}

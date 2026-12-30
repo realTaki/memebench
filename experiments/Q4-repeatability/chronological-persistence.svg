@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1110" height="548" viewBox="0 0 1110 548">
+<rect width="100%" height="100%" rx="14" fill="#f8fafc"/>
+<g font-family="Arial, sans-serif" fill="#223448">
+<text x="32" y="38" font-size="23" font-weight="bold">Do disagreements persist along source chronology?</text>
+<text x="32" y="62" font-size="14" fill="#536675">Seven sealed Q4 cohorts · 1,000 count-preserving permutations each · descriptive, different conditions</text>
+<text x="32" y="103" font-size="14" font-weight="bold">Cohort / disagreements</text>
+<text x="342" y="103" font-size="14" font-weight="bold">Longest consecutive disagreement</text>
+<text x="785" y="103" font-size="14" font-weight="bold">Lag-one correlation</text>
+<line x1="344.0" y1="115" x2="344.0" y2="448" stroke="#dce4ea"/>
+<text x="344.0" y="468" text-anchor="middle" font-size="12" fill="#536675">0</text>
+<line x1="432.0" y1="115" x2="432.0" y2="448" stroke="#dce4ea"/>
+<text x="432.0" y="468" text-anchor="middle" font-size="12" fill="#536675">4</text>
+<line x1="520.0" y1="115" x2="520.0" y2="448" stroke="#dce4ea"/>
+<text x="520.0" y="468" text-anchor="middle" font-size="12" fill="#536675">8</text>
+<line x1="608.0" y1="115" x2="608.0" y2="448" stroke="#dce4ea"/>
+<text x="608.0" y="468" text-anchor="middle" font-size="12" fill="#536675">12</text>
+<line x1="790.0" y1="115" x2="790.0" y2="448" stroke="#dce4ea"/>
+<text x="790.0" y="468" text-anchor="middle" font-size="12" fill="#536675">-0.1</text>
+<line x1="855.5" y1="115" x2="855.5" y2="448" stroke="#9cabb7"/>
+<text x="855.5" y="468" text-anchor="middle" font-size="12" fill="#536675">+0.0</text>
+<line x1="921.0" y1="115" x2="921.0" y2="448" stroke="#dce4ea"/>
+<text x="921.0" y="468" text-anchor="middle" font-size="12" fill="#536675">+0.1</text>
+<line x1="986.5" y1="115" x2="986.5" y2="448" stroke="#dce4ea"/>
+<text x="986.5" y="468" text-anchor="middle" font-size="12" fill="#536675">+0.2</text>
+<line x1="1052.0" y1="115" x2="1052.0" y2="448" stroke="#dce4ea"/>
+<text x="1052.0" y="468" text-anchor="middle" font-size="12" fill="#536675">+0.3</text>
+<text x="32" y="138" font-size="15" font-weight="bold">Luna Codex Modeling</text>
+<text x="32" y="155" font-size="12" fill="#536675">232/500 disagree (46.4%)</text>
+<rect x="344" y="128" width="110.0" height="16" rx="3" fill="#137C8B"/>
+<line x1="586.0" y1="124" x2="586.0" y2="149" stroke="#344556" stroke-width="2" stroke-dasharray="4 2"/>
+<text x="461.0" y="141" font-size="12">5</text>
+<line x1="900.8970887633619" y1="127" x2="900.8970887633619" y2="149" stroke="#344556" stroke-width="2" stroke-dasharray="4 2"/>
+<circle cx="835.1131990184682" cy="138" r="5.6" fill="#137C8B"/>
+<text x="835.1131990184682" y="155" font-size="12" text-anchor="middle">-0.031</text>
+<text x="32" y="184" font-size="15" font-weight="bold">Luna Codex ZeroShot</text>
+<text x="32" y="201" font-size="12" fill="#536675">79/200 disagree (39.5%)</text>
+<rect x="344" y="174" width="132.0" height="16" rx="3" fill="#7B66A5"/>
+<line x1="498.0" y1="170" x2="498.0" y2="195" stroke="#344556" stroke-width="2" stroke-dasharray="4 2"/>
+<text x="483.0" y="187" font-size="12">6</text>
+<line x1="930.452320406866" y1="173" x2="930.452320406866" y2="195" stroke="#344556" stroke-width="2" stroke-dasharray="4 2"/>
+<circle cx="878.0242616033755" cy="184" r="5.6" fill="#7B66A5"/>
+<text x="878.0242616033755" y="201" font-size="12" text-anchor="middle">+0.034</text>
+<text x="32" y="230" font-size="15" font-weight="bold">Luna Pi Modeling</text>
+<text x="32" y="247" font-size="12" fill="#536675">271/500 disagree (54.2%)</text>
+<rect x="344" y="220" width="176.0" height="16" rx="3" fill="#137C8B"/>
+<line x1="630.0" y1="216" x2="630.0" y2="241" stroke="#344556" stroke-width="2" stroke-dasharray="4 2"/>
+<text x="527.0" y="233" font-size="12">8</text>
+<line x1="902.175163462161" y1="219" x2="902.175163462161" y2="241" stroke="#344556" stroke-width="2" stroke-dasharray="4 2"/>
+<circle cx="878.5912178222683" cy="230" r="5.6" fill="#137C8B"/>
+<text x="878.5912178222683" y="247" font-size="12" text-anchor="middle">+0.035</text>
+<text x="32" y="276" font-size="15" font-weight="bold">Luna Pi ZeroShot</text>
+<text x="32" y="293" font-size="12" fill="#536675">49/200 disagree (24.5%)</text>
+<rect x="344" y="266" width="66.0" height="16" rx="3" fill="#7B66A5"/>
+<line x1="454.0" y1="262" x2="454.0" y2="287" stroke="#344556" stroke-width="2" stroke-dasharray="4 2"/>
+<text x="417.0" y="279" font-size="12">3</text>
+<line x1="930.1641051440218" y1="265" x2="930.1641051440218" y2="287" stroke="#344556" stroke-width="2" stroke-dasharray="4 2"/>
+<circle cx="854.3414965986394" cy="276" r="5.6" fill="#7B66A5"/>
+<text x="854.3414965986394" y="293" font-size="12" text-anchor="middle">-0.002</text>
+<text x="32" y="322" font-size="15" font-weight="bold">Luna Simple Modeling *</text>
+<text x="32" y="339" font-size="12" fill="#536675">156/500 disagree (31.2%)</text>
+<rect x="344" y="312" width="132.0" height="16" rx="3" fill="#137C8B"/>
+<line x1="498.0" y1="308" x2="498.0" y2="333" stroke="#344556" stroke-width="2" stroke-dasharray="4 2"/>
+<text x="483.0" y="325" font-size="12">6</text>
+<line x1="901.6568842953068" y1="311" x2="901.6568842953068" y2="333" stroke="#344556" stroke-width="2" stroke-dasharray="4 2"/>
+<circle cx="1015.724545862301" cy="322" r="5.6" fill="#137C8B"/>
+<text x="1015.724545862301" y="339" font-size="12" text-anchor="middle">+0.245</text>
+<text x="32" y="368" font-size="15" font-weight="bold">Luna Simple ZeroShot *</text>
+<text x="32" y="385" font-size="12" fill="#536675">76/200 disagree (38.0%)</text>
+<rect x="344" y="358" width="110.0" height="16" rx="3" fill="#7B66A5"/>
+<line x1="498.0" y1="354" x2="498.0" y2="379" stroke="#344556" stroke-width="2" stroke-dasharray="4 2"/>
+<text x="461.0" y="371" font-size="12">5</text>
+<line x1="924.8677792041078" y1="357" x2="924.8677792041078" y2="379" stroke="#344556" stroke-width="2" stroke-dasharray="4 2"/>
+<circle cx="883.0369062901156" cy="368" r="5.6" fill="#7B66A5"/>
+<text x="883.0369062901156" y="385" font-size="12" text-anchor="middle">+0.042</text>
+<text x="32" y="414" font-size="15" font-weight="bold">Terra Simple Modeling</text>
+<text x="32" y="431" font-size="12" fill="#536675">34/500 disagree (6.8%)</text>
+<rect x="344" y="404" width="44.0" height="16" rx="3" fill="#137C8B"/>
+<line x1="410.0" y1="400" x2="410.0" y2="425" stroke="#344556" stroke-width="2" stroke-dasharray="4 2"/>
+<text x="395.0" y="417" font-size="12">2</text>
+<line x1="910.9740670461733" y1="403" x2="910.9740670461733" y2="425" stroke="#344556" stroke-width="2" stroke-dasharray="4 2"/>
+<circle cx="828.280834914611" cy="414" r="5.6" fill="#137C8B"/>
+<text x="828.280834914611" y="431" font-size="12" text-anchor="middle">-0.042</text>
+<rect x="32" y="497" width="18" height="10" rx="3" fill="#137C8B"/><text x="55" y="507" font-size="12">Modeling</text>
+<rect x="145" y="497" width="18" height="10" rx="3" fill="#7B66A5"/><text x="168" y="507" font-size="12">ZeroShot</text>
+<line x1="268" y1="492" x2="268" y2="512" stroke="#344556" stroke-width="2" stroke-dasharray="4 2"/><text x="279" y="507" font-size="12">Permutation 95th percentile</text>
+<text x="32" y="531" font-size="12" fill="#536675">* Luna Simple mixes old/new policy and is descriptive only. Source-order grouping is not causal evidence of persistent state or market regime.</text>
+</g></svg>

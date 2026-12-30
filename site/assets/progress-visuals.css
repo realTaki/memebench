@@ -48,3 +48,49 @@
 /* Q4 paired descriptive P&L waterfall: CSP-safe, responsive SVG. */
 #q4-prospective-pnl-waterfall > svg { display:block; width:100%; max-width:560px; height:auto; margin:.6rem auto; }
 #q4-prospective-pnl-waterfall .waterfall-sensitivity { margin-top:.55rem; }
+
+/* Independent experiment-level harness switches; the global task switch
+   still selects ZeroShot or Modeling. Diagnostics stay inside their panel. */
+.progress .harness-switch {
+  width:fit-content; gap:.125rem; padding:.2rem; margin:.75rem 0 1rem;
+  font-size:.92rem; color:var(--quiet); background:var(--faint);
+  border:1px solid var(--rule); border-radius:.875rem;
+}
+.progress .harness-switch label { min-width:5.7rem; padding-inline:.8rem; }
+#q1-harness-simple:checked ~ .harness-switch [for="q1-harness-simple"] { background:var(--paper); color:var(--accent); font-weight:650; box-shadow:0 1px 4px #1d345824, 0 1px 1px #1d34580a; }
+#q1-harness-simple:focus-visible ~ .harness-switch [for="q1-harness-simple"] { outline:2px solid var(--accent); outline-offset:2px; }
+#q1-harness-simple:checked ~ .harness-panels > [data-harness-panel]:not([data-harness-panel="simple"]) { display:none; }
+#q1-harness-pi:checked ~ .harness-switch [for="q1-harness-pi"] { background:var(--paper); color:var(--accent); font-weight:650; box-shadow:0 1px 4px #1d345824, 0 1px 1px #1d34580a; }
+#q1-harness-pi:focus-visible ~ .harness-switch [for="q1-harness-pi"] { outline:2px solid var(--accent); outline-offset:2px; }
+#q1-harness-pi:checked ~ .harness-panels > [data-harness-panel]:not([data-harness-panel="pi"]) { display:none; }
+#q1-harness-codex:checked ~ .harness-switch [for="q1-harness-codex"] { background:var(--paper); color:var(--accent); font-weight:650; box-shadow:0 1px 4px #1d345824, 0 1px 1px #1d34580a; }
+#q1-harness-codex:focus-visible ~ .harness-switch [for="q1-harness-codex"] { outline:2px solid var(--accent); outline-offset:2px; }
+#q1-harness-codex:checked ~ .harness-panels > [data-harness-panel]:not([data-harness-panel="codex"]) { display:none; }
+#q3-harness-simple:checked ~ .harness-switch [for="q3-harness-simple"] { background:var(--paper); color:var(--accent); font-weight:650; box-shadow:0 1px 4px #1d345824, 0 1px 1px #1d34580a; }
+#q3-harness-simple:focus-visible ~ .harness-switch [for="q3-harness-simple"] { outline:2px solid var(--accent); outline-offset:2px; }
+#q3-harness-simple:checked ~ .harness-panels > [data-harness-panel]:not([data-harness-panel="simple"]) { display:none; }
+#q3-harness-pi:checked ~ .harness-switch [for="q3-harness-pi"] { background:var(--paper); color:var(--accent); font-weight:650; box-shadow:0 1px 4px #1d345824, 0 1px 1px #1d34580a; }
+#q3-harness-pi:focus-visible ~ .harness-switch [for="q3-harness-pi"] { outline:2px solid var(--accent); outline-offset:2px; }
+#q3-harness-pi:checked ~ .harness-panels > [data-harness-panel]:not([data-harness-panel="pi"]) { display:none; }
+#q3-harness-codex:checked ~ .harness-switch [for="q3-harness-codex"] { background:var(--paper); color:var(--accent); font-weight:650; box-shadow:0 1px 4px #1d345824, 0 1px 1px #1d34580a; }
+#q3-harness-codex:focus-visible ~ .harness-switch [for="q3-harness-codex"] { outline:2px solid var(--accent); outline-offset:2px; }
+#q3-harness-codex:checked ~ .harness-panels > [data-harness-panel]:not([data-harness-panel="codex"]) { display:none; }
+#q4-harness-simple:checked ~ .harness-switch [for="q4-harness-simple"] { background:var(--paper); color:var(--accent); font-weight:650; box-shadow:0 1px 4px #1d345824, 0 1px 1px #1d34580a; }
+#q4-harness-simple:focus-visible ~ .harness-switch [for="q4-harness-simple"] { outline:2px solid var(--accent); outline-offset:2px; }
+#q4-harness-simple:checked ~ .harness-panels > [data-harness-panel]:not([data-harness-panel="simple"]) { display:none; }
+#q4-harness-pi:checked ~ .harness-switch [for="q4-harness-pi"] { background:var(--paper); color:var(--accent); font-weight:650; box-shadow:0 1px 4px #1d345824, 0 1px 1px #1d34580a; }
+#q4-harness-pi:focus-visible ~ .harness-switch [for="q4-harness-pi"] { outline:2px solid var(--accent); outline-offset:2px; }
+#q4-harness-pi:checked ~ .harness-panels > [data-harness-panel]:not([data-harness-panel="pi"]) { display:none; }
+#q4-harness-codex:checked ~ .harness-switch [for="q4-harness-codex"] { background:var(--paper); color:var(--accent); font-weight:650; box-shadow:0 1px 4px #1d345824, 0 1px 1px #1d34580a; }
+#q4-harness-codex:focus-visible ~ .harness-switch [for="q4-harness-codex"] { outline:2px solid var(--accent); outline-offset:2px; }
+#q4-harness-codex:checked ~ .harness-panels > [data-harness-panel]:not([data-harness-panel="codex"]) { display:none; }
+.progress .secondary-diagnostic { margin-top:.85rem; }
+.progress .secondary-diagnostic > summary { font-weight:600; color:var(--quiet); cursor:pointer; }
+.progress .secondary-diagnostic[open] > summary { color:var(--ink); }
+.pv-q3-core .pv-q1-metric small { display:block; font-size:.73rem; color:var(--quiet); margin-top:.18rem; }
+.progress table[data-q1-pending] td { color:var(--quiet); }
+@media(max-width:420px) {
+  .progress .harness-switch { width:fit-content; max-width:100%; }
+  .progress .harness-switch label { min-width:4.4rem; padding-inline:.55rem; }
+  .pv-q3-core .pv-q1-metric small { font-size:.67rem; }
+}

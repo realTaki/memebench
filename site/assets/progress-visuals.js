@@ -151,6 +151,42 @@
     fig.append(note);
     table.before(fig);table.hidden=true;table.dataset.visualSource="";
   }
+  // Q3 full-core panels reuse all 24 source-qualified reports. Show
+  // actual single-run outcomes, not invented matched joint categories.
+  const q3Tables = [...document.querySelectorAll("#q3 table[data-q3-core]")];
+  const q3Scales = new Map();
+  for (const task of ["ZeroShot", "Modeling"]) {
+    const values = q3Tables.filter(t=>mode(t)===task).flatMap(t=>
+      [...t.tBodies[0].rows].map(r=>parse(r.cells[3].textContent)));
+    const base = baselines.get(task);
+    if (base && values.length) q3Scales.set(task,limits(values,base.baseline));
+  }
+  for (const table of q3Tables) {
+    const task=mode(table),base=baselines.get(task),scale=q3Scales.get(task);
+    if (!base||!scale) continue;
+    const n=+table.dataset.count,fig=el("figure","chart pv-q1 pv-q3-core");
+    const head=el("figcaption","pv-q1-head");
+    head.append(el("span","","Model"),el("span","","Follow rate"),
+      el("span","pv-ref-label","P&L · all-follow "+cash(base.baseline)));
+    fig.append(head);
+    const rateScale={min:0,max:100,baseline:null},axes=el("div","pv-q1-axis");
+    axes.append(el("span"),axis(rateScale,pct),axis(scale,cash));fig.append(axes);
+    for (const row of table.tBodies[0].rows) {
+      const count=parseInt(row.cells[1].textContent,10),pnl=parse(row.cells[3].textContent);
+      const pnlLabel=row.cells[3].textContent.trim(),roi=row.cells[4].textContent.trim(),
+        capital=row.cells[2].textContent.trim(),source=row.cells[0].querySelector("a"),
+        label=row.cells[0].textContent.trim();
+      const line=el("div","pv-q1-row"),follow=el("div","pv-q1-metric"),money=el("div","pv-q1-metric");
+      line.append(report(source,label,label+": "+count+"/"+n+" follows, "+pnlLabel+", ROI "+roi+". Open verified report."));
+      follow.append(bar(100*count/n,rateScale,count+" of "+n+" followed"),el("b","",pct(100*count/n)+" · "+count+"/"+n));
+      money.append(bar(pnl,scale,pnlLabel+"; all-follow "+cash(base.baseline)),
+        el("b",pnl<0?"down":"up",pnlLabel),el("small","","ROI "+roi+" · "+capital+" invested"));
+      line.append(follow,money);fig.append(line);
+    }
+    fig.append(el("p","pv-caption","Single verified core outcomes; common axis within task. Earlier source, recovery and peer-load conditions differ."));
+    table.before(fig);table.hidden=true;table.dataset.visualSource="";
+  }
+
   // Use the original Q3 case-grid renderer for each Q4 repeat group. No
   // duplicate table if no repetition is verified yet.
   for (const table of document.querySelectorAll("#q4 table[data-original-plot=q4]")) {

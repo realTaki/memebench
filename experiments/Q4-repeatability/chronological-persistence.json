@@ -1,0 +1,568 @@
+{
+  "cohorts": [
+    {
+      "agreement": 268,
+      "cases": 500,
+      "chronological_order": "exact original native chronological issue order",
+      "cohort": "Luna Codex Modeling",
+      "condition": "strict original peer-load Q4",
+      "disagreement": 232,
+      "duplicate_timestamp_block_ties": 0,
+      "jobs": [
+        "copy_trading_modeling-6acd2b3d4344",
+        "copy_trading_modeling-d07bab54b3e6",
+        "copy_trading_modeling-5141b30beb46"
+      ],
+      "observed": {
+        "disagreement_run_count": 128,
+        "disagreement_run_length_histogram": {
+          "1": 69,
+          "2": 35,
+          "3": 7,
+          "4": 13,
+          "5": 4
+        },
+        "lag1_pearson": -0.031124886994705017,
+        "longest_agreement": 7,
+        "longest_disagreement": 5,
+        "p_disagree_next_given_disagree": 0.4482758620689655,
+        "transitions": 256
+      },
+      "ordered_identity_sha256": "838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5",
+      "permutation_null": {
+        "lag1_pearson": {
+          "mean": -0.0016399208484397733,
+          "one_sided_monte_carlo_p": 0.7582417582417582,
+          "p05": -0.07573555853964677,
+          "p50": 0.0005168960392839769,
+          "p95": 0.0693085324631479,
+          "permutations": 1000
+        },
+        "longest_disagreement": {
+          "mean": 7.531,
+          "one_sided_monte_carlo_p": 0.998001998001998,
+          "p05": 5,
+          "p50": 7,
+          "p95": 11,
+          "permutations": 1000
+        },
+        "transitions": {
+          "mean": 248.612,
+          "one_sided_monte_carlo_p": 0.7722277722277723,
+          "p05": 230,
+          "p50": 248,
+          "p95": 267,
+          "permutations": 1000
+        }
+      },
+      "receipt_ledger_sha256": [
+        "2ee8ca75f126e6c9ffb58ef8bd6480bb393876e46baf1f077fc7637bc462c1fc",
+        "181ffe0c3aae997d2253bb30a71fa1c5f6c878b4b95feabfd5dd2b3e26fc26f6",
+        "797eea11d620abb965dbd9aa98ca3c87647b81775101448039ed60ec4e544cdd"
+      ],
+      "receipt_roster_sha256": [
+        "1c33c9c6b8bf07aa62f9448bc3cf51102f40bbd2e3015d2bb7d6dc4d915c3bec",
+        "0cd023852777e7aa038ba473eabb924ea39e7c2b14ff9ba9a92620f805688649",
+        "024835ddd438797276c5ae7aca480f88cbaebb588fbf81db91e42aa5775e2340"
+      ],
+      "source_report": "codex-modeling-strict-triplet.json",
+      "source_report_sha256": "b59d5a7987842654ca452a31aaee2b9dff770c92cae890cb383614e41aca7a7c",
+      "statuses": [
+        {
+          "answered": 500
+        },
+        {
+          "answered": 500
+        },
+        {
+          "answered": 500
+        }
+      ],
+      "task": "Modeling"
+    },
+    {
+      "agreement": 121,
+      "cases": 200,
+      "chronological_order": "actual source first-buy timestamp/block, source row coordinate tie-break; not participant randomized order",
+      "cohort": "Luna Codex ZeroShot",
+      "condition": "strict original peer-load Q4",
+      "disagreement": 79,
+      "duplicate_timestamp_block_ties": 0,
+      "jobs": [
+        "copy_trading_zeroshot-7ea994285c4e",
+        "copy_trading_zeroshot-64cc42daa751",
+        "copy_trading_zeroshot-28618eec7c45"
+      ],
+      "observed": {
+        "disagreement_run_count": 46,
+        "disagreement_run_length_histogram": {
+          "1": 30,
+          "2": 7,
+          "3": 4,
+          "4": 3,
+          "5": 1,
+          "6": 1
+        },
+        "lag1_pearson": 0.034388185654008446,
+        "longest_agreement": 7,
+        "longest_disagreement": 6,
+        "p_disagree_next_given_disagree": 0.4177215189873418,
+        "transitions": 92
+      },
+      "ordered_identity_sha256": "8a0d4213a4d455ad7e883f902b3101816e953be36357193aa5abe0f64161cf51",
+      "permutation_null": {
+        "lag1_pearson": {
+          "mean": -0.010254811185324007,
+          "one_sided_monte_carlo_p": 0.2867132867132867,
+          "p05": -0.12548926158160253,
+          "p50": -0.012078830260648396,
+          "p95": 0.11443102352193274,
+          "permutations": 1000
+        },
+        "longest_disagreement": {
+          "mean": 5.178,
+          "one_sided_monte_carlo_p": 0.31368631368631367,
+          "p05": 4,
+          "p50": 5,
+          "p95": 7,
+          "permutations": 1000
+        },
+        "transitions": {
+          "mean": 96.091,
+          "one_sided_monte_carlo_p": 0.2997002997002997,
+          "p05": 84,
+          "p50": 96,
+          "p95": 107,
+          "permutations": 1000
+        }
+      },
+      "receipt_ledger_sha256": [
+        "7914b7a6a60c4bc2e4bf7f5f5accee1b6d54d873eff0b0405e33e47d52117269",
+        "31ba7b9ef2c07fac35d167ac003ab7f9971cf76c0ad060242bed26029a7d0bfb",
+        "4e28234b6f308303abb9ada974c81f613d33a7df07061251237d22bfc7cd11d6"
+      ],
+      "receipt_roster_sha256": [
+        "1ab673f4ab3aeb13c6da9143d9d2f06d352729c5d17603fb9882000691f23c30",
+        "2b666e79003f3349aeea617a08e2e230697a58b7822326f31d50a87e69160fa1",
+        "e37203549a60bda25c865412186351bd85f2bf6634c1fe99332de42ad7ec2269"
+      ],
+      "source_report": "codex-zero-strict-triplet.json",
+      "source_report_sha256": "0739fd0e2ece04e5f0b2272e821ca4e345121498eae905eef9876dad627885dd",
+      "statuses": [
+        {
+          "answered": 200
+        },
+        {
+          "answered": 200
+        },
+        {
+          "answered": 200
+        }
+      ],
+      "task": "ZeroShot"
+    },
+    {
+      "agreement": 229,
+      "cases": 500,
+      "chronological_order": "exact original native chronological issue order",
+      "cohort": "Luna Pi Modeling",
+      "condition": "strict original peer-load Q4",
+      "disagreement": 271,
+      "duplicate_timestamp_block_ties": 0,
+      "jobs": [
+        "copy_trading_modeling-0bea76bbec43",
+        "copy_trading_modeling-73eeb04b81f1",
+        "copy_trading_modeling-155ed6f47cab"
+      ],
+      "observed": {
+        "disagreement_run_count": 120,
+        "disagreement_run_length_histogram": {
+          "1": 55,
+          "2": 23,
+          "3": 14,
+          "4": 17,
+          "5": 8,
+          "6": 2,
+          "8": 1
+        },
+        "lag1_pearson": 0.03525376766758509,
+        "longest_agreement": 10,
+        "longest_disagreement": 8,
+        "p_disagree_next_given_disagree": 0.5571955719557196,
+        "transitions": 239
+      },
+      "ordered_identity_sha256": "838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5",
+      "permutation_null": {
+        "lag1_pearson": {
+          "mean": -0.0037740628119282567,
+          "one_sided_monte_carlo_p": 0.2057942057942058,
+          "p05": -0.07777185001288722,
+          "p50": -0.005112524361155021,
+          "p95": 0.07125979154528395,
+          "permutations": 1000
+        },
+        "longest_disagreement": {
+          "mean": 9.271,
+          "one_sided_monte_carlo_p": 0.8121878121878122,
+          "p05": 7,
+          "p50": 9,
+          "p95": 13,
+          "permutations": 1000
+        },
+        "transitions": {
+          "mean": 248.677,
+          "one_sided_monte_carlo_p": 0.2057942057942058,
+          "p05": 230,
+          "p50": 249,
+          "p95": 267,
+          "permutations": 1000
+        }
+      },
+      "receipt_ledger_sha256": [
+        "51d44195846396f8fc9e18b165abaa16561a8180a4362f39f90fff55e0eea86c",
+        "1e25869308cdb0be72c04d253d46c2b1882c0b3af9c69379dfd07f5614066be8",
+        "eee4c708dc7e74199434699632f4b50bb555cc8bd6efb62cadf3010b366dd112"
+      ],
+      "receipt_roster_sha256": [
+        "aabecf6779b03599ea03341a2dfc40de8b2348d93a75aaaeb417b419c3cb5d72",
+        "d8a25907cc38a5e4e781db31b50ec930bd49b9a1aeac9b039a6027c976396753",
+        "ba23f78e8b28ce6ef9859d2b577632649066025530078e6c14752d5d11bcdaa7"
+      ],
+      "source_report": "pi-modeling-triplet.json",
+      "source_report_sha256": "72eda04790056f9e3fe0c530711c6b7704600fd43b4ff63adbb99cfbab34bb2f",
+      "statuses": [
+        {
+          "answered": 500
+        },
+        {
+          "answered": 500
+        },
+        {
+          "answered": 500
+        }
+      ],
+      "task": "Modeling"
+    },
+    {
+      "agreement": 151,
+      "cases": 200,
+      "chronological_order": "actual source first-buy timestamp/block, source row coordinate tie-break; not participant randomized order",
+      "cohort": "Luna Pi ZeroShot",
+      "condition": "strict original peer-load Q4",
+      "disagreement": 49,
+      "duplicate_timestamp_block_ties": 0,
+      "jobs": [
+        "copy_trading_zeroshot-906831b21e5b",
+        "copy_trading_zeroshot-c18f4ad4c1ac",
+        "copy_trading_zeroshot-d126a1922f3d"
+      ],
+      "observed": {
+        "disagreement_run_count": 37,
+        "disagreement_run_length_histogram": {
+          "1": 27,
+          "2": 8,
+          "3": 2
+        },
+        "lag1_pearson": -0.0017687074829932556,
+        "longest_agreement": 15,
+        "longest_disagreement": 3,
+        "p_disagree_next_given_disagree": 0.24489795918367346,
+        "transitions": 74
+      },
+      "ordered_identity_sha256": "8a0d4213a4d455ad7e883f902b3101816e953be36357193aa5abe0f64161cf51",
+      "permutation_null": {
+        "lag1_pearson": {
+          "mean": -0.002163971618647302,
+          "one_sided_monte_carlo_p": 0.5484515484515484,
+          "p05": -0.1100680272108844,
+          "p50": -0.0017687074829932556,
+          "p95": 0.11399100021988068,
+          "permutations": 1000
+        },
+        "longest_disagreement": {
+          "mean": 3.496,
+          "one_sided_monte_carlo_p": 0.916083916083916,
+          "p05": 2,
+          "p50": 3,
+          "p95": 5,
+          "permutations": 1000
+        },
+        "transitions": {
+          "mean": 73.788,
+          "one_sided_monte_carlo_p": 0.5554445554445554,
+          "p05": 65,
+          "p50": 74,
+          "p95": 82,
+          "permutations": 1000
+        }
+      },
+      "receipt_ledger_sha256": [
+        "e750df8769a41cb3975c97747024964318611be7bfa051a24597499041aed480",
+        "a909faa44b50ef353cec3b2a6921256bb5ac3b972c2f7576dbf127c502735acd",
+        "2994fe113d32fd9760ecd7f32b6c5ae36b6c96a99f7832c3d15e548abbf7fb91"
+      ],
+      "receipt_roster_sha256": [
+        "6cb8b11859ba02875bdefa6d842c335f4e6156dd554fc0cbcda44c981a6ac758",
+        "6cb8b11859ba02875bdefa6d842c335f4e6156dd554fc0cbcda44c981a6ac758",
+        "f49845b49b8e41995d1c943b43d6305b4965da46d1ffa5e80efa96ce95ad9d67"
+      ],
+      "source_report": "pi-zero-triplet.json",
+      "source_report_sha256": "c76fe77fb212fb13caa75ac1b65b3ad06e0c5a0a2a09c4f86456a6fde7e90317",
+      "statuses": [
+        {
+          "answered": 200
+        },
+        {
+          "answered": 200
+        },
+        {
+          "answered": 200
+        }
+      ],
+      "task": "ZeroShot"
+    },
+    {
+      "agreement": 344,
+      "cases": 500,
+      "chronological_order": "exact original native chronological issue order",
+      "cohort": "Luna Simple Modeling",
+      "condition": "descriptive mixed old/new policy; not a strict triplet",
+      "disagreement": 156,
+      "duplicate_timestamp_block_ties": 0,
+      "jobs": [
+        "copy_trading_modeling-e2fb55f804f5",
+        "copy_trading_modeling-a3a0c16c11af",
+        "copy_trading_modeling-9d04635d0547"
+      ],
+      "observed": {
+        "disagreement_run_count": 81,
+        "disagreement_run_length_histogram": {
+          "1": 40,
+          "2": 24,
+          "3": 8,
+          "4": 3,
+          "5": 4,
+          "6": 2
+        },
+        "lag1_pearson": 0.24461762727068864,
+        "longest_agreement": 151,
+        "longest_disagreement": 6,
+        "p_disagree_next_given_disagree": 0.4807692307692308,
+        "transitions": 162
+      },
+      "ordered_identity_sha256": "838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5",
+      "permutation_null": {
+        "lag1_pearson": {
+          "mean": -0.0008154320703298961,
+          "one_sided_monte_carlo_p": 0.000999000999000999,
+          "p05": -0.07623780945236303,
+          "p50": 0.0021492113328848922,
+          "p95": 0.07046852564168982,
+          "permutations": 1000
+        },
+        "longest_disagreement": {
+          "mean": 5.02,
+          "one_sided_monte_carlo_p": 0.2707292707292707,
+          "p05": 4,
+          "p50": 5,
+          "p95": 7,
+          "permutations": 1000
+        },
+        "transitions": {
+          "mean": 214.397,
+          "one_sided_monte_carlo_p": 0.000999000999000999,
+          "p05": 198,
+          "p50": 214,
+          "p95": 230,
+          "permutations": 1000
+        }
+      },
+      "receipt_ledger_sha256": [
+        "14805d799141929cca39cecfce393385bc9a1942d4e6ad89bd4cbf9b81bdd6b4",
+        "2b2fee6c3f07fb9d40ffd18379a5f8bd285c15f06c8170dd2a56b992d69f30cc",
+        "b58d3dd1a2104ec5c9da37f9ce5a03579a2fb4ca8d929b26c997a14f7a1ee1a1"
+      ],
+      "receipt_roster_sha256": [
+        "cd9318f185e7fc799cdb141e1330a88035d6daced8fca56f289c0ae434850efa",
+        "e833b329275d69d8ca545de2cb69b148fa3a1606de04867cb2be52daa9709250",
+        "c2ee8e08fc330b8bde4310bc445d7813f09f5df1cf9cf1d91403f45417f8461b"
+      ],
+      "source_report": "simple-all-runs-descriptive.json",
+      "source_report_sha256": "ef2933daf74adbd37a25e6e7107aef7ba0fbfb418e7cecba7a1761b9f2d90b4b",
+      "statuses": [
+        {
+          "answered": 500
+        },
+        {
+          "answered": 500
+        },
+        {
+          "answered": 500
+        }
+      ],
+      "task": "Modeling"
+    },
+    {
+      "agreement": 124,
+      "cases": 200,
+      "chronological_order": "actual source first-buy timestamp/block, source row coordinate tie-break; not participant randomized order",
+      "cohort": "Luna Simple ZeroShot",
+      "condition": "descriptive mixed old/new policy; not a strict triplet",
+      "disagreement": 76,
+      "duplicate_timestamp_block_ties": 0,
+      "jobs": [
+        "copy_trading_zeroshot-4ee84d0c3e3a",
+        "copy_trading_zeroshot-e6eb7b112444",
+        "copy_trading_zeroshot-ceaa034b2b11"
+      ],
+      "observed": {
+        "disagreement_run_count": 45,
+        "disagreement_run_length_histogram": {
+          "1": 27,
+          "2": 10,
+          "3": 4,
+          "4": 3,
+          "5": 1
+        },
+        "lag1_pearson": 0.04204107830551994,
+        "longest_agreement": 10,
+        "longest_disagreement": 5,
+        "p_disagree_next_given_disagree": 0.40789473684210525,
+        "transitions": 90
+      },
+      "ordered_identity_sha256": "8a0d4213a4d455ad7e883f902b3101816e953be36357193aa5abe0f64161cf51",
+      "permutation_null": {
+        "lag1_pearson": {
+          "mean": -0.0068717546600616675,
+          "one_sided_monte_carlo_p": 0.26073926073926074,
+          "p05": -0.1204422694370121,
+          "p50": -0.005698924731182866,
+          "p95": 0.1059050064184852,
+          "permutations": 1000
+        },
+        "longest_disagreement": {
+          "mean": 5.019,
+          "one_sided_monte_carlo_p": 0.6373626373626373,
+          "p05": 4,
+          "p50": 5,
+          "p95": 7,
+          "permutations": 1000
+        },
+        "transitions": {
+          "mean": 94.412,
+          "one_sided_monte_carlo_p": 0.2757242757242757,
+          "p05": 84,
+          "p50": 94,
+          "p95": 105,
+          "permutations": 1000
+        }
+      },
+      "receipt_ledger_sha256": [
+        "28a0e9216f3ebceb336678d43b3843de2bb6df49f1d376e715deb81f2123c03d",
+        "f0627decf702f5304676c1ce23d860569d11ce5fb9771c5a97cca713ac4478bf",
+        "c6329479fade0b9099d2991e1c6c8fc26394a0b4415c79913cee38ab4a3dfb91"
+      ],
+      "receipt_roster_sha256": [
+        "32877acaf5aaa00b3a6c39484dacb223359f72cf694d83dbd876ed53fd837d20",
+        "a394de902526e02220f3549a514a26175eacf3dc08093c0a0445d8ccd5d28e8c",
+        "a394de902526e02220f3549a514a26175eacf3dc08093c0a0445d8ccd5d28e8c"
+      ],
+      "source_report": "simple-all-runs-descriptive.json",
+      "source_report_sha256": "ef2933daf74adbd37a25e6e7107aef7ba0fbfb418e7cecba7a1761b9f2d90b4b",
+      "statuses": [
+        {
+          "answered": 199,
+          "timeout": 1
+        },
+        {
+          "answered": 200
+        },
+        {
+          "answered": 200
+        }
+      ],
+      "task": "ZeroShot"
+    },
+    {
+      "agreement": 466,
+      "cases": 500,
+      "chronological_order": "exact original native chronological issue order",
+      "cohort": "Terra Simple Modeling",
+      "condition": "prospective stop-persistent solo triplet",
+      "disagreement": 34,
+      "duplicate_timestamp_block_ties": 0,
+      "jobs": [
+        "copy_trading_modeling-3fe05cc6aa3e",
+        "copy_trading_modeling-f1790d526882",
+        "copy_trading_modeling-4637d451ae45"
+      ],
+      "observed": {
+        "disagreement_run_count": 33,
+        "disagreement_run_length_histogram": {
+          "1": 32,
+          "2": 1
+        },
+        "lag1_pearson": -0.04155597722960152,
+        "longest_agreement": 67,
+        "longest_disagreement": 2,
+        "p_disagree_next_given_disagree": 0.029411764705882353,
+        "transitions": 66
+      },
+      "ordered_identity_sha256": "838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5",
+      "permutation_null": {
+        "lag1_pearson": {
+          "mean": -0.00522230980088883,
+          "one_sided_monte_carlo_p": 0.9090909090909091,
+          "p05": -0.07311827956989247,
+          "p50": -0.009993674889310565,
+          "p95": 0.0846932321315623,
+          "permutations": 1000
+        },
+        "longest_disagreement": {
+          "mean": 2.038,
+          "one_sided_monte_carlo_p": 0.9090909090909091,
+          "p05": 1,
+          "p50": 2,
+          "p95": 3,
+          "permutations": 1000
+        },
+        "transitions": {
+          "mean": 63.575,
+          "one_sided_monte_carlo_p": 0.9110889110889111,
+          "p05": 58,
+          "p50": 64,
+          "p95": 68,
+          "permutations": 1000
+        }
+      },
+      "receipt_ledger_sha256": [
+        "3fe9e7104256b4df3bbf6ccb46fa3e92f9dbf6f13a2f3220e4da7c5d145e5be7",
+        "f5b0f035b2a7b9e7b7c57551f7ffe184d7c14d12dfc26bd49a596352c262ce6f",
+        "d34ee711d40163af2fad88ca45c9262fd1638310c66037860c29e1282d004d76"
+      ],
+      "receipt_roster_sha256": [
+        "c2ee8e08fc330b8bde4310bc445d7813f09f5df1cf9cf1d91403f45417f8461b",
+        "62f3addbd9e6c7426fa668a8ab84821112b44fbfd71c235d02507522beb3ccf3",
+        "557777a3746774dc3a0c036758dc93b171509115b4821bec2c81fd8661fa98ea"
+      ],
+      "source_report": "terra-simple-modeling-solo-results.json",
+      "source_report_sha256": "a15666da51bfab6e842b5d79a72e7434f86e15edb8d0629c92eef6216ababf05",
+      "statuses": [
+        {
+          "answered": 500
+        },
+        {
+          "answered": 500
+        },
+        {
+          "answered": 500
+        }
+      ],
+      "task": "Modeling"
+    }
+  ],
+  "comparison_scope": "All-seven existing exact-ledger cohorts; same verified source roster within each mode. Modeling and ZeroShot differ in mode, size, and sampling/time range. Luna strict peer-load, Luna Simple mixed policy descriptive, and Terra solo are distinct. Null preserves each cohort's disagreement count but not case covariates or market regimes. No causal state-memory or universal model stability claim.",
+  "permutations": 1000,
+  "random_seed": 42,
+  "schema": "memebench-q4-chronological-disagreement-descriptive-v1"
+}

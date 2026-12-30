@@ -1,5 +1,7 @@
 # Q1: Which MCP information changes copy-trading decisions?
 
+The independently registered [prospective Luna Pi and Codex extension](luna-pi-codex-extension-plan.md) adds the missing masks and freshly matched full control for each new task/harness panel. The original Simple observations below remain unchanged; no new run has been scored by this extension.
+
 The target native **ZeroShot** experiment uses **Simple + GPT-6 Luna (Medium)** on the same 200 paper cases (seed
 42). The five intended arms use identical prompts, 18 evidence tool schemas, subscription
 OAuth and a 300-second Harbor Agent phase. The mask must act inside the

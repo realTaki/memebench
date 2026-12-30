@@ -1,5 +1,7 @@
 # Q3: Does model choice change the follow rate?
 
+The [full-core harness panels](full-core-harness-panels.md) now additionally display all four models (Luna, Terra, Sol and Astra) for Simple, Pi and Codex in both task modes, using 24 existing verified reports with no new inference. The original three-model Simple joint comparison below remains intact; historical source and peer load are distinguished.
+
 Compare GPT-6 Luna, GPT-6.2 Sol and GPT-6.3 Astra, all at Medium. For ZeroShot,
 Keep the Simple agent, revised task prompts and the full set of 18 point-in-time
 MCP tools fixed. Use the same [pinned](../../tasks/copy_trading_zeroshot/README.md#release-check) paper-only queue, seed 42, 200 cases, a
