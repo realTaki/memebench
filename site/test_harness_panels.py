@@ -153,6 +153,21 @@ class HarnessPanels(unittest.TestCase):
                         self.assertTrue(0<=lost<=baseline and 0<=added<=n-baseline)
                         self.assertEqual(int(row["cells"][1].split()[0]),baseline-lost+added)
 
+    def test_q1_coverage_header_and_finance_read_scope(self):
+        html=HTML.read_text()
+        for mode,label in (("ZeroShot","ZeroShot"),("Modeling","Modeling 500")):
+            tables=[t for t in self.p.tables if t["context"].get("section")=="q1" and t["context"].get("data-progress-task")==mode]
+            covered=sum(r["attrs"]["data-status"]=="complete" for t in tables for r in t["rows"])
+            self.assertIn(f'<span data-progress-task="{mode}">{label} · {covered}/15 verified</span>',html)
+        d=read("experiments/Q1-mcp-ablation/luna-pi-codex-extension-results.json")
+        r=d["runs"]["pi-zeroshot-no-derived-finance"]
+        self.assertEqual(r["delivery_exposure"]["case_counts"]["any_whole_family_withheld_cases"],200)
+        self.assertEqual(r["delivery_exposure"]["withheld_contract_failures"],0)
+        self.assertEqual(r["delivery_exposure"]["partial_contract_failures"],0)
+        self.assertIn(f'data-job="{r["job"]}" data-read-limited="true"',html)
+        self.assertEqual(r["paired_raw_history_delivery"]["raw_history_delivered_cases"]["mask"],182)
+        self.assertEqual(r["paired_raw_history_delivery"]["raw_history_delivered_cases"]["full"],87)
+
     def test_primary_content_before_interpretation(self):
         for q in ("q1","q2","q3","q4"):
             for panel in (("r1","r2","r3") if q=="q2" else ("simple","pi","codex")):

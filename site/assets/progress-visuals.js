@@ -118,7 +118,7 @@
       return {arm:tr.dataset.arm,label:tr.dataset.arm==="full"?"Full evidence":tr.cells[0].textContent.trim(),
         source:tr.querySelector("th a"),status:tr.dataset.status,count:metrics?parseInt(metrics[0].textContent,10):null,
         pnl:metrics?parse(metrics[2].textContent):null,pnlLabel:metrics?metrics[2].textContent.trim():null,
-        reused:tr.dataset.reusedControl==="historical",evidence:intField("evidenceUseCount"),lost:intField("followToSkip"),gained:intField("skipToFollow")};
+        reused:tr.dataset.reusedControl==="historical",readLimited:tr.dataset.readLimited==="true",evidence:intField("evidenceUseCount"),lost:intField("followToSkip"),gained:intField("skipToFollow")};
     });
     const complete=rows.filter(r=>r.status==="complete"),full=rows.find(r=>r.arm==="full");
     const measured=r=>Number.isInteger(r.evidence)&&r.evidence>=0&&r.evidence<=n;
@@ -149,8 +149,9 @@
       label.append(report(r.source,r.label,r.status==="complete"?r.label+": open verified report":"Pending"));
       if(r.arm==="full")label.append(el("small","",r.reused?"Reused baseline":"Baseline"));
       if(r.status==="complete"&&!uniformlyRead){
-        const read=el("small","q1-read",measured(r)?"Read "+pct(100*r.evidence/n):"Read not measured");
+        const read=el("small","q1-read",measured(r)?"Read "+pct(100*r.evidence/n)+(r.readLimited?"*":""):"Read not measured");
         if(measured(r))read.title=r.evidence+" of "+n+" live signals with a successful structured market or history response";
+        if(r.readLimited)read.title+="; partial lifecycle/entry fields count, not withheld finance fields";
         label.append(read);
       }
       line.append(label);
@@ -192,8 +193,8 @@
         el("span","pv-ref-label","Full-follow / all-follow markers"));
       fig.append(legend);
       const note=uniformlyRead?"Market/history read: all five 100% ("+n+"/"+n+"); fit excluded.":
-        "Market/history read: successful structured response per live signal; fit excluded.";
-      fig.append(el("p","pv-caption",note));
+         "Market/history read: successful structured response per live signal; fit excluded.";
+      fig.append(el("p","pv-caption",note+(complete.some(r=>r.readLimited)?" *Finance includes limited summary, not withheld fields.":"")));
     }else fig.append(el("p","pv-caption","All five conditions are queued; no completed evidence or decision metrics yet."));
     table.before(fig);table.hidden=true;table.dataset.visualSource="";
   }

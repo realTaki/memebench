@@ -1,13 +1,13 @@
 # Luna Medium · Pi and Codex · prospective Q1 extension
 
-[Registered plan](luna-pi-codex-extension-plan.md). **3/17 fresh verified + 3 historical reused controls (6/20 covered)**; Pi ZeroShot full-evidence control, no-name-symbol and no-comments masks finished naturally, all 200 answered per arm. Two masks in its own panel remain unverified. [Reuse-first amendment](luna-pi-codex-reuse-amendment.md) now reuses the three still-unrun main-board full controls for descriptive matched-case comparisons; the original Pi ZeroShot prospective full remains fixed.
+[Registered plan](luna-pi-codex-extension-plan.md). **4/17 fresh verified + 3 historical reused controls (7/20 covered)**; Pi ZeroShot full-evidence control, no-name-symbol, no-comments and no-derived-finance masks finished naturally, all 200 answered per arm. Basic-metadata mask remains unverified. [Reuse-first amendment](luna-pi-codex-reuse-amendment.md) now reuses the three still-unrun main-board full controls for descriptive matched-case comparisons; the original Pi ZeroShot prospective full remains fixed.
 
 | Pi ZeroShot200 evidence condition | Followed | P&L | ROI | Successful market/history delivery |
 | --- | ---: | ---: | ---: | ---: |
 | Full evidence | 95/200 (47.5%) | +$7.58 | 3.79% | 200/200 |
 | No name/symbol | 101/200 (50.5%) | +$6.67 | 3.19% | 200/200 |
 | No comments | 107/200 (53.5%) | +$24.51 | 10.78% | 200/200 |
-| No derived finance | Pending | — | — | — |
+| No derived finance | 46/200 (23.0%) | +$11.48 | 13.27% | 200/200 (includes limited lifecycle summary) |
 | No basic metadata | Pending | — | — | — |
 | Fixed all-follow (same source cases) | 200/200 | +$29.17 | 7.25% | N/A |
 
@@ -75,8 +75,33 @@ Native tokens per scored task (total input+output; uncached input+output separat
 | Full | 31,419.335 | 10,582.690 | 66.96301% |
 | No name/symbol | 34,408.270 | 10,230.645 | 70.86286% |
 | No comments | 32,284.775 | 10,374.620 | 68.47387% |
+| No derived finance | 71,603.450 | 23,454.090 | 67.75615% |
 
-Delivery and token variations do not establish causal replacement of evidence, model reasoning or subscription cost. Remaining Pi Z200 masks pending.
+Delivery and token variations do not establish causal replacement of evidence, model reasoning or subscription cost. Remaining Pi Z200 basic-metadata mask pending.
+
+
+## Pi ZeroShot200 · no derived finance (third paired contrast)
+
+Natural coordinator terminal 20:32:20 UTC on Dec30. Exact official native scorer and independent V1 replay on the same 200 ordered rows: 46 follows (23.0%), gross $86.51, net +$11.48, ROI 13.27%. All 200 answered, zero timeout, retries, infrastructure or provider errors. Actual 1,022 Luna responses: 14,212,543 input tokens (9,629,872 cached), 108,147 output.
+
+| Paired decisions (same 200 cases) | Count |
+| --- | ---: |
+| Both follow | 24 |
+| Both skip | 83 |
+| Full follow → mask skip | 71 |
+| Full skip → mask follow | 22 |
+| Total changed | **93 (46.5%)** |
+| Agreement | 107 (53.5%) |
+
+Follow rate 47.5% → 23.0% (−24.5 pp), 22 offsetting turnover pairs and 49 net fewer follows. Cohen's κ 0.04419; symmetric balanced conditional concordance 0.5260. Net P&L change +$3.89 versus the contemporary full. One draw per condition, not a causal effect or repeatability estimate.
+
+**Direct financial evidence projection verified:** all 200 mask cases asked for at least one of five fully withheld tools. The exact *Evidence unavailable* response was delivered for every request (602 events; 25 candlestick, 96 OHLCV, 188 closed projects, 90 open positions, 203 rolling returns); zero corresponding content. Full delivered 397 events from these tools across 200 cases. Market-summary and entry-context rows retain allowed lifecycle/address and entry amount/unit-price fields (6 and 5 actual row keys); full had excluded non-null derived fields in all 200 cases, mask zero. The projection does not forbid other cues or independent computation from raw history.
+
+Actual successful raw-history delivery (not consumption) changed **87 → 182/200**: 79 both, 8 full-only, 103 mask-only, 10 neither. Token history 68 → 173; wallet history 63 → 167; token transfers 3 → 20. Market/history delivery's broader 200/200 denominator includes partial lifecycle summary; it is not proof masked financial values were delivered. More raw pages/tokens are descriptive exposure, not usage cost or a causal mechanism.
+
+**Fixed historical main-board sensitivity**: the earlier full had 103 follows and +$26.90. Mask vs this full: 93 changes (75 follow→skip, 18 skip→follow), −57 net follows, net P&L −$15.42. Contemporary full stays primary; historical recovery/policy/conditions differ, so the sign change is descriptive, not outcome-based control selection.
+
+Source [f7a7fd7](https://github.com/realTaki/memebench/tree/f7a7fd7fd21d86f0420b454a3d18010aab738faf), exact terminal receipt `30d3e5a8c270f2f4ba74591705fbea982aa5ac782b716756c1abd108e09424e5`, batch `0618e31ee7582a71f5c4becf20981d11dd359584107bd8ff21d1642890494b7e`, ledger `dd4de10ef9a0e8f7f6a27b19ae2b8b9aeef7070f2a4b06afe0c37787d0ecee7b`. Model-free qualification and original actual roster/source preserved, prior full's 13 root artifact hashes reverified, 1,000 case artifact checks including exposure sessions, finance exposure receipt `abd4c7b565c457f2b8bac8ad3bd1e88b5e108edb71e762f2f6d95505b978424d`.
 
 
 ## Reused controls (owner-directed amendment)
