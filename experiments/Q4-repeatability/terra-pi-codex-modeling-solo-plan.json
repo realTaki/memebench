@@ -1,0 +1,146 @@
+{
+  "canonical_base_readback": "b01737becfae8d2e2cad653e8c6d16a0efefb8ba",
+  "common_task": {
+    "agent_timeout_seconds": 16800,
+    "cutoff": "2024-10-17T14:43:57.963000+00:00",
+    "dataset": {
+      "ref": "takiwang/memebench",
+      "task": {
+        "ref": "takiwang/memebench-copytrading-task",
+        "version": 2
+      },
+      "version": 1
+    },
+    "evaluation_protocol": "local-query-artifact-native-direct-pnl-v6-modeling-dynamic-t",
+    "evidence_projection": "full",
+    "evidence_projection_sha256": "b46cc649edc8e5d21759d9ed5b026533d7d751c0a443152a16cecd1ac634d0c9",
+    "execution_topology": "two-agents-shared-mcp",
+    "fit_seconds": 1800,
+    "history_pagination_policy": "asof-time-ordered-keyset-v1",
+    "history_policy": "progressive-asof-current-signal-v1",
+    "native_trials": 1,
+    "network_policy": "native-provider-ipv4-https-and-mcp",
+    "ordered_identity_sha256": "838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5",
+    "paper_sample": true,
+    "provider_block_policy": "explicit-provider-block-v1-stop-persistent",
+    "roster_origin": "mcp-server",
+    "seed": 42,
+    "shared_live_seconds": 15000,
+    "signal_identity_policy": "launch-tx-initial-metadata-before-signal-v1",
+    "signal_metadata_proof_sha256": "4f367588460616b7f276da68ecbbdaa1fe8e46c8b282a2bd050093b1d97d7699",
+    "size": 500,
+    "synthetic": false,
+    "task_instruction_sha256": "267b6ba7667fe6e4fbcba33d0fca3e0c63c7afd3033683e027bacdfc1672f4f8",
+    "task_instruction_version": "paper-aligned-copy-pnl-v6-modeling-dynamic-t"
+  },
+  "comparison": {
+    "interpretation": "Descriptive matched same-task comparisons, not universal stability or causal attribution. Luna original strict co-located peer-load and Terra solo condition differ.",
+    "luna_original_strict_q4": "manifest.json",
+    "preserve_original_results_and_all_protocols": true,
+    "primary": "full qualifying 500 native decisions and unchanged V2 score; exact all-three agreement plus always follow/skip, pairwise flips, P&L/ROI, timing native usage/cache, explicit provider failure counts. Only complete matching fresh triplet enters aggregate, no substituted or restarted model decisions.",
+    "terra_simple_reference": "terra-simple-modeling-solo-results.json"
+  },
+  "host_resource_condition": {
+    "agent": {
+      "cpu_ceiling": 1,
+      "memory_gib": 6
+    },
+    "each_repetition_fresh_no_model_admission_and_ordinary_entitlement_required": true,
+    "host_class": "Toronto oracle-yyz-a1 aarch64 Neoverse-N1 4 logical CPUs, no additional swap",
+    "independent_fresh_repetition": true,
+    "mcp": {
+      "cpu_ceiling": 2,
+      "memory_gib": 8
+    },
+    "no_new_paid_provider": true,
+    "peer_load": "solo: one native Agent and one freshly provisioned physical MCP; no benchmark peer at any time"
+  },
+  "launch_policy": "Serial interleaving Pi R1, Codex R1, Pi R2, Codex R2, Pi R3, Codex R3. Use the canonical run_shared.sh with one --modeling entry per physical fresh run, read-only V1 shared and V2 task release, --seed 42 --modeling-size 500 --paper-sample, unique ignored processing/harbor-jobs queue path. No model fallback, paid fallback, external search, extra benchmark arms, automatic retry, prompt change, or credential disclosure. Provider-block exact persistent STOP; preserve incomplete attempts separately and notify on unresolved or ordinary quota fault.",
+  "prospective_queue": [
+    {
+      "fresh_mcp": true,
+      "fresh_session": true,
+      "harness": "pi-agent-session",
+      "repetition": 1,
+      "slot": "pi-agent-session-R1",
+      "state_at_registration": "queued_no_inference"
+    },
+    {
+      "fresh_mcp": true,
+      "fresh_session": true,
+      "harness": "codex-sdk",
+      "repetition": 1,
+      "slot": "codex-sdk-R1",
+      "state_at_registration": "queued_no_inference"
+    },
+    {
+      "fresh_mcp": true,
+      "fresh_session": true,
+      "harness": "pi-agent-session",
+      "repetition": 2,
+      "slot": "pi-agent-session-R2",
+      "state_at_registration": "queued_no_inference"
+    },
+    {
+      "fresh_mcp": true,
+      "fresh_session": true,
+      "harness": "codex-sdk",
+      "repetition": 2,
+      "slot": "codex-sdk-R2",
+      "state_at_registration": "queued_no_inference"
+    },
+    {
+      "fresh_mcp": true,
+      "fresh_session": true,
+      "harness": "pi-agent-session",
+      "repetition": 3,
+      "slot": "pi-agent-session-R3",
+      "state_at_registration": "queued_no_inference"
+    },
+    {
+      "fresh_mcp": true,
+      "fresh_session": true,
+      "harness": "codex-sdk",
+      "repetition": 3,
+      "slot": "codex-sdk-R3",
+      "state_at_registration": "queued_no_inference"
+    }
+  ],
+  "purpose": "Six new independent Terra Medium Modeling500 follow-up runs, three each Pi and Codex, compared with separate prior verified Terra Simple solo triplet. Do not pool historical earlier core outputs or Luna Q4 peer-loaded cohorts.",
+  "qualification_source": "b01737becfae8d2e2cad653e8c6d16a0efefb8ba",
+  "qualified_arms": {
+    "codex-sdk": {
+      "configuration": "benchmarks/copy_trading_modeling/codex-sdk+GPT-6.1-Terra-Medium/config.json",
+      "configuration_sha256": "9f385d8efe8eba79784e71adec92bc5a0fba233d86cec54f8b3dbf0655a11d13",
+      "model": "gpt-6.1-terra",
+      "qualification_admission_sha256": "c853e31ba1c533ab59fd73e1731ebbad29e4ec54aecffaeb18d7549982a02644",
+      "qualification_agent_image_id": "sha256:9503bad7e2470d7cc9fa817d38ce2374bf9c7c2a42666d6ed6b96054dd1b1072",
+      "qualification_agent_source_sha256": "7a3396a46f9da199aa44713aec237db1d6486128bb883c3033e0e304c68403b8",
+      "qualification_job": "copy_trading_modeling-7bc7c1e77c9b",
+      "qualification_native_job_input_sha256": "25a2f28c945a0dafa49f1878fbc11c8fda710a5c069780d4fbb4a2505dfeaae7",
+      "qualification_plan_sha256": "1f931e19452c0adb687b8556898e2c68fbfc9b3e3b404a59f5d096a47f88482c",
+      "qualification_roster_sha256": "97d9c1df42b98e54d79cb251e3a441803e2d7d3f444434870fc7d72a07dadedd",
+      "qualifier_model_calls": 0,
+      "reasoning_effort": "medium",
+      "web_search_mode": "disabled"
+    },
+    "pi-agent-session": {
+      "configuration": "benchmarks/copy_trading_modeling/pi-agent-session+GPT-6.1-Terra-Medium/config.json",
+      "configuration_sha256": "1f595b3a91fe0b8dbefe1807b42ed8f46c3f8cd879925578bb820e196b847368",
+      "model": "gpt-6.1-terra",
+      "qualification_admission_sha256": "c853e31ba1c533ab59fd73e1731ebbad29e4ec54aecffaeb18d7549982a02644",
+      "qualification_agent_image_id": "sha256:318befab28fa49e5f847ec9080a7e50e718460d6adaff03633fc5596c1c01734",
+      "qualification_agent_source_sha256": "636508cc2dc70155aa788f05dc5cc7e47fdbd804bd4ba240adcdd57da69c1742",
+      "qualification_job": "copy_trading_modeling-006444fb77b1",
+      "qualification_native_job_input_sha256": "c5bbf0111536a5b8d67759f5ad8979367410b68bb523662ffe9a172763867fef",
+      "qualification_plan_sha256": "7cd1057898c9c97efe67673141dfe69ac068062203c943e72113f66e9fdcd020",
+      "qualification_roster_sha256": "97d9c1df42b98e54d79cb251e3a441803e2d7d3f444434870fc7d72a07dadedd",
+      "qualifier_model_calls": 0,
+      "reasoning_effort": "medium",
+      "web_search_mode": "provider egress task boundary, no external search"
+    }
+  },
+  "registered_utc": "2026-12-30T00:45:17Z",
+  "schema": "memebench-prospective-terra-modeling500-solo-repeatability-v1",
+  "shared_qualifier_status_sha256": "db113a70d1f85fc08a2588fd8026e4ab64eb98147cace027e3310741686edb95"
+}
