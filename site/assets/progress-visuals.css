@@ -52,11 +52,22 @@
 /* Independent experiment-level harness switches; the global task switch
    still selects ZeroShot or Modeling. Diagnostics stay inside their panel. */
 .progress .harness-switch {
-  width:fit-content; gap:.125rem; padding:.2rem; margin:.75rem 0 1rem;
+  width:fit-content; gap:.125rem; padding:.2rem; margin:.45rem 0 .5rem;
   font-size:.92rem; color:var(--quiet); background:var(--faint);
   border:1px solid var(--rule); border-radius:.875rem;
 }
 .progress .harness-switch label { min-width:5.7rem; padding-inline:.8rem; }
+/* The harness control sits directly above the selected primary content.
+   Keep the first card compact; notes belong below it. */
+.progress :is(.harness-panels,.round-panels) > :is([data-harness-panel],[data-round-panel]) > [data-progress-task] > :is(figure,table):first-child,
+.progress .harness-panels > [data-harness-panel] > [data-progress-task] > h3:first-child + :is(figure,table) {
+  margin-top:0;
+}
+.progress .harness-panels > [data-harness-panel] > [data-progress-task] > h3:first-child {
+  margin:.1rem 0 .35rem; font-size:1.15rem; line-height:1.25;
+}
+.progress .panel-context { padding-block:.45rem; }
+.progress .panel-context > summary { font-size:.9rem; color:var(--quiet); font-weight:550; }
 #q1-harness-simple:checked ~ .harness-switch [for="q1-harness-simple"] { background:var(--paper); color:var(--accent); font-weight:650; box-shadow:0 1px 4px #1d345824, 0 1px 1px #1d34580a; }
 #q1-harness-simple:focus-visible ~ .harness-switch [for="q1-harness-simple"] { outline:2px solid var(--accent); outline-offset:2px; }
 #q1-harness-simple:checked ~ .harness-panels > [data-harness-panel]:not([data-harness-panel="simple"]) { display:none; }
@@ -93,4 +104,27 @@
   .progress .harness-switch { width:fit-content; max-width:100%; }
   .progress .harness-switch label { min-width:4.4rem; padding-inline:.55rem; }
   .pv-q3-core .pv-q1-metric small { font-size:.67rem; }
+}
+
+/* Q2's round switch is independent of the global task switch. */
+#q2-round-r1:checked ~ .round-switch [for="q2-round-r1"],
+#q2-round-r2:checked ~ .round-switch [for="q2-round-r2"],
+#q2-round-r3:checked ~ .round-switch [for="q2-round-r3"] {
+  background:var(--paper); color:var(--accent); font-weight:650; box-shadow:0 1px 4px #1d345824, 0 1px 1px #1d34580a;
+}
+#q2-round-r1:focus-visible ~ .round-switch [for="q2-round-r1"],
+#q2-round-r2:focus-visible ~ .round-switch [for="q2-round-r2"],
+#q2-round-r3:focus-visible ~ .round-switch [for="q2-round-r3"] {
+  outline:2px solid var(--accent); outline-offset:2px;
+}
+#q2-round-r1:checked ~ .round-panels > [data-round-panel]:not([data-round-panel="r1"]),
+#q2-round-r2:checked ~ .round-panels > [data-round-panel]:not([data-round-panel="r2"]),
+#q2-round-r3:checked ~ .round-panels > [data-round-panel]:not([data-round-panel="r3"]) { display:none; }
+#q2 .q2-round-chart .case-guide { margin-top:0; }
+#q2 .q2-round-chart .q2-pnl { font-size:.9rem; color:var(--quiet); margin-top:.3rem; white-space:nowrap; }
+#q2 .q2-round-chart .q2-pnl a { font-weight:650; font-variant-numeric:tabular-nums; }
+@media(max-width:560px) {
+  #q2 .q2-round-chart .case-plots .waffle { grid-template-rows:auto auto auto auto; }
+  #q2 .q2-round-chart .waffle svg { grid-area:1/2/5/3; }
+  #q2 .q2-round-chart .q2-pnl { grid-column:1; font-size:.76rem; margin-top:.12rem; }
 }

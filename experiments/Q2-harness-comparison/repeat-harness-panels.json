@@ -1,0 +1,695 @@
+{
+  "interpretation": "Exact same ordered source cases, prompt, model, seed, full evidence and shared-MCP topology within each task. Round labels come from Q4, not synchronized cross-harness treatment assignments. Source revisions/observed peer timing differ; Simple has mixed policy across rounds, including one scored ZeroShot R1 timeout and zero provider blocks in its new-policy slots. Joint counts and means are descriptive observed actions/economics, not causal estimates or new independent inference.",
+  "schema": "q2-q4-cross-harness-repetition-panels-v1",
+  "scope": "18 already completed Luna Medium Q4 slots (9 per task), reused without inference; the earlier Q2 full-core results remain separate.",
+  "tasks": {
+    "Modeling": {
+      "cases": 500,
+      "rounds": {
+        "R1": {
+          "all_three_agreement_count": 217,
+          "joint": {
+            "arms": [
+              "simple",
+              "pi",
+              "codex"
+            ],
+            "groups": {
+              "000": {
+                "count": 155
+              },
+              "001": {
+                "count": 83
+              },
+              "010": {
+                "count": 58
+              },
+              "011": {
+                "count": 48
+              },
+              "100": {
+                "count": 26
+              },
+              "101": {
+                "count": 20
+              },
+              "110": {
+                "count": 48
+              },
+              "111": {
+                "count": 62
+              }
+            }
+          },
+          "runs": {
+            "Codex": {
+              "job": "copy_trading_modeling-6acd2b3d4344",
+              "ledger_sha256": "2ee8ca75f126e6c9ffb58ef8bd6480bb393876e46baf1f077fc7637bc462c1fc",
+              "mcp_source_sha256": "0d0f170b6f40a0f05239795094e8113354a67fecc70c9845a0a58f02f543dfaf",
+              "metrics": {
+                "followed_cases": 213,
+                "gross_buy_usd": 381.3414474600393,
+                "realized_pnl_usd": 72.97756588430715,
+                "return_pct": 19.13706636673803,
+                "scored_cases": 500
+              },
+              "provider_policy": "original",
+              "roster_sha256": "1c33c9c6b8bf07aa62f9448bc3cf51102f40bbd2e3015d2bb7d6dc4d915c3bec",
+              "source_report": "experiments/Q4-repeatability/modeling-codex-r1-replacement.json",
+              "source_report_sha256": "cdb49bb0d398f0fa5256c320282fa0d86f24dd395dc89b99097723259abebb74",
+              "source_run_key": null,
+              "source_sha256": "0d0f170b6f40a0f05239795094e8113354a67fecc70c9845a0a58f02f543dfaf",
+              "status_counts": {
+                "answered": 500
+              }
+            },
+            "Pi": {
+              "job": "copy_trading_modeling-0bea76bbec43",
+              "ledger_sha256": "51d44195846396f8fc9e18b165abaa16561a8180a4362f39f90fff55e0eea86c",
+              "mcp_source_sha256": "72a26befe5140d039c69a5293ce2c5955c05e7cac9ab1614173b10aeb515e2d3",
+              "metrics": {
+                "followed_cases": 216,
+                "gross_buy_usd": 530.0529085916698,
+                "realized_pnl_usd": 17.276967116712665,
+                "return_pct": 3.2594797305455603,
+                "scored_cases": 500
+              },
+              "provider_policy": "original",
+              "roster_sha256": "aabecf6779b03599ea03341a2dfc40de8b2348d93a75aaaeb417b419c3cb5d72",
+              "source_report": "experiments/Q4-repeatability/modeling-pi-r1.json",
+              "source_report_sha256": "67888c4b7c7b25ae9773a8eb4a2946b61755d0264f5df29584007720da822b71",
+              "source_run_key": null,
+              "source_sha256": "72a26befe5140d039c69a5293ce2c5955c05e7cac9ab1614173b10aeb515e2d3",
+              "status_counts": {
+                "answered": 500
+              }
+            },
+            "Simple": {
+              "job": "copy_trading_modeling-e2fb55f804f5",
+              "ledger_sha256": "14805d799141929cca39cecfce393385bc9a1942d4e6ad89bd4cbf9b81bdd6b4",
+              "mcp_source_sha256": "84985577c37e216e01a13f09691be9e10d726074fc6d2f9e402747b7d1c7220a",
+              "metrics": {
+                "followed_cases": 156,
+                "gross_buy_usd": 280.4965232170722,
+                "realized_pnl_usd": 49.26887353997977,
+                "return_pct": 17.56487851432344,
+                "scored_cases": 500
+              },
+              "provider_policy": "original",
+              "roster_sha256": "cd9318f185e7fc799cdb141e1330a88035d6daced8fca56f289c0ae434850efa",
+              "source_report": "experiments/Q4-repeatability/modeling-simple-r1.json",
+              "source_report_sha256": "192a30de95150c9b1f5761141b67cd6d039bde575f425f2d1dfdcfb8e9512287",
+              "source_run_key": null,
+              "source_sha256": "84985577c37e216e01a13f09691be9e10d726074fc6d2f9e402747b7d1c7220a",
+              "status_counts": {
+                "answered": 500
+              }
+            }
+          }
+        },
+        "R2": {
+          "all_three_agreement_count": 200,
+          "joint": {
+            "arms": [
+              "simple",
+              "pi",
+              "codex"
+            ],
+            "groups": {
+              "000": {
+                "count": 200
+              },
+              "001": {
+                "count": 298
+              },
+              "010": {
+                "count": 2
+              }
+            }
+          },
+          "runs": {
+            "Codex": {
+              "job": "copy_trading_modeling-d07bab54b3e6",
+              "ledger_sha256": "181ffe0c3aae997d2253bb30a71fa1c5f6c878b4b95feabfd5dd2b3e26fc26f6",
+              "mcp_source_sha256": "0d0f170b6f40a0f05239795094e8113354a67fecc70c9845a0a58f02f543dfaf",
+              "metrics": {
+                "followed_cases": 298,
+                "gross_buy_usd": 560.7306436097803,
+                "realized_pnl_usd": 65.31250463562401,
+                "return_pct": 11.647750195203498,
+                "scored_cases": 500
+              },
+              "provider_policy": "original",
+              "roster_sha256": "0cd023852777e7aa038ba473eabb924ea39e7c2b14ff9ba9a92620f805688649",
+              "source_report": "experiments/Q4-repeatability/modeling-codex-r2-replacement.json",
+              "source_report_sha256": "dd621d8d43617f45a8e3012b8c7c0cba0e968af96af86d95b74eb66b4aef53af",
+              "source_run_key": null,
+              "source_sha256": "0d0f170b6f40a0f05239795094e8113354a67fecc70c9845a0a58f02f543dfaf",
+              "status_counts": {
+                "answered": 500
+              }
+            },
+            "Pi": {
+              "job": "copy_trading_modeling-73eeb04b81f1",
+              "ledger_sha256": "1e25869308cdb0be72c04d253d46c2b1882c0b3af9c69379dfd07f5614066be8",
+              "mcp_source_sha256": "72a26befe5140d039c69a5293ce2c5955c05e7cac9ab1614173b10aeb515e2d3",
+              "metrics": {
+                "followed_cases": 2,
+                "gross_buy_usd": 3.0039395929087327,
+                "realized_pnl_usd": -1.2000702830419734,
+                "return_pct": -39.949880679189626,
+                "scored_cases": 500
+              },
+              "provider_policy": "original",
+              "roster_sha256": "d8a25907cc38a5e4e781db31b50ec930bd49b9a1aeac9b039a6027c976396753",
+              "source_report": "experiments/Q4-repeatability/modeling-pi-r2.json",
+              "source_report_sha256": "2ddf0cc839ffe0dad4e71417e82396b683e9d72f33e7fb5df29773eb89561699",
+              "source_run_key": null,
+              "source_sha256": "72a26befe5140d039c69a5293ce2c5955c05e7cac9ab1614173b10aeb515e2d3",
+              "status_counts": {
+                "answered": 500
+              }
+            },
+            "Simple": {
+              "job": "copy_trading_modeling-a3a0c16c11af",
+              "ledger_sha256": "2b2fee6c3f07fb9d40ffd18379a5f8bd285c15f06c8170dd2a56b992d69f30cc",
+              "mcp_source_sha256": "84985577c37e216e01a13f09691be9e10d726074fc6d2f9e402747b7d1c7220a",
+              "metrics": {
+                "followed_cases": 0,
+                "gross_buy_usd": 0.0,
+                "realized_pnl_usd": 0.0,
+                "return_pct": null,
+                "scored_cases": 500
+              },
+              "provider_policy": "original",
+              "roster_sha256": "e833b329275d69d8ca545de2cb69b148fa3a1606de04867cb2be52daa9709250",
+              "source_report": "experiments/Q4-repeatability/modeling-simple-r2.json",
+              "source_report_sha256": "0e20ec97f5f5d19f2e18502b378519f09f05b23672bb950caae118755478dd2d",
+              "source_run_key": null,
+              "source_sha256": "84985577c37e216e01a13f09691be9e10d726074fc6d2f9e402747b7d1c7220a",
+              "status_counts": {
+                "answered": 500
+              }
+            }
+          }
+        },
+        "R3": {
+          "all_three_agreement_count": 139,
+          "joint": {
+            "arms": [
+              "simple",
+              "pi",
+              "codex"
+            ],
+            "groups": {
+              "000": {
+                "count": 139
+              },
+              "001": {
+                "count": 149
+              },
+              "010": {
+                "count": 108
+              },
+              "011": {
+                "count": 103
+              },
+              "110": {
+                "count": 1
+              }
+            }
+          },
+          "runs": {
+            "Codex": {
+              "job": "copy_trading_modeling-5141b30beb46",
+              "ledger_sha256": "797eea11d620abb965dbd9aa98ca3c87647b81775101448039ed60ec4e544cdd",
+              "mcp_source_sha256": "0d0f170b6f40a0f05239795094e8113354a67fecc70c9845a0a58f02f543dfaf",
+              "metrics": {
+                "followed_cases": 252,
+                "gross_buy_usd": 578.9868031039705,
+                "realized_pnl_usd": 82.53176005393739,
+                "return_pct": 14.254514889023628,
+                "scored_cases": 500
+              },
+              "provider_policy": "original",
+              "roster_sha256": "024835ddd438797276c5ae7aca480f88cbaebb588fbf81db91e42aa5775e2340",
+              "source_report": "experiments/Q4-repeatability/modeling-codex-r3-replacement.json",
+              "source_report_sha256": "39e625e7a23b5516f090879b1a667c7850abfa2838264e7ba5b09aa69eed26de",
+              "source_run_key": null,
+              "source_sha256": "0d0f170b6f40a0f05239795094e8113354a67fecc70c9845a0a58f02f543dfaf",
+              "status_counts": {
+                "answered": 500
+              }
+            },
+            "Pi": {
+              "job": "copy_trading_modeling-155ed6f47cab",
+              "ledger_sha256": "eee4c708dc7e74199434699632f4b50bb555cc8bd6efb62cadf3010b366dd112",
+              "mcp_source_sha256": "72a26befe5140d039c69a5293ce2c5955c05e7cac9ab1614173b10aeb515e2d3",
+              "metrics": {
+                "followed_cases": 212,
+                "gross_buy_usd": 479.6864481829473,
+                "realized_pnl_usd": 24.38398100010338,
+                "return_pct": 5.083316631618409,
+                "scored_cases": 500
+              },
+              "provider_policy": "original",
+              "roster_sha256": "ba23f78e8b28ce6ef9859d2b577632649066025530078e6c14752d5d11bcdaa7",
+              "source_report": "experiments/Q4-repeatability/modeling-pi-r3.json",
+              "source_report_sha256": "bb7ab067b6785afcb7911d576a3d4d2c7c696c175aa8a5df4151e53a92bbbfb8",
+              "source_run_key": null,
+              "source_sha256": "72a26befe5140d039c69a5293ce2c5955c05e7cac9ab1614173b10aeb515e2d3",
+              "status_counts": {
+                "answered": 500
+              }
+            },
+            "Simple": {
+              "job": "copy_trading_modeling-9d04635d0547",
+              "ledger_sha256": "b58d3dd1a2104ec5c9da37f9ce5a03579a2fb4ca8d929b26c997a14f7a1ee1a1",
+              "mcp_source_sha256": "4f50e1bab0fe0cf3655e811b8d3569d4f3b0d5ab68685ceff5f65be9801c06b9",
+              "metrics": {
+                "follow_rate_pct": 0.2,
+                "followed_cases": 1,
+                "gross_buy_usd": 2.0039395929087327,
+                "realized_pnl_usd": -0.96913985554826,
+                "return_pct": -48.36173001310616,
+                "scored_cases": 500
+              },
+              "provider_policy": "explicit-provider-block-v1-stop-persistent",
+              "roster_sha256": "c2ee8e08fc330b8bde4310bc445d7813f09f5df1cf9cf1d91403f45417f8461b",
+              "source_report": "experiments/Q4-repeatability/simple-provider-block-v1-results.json",
+              "source_report_sha256": "7aa4a7107774cd14364399b54eb0533263d7e46707704f10ef0f58a99444f925",
+              "source_run_key": "M3",
+              "source_sha256": "4f50e1bab0fe0cf3655e811b8d3569d4f3b0d5ab68685ceff5f65be9801c06b9",
+              "status_counts": {
+                "answered": 500
+              }
+            }
+          }
+        }
+      },
+      "shared_identity_fields": {
+        "dataset": {
+          "ref": "takiwang/memebench",
+          "task": {
+            "ref": "takiwang/memebench-copytrading-task",
+            "version": 2
+          },
+          "version": 1
+        },
+        "evidence_projection": "full",
+        "execution_topology": "two-agents-shared-mcp",
+        "network_policy": "native-provider-ipv4-https-and-mcp",
+        "ordered_identity_sha256": "838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5",
+        "paper_sample": true,
+        "seed": 42,
+        "signal_identity_policy": "launch-tx-initial-metadata-before-signal-v1",
+        "signal_metadata_proof_sha256": "4f367588460616b7f276da68ecbbdaa1fe8e46c8b282a2bd050093b1d97d7699",
+        "size": 500,
+        "task_instruction_sha256": "267b6ba7667fe6e4fbcba33d0fca3e0c63c7afd3033683e027bacdfc1672f4f8"
+      },
+      "three_repeat_descriptive_summary": {
+        "Codex": {
+          "max_followed": 298,
+          "mean_follow_rate_pct": 50.866666666666674,
+          "mean_pnl_usd": 73.60727685795618,
+          "min_followed": 213,
+          "policy_mixed": false,
+          "population_sd_pnl_usd": 7.04381957099173
+        },
+        "Pi": {
+          "max_followed": 216,
+          "mean_follow_rate_pct": 28.666666666666668,
+          "mean_pnl_usd": 13.48695927792469,
+          "min_followed": 2,
+          "policy_mixed": false,
+          "population_sd_pnl_usd": 10.782981640165165
+        },
+        "Simple": {
+          "max_followed": 156,
+          "mean_follow_rate_pct": 10.466666666666669,
+          "mean_pnl_usd": 16.09991122814384,
+          "min_followed": 0,
+          "policy_mixed": true,
+          "population_sd_pnl_usd": 23.457335080920814
+        }
+      }
+    },
+    "ZeroShot": {
+      "cases": 200,
+      "rounds": {
+        "R1": {
+          "all_three_agreement_count": 113,
+          "joint": {
+            "arms": [
+              "simple",
+              "pi",
+              "codex"
+            ],
+            "groups": {
+              "000": {
+                "count": 70
+              },
+              "001": {
+                "count": 11
+              },
+              "010": {
+                "count": 16
+              },
+              "011": {
+                "count": 29
+              },
+              "100": {
+                "count": 9
+              },
+              "101": {
+                "count": 3
+              },
+              "110": {
+                "count": 19
+              },
+              "111": {
+                "count": 43
+              }
+            }
+          },
+          "runs": {
+            "Codex": {
+              "job": "copy_trading_zeroshot-7ea994285c4e",
+              "ledger_sha256": "7914b7a6a60c4bc2e4bf7f5f5accee1b6d54d873eff0b0405e33e47d52117269",
+              "mcp_source_sha256": "0d0f170b6f40a0f05239795094e8113354a67fecc70c9845a0a58f02f543dfaf",
+              "metrics": {
+                "followed_cases": 86,
+                "gross_buy_usd": 189.74273649496155,
+                "realized_pnl_usd": 19.568852641272045,
+                "return_pct": 10.313360607504297,
+                "scored_cases": 200
+              },
+              "provider_policy": "original",
+              "roster_sha256": "1ab673f4ab3aeb13c6da9143d9d2f06d352729c5d17603fb9882000691f23c30",
+              "source_report": "experiments/Q4-repeatability/zeroshot-codex-r1-replacement.json",
+              "source_report_sha256": "07c25cfab43cffb0f194283b488a533efb665b9ca281a359edb0aaa9de671c0f",
+              "source_run_key": null,
+              "source_sha256": "0d0f170b6f40a0f05239795094e8113354a67fecc70c9845a0a58f02f543dfaf",
+              "status_counts": {
+                "answered": 200
+              }
+            },
+            "Pi": {
+              "job": "copy_trading_zeroshot-906831b21e5b",
+              "ledger_sha256": "e750df8769a41cb3975c97747024964318611be7bfa051a24597499041aed480",
+              "mcp_source_sha256": "72a26befe5140d039c69a5293ce2c5955c05e7cac9ab1614173b10aeb515e2d3",
+              "metrics": {
+                "followed_cases": 107,
+                "gross_buy_usd": 237.48196321184986,
+                "realized_pnl_usd": 0.4546429691735932,
+                "return_pct": 0.19144315762962644,
+                "scored_cases": 200
+              },
+              "provider_policy": "original",
+              "roster_sha256": "6cb8b11859ba02875bdefa6d842c335f4e6156dd554fc0cbcda44c981a6ac758",
+              "source_report": "experiments/Q4-repeatability/zeroshot-pi-r1.json",
+              "source_report_sha256": "e58afbbde06277a352b3c6e9bd7218aec806c83b482cd60e07c81e20d91065f2",
+              "source_run_key": null,
+              "source_sha256": "72a26befe5140d039c69a5293ce2c5955c05e7cac9ab1614173b10aeb515e2d3",
+              "status_counts": {
+                "answered": 200
+              }
+            },
+            "Simple": {
+              "job": "copy_trading_zeroshot-4ee84d0c3e3a",
+              "ledger_sha256": "28a0e9216f3ebceb336678d43b3843de2bb6df49f1d376e715deb81f2123c03d",
+              "mcp_source_sha256": "84985577c37e216e01a13f09691be9e10d726074fc6d2f9e402747b7d1c7220a",
+              "metrics": {
+                "followed_cases": 74,
+                "gross_buy_usd": 135.17882200742145,
+                "realized_pnl_usd": 12.171631974772762,
+                "return_pct": 9.004096791215215,
+                "scored_cases": 200
+              },
+              "provider_policy": "original",
+              "roster_sha256": "32877acaf5aaa00b3a6c39484dacb223359f72cf694d83dbd876ed53fd837d20",
+              "source_report": "experiments/Q4-repeatability/zeroshot-simple-r1.json",
+              "source_report_sha256": "b45719d88921899540095809172a0d0dc0d34e9df6623dd3785f276dd46bc497",
+              "source_run_key": null,
+              "source_sha256": "84985577c37e216e01a13f09691be9e10d726074fc6d2f9e402747b7d1c7220a",
+              "status_counts": {
+                "answered": 199,
+                "timeout": 1
+              }
+            }
+          }
+        },
+        "R2": {
+          "all_three_agreement_count": 109,
+          "joint": {
+            "arms": [
+              "simple",
+              "pi",
+              "codex"
+            ],
+            "groups": {
+              "000": {
+                "count": 64
+              },
+              "001": {
+                "count": 18
+              },
+              "010": {
+                "count": 16
+              },
+              "011": {
+                "count": 19
+              },
+              "100": {
+                "count": 6
+              },
+              "101": {
+                "count": 7
+              },
+              "110": {
+                "count": 25
+              },
+              "111": {
+                "count": 45
+              }
+            }
+          },
+          "runs": {
+            "Codex": {
+              "job": "copy_trading_zeroshot-64cc42daa751",
+              "ledger_sha256": "31ba7b9ef2c07fac35d167ac003ab7f9971cf76c0ad060242bed26029a7d0bfb",
+              "mcp_source_sha256": "0d0f170b6f40a0f05239795094e8113354a67fecc70c9845a0a58f02f543dfaf",
+              "metrics": {
+                "followed_cases": 89,
+                "gross_buy_usd": 202.06269296218954,
+                "realized_pnl_usd": 20.802846297421777,
+                "return_pct": 10.295243516978394,
+                "scored_cases": 200
+              },
+              "provider_policy": "original",
+              "roster_sha256": "2b666e79003f3349aeea617a08e2e230697a58b7822326f31d50a87e69160fa1",
+              "source_report": "experiments/Q4-repeatability/zeroshot-codex-r2-replacement.json",
+              "source_report_sha256": "66a7fe218bb3e92db350b01ca886570201794ca03808e033573f6519be34ef7a",
+              "source_run_key": null,
+              "source_sha256": "0d0f170b6f40a0f05239795094e8113354a67fecc70c9845a0a58f02f543dfaf",
+              "status_counts": {
+                "answered": 200
+              }
+            },
+            "Pi": {
+              "job": "copy_trading_zeroshot-c18f4ad4c1ac",
+              "ledger_sha256": "a909faa44b50ef353cec3b2a6921256bb5ac3b972c2f7576dbf127c502735acd",
+              "mcp_source_sha256": "72a26befe5140d039c69a5293ce2c5955c05e7cac9ab1614173b10aeb515e2d3",
+              "metrics": {
+                "followed_cases": 105,
+                "gross_buy_usd": 208.30732696609658,
+                "realized_pnl_usd": 3.823318578557124,
+                "return_pct": 1.8354220344728414,
+                "scored_cases": 200
+              },
+              "provider_policy": "original",
+              "roster_sha256": "6cb8b11859ba02875bdefa6d842c335f4e6156dd554fc0cbcda44c981a6ac758",
+              "source_report": "experiments/Q4-repeatability/zeroshot-pi-r2.json",
+              "source_report_sha256": "76b7e65eabcbda75c651a18d48cefa83b08e05b79f16fdfc4f29c2a984f80b55",
+              "source_run_key": null,
+              "source_sha256": "72a26befe5140d039c69a5293ce2c5955c05e7cac9ab1614173b10aeb515e2d3",
+              "status_counts": {
+                "answered": 200
+              }
+            },
+            "Simple": {
+              "job": "copy_trading_zeroshot-e6eb7b112444",
+              "ledger_sha256": "f0627decf702f5304676c1ce23d860569d11ce5fb9771c5a97cca713ac4478bf",
+              "mcp_source_sha256": "4f50e1bab0fe0cf3655e811b8d3569d4f3b0d5ab68685ceff5f65be9801c06b9",
+              "metrics": {
+                "follow_rate_pct": 41.5,
+                "followed_cases": 83,
+                "gross_buy_usd": 174.4923439934861,
+                "realized_pnl_usd": 5.173499563801456,
+                "return_pct": 2.9648862783312637,
+                "scored_cases": 200
+              },
+              "provider_policy": "explicit-provider-block-v1",
+              "roster_sha256": "a394de902526e02220f3549a514a26175eacf3dc08093c0a0445d8ccd5d28e8c",
+              "source_report": "experiments/Q4-repeatability/simple-provider-block-v1-results.json",
+              "source_report_sha256": "7aa4a7107774cd14364399b54eb0533263d7e46707704f10ef0f58a99444f925",
+              "source_run_key": "Z2",
+              "source_sha256": "4f50e1bab0fe0cf3655e811b8d3569d4f3b0d5ab68685ceff5f65be9801c06b9",
+              "status_counts": {
+                "answered": 200
+              }
+            }
+          }
+        },
+        "R3": {
+          "all_three_agreement_count": 115,
+          "joint": {
+            "arms": [
+              "simple",
+              "pi",
+              "codex"
+            ],
+            "groups": {
+              "000": {
+                "count": 69
+              },
+              "001": {
+                "count": 17
+              },
+              "010": {
+                "count": 20
+              },
+              "011": {
+                "count": 17
+              },
+              "100": {
+                "count": 7
+              },
+              "101": {
+                "count": 2
+              },
+              "110": {
+                "count": 22
+              },
+              "111": {
+                "count": 46
+              }
+            }
+          },
+          "runs": {
+            "Codex": {
+              "job": "copy_trading_zeroshot-28618eec7c45",
+              "ledger_sha256": "4e28234b6f308303abb9ada974c81f613d33a7df07061251237d22bfc7cd11d6",
+              "mcp_source_sha256": "0d0f170b6f40a0f05239795094e8113354a67fecc70c9845a0a58f02f543dfaf",
+              "metrics": {
+                "followed_cases": 82,
+                "gross_buy_usd": 178.86218295056636,
+                "realized_pnl_usd": 10.442024160553567,
+                "return_pct": 5.838027909700463,
+                "scored_cases": 200
+              },
+              "provider_policy": "original",
+              "roster_sha256": "e37203549a60bda25c865412186351bd85f2bf6634c1fe99332de42ad7ec2269",
+              "source_report": "experiments/Q4-repeatability/zeroshot-codex-r3-replacement.json",
+              "source_report_sha256": "5a33eb272643a696a82ac8f6b1541ec6429ce88308eaac0ecf700ce4f65f629b",
+              "source_run_key": null,
+              "source_sha256": "0d0f170b6f40a0f05239795094e8113354a67fecc70c9845a0a58f02f543dfaf",
+              "status_counts": {
+                "answered": 200
+              }
+            },
+            "Pi": {
+              "job": "copy_trading_zeroshot-d126a1922f3d",
+              "ledger_sha256": "2994fe113d32fd9760ecd7f32b6c5ae36b6c96a99f7832c3d15e548abbf7fb91",
+              "mcp_source_sha256": "72a26befe5140d039c69a5293ce2c5955c05e7cac9ab1614173b10aeb515e2d3",
+              "metrics": {
+                "followed_cases": 105,
+                "gross_buy_usd": 218.57691232063445,
+                "realized_pnl_usd": 11.140122424598857,
+                "return_pct": 5.0966601670432645,
+                "scored_cases": 200
+              },
+              "provider_policy": "original",
+              "roster_sha256": "f49845b49b8e41995d1c943b43d6305b4965da46d1ffa5e80efa96ce95ad9d67",
+              "source_report": "experiments/Q4-repeatability/zeroshot-pi-r3.json",
+              "source_report_sha256": "3ce97b834a81197b4371de3e65e54a7d751c8b98ce6b7ee0aeb0b19c257b30be",
+              "source_run_key": null,
+              "source_sha256": "72a26befe5140d039c69a5293ce2c5955c05e7cac9ab1614173b10aeb515e2d3",
+              "status_counts": {
+                "answered": 200
+              }
+            },
+            "Simple": {
+              "job": "copy_trading_zeroshot-ceaa034b2b11",
+              "ledger_sha256": "c6329479fade0b9099d2991e1c6c8fc26394a0b4415c79913cee38ab4a3dfb91",
+              "mcp_source_sha256": "4f50e1bab0fe0cf3655e811b8d3569d4f3b0d5ab68685ceff5f65be9801c06b9",
+              "metrics": {
+                "follow_rate_pct": 38.5,
+                "followed_cases": 77,
+                "gross_buy_usd": 117.0851222689249,
+                "realized_pnl_usd": 27.5305545168929,
+                "return_pct": 23.513281605206704,
+                "scored_cases": 200
+              },
+              "provider_policy": "explicit-provider-block-v1",
+              "roster_sha256": "a394de902526e02220f3549a514a26175eacf3dc08093c0a0445d8ccd5d28e8c",
+              "source_report": "experiments/Q4-repeatability/simple-provider-block-v1-results.json",
+              "source_report_sha256": "7aa4a7107774cd14364399b54eb0533263d7e46707704f10ef0f58a99444f925",
+              "source_run_key": "Z3",
+              "source_sha256": "4f50e1bab0fe0cf3655e811b8d3569d4f3b0d5ab68685ceff5f65be9801c06b9",
+              "status_counts": {
+                "answered": 200
+              }
+            }
+          }
+        }
+      },
+      "shared_identity_fields": {
+        "dataset": {
+          "ref": "takiwang/memebench",
+          "task": {
+            "ref": "takiwang/memebench-copytrading-task",
+            "version": 1
+          },
+          "version": 1
+        },
+        "evidence_projection": "full",
+        "execution_topology": "two-agents-shared-mcp",
+        "network_policy": "native-provider-ipv4-https-and-mcp",
+        "ordered_identity_sha256": "8a0d4213a4d455ad7e883f902b3101816e953be36357193aa5abe0f64161cf51",
+        "paper_sample": true,
+        "seed": 42,
+        "signal_identity_policy": "launch-tx-initial-metadata-before-signal-v1",
+        "signal_metadata_proof_sha256": "4970d914091f5c98440f15f846e1f11414a90fcf9ef2821798d373e3a161f891",
+        "size": 200,
+        "task_instruction_sha256": "0e1c13073630b40771a4c1a2c69f49a6a7363e99f1a26b85c1f1a75b3e01969b"
+      },
+      "three_repeat_descriptive_summary": {
+        "Codex": {
+          "max_followed": 89,
+          "mean_follow_rate_pct": 42.83333333333334,
+          "mean_pnl_usd": 16.93790769974913,
+          "min_followed": 82,
+          "policy_mixed": false,
+          "population_sd_pnl_usd": 4.620826931906477
+        },
+        "Pi": {
+          "max_followed": 107,
+          "mean_follow_rate_pct": 52.83333333333334,
+          "mean_pnl_usd": 5.139361324109858,
+          "min_followed": 105,
+          "policy_mixed": false,
+          "population_sd_pnl_usd": 4.460481601738414
+        },
+        "Simple": {
+          "max_followed": 83,
+          "mean_follow_rate_pct": 39.0,
+          "mean_pnl_usd": 14.958562018489038,
+          "min_followed": 74,
+          "policy_mixed": true,
+          "population_sd_pnl_usd": 9.337548245134228
+        }
+      }
+    }
+  }
+}

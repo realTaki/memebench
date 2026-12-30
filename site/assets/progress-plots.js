@@ -100,6 +100,28 @@
   [...document.querySelectorAll("table[data-original-plot]")].forEach((table,i)=>{
     const type=table.dataset.originalPlot,fig=document.querySelector("#original-"+type).content.firstElementChild.cloneNode(true),data=rows(table),n=+table.dataset.count||200;
     if(type==="q1")q1(table,fig,data,n);else compare(table,fig,data,n,i);
+    // Q2 repeat panels retain the exact anonymous joint plots, but put
+    // realized P&L next to each harness's follow count instead of a second switch.
+    if(table.dataset.q2Round){
+      fig.classList.add("q2-round-chart");
+      fig.dataset.q2Round=table.dataset.q2Round;
+      fig.querySelector(".selectors").remove();
+      fig.querySelectorAll("input[type=radio]").forEach(x=>x.remove());
+      fig.querySelector(".second-view").remove();
+      fig.querySelector(".first-view").classList.remove("first-view");
+      const panels=[...fig.querySelectorAll(".waffle")];
+      for(const [j,panel] of panels.entries()){
+        const tr=table.tBodies[0].rows[j],r=data[j],value=document.createElement("div");
+        value.className="q2-pnl";
+        const link=tr.querySelector("th a").cloneNode();
+        link.className=r.pnl<0?"down":"up";
+        link.textContent=r.pnlText;
+        link.setAttribute("aria-label",r.label+": "+r.pnlText+" realized P&L. Open verified run.");
+        value.append(document.createTextNode("P&L "),link);
+        panel.append(value);
+      }
+      table.hidden=true;table.dataset.visualSource="";
+    }
     table.before(fig);
   });
 })();

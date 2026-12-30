@@ -19,17 +19,24 @@ class Panels(html.parser.HTMLParser):
         self.cell = None
         self.radios = []
         self.secondary = {}
+        self.primary_children = {}
 
     def context(self):
         values = {}
         for _, a in self.stack:
-            for key in ("data-harness-panel","data-progress-task"):
+            for key in ("data-harness-panel","data-round-panel","data-progress-task"):
                 if key in a: values[key] = a[key]
         values["section"] = next((a.get("id") for t,a in reversed(self.stack) if t=="section"),None)
         return values
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
+        if len(self.stack) >= 2:
+            parent, panel = self.stack[-1][1], self.stack[-2][1]
+            owner = panel.get("data-harness-panel",panel.get("data-round-panel"))
+            if "data-progress-task" in parent and owner:
+                key=(self.context()["section"],owner,parent["data-progress-task"])
+                self.primary_children.setdefault(key,[]).append(tag)
         if tag not in VOID:self.stack.append((tag,a))
         if tag=="input" and a.get("name","").endswith("-harness"):
             self.radios.append(a)
@@ -96,6 +103,48 @@ class HarnessPanels(unittest.TestCase):
                 rows=tables[0]["rows"]
                 self.assertEqual([r["attrs"]["data-arm"] for r in rows],["full","no-name-symbol","no-comments","no-derived-finance","no-basic-metadata"])
                 self.assertTrue(all(r["attrs"]["data-status"]==("complete" if harness=="simple" else "pending") for r in rows))
+
+    def test_primary_content_before_interpretation(self):
+        for q in ("q1","q2","q3","q4"):
+            for panel in (("r1","r2","r3") if q=="q2" else ("simple","pi","codex")):
+                for mode in ("ZeroShot","Modeling"):
+                    children=self.p.primary_children[q,panel,mode]
+                    self.assertEqual(children[:2] if q=="q4" else children[:1],
+                                     ["h3","table"] if q=="q4" else ["table"])
+
+    def test_q2_existing_repeat_rounds_and_earlier_core(self):
+        d=read("experiments/Q2-harness-comparison/repeat-harness-panels.json")
+        tables=[t for t in self.p.tables if "data-q2-round" in t["attrs"]]
+        self.assertEqual(len(tables),6)
+        seen=set()
+        for t in tables:
+            mode=t["context"]["data-progress-task"]
+            n=d["tasks"][mode]["cases"]
+            r=t["attrs"]["data-q2-round"]
+            self.assertEqual(t["context"]["data-round-panel"],r)
+            actual=d["tasks"][mode]["rounds"][r.upper()]
+            self.assertEqual(json.loads(t["attrs"]["data-joint"]),actual["joint"])
+            self.assertEqual(sum(x["count"] for x in actual["joint"]["groups"].values()),n)
+            self.assertEqual([row["attrs"]["data-arm"] for row in t["rows"]],["simple","pi","codex"])
+            for row in t["rows"]:
+                h=row["attrs"]["data-arm"].capitalize()
+                x=actual["runs"][h]
+                self.assertEqual(row["attrs"]["data-job"],x["job"])
+                self.assertEqual(sha(ROOT/x["source_report"]),x["source_report_sha256"])
+                self.assertEqual(row["attrs"]["data-report-sha"],x["source_report_sha256"])
+                source=read(x["source_report"])
+                if x["source_run_key"]:
+                    source=source["runs"][x["source_run_key"]]
+                self.assertEqual(source["metrics"],x["metrics"])
+                self.assertEqual(row["attrs"]["data-policy"],"original" if x["provider_policy"]=="original" else "updated")
+                self.assertEqual(int(row["cells"][1].split()[0]),x["metrics"]["followed_cases"])
+                self.assertAlmostEqual(money(row["cells"][3]),x["metrics"]["realized_pnl_usd"],delta=.006)
+                seen.add(x["job"])
+        self.assertEqual(len(seen),18)
+        historic=[t for t in self.p.tables if t["attrs"].get("data-original-plot")=="q2" and "data-q2-round" not in t["attrs"]]
+        self.assertEqual(len(historic),2)
+        self.assertEqual([[int(row["cells"][1].split()[0]) for row in t["rows"]] for t in historic],
+                         [[81,103,85],[1,94,146]])
 
     def test_q3_24_actual_core_rows(self):
         result=read("experiments/Q3-model-comparison/full-core-harness-panels.json")
