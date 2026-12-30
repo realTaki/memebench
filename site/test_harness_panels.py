@@ -122,6 +122,13 @@ class HarnessPanels(unittest.TestCase):
                     self.assertEqual(int(row["cells"][1].split()[0]),actual["metrics"]["followed_cases"])
                     self.assertAlmostEqual(money(row["cells"][3]),actual["metrics"]["realized_pnl_usd"],delta=.006)
                     self.assertEqual(int(attrs["data-evidence-use-count"]),actual["delivery_exposure"]["market_history_delivered_cases"])
+                    if attrs["data-arm"]!="full":
+                        paired=actual["matched_full_control"]["paired"]
+                        self.assertEqual(int(attrs["data-follow-to-skip"]),paired["follow_to_skip"])
+                        self.assertEqual(int(attrs["data-skip-to-follow"]),paired["skip_to_follow"])
+                        self.assertEqual(paired["changed_decisions"],paired["follow_to_skip"]+paired["skip_to_follow"])
+                    self.assertEqual(attrs["data-report-sha"],sha(ROOT/"experiments/Q1-mcp-ablation/luna-pi-codex-extension-results.json"))
+
                 self.assertEqual(rows[0]["cells"][0],"Full evidence")
                 if harness=="simple":
                     n=200 if mode=="ZeroShot" else 500
