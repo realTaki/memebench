@@ -97,6 +97,12 @@ class HarnessPanels(unittest.TestCase):
         results=read("experiments/Q1-mcp-ablation/luna-pi-codex-extension-results.json")
         self.assertEqual(results["planned_slots"],len(plan["slots"]))
         self.assertEqual(results["verified_completed_slots"],len(results["runs"]))
+        amendment=read("experiments/Q1-mcp-ablation/luna-pi-codex-reuse-amendment.json")
+        self.assertEqual(amendment["original_plan_sha256"],sha(ROOT/"experiments/Q1-mcp-ablation/luna-pi-codex-extension-plan.json"))
+        self.assertEqual(amendment["reused_controls"],results["reused_controls"])
+        self.assertEqual(amendment["fresh_runs_target"],17)
+        self.assertEqual(results["verified_covered_slots"],len(results["runs"])+len(results["reused_controls"]))
+
         self.assertTrue(set(results["runs"])<={x["slot"] for x in plan["slots"]})
         for harness in ("simple","pi","codex"):
             for mode in ("ZeroShot","Modeling"):
@@ -112,7 +118,7 @@ class HarnessPanels(unittest.TestCase):
                         self.assertEqual(attrs["data-status"],"complete")
                         continue
                     slot=f'{harness}-{mode.lower()}-{attrs["data-arm"]}'
-                    actual=results["runs"].get(slot)
+                    actual=results["runs"].get(slot) or results["reused_controls"].get(slot)
                     if actual is None:
                         self.assertEqual(attrs["data-status"],"pending")
                         continue
@@ -127,7 +133,13 @@ class HarnessPanels(unittest.TestCase):
                         self.assertEqual(int(attrs["data-follow-to-skip"]),paired["follow_to_skip"])
                         self.assertEqual(int(attrs["data-skip-to-follow"]),paired["skip_to_follow"])
                         self.assertEqual(paired["changed_decisions"],paired["follow_to_skip"]+paired["skip_to_follow"])
-                    self.assertEqual(attrs["data-report-sha"],sha(ROOT/"experiments/Q1-mcp-ablation/luna-pi-codex-extension-results.json"))
+                    if slot in results["reused_controls"]:
+                        self.assertEqual(attrs["data-reused-control"],"historical")
+                        self.assertEqual(attrs["data-report-sha"],actual["source_report_sha256"])
+                        self.assertEqual(sha(ROOT/actual["source_report"]),actual["source_report_sha256"])
+                    else:
+                        self.assertEqual(attrs["data-report-sha"],sha(ROOT/"experiments/Q1-mcp-ablation/luna-pi-codex-extension-results.json"))
+
 
                 self.assertEqual(rows[0]["cells"][0],"Full evidence")
                 if harness=="simple":

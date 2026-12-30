@@ -1,6 +1,6 @@
 # Luna Medium · Pi and Codex · prospective Q1 extension
 
-[Registered plan](luna-pi-codex-extension-plan.md). **3/20 verified**; Pi ZeroShot full-evidence control, no-name-symbol and no-comments masks finished naturally, all 200 answered per arm. Two masks in its own panel remain unverified. No older core reference or Simple arm substitutes for a prospective control.
+[Registered plan](luna-pi-codex-extension-plan.md). **3/17 fresh verified + 3 historical reused controls (6/20 covered)**; Pi ZeroShot full-evidence control, no-name-symbol and no-comments masks finished naturally, all 200 answered per arm. Two masks in its own panel remain unverified. [Reuse-first amendment](luna-pi-codex-reuse-amendment.md) now reuses the three still-unrun main-board full controls for descriptive matched-case comparisons; the original Pi ZeroShot prospective full remains fixed.
 
 | Pi ZeroShot200 evidence condition | Followed | P&L | ROI | Successful market/history delivery |
 | --- | ---: | ---: | ---: | ---: |
@@ -77,3 +77,8 @@ Native tokens per scored task (total input+output; uncached input+output separat
 | No comments | 32,284.775 | 10,374.620 | 68.47387% |
 
 Delivery and token variations do not establish causal replacement of evidence, model reasoning or subscription cost. Remaining Pi Z200 masks pending.
+
+
+## Reused controls (owner-directed amendment)
+
+Three existing independently verified main-board full controls are reused without fresh inference: Pi Modeling500 +$13.65 (94 follows), Codex ZeroShot200 +$15.91 (85 follows), Codex Modeling500 +$53.04 (146 follows). Same exact source cases, model/harness/prompt/full evidence; historical executable/fault policy, and Codex ZeroShot peer-loaded/recovery, remain disclosed. These are matched source-case descriptive controls, not identical newest executions. All prior native reports and the original preregistration remain intact. See [the amendment](luna-pi-codex-reuse-amendment.md).

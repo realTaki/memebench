@@ -1,6 +1,182 @@
 {
+  "fresh_runs_target": 17,
   "planned_slots": 20,
   "registered_plan_sha256": "d2e7fdba5fd4321fcd7d25acb859cba8a408f54b9779dcddcd90bdfcfb821617",
+  "reuse_amendment_sha256": "ae514a7905f4e6eb29cbb4842dc7f23102caf4a9550556ec3bb4df9d8e2b8f4f",
+  "reused_controls": {
+    "codex-modeling-full": {
+      "code_commit": "b80bdf033692ad3d9ba865c4c4deddda9c81fd24",
+      "cohort_sha256": "838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5",
+      "dataset": {
+        "ref": "takiwang/memebench",
+        "task": {
+          "ref": "takiwang/memebench-copytrading-task",
+          "version": 2
+        },
+        "version": 1
+      },
+      "delivery_exposure": {
+        "denominator": 500,
+        "market_history_delivered_cases": 500,
+        "scope": "Actual successful live market/history structured results/serialized query events, same source ordinals; fit excluded."
+      },
+      "evidence_projection": "full",
+      "fit_seconds": 24.0517736,
+      "harness": "codex-sdk",
+      "instruction_sha256": "267b6ba7667fe6e4fbcba33d0fca3e0c63c7afd3033683e027bacdfc1672f4f8",
+      "job": "copy_trading_modeling-f0c979dd7831",
+      "ledger_sha256": "716b3d7872a81f39142cf41a133a89041f4a41a0a125c27819c6752a0dac4f30",
+      "live_deadline_seconds": 15000,
+      "live_seconds": 2197.435606542,
+      "mcp_source_commit": "b80bdf033692ad3d9ba865c4c4deddda9c81fd24",
+      "metrics": {
+        "followed_cases": 146,
+        "gross_buy_usd": 248.74850807601143,
+        "realized_pnl_usd": 53.03576890808944,
+        "return_pct": 21.321040000723546,
+        "scored_cases": 500
+      },
+      "mode": "Modeling",
+      "model": "gpt-6-luna",
+      "native_faults_observed": 0,
+      "native_finish": "2026-12-26T17:42:16.078472",
+      "native_image_id": "sha256:44a73c05a690b589f79ee1de6ae76f20999f8e48ee953017b7176fd5917baa3a",
+      "native_start": "2026-12-26T17:04:51.960078",
+      "observed_execution_topology": "solo",
+      "observed_other_native_job_overlap": 0,
+      "plan_sha256": "8c07e0880e82c92785852c38c084aca97aad88239f5463bab1602f5dea385e4c",
+      "projection_sha256": "b46cc649edc8e5d21759d9ed5b026533d7d751c0a443152a16cecd1ac634d0c9",
+      "provider_block_policy": "historical strict pre-v1; no selected timeout/no-answer",
+      "reasoning_effort": "medium",
+      "report_batch_sha256": "0efe2e2afd9ff2969b82ae89d894fb009c01eacb6778167a526d9a0a1d14b756",
+      "seed": 42,
+      "slot": "codex-modeling-full",
+      "source_protocol": "local-query-artifact-native-direct-pnl-v6-modeling-dynamic-t",
+      "source_report": "benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-luna-codex-seed42-500.json",
+      "source_report_sha256": "fbc1fede492bf91ffbfd92a9394ef7e8bdde3531cd6d3fef9f84d741bf558979",
+      "source_scope": "Main-board historical control independently source-replayed exactly. Reused by owner direction; same source case/task/prompt/model/harness/evidence, not identical newest executable/fault-handling policy. Descriptive matched comparison, not causal or timing equivalence.",
+      "status_counts": {
+        "answered": 500,
+        "no_answer": 0,
+        "timeout": 0
+      }
+    },
+    "codex-zeroshot-full": {
+      "code_commit": "5ac71ccecfe84c35592e15d21a20e02914adfb2e",
+      "cohort_sha256": "8a0d4213a4d455ad7e883f902b3101816e953be36357193aa5abe0f64161cf51",
+      "dataset": {
+        "ref": "takiwang/memebench",
+        "task": {
+          "ref": "takiwang/memebench-copytrading-task",
+          "version": 1
+        },
+        "version": 1
+      },
+      "delivery_exposure": {
+        "denominator": 200,
+        "market_history_delivered_cases": 200,
+        "scope": "Actual successful live market/history structured results/serialized query events, same source ordinals; fit excluded."
+      },
+      "evidence_projection": "full",
+      "harness": "codex-sdk",
+      "historical_recovery": "83 selected original + 117 missing recovered; no selected decision rerun. One earlier failed SDK turn and canceled attempt separately retained; zero scored timeout/no-answer. Selected max latency 117.846s of 300.",
+      "instruction_sha256": "0e1c13073630b40771a4c1a2c69f49a6a7363e99f1a26b85c1f1a75b3e01969b",
+      "job": "copy_trading_zeroshot-a0f3aee09547",
+      "ledger_sha256": "8507fd2c951dd47fd1770ba0d86fe30930e1e8f95353d981892c8e9a608da5a5",
+      "mcp_source_commit": "eb9d40ba230a145dbc68583b16a49c53f34d23f5",
+      "metrics": {
+        "followed_cases": 85,
+        "gross_buy_usd": 190.19841117026672,
+        "realized_pnl_usd": 15.90922710507855,
+        "return_pct": 8.364542588547977,
+        "scored_cases": 200
+      },
+      "mode": "ZeroShot",
+      "model": "gpt-6-luna",
+      "native_finish": "2026-12-26T06:24:59.806655",
+      "native_image_id": "sha256:2c35d6011967ec6e2bfae28e4728a7fedc2e203c79026258d9fdfcfc0479c3b9",
+      "native_start": "2026-12-26T04:35:35.750658",
+      "observed_execution_topology": "peer-loaded selected ledger across exact retained/recovery jobs",
+      "original_source_commit": "bd37b499f29015babd90eaf57b114946c9efb228",
+      "participant_source_commit": "9bed7170ac9f9a6049401dc32c47e28050191dcd",
+      "plan_sha256": "318f6e08b78939221660873267a603020d85fba0741c487daec641af56a8964c",
+      "projection_sha256": "66092fee3b848af9b48dace8d5802493e4d526abf637d53e3244690f5b40e651",
+      "provider_block_policy": "historical strict pre-v1; no selected timeout/no-answer",
+      "reasoning_effort": "medium",
+      "report_batch_sha256": "8c66193b6103b54c840cf22ff9d2f4f6d56d48ef384d3d1e7fb161035a16ad6d",
+      "seed": 42,
+      "selected_max_latency_seconds": 117.845852,
+      "selected_original_cases": 83,
+      "selected_recovered_cases": 117,
+      "slot": "codex-zeroshot-full",
+      "source_protocol": "local-query-artifact-native-direct-pnl-v5",
+      "source_report": "benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-luna-codex-seed42-200.json",
+      "source_report_sha256": "bdb0e7288103919a9c5a7f968ba01fbcb847dff7e4267e9743c4174839fd5a27",
+      "source_scope": "Main-board historical control independently source-replayed exactly. Reused by owner direction; same source case/task/prompt/model/harness/evidence, not identical newest executable/fault-handling policy. Descriptive matched comparison, not causal or timing equivalence.",
+      "status_counts": {
+        "answered": 200,
+        "no_answer": 0,
+        "timeout": 0
+      }
+    },
+    "pi-modeling-full": {
+      "code_commit": "b81554e2e433a6d83435dae575f7fa80f93701d3",
+      "cohort_sha256": "838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5",
+      "dataset": {
+        "ref": "takiwang/memebench",
+        "task": {
+          "ref": "takiwang/memebench-copytrading-task",
+          "version": 2
+        },
+        "version": 1
+      },
+      "delivery_exposure": {
+        "denominator": 500,
+        "market_history_delivered_cases": 302,
+        "scope": "Actual successful live market/history structured results/serialized query events, same source ordinals; fit excluded."
+      },
+      "evidence_projection": "full",
+      "fit_seconds": 23.568552795,
+      "harness": "pi-agent-session",
+      "instruction_sha256": "267b6ba7667fe6e4fbcba33d0fca3e0c63c7afd3033683e027bacdfc1672f4f8",
+      "job": "copy_trading_modeling-f82b6738f120",
+      "ledger_sha256": "72a835ef5d8d9dcb7548ee8b3b4ba81d83f42a623c5334fc114818ccedc8597e",
+      "live_deadline_seconds": 15000,
+      "live_seconds": 3974.993373832,
+      "mcp_source_commit": "b81554e2e433a6d83435dae575f7fa80f93701d3",
+      "metrics": {
+        "followed_cases": 94,
+        "gross_buy_usd": 193.4438882498102,
+        "realized_pnl_usd": 13.648114859011153,
+        "return_pct": 7.055335261554609,
+        "scored_cases": 500
+      },
+      "mode": "Modeling",
+      "model": "gpt-6-luna",
+      "native_faults_observed": 0,
+      "native_finish": "2026-12-26T17:00:36.448556",
+      "native_image_id": "sha256:04de3af3cc270419f03e60dfe4f86bab9a327c5d699b0386dad0911e7e9f0777",
+      "native_start": "2026-12-26T15:53:39.187759",
+      "observed_execution_topology": "solo",
+      "observed_other_native_job_overlap": 0,
+      "plan_sha256": "3cde60b17799b5f5b64cbfe75e3d7b3d57f0a8cb8feaf8a175565b5ff8d93a16",
+      "projection_sha256": "b46cc649edc8e5d21759d9ed5b026533d7d751c0a443152a16cecd1ac634d0c9",
+      "provider_block_policy": "historical strict pre-v1; no selected timeout/no-answer",
+      "reasoning_effort": "medium",
+      "report_batch_sha256": "a030521aa9ced7a5ea2cd806169bc024ab169773db7fb28fe42ca7d8b41ed6ec",
+      "seed": 42,
+      "slot": "pi-modeling-full",
+      "source_protocol": "local-query-artifact-native-direct-pnl-v6-modeling-dynamic-t",
+      "source_report": "benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-luna-pi-seed42-500.json",
+      "source_report_sha256": "adad6d744f756fea378af1d4f6fc786bc0c98f2e025663392d648b1b4fdd247f",
+      "source_scope": "Main-board historical control independently source-replayed exactly. Reused by owner direction; same source case/task/prompt/model/harness/evidence, not identical newest executable/fault-handling policy. Descriptive matched comparison, not causal or timing equivalence.",
+      "status_counts": {
+        "answered": 500,
+        "no_answer": 0,
+        "timeout": 0
+      }
+    }
+  },
   "runs": {
     "pi-zeroshot-full": {
       "actual_native_status": "COMPLETE exit=0 END0; prior service inactive and Docker empty",
@@ -1044,5 +1220,6 @@
   },
   "schema": "memebench-q1-luna-pi-codex-extension-results-v1",
   "scope": "Fresh solo native Luna Medium Q1 extension. Each harness/mode fixed task roster, prompt, model, provider policy; exact full control and four separately qualified masks. One run per condition; descriptive only. Prior Simple controls and older core results not substituted. No raw per-case data, queries or transcripts exported.",
-  "verified_completed_slots": 3
+  "verified_completed_slots": 3,
+  "verified_covered_slots": 6
 }
