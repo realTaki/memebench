@@ -7,11 +7,101 @@
     "scored_cases": 500
   },
   "common_ordered_identity_sha256": "838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5",
-  "interpretation": "One full verified Pi result, no repeated-run agreement estimate yet. All 500 ordered cases, unchanged official V2 replay. Native Pi token telemetry does not measure subscription cost. Model-chosen tool usage is native, not a per-case model-invocation count. No causal harness or model ranking from one run.",
+  "interpretation": "One full verified run in each of Pi and Codex; no within-harness repeated-run agreement estimate yet. Both share all 500 ordered cases and unchanged official V2 replay. Pi native terminal-event usage and Codex native SDK-turn usage have different meter scopes; neither measures subscription cost. No causal harness or model ranking from one run each.",
   "planned_slots": 6,
   "registered_plan_sha256": "16731b5b0deb6c581fdd9a39edb9b0d1ce23fc9f60e656e57f21fb10868ca26a",
   "runs": {
-    "Codex": {},
+    "Codex": {
+      "R1": {
+        "actual_plan_sha256": "6dd276d370312e509f14cb7305ebc4c6fb0c4d9a1ae138da005d9bc353dc36e9",
+        "actual_solo": "Fresh single native Agent 1 CPU/6GiB, one physical MCP 2CPU/8GiB; inactive previous/terminal service, no observed peers.",
+        "artifact_hashes": {
+          "batch-plan.json": "6dd276d370312e509f14cb7305ebc4c6fb0c4d9a1ae138da005d9bc353dc36e9",
+          "batch-result.json": "bb75cb46bdfe073088123d1fa098820895a0da5d66f54fd28f2647b005dda386",
+          "config.json": "01ca92d5352d05086ec5202f6bec187edf47796ed0a73759c63564a8fd0df4dc",
+          "harbor__Q6jsvns/agent/inference.json": "44435d53fb5b051e658ed3a4243339047810daa8bdf1390a4048c1dcc4fa19b7",
+          "harbor__Q6jsvns/agent/task-instruction.json": "79a756fe6112a7900cab611e1ba33f51a9019f9726cbe52cc9ea9980150d2f2a",
+          "harbor__Q6jsvns/result.json": "a6fbe9aa4ef1732ac342225927b1338aae4454b5bd6626ac9fa075347bf21cc4",
+          "native-job-input.json": "872306bcb2519c14e28e00cb0720884e1ddbe7caea0b16e0ff4859e2496201e7",
+          "private/agent-telemetry/native-tools.jsonl": "eae220af792555a784a61ffbc5cbf7c59e8d1e53ff7b238af332a4639ede0adb",
+          "private/agent-telemetry/provider.jsonl": "6515cef0d25cd623e27da13ec811dc0dcb3c7fa6ae0fba8436e948be37b303c0",
+          "private/mcp-evidence/ledger/decisions.jsonl": "436518b58ca9944128a55d58ec82899e0f17e1d24752adb872f0634c0b761976",
+          "private/mcp-evidence/progress.json": "ed85eb729991844dd2cc6587677767af3792f650dcc4b727bb655273331978d6",
+          "private/mcp-evidence/result.json": "1148fe51379efc26eae507eb18376cb6a0ad44941c9f68420931815b561c15d0",
+          "private/retention.json": "750b165eed1b01283c8b6f174b777867ac889b417580d2f4a14506e49c5c4624",
+          "private/roster/roster.json": "d2c9ceda0772eb0435dec8be79addc39dcb5edbd68012d224274e2ca2bb02753",
+          "private/session.jsonl": "c92df7234ff91c85b3990c501cb5eadb1685424bec6ad301cf38d72d532010fa",
+          "provider-summary.json": "11093431331c6119ff47752d05c0a3faacbfbb72e05aa70d9d9180310fab7a7d",
+          "resources.json": "e3022dec71d7da509a72ae9e7cd5ec19c726fe75ed28fd076d0f66361a36208e",
+          "result.json": "c7baf538a2def5aabb8a0595ade1e0387858cacf781d289725a72f0c3bf1d3f7"
+        },
+        "code_commit": "b761d7941d81838e8dcd68e4be5b26f11bd8c4b9",
+        "compaction": {
+          "attempts": 1,
+          "native_event_counts": {
+            "compaction_completed": {
+              "attempts_reported": 0,
+              "observed_count": null
+            },
+            "compaction_start": {
+              "attempts_reported": 0,
+              "observed_count": null
+            }
+          }
+        },
+        "coordinator_finish": "2026-12-30T03:27:14Z",
+        "coordinator_start": "2026-12-30T02:01:40Z",
+        "coordinator_status_sha256": "863b35354571b9dcfb7cf3f80f0920ee7baeb04237d3a4a29b8a0d33901b24cf",
+        "fit_plus_live_seconds_per_task": 10.174651384706,
+        "independent_terminal_receipt_sha256": "5bb1931c1c7b7017040fb39dafe814e6a1780adaef261b00d1a1942c5cdc2bab",
+        "job": "copy_trading_modeling-fb32b583015c",
+        "live_seconds_per_task": 9.3499707138,
+        "meter_scope": "One native SDK turn requested/completed; requested identity Terra verified, returned model and internal HTTP/compaction counts uninstrumented. Retained native tool trace capped (222 completed command records), not actual total.",
+        "metrics": {
+          "followed_cases": 178,
+          "gross_buy_usd": 315.50845612817966,
+          "realized_pnl_usd": 76.24638903278436,
+          "return_pct": 24.166195089810277,
+          "scored_cases": 500
+        },
+        "native_finish": "2026-12-30T03:27:13.294403",
+        "native_input_cache_hit_rate": 0.994847109810531,
+        "native_provider_errors_or_blocks_observed": 0,
+        "native_sdk_turns_completed": 1,
+        "native_sdk_turns_requested": 1,
+        "native_start": "2026-12-30T02:01:59.443866",
+        "native_tool_event_counts": {
+          "tool_end|command_execution": 222,
+          "tool_start|command_execution": 222,
+          "trace_limit|None": 1
+        },
+        "native_usage": {
+          "cache_write_input_tokens": 0,
+          "cached_input_tokens": 10742956,
+          "input_tokens": 10798600,
+          "output_tokens": 14615,
+          "reasoning_output_tokens": 2112,
+          "total_tokens": 10813215
+        },
+        "output_tokens_per_task": 29.23,
+        "policy": "explicit-provider-block-v1-stop-persistent",
+        "prior_model_free_qualifier_sha256": "0bf676f66eb4e56921ad2ffad8010c523a8793cfaeb147f857e315bf39633377",
+        "requested_model": "gpt-6.1-terra",
+        "returned_model": null,
+        "status": "native_complete_independently_verified",
+        "time": {
+          "fit_plus_live_seconds": 5087.325692353,
+          "fit_seconds": 412.340335453,
+          "live_seconds": 4674.9853569,
+          "scored_cases": 500,
+          "time_per_task_seconds": 10.174651384706,
+          "time_scope": "Actual evaluator fit start through live final submission; excludes setup/verifier."
+        },
+        "tokens_per_task": 21626.43,
+        "uncached_input_tokens_per_task": 111.288,
+        "web_search_observed": false
+      }
+    },
     "Pi": {
       "R1": {
         "actual_plan_sha256": "8a538b8e366419c7a1de6344d56da219c6265a7fc2123237625127de205b92e5",
@@ -103,5 +193,5 @@
   },
   "schema": "terra-pi-codex-modeling-solo-results-v1",
   "scope": "Prospective solo Terra Medium Modeling500 follow-up, serial Pi and Codex repeats; prior Simple solo and Luna Q4 remain separate.",
-  "verified_completed_slots": 1
+  "verified_completed_slots": 2
 }
