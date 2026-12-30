@@ -167,6 +167,14 @@ class HarnessPanels(unittest.TestCase):
         self.assertIn(f'data-job="{r["job"]}" data-read-limited="true"',html)
         self.assertEqual(r["paired_raw_history_delivery"]["raw_history_delivered_cases"]["mask"],182)
         self.assertEqual(r["paired_raw_history_delivery"]["raw_history_delivered_cases"]["full"],87)
+        basic=d["runs"]["pi-zeroshot-no-basic-metadata"]
+        self.assertEqual(basic["delivery_exposure"]["case_counts"].get("initial_lifecycle_key_cases",0),0)
+        self.assertEqual(basic["delivery_exposure"]["case_counts"].get("any_direct_tool_lifecycle_cases",0),0)
+        self.assertEqual(basic["full_control_basic_metadata_exposure"]["case_counts"]["initial_lifecycle_key_cases"],200)
+        self.assertEqual(basic["delivery_exposure"]["case_counts"]["initial_identity_nonnull_cases"],200)
+        self.assertEqual(basic["delivery_exposure"]["candlestick_scope_counts"]["overview_delivered"],2)
+        self.assertEqual(basic["delivery_exposure"]["candlestick_scope_counts"].get("overview_with_overview_timing_fields",0),0)
+        self.assertEqual(basic["delivery_exposure"]["contract_violations"],0)
 
     def test_primary_content_before_interpretation(self):
         for q in ("q1","q2","q3","q4"):
