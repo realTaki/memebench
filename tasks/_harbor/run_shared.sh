@@ -12,6 +12,7 @@ Usage: tasks/_harbor/run_shared.sh --jobs-dir NEW_OUTPUT
   --shared SHARED_RELEASE --examples TASK_RELEASE [--modeling-examples TASK_RELEASE]
   [--seed 42] [--zero-size 200] [--modeling-size 500] [--size N]
   [--paper-sample|--no-paper-sample] [--dry-run [--qualify-server-roster]]
+  [--evidence-projection full|no-name-symbol|no-comments|no-derived-finance|no-basic-metadata]
   [--zero-resume EXACT_PRIOR_ZEROSHOT_JOB]
 
 Repeat --zero, --modeling or --zero-peer to queue more configurations
@@ -25,6 +26,10 @@ use their own fixed paper cohort and reject conflicting explicit sizes.
 --dry-run --qualify-server-roster admits actual release rosters inside the
 MCP container without starting an Agent (fresh canonical or registered entries).
 Repeat the normal benchmark entry for a distinct Q4 repetition.
+--evidence-projection selects one registered Q1 treatment for a single fresh
+canonical benchmark lane (seed42, paper cohort 200/500). It is forwarded to
+the existing native entry; omitted means unchanged default behavior. It cannot
+be combined with registered experiment entries, peers, resume or adoption.
 The jobs share one dedicated MCP container. For an exact reviewed historical
 ZeroShot rate-limit recovery, an exactly replayed undelivered read-only page,
 or a distinct second read-only transport fault
@@ -48,7 +53,7 @@ die(){ printf '%s\n' "$*" >&2; usage >&2; exit 2; }
 zero=() modeling=() zero_peer=() common=()
 jobroot="" shared="" examples="" modeling_examples="" dry_run=0
 adopt_peer="" adopt_lane="" adopt_name="" adopt_source="" zero_resume=""
-seed=42 size="" zero_size="" modeling_size="" paper=1 experiments=0 qualify=0
+seed=42 size="" zero_size="" modeling_size="" paper=1 experiments=0 qualify=0 projection=""
 while (($#)); do
     case "$1" in
         --help|-h) usage; exit 0 ;;
@@ -102,6 +107,13 @@ while (($#)); do
                 --modeling-size) modeling_size=$2 ;;
             esac
             shift 2 ;;
+        --evidence-projection)
+            (($#>=2)) && [[ -z "$projection" ]] || die "Specify one evidence projection"
+            case "$2" in
+                full|no-name-symbol|no-comments|no-derived-finance|no-basic-metadata) projection=$2 ;;
+                *) die "Unknown Q1 evidence projection" ;;
+            esac
+            shift 2 ;;
         --qualify-server-roster)
             qualify=1
             common+=("$1"); shift ;;
@@ -124,6 +136,18 @@ if ((${#zero_peer[@]})) || [[ "$adopt_lane" == zero-peer ]]; then
 fi
 if ((experiments)); then
     [[ "$seed" == 42 && "$paper" == 1 ]] || die "Registered experiments use their fixed seed-42 paper cohorts"
+fi
+if [[ -n "$projection" ]]; then
+    (( ! experiments && ${#zero[@]} + ${#modeling[@]} == 1 && ! ${#zero_peer[@]} )) &&
+        [[ -z "$adopt_peer" && -z "$zero_resume" && -z "$adopt_source" && -z "$adopt_name" ]] ||
+        die "Explicit evidence projection requires a single fresh canonical benchmark lane"
+    [[ "$seed" == 42 && "$paper" == 1 ]] || die "Explicit Q1 evidence projection requires the paper seed-42 cohort"
+    if (( ${#zero[@]} )); then
+        [[ "${zero_size:-${size:-200}}" == 200 ]] || die "Explicit Q1 ZeroShot projection requires 200 cases"
+    else
+        [[ "${modeling_size:-${size:-500}}" == 500 ]] || die "Explicit Q1 Modeling projection requires 500 cases"
+    fi
+    common+=(--evidence-projection "$projection")
 fi
 if ((qualify)); then
     ((dry_run)) && [[ -z "$adopt_peer" ]] &&

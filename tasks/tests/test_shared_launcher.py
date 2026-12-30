@@ -91,6 +91,64 @@ class SharedLauncher(unittest.TestCase):
             self.assertFalse(any("--task copy_trading_modeling" in l
                                  for l in log.read_text().splitlines()))
 
+    def test_explicit_q1_projection_single_fresh_lane(self):
+        # This is a CLI plumbing fixture only: no source task, Docker or model calls.
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            launch = root / "tasks/_harbor/run_shared.sh"
+            launch.parent.mkdir(parents=True)
+            shutil.copy2(SOURCE, launch)
+            entries = {}
+            for lane, task, count in (("zero", "copy_trading_zeroshot", 200),
+                                      ("modeling", "copy_trading_modeling", 500)):
+                for harness in ("pi-agent-session", "codex-sdk"):
+                    entry = root / "benchmarks" / task / harness
+                    entry.mkdir(parents=True)
+                    entries[lane, harness] = entry
+                    (entry / "config.json").write_text("{}\n")
+                    script = entry / "run.sh"
+                    script.write_text('#!/bin/bash\nset -eu\nprintf "%s\\n" "$*" >> "$MOCK_LOG"\n')
+                    script.chmod(0o755)
+                prompt = root / "tasks" / task / "harbor/instruction.md"
+                prompt.parent.mkdir(parents=True)
+                prompt.write_text("invented fixture\n")
+            subprocess.run(["git", "init", "-q", str(root)], check=True)
+            subprocess.run(["git", "-C", str(root), "add", "."], check=True)
+            subprocess.run(["git", "-C", str(root), "-c", "user.name=fixture",
+                            "-c", "user.email=fixture@example.invalid", "commit", "-qm", "fixture"], check=True)
+            log = root / "calls.log"
+            env = dict(os.environ, MOCK_LOG=str(log))
+            common = ["--shared", str(root), "--examples", str(root), "--paper-sample", "--dry-run"]
+            for (lane, harness), entry in entries.items():
+                prefix = [str(launch), "--" + lane, str(entry), *common]
+                subprocess.run([*prefix, "--jobs-dir", str(root / f"default-{lane}-{harness}")],
+                               env=env, check=True, timeout=10)
+                original = log.read_text().splitlines()[-1]
+                self.assertNotIn("--evidence-projection", original)
+                for arm in ("full", "no-name-symbol", "no-comments", "no-derived-finance", "no-basic-metadata"):
+                    subprocess.run([*prefix, "--jobs-dir", str(root / f"{lane}-{harness}-{arm}"),
+                                    "--evidence-projection", arm], env=env, check=True, timeout=10)
+                    actual = log.read_text().splitlines()[-1]
+                    self.assertEqual(actual.count("--evidence-projection"), 1)
+                    self.assertIn(f"--evidence-projection {arm}", actual)
+                    self.assertIn("--size 200" if lane == "zero" else "--size 500", actual)
+            base = [str(launch), "--jobs-dir", str(root / "reject"),
+                    "--zero", str(entries["zero", "pi-agent-session"]), *common]
+            n = len(log.read_text().splitlines())
+            rejected = [
+                ["--evidence-projection", "fake"],
+                ["--evidence-projection", "full", "--evidence-projection", "no-comments"],
+                ["--evidence-projection", "no-comments", "--seed", "41"],
+                ["--evidence-projection", "no-comments", "--no-paper-sample"],
+                ["--evidence-projection", "no-comments", "--zero-size", "500"],
+                ["--evidence-projection", "no-comments", "--modeling", str(entries["modeling", "pi-agent-session"])],
+                ["--evidence-projection", "no-comments", "--zero-peer", str(entries["zero", "codex-sdk"])],
+                ["--evidence-projection", "no-comments", "--zero-resume", str(root)],
+            ]
+            for args in rejected:
+                self.assertNotEqual(subprocess.run([*base,*args],env=env,capture_output=True).returncode,0,args)
+            self.assertEqual(len(log.read_text().splitlines()), n)
+
     def test_single_lane_then_adopt_peer(self):
         self.check_adoption("modeling", "zero")
 
