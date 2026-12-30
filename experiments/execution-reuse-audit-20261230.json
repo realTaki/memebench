@@ -1,0 +1,352 @@
+{
+  "codex_modeling_five_complete_descriptive": {
+    "cases": 500,
+    "formal_mean_pair_agreement_pct": 69.06666666666666,
+    "formal_three_agreement_pct": 53.6,
+    "formal_three_all_agree": 268,
+    "pairs": [
+      {
+        "agreement_count": 325,
+        "agreement_pct": 65.0,
+        "first": "R1",
+        "second": "R2"
+      },
+      {
+        "agreement_count": 333,
+        "agreement_pct": 66.6,
+        "first": "R1",
+        "second": "R3"
+      },
+      {
+        "agreement_count": 369,
+        "agreement_pct": 73.8,
+        "first": "R1",
+        "second": "Earlier M1"
+      },
+      {
+        "agreement_count": 352,
+        "agreement_pct": 70.4,
+        "first": "R1",
+        "second": "Earlier M2"
+      },
+      {
+        "agreement_count": 378,
+        "agreement_pct": 75.6,
+        "first": "R2",
+        "second": "R3"
+      },
+      {
+        "agreement_count": 320,
+        "agreement_pct": 64.0,
+        "first": "R2",
+        "second": "Earlier M1"
+      },
+      {
+        "agreement_count": 387,
+        "agreement_pct": 77.4,
+        "first": "R2",
+        "second": "Earlier M2"
+      },
+      {
+        "agreement_count": 352,
+        "agreement_pct": 70.4,
+        "first": "R3",
+        "second": "Earlier M1"
+      },
+      {
+        "agreement_count": 373,
+        "agreement_pct": 74.6,
+        "first": "R3",
+        "second": "Earlier M2"
+      },
+      {
+        "agreement_count": 345,
+        "agreement_pct": 69.0,
+        "first": "Earlier M1",
+        "second": "Earlier M2"
+      }
+    ],
+    "results": [
+      {
+        "batch_sha256": "1cf1755efcf9be0bf012631f872b1e1a03fdba6c5be59723462d67c32da6fef1",
+        "job": "copy_trading_modeling-6acd2b3d4344",
+        "label": "R1",
+        "ledger_sha256": "2ee8ca75f126e6c9ffb58ef8bd6480bb393876e46baf1f077fc7637bc462c1fc",
+        "metrics": {
+          "followed_cases": 213,
+          "gross_buy_usd": 381.3414474600393,
+          "realized_pnl_usd": 72.97756588430715,
+          "return_pct": 19.13706636673803,
+          "scored_cases": 500
+        },
+        "scope": "formal_primary",
+        "source_report": "experiments/Q4-repeatability/modeling-codex-r1-replacement.json",
+        "source_report_sha256": "cdb49bb0d398f0fa5256c320282fa0d86f24dd395dc89b99097723259abebb74"
+      },
+      {
+        "batch_sha256": "32f336cab4798ce9c41facbb1a94812ae000f58b15566edf9432dcf2ae36dde9",
+        "job": "copy_trading_modeling-d07bab54b3e6",
+        "label": "R2",
+        "ledger_sha256": "181ffe0c3aae997d2253bb30a71fa1c5f6c878b4b95feabfd5dd2b3e26fc26f6",
+        "metrics": {
+          "followed_cases": 298,
+          "gross_buy_usd": 560.7306436097803,
+          "realized_pnl_usd": 65.31250463562401,
+          "return_pct": 11.647750195203498,
+          "scored_cases": 500
+        },
+        "scope": "formal_primary",
+        "source_report": "experiments/Q4-repeatability/modeling-codex-r2-replacement.json",
+        "source_report_sha256": "dd621d8d43617f45a8e3012b8c7c0cba0e968af96af86d95b74eb66b4aef53af"
+      },
+      {
+        "batch_sha256": "a4858d20b954f2c7332a03e3895003071fb367344cb4b19ebce9c1d05b3091ce",
+        "job": "copy_trading_modeling-5141b30beb46",
+        "label": "R3",
+        "ledger_sha256": "797eea11d620abb965dbd9aa98ca3c87647b81775101448039ed60ec4e544cdd",
+        "metrics": {
+          "followed_cases": 252,
+          "gross_buy_usd": 578.9868031039705,
+          "realized_pnl_usd": 82.53176005393739,
+          "return_pct": 14.254514889023628,
+          "scored_cases": 500
+        },
+        "scope": "formal_primary",
+        "source_report": "experiments/Q4-repeatability/modeling-codex-r3-replacement.json",
+        "source_report_sha256": "39e625e7a23b5516f090879b1a667c7850abfa2838264e7ba5b09aa69eed26de"
+      },
+      {
+        "batch_sha256": "8c9d382b54fa9cf624970de3752ca8f9d9bac323bb0a4d4ad647aa1e32ab3972",
+        "job": "copy_trading_modeling-768e17f54f1b",
+        "label": "Earlier M1",
+        "ledger_sha256": "042fc3f70e2490ca0d9d7b7f03006779a7a29b10fc33fa452e912bacd5c0d0f3",
+        "metrics": {
+          "followed_cases": 212,
+          "gross_buy_usd": 488.6069608774949,
+          "realized_pnl_usd": 64.39372887300841,
+          "return_pct": 13.179044514094308,
+          "scored_cases": 500
+        },
+        "scope": "historical_complete_not_strict_qualified",
+        "source_report": "experiments/Q4-repeatability/modeling-codex-r1.json",
+        "source_report_sha256": "ee1224047b11846392670fc0f80cd8443924c39a7f26d3ae44303c7d374f2db7"
+      },
+      {
+        "batch_sha256": "e9d4e8e8f6caae66cf119846c09d6cac57d0e958c21f97da86e74e4deb0d344b",
+        "job": "copy_trading_modeling-af31027f9702",
+        "label": "Earlier M2",
+        "ledger_sha256": "b2ecd22aba43f0d1088ad979c802018f96e7099266f611114229b4c99ee234c7",
+        "metrics": {
+          "followed_cases": 189,
+          "gross_buy_usd": 378.9646760575086,
+          "realized_pnl_usd": 39.4058811391309,
+          "return_pct": 10.398299268703076,
+          "scored_cases": 500
+        },
+        "scope": "historical_complete_not_strict_qualified",
+        "source_report": "experiments/Q4-repeatability/modeling-codex-r2-unqualified.json",
+        "source_report_sha256": "f754e90b4c9a47a5edc9dd3a6310f7f0354441d6759516a0d3e26f03fae1bfa0"
+      }
+    ],
+    "scope": "All five official native-complete Luna Codex Modeling500 Q4-era historical results: three originally strict-qualified primary and the two earlier complete strict-peer-excluded. Not an alternative strict triplet, not a four-repeat subset. Orphan ledger with no native terminal is excluded. Main-board full control is a separate earlier experiment and not silently folded in. Same exact source cases verified by existing official scorer; no new inference. All-k unanimity becomes more restrictive as k grows; compare pair statistics separately.",
+    "supplemental_five_agreement_pct": 42.8,
+    "supplemental_five_all_agree": 214,
+    "supplemental_mean_pair_agreement_pct": 70.68,
+    "supplemental_net_pnl_mean_usd": 64.92428811720157,
+    "supplemental_net_pnl_population_sd_usd": 14.32829124963837,
+    "supplemental_pair_max_pct": 77.4,
+    "supplemental_pair_min_pct": 64.0
+  },
+  "current_canonical_plan_registry": {
+    "count_scope": "Logical selected reports versus physical plan dirs. 8 selected recovery predecessor dirs supply earlier unique selected rows, not extra full experiments. 59 qualification-only and 46 descriptor/setup with no observed native meter; absent meter not proof of zero usage. 13 synthetic fixtures excluded. One current live not counted.",
+    "counts": {
+      "active_Q1": 1,
+      "complete_unselected": 2,
+      "descriptor_or_setup_no_meter": 46,
+      "model_free_qualification": 59,
+      "selected_Luna_Q4": 18,
+      "selected_Terra_Q4_solo": 9,
+      "selected_core": 24,
+      "selected_new_Q1": 3,
+      "selected_original_Q1_mask": 8,
+      "selected_recovery_predecessor": 8,
+      "stopped_partial_or_unsealed_native": 14,
+      "synthetic_or_fixture": 13
+    },
+    "directories": 205
+  },
+  "current_effective": {
+    "batch_exception": "One Terra Simple core Modeling reviewed STOP separately reconciled; exact evaluator ledger replay matches, never a normal Harbor terminal.",
+    "category_mode_counts": {
+      "Luna_Q4/Modeling": 9,
+      "Luna_Q4/ZeroShot": 9,
+      "Terra_Q4_solo/Modeling": 9,
+      "core/Modeling": 12,
+      "core/ZeroShot": 12,
+      "new_Q1/ZeroShot": 3,
+      "original_Q1_mask/Modeling": 4,
+      "original_Q1_mask/ZeroShot": 4
+    },
+    "current_explicit_baseline_controls_shared_across_questions": true,
+    "groups": 62,
+    "historical_plan_dataset_fallback_count": 8,
+    "provider_policy_counts": {
+      "explicit-provider-block-v1": 5,
+      "explicit-provider-block-v1-stop-persistent": 10,
+      "historical-pre-v1": 47
+    },
+    "scored_cases": 22600,
+    "source_condition_and_independent_replay_pass": 62
+  },
+  "known_overrun_and_unselected": {
+    "already_complete_fresh_pi_z_full": {
+      "cached_input": 4167329,
+      "cases": 200,
+      "groups": 1,
+      "input_plus_output": 6283867,
+      "known_native_input": 6223330,
+      "output": 60537,
+      "scope": "Originally planned contemporaneous control; would have been unnecessary as a new baseline under later reuse-first preference. Now retained as primary and historical baseline sensitivity; not counted as unselected or useless.",
+      "uncached_input_plus_output": 2116538
+    },
+    "complete_strict_peer_excluded": {
+      "cached_input": 30883363,
+      "cases": 1000,
+      "groups": 2,
+      "input_plus_output": 31264225,
+      "known_native_input": 31144347,
+      "output": 119878,
+      "scope": "Two earlier Codex Modeling500 Q4 completions excluded because original strict synchronized peer gate failed, not score failure or necessarily waste under then frozen protocol. Both now retained in supplemental five-complete analysis, no rerun.",
+      "uncached_input_plus_output": 380862,
+      "unmetered_terminal_or_failed": 0
+    },
+    "stopped_partial_or_unsealed": {
+      "actual_submitted_retained_receipts": 2157,
+      "cached_input": 610536182,
+      "failed_sdk_turn_without_known_usage": 1,
+      "groups": 14,
+      "groups_with_native_meter": 13,
+      "groups_without_provider_log": 1,
+      "input_plus_output": 624887035,
+      "known_native_input": 624130030,
+      "missing_terminal_responses": 18,
+      "output": 757005,
+      "scope": "Unselected actual transport, early-stop, provider or missing verifier/host terminal. Includes an orphan M500 with all 500 decisions but no native terminal and two Terra Simple stops at402 and331; no assumption avoidable or quota/cost.",
+      "uncached_input_plus_output": 14350853
+    }
+  },
+  "legacy_archive": {
+    "bounded_other_plan_dirs": 120,
+    "legacy_native_diagnostics": 8,
+    "no_native_event_observed": 95,
+    "old_eight_complete_groups_retained_at_cancel": 8,
+    "old_modeling200_archived_full_reports": 12,
+    "old_modeling200_cached_input": 455326293,
+    "old_modeling200_known_reported_input": 456916324,
+    "old_modeling200_output": 265268,
+    "old_modeling200_reported_input_plus_output": 457181592,
+    "old_modeling200_scored_cases": 2400,
+    "old_modeling200_uncached_input_plus_output": 1855299,
+    "old_zero_archived_summary_reports": 18,
+    "old_zero_reported_scored_cases": 3600,
+    "retired_incomplete_records": 12,
+    "retired_preagent_failures_zero_model": 2,
+    "retired_retained_submitted": 517,
+    "scope": "Historical summaries at git a441c77 parent: twelve Modeling N200 V1 exact smaller source cohort and different rendered prompt; eighteen older ZeroShot200 summary files (15 v9 relay or other historic route, 3 native-local v2); not current same scientific identity, no assumption all physically independent of earlier archival reports. Do not sum eight historical retained complete receipt with those groups; prior raw retired files unavailable. No lifetime quota claim.",
+    "synthetic_fixture_plans": 17
+  },
+  "pi_zeroshot_historical_full_sensitivity": {
+    "contemporary_primary_full_metrics": {
+      "followed_cases": 95,
+      "gross_buy_usd": 200.13225417076515,
+      "realized_pnl_usd": 7.5847529340725615,
+      "return_pct": 3.789870336243144,
+      "scored_cases": 200
+    },
+    "historical_full_metrics": {
+      "followed_cases": 103,
+      "gross_buy_usd": 235.88093268941753,
+      "realized_pnl_usd": 26.89787695737279,
+      "return_pct": 11.403158640545568,
+      "scored_cases": 200
+    },
+    "historical_full_report": "benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-pi-seed42-200.json",
+    "historical_full_report_sha256": "a1a09029360630aa42c47c3ec6a985bb7feb7b4496bf89f626a607070cd8d289",
+    "historical_pairs": {
+      "pi-zeroshot-full": {
+        "both_follow": 79,
+        "both_skip": 81,
+        "changed": 40,
+        "delta_follow_pp": -4.0,
+        "delta_pnl_usd": -19.31312402330023,
+        "follow_to_skip": 24,
+        "metrics": {
+          "followed_cases": 95,
+          "gross_buy_usd": 200.13225417076515,
+          "realized_pnl_usd": 7.5847529340725615,
+          "return_pct": 3.789870336243144,
+          "scored_cases": 200
+        },
+        "skip_to_follow": 16
+      },
+      "pi-zeroshot-no-comments": {
+        "both_follow": 86,
+        "both_skip": 76,
+        "changed": 38,
+        "delta_follow_pp": 2.0,
+        "delta_pnl_usd": -2.3830699801455104,
+        "follow_to_skip": 17,
+        "metrics": {
+          "followed_cases": 107,
+          "gross_buy_usd": 227.33105575826357,
+          "realized_pnl_usd": 24.51480697722728,
+          "return_pct": 10.783747471482966,
+          "scored_cases": 200
+        },
+        "skip_to_follow": 21
+      },
+      "pi-zeroshot-no-name-symbol": {
+        "both_follow": 81,
+        "both_skip": 77,
+        "changed": 42,
+        "delta_follow_pp": -1.0,
+        "delta_pnl_usd": -20.227740782722016,
+        "follow_to_skip": 22,
+        "metrics": {
+          "followed_cases": 101,
+          "gross_buy_usd": 209.21026770734753,
+          "realized_pnl_usd": 6.670136174650776,
+          "return_pct": 3.188245131439368,
+          "scored_cases": 200
+        },
+        "skip_to_follow": 20
+      }
+    },
+    "scope": "Contemporary prospective full remains primary; historical main-board full is fixed non-cherry-picked descriptive sensitivity, selected 8 original + 192 missing recovered, older source/protocol/load; both full controls same actual source-case cohort, independently replayed. Not causal, no rerun."
+  },
+  "prelaunch_identity_lookup": [
+    "Look up main-board/Q1/Q2/Q3/Q4 report registry and exact selected/native receipt lineage before queueing. Compare task mode, numbered release, ordered cohort and seed, model+effort, harness, actual prompt/projection, time/budget semantics, observed topology, provider/transport and status evidence.",
+    "Reuse existing exact or appropriately labeled historical source-case control for descriptive comparisons and retain original data; no new run solely for another chart or generic topology label. Where only historical mismatch remains, report caveat and reuse first; request new authorization only for truly different scientific conditions or preregistered needed replication.",
+    "Reserve a new run only for a distinct unfilled projection/cohort or expressly requested independent replication. Enforce one active slot and no duplicate register/launch. Do not rerun complete groups just because a result is unfavorable; recover only missing cases under verified protocol. Track observed faults and known usage separately, no uncached/cached token counts as quota or costs."
+  ],
+  "receipt_hashes": {
+    "current_plan_inventory": "1a38ff8551297f98e3e5bdc051c380639be7ab8e3192b8b4316ea4ed66230198",
+    "reuse_amendment": "ae514a7905f4e6eb29cbb4842dc7f23102caf4a9550556ec3bb4df9d8e2b8f4f",
+    "selected_exact_replay": "26fd795655e5a8cf74850b081a973e9105dc013d8d417a5d73ef64197301e2b2"
+  },
+  "reuse_guard": {
+    "conditional_terra_fill": "Not activated: Terra not uniformly stable, and reuse-first owner direction; no new Terra inference.",
+    "fresh_active_at_audit": 1,
+    "fresh_complete_at_audit": 3,
+    "fresh_target": 17,
+    "historical_mainboard_controls_reused": 3,
+    "original_q1_extension_slots": 20,
+    "planned_scoring_cases_avoided": 1200,
+    "q2_q3_new_runs_needed": 0,
+    "q4_new_runs_needed": 0,
+    "remaining_fresh_after_active": 13
+  },
+  "schema": "memebench-execution-reuse-audit-v1",
+  "snapshot_utc": "2026-12-30T19:25:49Z",
+  "source_scope": "Canonical current V1 ZeroShot200/V2 Modeling500 registry processing/harbor-jobs at fixed audit snapshot; bounded legacy plan metadata/Git archive readback separate. No raw IDs, prompts, decisions, or transcripts exported; private source-level hash receipts preserve exact checks. No model invocation."
+}

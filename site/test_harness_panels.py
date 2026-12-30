@@ -1,6 +1,7 @@
 import hashlib
 import html.parser
 import json
+import statistics
 import unittest
 from pathlib import Path
 
@@ -46,7 +47,7 @@ class Panels(html.parser.HTMLParser):
             self.row={"attrs":a,"cells":[]}
         elif tag in ("td","th") and self.row is not None:
             self.cell=""
-        elif a.get("id") in ("q4-prospective-pnl-waterfall","terra-solo"):
+        elif a.get("id") in ("q4-prospective-pnl-waterfall","terra-solo","codex-five-complete"):
             self.secondary[a["id"]]=self.context()
 
     def handle_data(self,data):
@@ -239,6 +240,41 @@ class HarnessPanels(unittest.TestCase):
                 self.assertEqual((h,mode),("Simple","Modeling"));continue
             self.assertEqual(agree,docs[h,mode]);seen.add((h,mode))
         self.assertEqual(seen,set(docs))
+
+    def test_codex_five_complete_supplement_is_separate(self):
+        audit=read("experiments/execution-reuse-audit-20261230.json")
+        d=audit["codex_modeling_five_complete_descriptive"]
+        self.assertEqual(self.p.secondary["codex-five-complete"],
+                         {"section":"q4","data-harness-panel":"codex","data-progress-task":"Modeling"})
+        self.assertEqual(len(d["results"]),5)
+        self.assertEqual([r["scope"] for r in d["results"]],["formal_primary"]*3+["historical_complete_not_strict_qualified"]*2)
+        for r in d["results"]:
+            self.assertEqual(sha(ROOT/r["source_report"]),r["source_report_sha256"])
+            raw=read(r["source_report"])
+            self.assertEqual(raw["job_id"],r["job"])
+            self.assertEqual(raw["metrics"],r["metrics"])
+            self.assertEqual(raw["metrics"]["scored_cases"],d["cases"])
+        primary=read("experiments/Q4-repeatability/codex-modeling-strict-triplet.json")
+        self.assertEqual(d["formal_three_all_agree"],primary["three_way_scored_action"]["agreement"])
+        self.assertEqual(d["formal_three_all_agree"],268)
+        self.assertEqual(d["supplemental_five_all_agree"],214)
+        self.assertLessEqual(d["supplemental_five_all_agree"],d["formal_three_all_agree"])
+        self.assertAlmostEqual(d["supplemental_five_agreement_pct"],100*214/d["cases"])
+        self.assertEqual(len(d["pairs"]),10)
+        self.assertEqual(len({frozenset((p["first"],p["second"])) for p in d["pairs"]}),10)
+        for p in d["pairs"]:
+            self.assertAlmostEqual(p["agreement_pct"],100*p["agreement_count"]/d["cases"])
+        self.assertAlmostEqual(d["supplemental_mean_pair_agreement_pct"],statistics.mean(p["agreement_pct"] for p in d["pairs"]))
+        pnl=[r["metrics"]["realized_pnl_usd"] for r in d["results"]]
+        self.assertAlmostEqual(d["supplemental_net_pnl_mean_usd"],statistics.mean(pnl))
+        self.assertAlmostEqual(d["supplemental_net_pnl_population_sd_usd"],statistics.pstdev(pnl))
+        supplemental=HTML.read_text().split('id="codex-five-complete">',1)[1].split("</details>",1)[0]
+        for literal in ("214/500 (42.8%)","70.68%","+$64.92","$14.33","Formal primary triplet unchanged"):
+            self.assertIn(literal,supplemental)
+        self.assertEqual(audit["current_effective"]["groups"],62)
+        self.assertEqual(sum(audit["current_effective"]["category_mode_counts"].values()),62)
+        self.assertEqual(sum(audit["current_canonical_plan_registry"]["counts"].values()),205)
+        self.assertEqual(audit["reuse_guard"]["planned_scoring_cases_avoided"],1200)
 
     def test_terra_new_partial_results_only(self):
         d=read("experiments/Q4-repeatability/terra-pi-codex-modeling-solo-results.json")
