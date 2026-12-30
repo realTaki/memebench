@@ -7,7 +7,7 @@
     "scored_cases": 500
   },
   "common_ordered_identity_sha256": "838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5",
-  "interpretation": "Two independent complete Pi runs and two complete Codex runs. Exact within-harness R1/R2 paired agreement is descriptive two-repeat evidence, not final three-repeat stability. All runs share 500 ordered cases and unchanged official V2 replay; each solo fit and action trajectory is independent. Pi native terminal-event and Codex native SDK-turn usage are different meter scopes; neither measures subscription cost. No causal harness/model ranking.",
+  "interpretation": "Three independent complete Pi runs and two complete Codex runs, all frozen same 500 ordered cases and official V2 replay. Exact Pi triplet matched decisions and dispersion are observed three-repeat evidence; two completed Codex runs are descriptive pair only. Pi native terminal-event and Codex native SDK-turn meters differ; neither measures subscription cost. No causal harness/model ranking or future trading claim.",
   "planned_slots": 6,
   "registered_plan_sha256": "16731b5b0deb6c581fdd9a39edb9b0d1ce23fc9f60e656e57f21fb10868ca26a",
   "runs": {
@@ -360,11 +360,324 @@
         },
         "tokens_per_task": 971377.644,
         "uncached_input_tokens_per_task": 1929.086
+      },
+      "R3": {
+        "actual_plan_sha256": "224eb7fda2d689bfa99b6be7a01b621ba899f7dc48a26d3ebac99587d87378cd",
+        "actual_solo": "Fresh single native Agent 1 CPU/6GiB, one physical MCP 2CPU/8GiB; inactive previous/terminal service, no observed peers.",
+        "artifact_hashes": {
+          "batch-plan.json": "224eb7fda2d689bfa99b6be7a01b621ba899f7dc48a26d3ebac99587d87378cd",
+          "batch-result.json": "d51dcd1375e63621823bd9469311b1f9effe7c1fdcb26ae452b6ce4174a04add",
+          "config.json": "08f2bfb7aee58152343e0c00fd95e0f733003a6271bb9c15fcd3f25cb58889ac",
+          "harbor__eqepcQP/agent/inference.json": "e581e7b0441cd42517a9b3faaa6e35361f144936f4d701a7a0162813a321e21d",
+          "harbor__eqepcQP/agent/task-instruction.json": "79a756fe6112a7900cab611e1ba33f51a9019f9726cbe52cc9ea9980150d2f2a",
+          "harbor__eqepcQP/result.json": "02ee932a228231cd2622057359a2031ca59a0d3027e8f822c05032caa8b4401c",
+          "native-job-input.json": "f8e924e0ae1718ee6a1ce65f996bd1f4a5678c7e22e7ac731f8ecbae83ae214c",
+          "private/agent-telemetry/native-tools.jsonl": "fa60b94f3b79fed278d39ef70198d602d94823ca1ecc25002edacaaf43e99dcf",
+          "private/agent-telemetry/provider.jsonl": "203361e064aac6cc36f9b9d86a0051e6b1c569af44c99daddec3a837e1a95b65",
+          "private/mcp-evidence/ledger/decisions.jsonl": "0e99a7a437914cd39e6cc987663957282f39a0ac0be311dff0605518cc33f7a3",
+          "private/mcp-evidence/progress.json": "5bdd8863500c848fa1abeba76a1bffc30dba15719c0ab4948d6fa8500e4a3588",
+          "private/mcp-evidence/result.json": "b94fbc51f0a4af5f194b46ad9f092a0458566fe8fb4c9fd5124a66a77f7a2e41",
+          "private/retention.json": "daa86b577c940bb8beede43a521e8ffdfe933f6b876ae048b93e1e51d43403ab",
+          "private/roster/roster.json": "0ea8026212d9e743e83a1ec5124de51e5e4c65a7356d815b28f24b98e4a0bc9a",
+          "private/session.jsonl": "98875687e7d190045753b0085b3135ede80274fa8e5a61a3fbb830d84b4eea13",
+          "provider-summary.json": "65045182966bb51e13f9a5a7200ea9b61c4043ea63c30a38cfed32333b3fb804",
+          "resources.json": "c2f0ce12e970eb1ba53bba2944b68509c2c1aeb0cc9cd8c2ebeebaacbaf14bb1",
+          "result.json": "ba5b0dd78d436ffdb12cf8db1eb8a646aeddf5eddd25feee15738553c08a3a54"
+        },
+        "code_commit": "d779c1c35062ab8a569ded1361d3749881c8c401",
+        "compaction": {
+          "attempts": 1,
+          "native_event_counts": {
+            "compaction_completed": {
+              "attempts_reported": 0,
+              "observed_count": null
+            },
+            "compaction_start": {
+              "attempts_reported": 0,
+              "observed_count": null
+            }
+          }
+        },
+        "coordinator_finish": "2026-12-30T10:32:56Z",
+        "coordinator_start": "2026-12-30T07:56:26Z",
+        "coordinator_status_sha256": "5e602240ef3b706e2efee4d46098fca3425e7a47bf2f7ac9c919851d2c6e9c49",
+        "fit_plus_live_seconds_per_task": 18.693210953170002,
+        "independent_terminal_receipt_sha256": "763eafd1713c52e44eb4325e2c0fc44e4a5e8447ebb0edf1ceaaeb6315b78e92",
+        "job": "copy_trading_modeling-b4c3c59c6f70",
+        "live_seconds_per_task": 18.659730888708,
+        "meter_scope": "Pi native terminal-event meters: 2003 verified completed model responses and 611 separately retained HTTP200 records, not complete HTTP requests. Compaction counters uninstrumented; tool trace capped, not total.",
+        "metrics": {
+          "followed_cases": 394,
+          "gross_buy_usd": 856.4449968126264,
+          "realized_pnl_usd": 96.70250025272811,
+          "return_pct": 11.291151283809151,
+          "scored_cases": 500
+        },
+        "native_finish": "2026-12-30T10:32:54.966725",
+        "native_input_cache_hit_rate": 0.9990063709269309,
+        "native_provider_errors_or_blocks_observed": 0,
+        "native_start": "2026-12-30T07:56:43.515665",
+        "native_terminal_responses": 2003,
+        "native_tool_event_counts": {
+          "tool_end|bash": 260,
+          "tool_end|read": 1,
+          "tool_end|write": 1,
+          "tool_start|bash": 260,
+          "tool_start|read": 1,
+          "tool_start|write": 1,
+          "trace_limit|None": 1
+        },
+        "native_usage": {
+          "cached_input_tokens": 444328664,
+          "input_tokens": 444770601,
+          "output_tokens": 74882,
+          "total_tokens": 444845483
+        },
+        "output_tokens_per_task": 149.764,
+        "policy": "explicit-provider-block-v1-stop-persistent",
+        "prior_model_free_qualifier_sha256": "b1791ba79c076f714af542927b3bb313ddf9ab6ae0fd190272df438f6e137c9b",
+        "status": "native_complete_independently_verified",
+        "time": {
+          "fit_plus_live_seconds": 9346.605476585,
+          "fit_seconds": 16.740032231,
+          "live_seconds": 9329.865444354,
+          "scored_cases": 500,
+          "time_per_task_seconds": 18.693210953170002,
+          "time_scope": "Actual evaluator fit start through live final submission; excludes setup/verifier."
+        },
+        "tokens_per_task": 889690.966,
+        "uncached_input_tokens_per_task": 883.874
       }
     }
   },
   "schema": "terra-pi-codex-modeling-solo-results-v1",
   "scope": "Prospective solo Terra Medium Modeling500 follow-up, serial Pi and Codex repeats; prior Simple solo and Luna Q4 remain separate.",
+  "triplets": {
+    "Pi": {
+      "all_three_agreement_count": 359,
+      "all_three_agreement_pct": 71.8,
+      "all_three_disagreement_count": 141,
+      "cases": 500,
+      "chronological_persistence": {
+        "cases": 500,
+        "disagree": 141,
+        "observed": {
+          "disagreement_run_count": 105,
+          "disagreement_run_length_histogram": {
+            "1": 78,
+            "2": 19,
+            "3": 7,
+            "4": 1
+          },
+          "lag1_pearson": -0.03797694044930463,
+          "longest_agreement": 16,
+          "longest_disagreement": 4,
+          "p_disagree_next_given_disagree": 0.2553191489361702,
+          "transitions": 210
+        },
+        "permutation_null": {
+          "lag1_pearson": {
+            "mean": -0.0005363180697569632,
+            "one_sided_monte_carlo_p": 0.8101898101898102,
+            "p05": -0.0775189191330877,
+            "p50": 0.0015650382344783763,
+            "p95": 0.07371614870383948,
+            "permutations": 1000
+          },
+          "longest_disagreement": {
+            "mean": 4.574,
+            "one_sided_monte_carlo_p": 0.9070929070929071,
+            "p05": 3,
+            "p50": 4,
+            "p95": 6,
+            "permutations": 1000
+          },
+          "transitions": {
+            "mean": 202.175,
+            "one_sided_monte_carlo_p": 0.8181818181818182,
+            "p05": 187,
+            "p50": 202,
+            "p95": 218,
+            "permutations": 1000
+          }
+        },
+        "scope": "Post-hoc descriptive chronological disagreement on exact common ordered Modeling500 cases; 1000 count-preserving permutations, seed42, no causal inference."
+      },
+      "chronological_persistence_receipt_sha256": "00527125b9c59fac867a057c46cb06ebf69c1c8a13949308ddea928015763d77",
+      "fixed_all_follow": {
+        "followed_cases": 500,
+        "gross_buy_usd": 1054.7161855088777,
+        "realized_pnl_usd": 67.33285591864579,
+        "return_pct": 6.383978632712377,
+        "scored_cases": 500
+      },
+      "follow_rate_pct": {
+        "max": 78.8,
+        "mean": 68.6,
+        "min": 53.0,
+        "population_sd": 11.203570859328734
+      },
+      "joint": {
+        "arms": [
+          "r1",
+          "r2",
+          "r3"
+        ],
+        "groups": {
+          "000": {
+            "all_follow_pnl_usd": -29.183035688168758,
+            "count": 99
+          },
+          "001": {
+            "all_follow_pnl_usd": 19.455476703520407,
+            "count": 27
+          },
+          "010": {
+            "all_follow_pnl_usd": 0.7302482592575124,
+            "count": 4
+          },
+          "011": {
+            "all_follow_pnl_usd": 8.111251869064688,
+            "count": 105
+          },
+          "100": {
+            "all_follow_pnl_usd": -0.5058980010614943,
+            "count": 2
+          },
+          "101": {
+            "all_follow_pnl_usd": -1.8832818187346767,
+            "count": 2
+          },
+          "110": {
+            "all_follow_pnl_usd": -0.410958904109589,
+            "count": 1
+          },
+          "111": {
+            "all_follow_pnl_usd": 71.01905349887768,
+            "count": 260
+          }
+        }
+      },
+      "metrics": {
+        "R1": {
+          "followed_cases": 265,
+          "gross_buy_usd": 546.7973781486108,
+          "realized_pnl_usd": 68.21891477497194,
+          "return_pct": 12.476086664122796,
+          "scored_cases": 500
+        },
+        "R2": {
+          "followed_cases": 370,
+          "gross_buy_usd": 816.2248125038128,
+          "realized_pnl_usd": 79.44959472309031,
+          "return_pct": 9.733788229173587,
+          "scored_cases": 500
+        },
+        "R3": {
+          "followed_cases": 394,
+          "gross_buy_usd": 856.4449968126264,
+          "realized_pnl_usd": 96.70250025272811,
+          "return_pct": 11.291151283809151,
+          "scored_cases": 500
+        }
+      },
+      "net_pnl_usd": {
+        "max": 96.70250025272811,
+        "mean": 81.45700325026345,
+        "min": 68.21891477497194,
+        "population_sd": 11.714689558082942
+      },
+      "pairs": {
+        "R1/R2": {
+          "agreement_count": 387,
+          "agreement_pct": 77.4,
+          "balanced_conditional_concordance": {
+            "first_as_reference": 0.760537936571658,
+            "second_as_reference": 0.8373180873180873,
+            "symmetric_average": 0.7989280119448727
+          },
+          "both_follow": 261,
+          "both_skip": 126,
+          "chance_agreement_pct": 51.44,
+          "cohens_kappa": 0.5345963756177925,
+          "disagreement_count": 113,
+          "first_only_follow": 4,
+          "follow_jaccard": 0.6978609625668449,
+          "follow_rate_change_pp": 21.0,
+          "pnl_difference_second_minus_first": 11.230679948118379,
+          "second_only_follow": 109
+        },
+        "R1/R3": {
+          "agreement_count": 365,
+          "agreement_pct": 73.0,
+          "balanced_conditional_concordance": {
+            "first_as_reference": 0.7134885588117222,
+            "second_as_reference": 0.8183363662484436,
+            "symmetric_average": 0.7659124625300829
+          },
+          "both_follow": 262,
+          "both_skip": 103,
+          "chance_agreement_pct": 51.727999999999994,
+          "cohens_kappa": 0.4406695392774279,
+          "disagreement_count": 135,
+          "first_only_follow": 3,
+          "follow_jaccard": 0.6599496221662469,
+          "follow_rate_change_pp": 25.8,
+          "pnl_difference_second_minus_first": 28.48358547775618,
+          "second_only_follow": 132
+        },
+        "R2/R3": {
+          "agreement_count": 466,
+          "agreement_pct": 93.2,
+          "balanced_conditional_concordance": {
+            "first_as_reference": 0.8817047817047817,
+            "second_as_reference": 0.9396130638827698,
+            "symmetric_average": 0.9106589227937758
+          },
+          "both_follow": 365,
+          "both_skip": 101,
+          "chance_agreement_pct": 63.82399999999999,
+          "cohens_kappa": 0.8120300751879701,
+          "disagreement_count": 34,
+          "first_only_follow": 5,
+          "follow_jaccard": 0.9147869674185464,
+          "follow_rate_change_pp": 4.8,
+          "pnl_difference_second_minus_first": 17.2529055296378,
+          "second_only_follow": 29
+        }
+      },
+      "repeats": {
+        "R1": {
+          "artifact_hashes_verified": 18,
+          "job": "copy_trading_modeling-7b880e7dc486",
+          "ledger_sha256": "5744872154a6cb8fe11595fe69d3b0691679f937da9ac7ee3421b450e759b5ac",
+          "plan_sha256": "8a538b8e366419c7a1de6344d56da219c6265a7fc2123237625127de205b92e5",
+          "terminal_receipt_sha256": "b8e2af1ba9cc56bc21b84cddb2059d3a582c34442835ba71356a53213c7837ec"
+        },
+        "R2": {
+          "artifact_hashes_verified": 18,
+          "job": "copy_trading_modeling-1af3993d3e64",
+          "ledger_sha256": "d57aa97baa40f5964865d9f02ba0d97a3b2523c731bb658386f41767ccb5ea97",
+          "plan_sha256": "8c9f711fa1a510d5a78e8a9478e55d381e0bf138b60672ab8ce9cc9b5db89237",
+          "terminal_receipt_sha256": "92cbdff7bf9a324962f380f92af1ca88a2edccec3a13b29682f9cc20de398ef6"
+        },
+        "R3": {
+          "artifact_hashes_verified": 18,
+          "job": "copy_trading_modeling-b4c3c59c6f70",
+          "ledger_sha256": "0e99a7a437914cd39e6cc987663957282f39a0ac0be311dff0605518cc33f7a3",
+          "plan_sha256": "224eb7fda2d689bfa99b6be7a01b621ba899f7dc48a26d3ebac99587d87378cd",
+          "terminal_receipt_sha256": "763eafd1713c52e44eb4325e2c0fc44e4a5e8447ebb0edf1ceaaeb6315b78e92"
+        }
+      },
+      "roi_pct": {
+        "max": 12.476086664122796,
+        "mean": 11.167008725701844,
+        "min": 9.733788229173587,
+        "population_sd": 1.1229748313093189
+      },
+      "scope": "Three independent completed Pi Terra Medium solo Modeling500 repeats, exact native source identities, unchanged official V2 replay. Observed matched economics and actions, not causal or out-of-sample stability."
+    }
+  },
   "two_repeat_pairs": {
     "Codex": {
       "R1_only_follow": 0,
@@ -444,5 +757,5 @@
       }
     }
   },
-  "verified_completed_slots": 4
+  "verified_completed_slots": 5
 }

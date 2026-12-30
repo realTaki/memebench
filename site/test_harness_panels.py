@@ -188,7 +188,8 @@ class HarnessPanels(unittest.TestCase):
           ("Codex","ZeroShot"):read("experiments/Q4-repeatability/codex-zero-strict-triplet.json")["three_way_scored_action"]["agreement"],
           ("Codex","Modeling"):read("experiments/Q4-repeatability/codex-modeling-strict-triplet.json")["three_way_scored_action"]["agreement"],
         }
-        tables=[t for t in self.p.tables if t["attrs"].get("data-original-plot")=="q4"]
+        tables=[t for t in self.p.tables if t["attrs"].get("data-original-plot")=="q4"
+                and not t["attrs"].get("data-terra-solo-harness")]
         self.assertEqual(len(tables),7)
         seen=set()
         for t in tables:
@@ -250,6 +251,28 @@ class HarnessPanels(unittest.TestCase):
                 self.assertAlmostEqual(c["R1_as_reference"],(both/(both+lost)+skip/(skip+gained))/2)
                 self.assertAlmostEqual(c["R2_as_reference"],(both/(both+gained)+skip/(skip+lost))/2)
                 self.assertAlmostEqual(c["symmetric_average"],(c["R1_as_reference"]+c["R2_as_reference"])/2)
+
+    def test_terra_completed_triplet_exact_joint(self):
+        doc=read("experiments/Q4-repeatability/terra-pi-codex-modeling-solo-results.json")
+        tables=[t for t in self.p.tables if t["attrs"].get("data-original-plot")=="q4"
+                and t["attrs"].get("data-terra-solo-harness")]
+        self.assertEqual(len(tables),len(doc["triplets"]))
+        for t in tables:
+            h=t["attrs"]["data-terra-solo-harness"].capitalize()
+            tri=doc["triplets"][h];runs=doc["runs"][h];joint=json.loads(t["attrs"]["data-joint"])
+            self.assertEqual(joint,tri["joint"])
+            self.assertEqual(len(runs),3)
+            self.assertEqual(sum(v["count"] for v in joint["groups"].values()),500)
+            agree=sum(v["count"] for k,v in joint["groups"].items() if k in ("000","111"))
+            self.assertEqual(agree,tri["all_three_agreement_count"])
+            self.assertAlmostEqual(agree/5,tri["all_three_agreement_pct"])
+            for i,k in enumerate(("R1","R2","R3")):
+                self.assertEqual(tri["metrics"][k],runs[k]["metrics"])
+                self.assertEqual(sum(v["count"] for code,v in joint["groups"].items() if code[i]=="1"),
+                                 runs[k]["metrics"]["followed_cases"])
+                self.assertAlmostEqual(sum(v["all_follow_pnl_usd"] for code,v in joint["groups"].items() if code[i]=="1"),
+                                       runs[k]["metrics"]["realized_pnl_usd"])
+            self.assertEqual(tri["chronological_persistence"]["disagree"],500-agree)
 
     def test_chronology_only_aggregates(self):
         d=read("experiments/Q4-repeatability/chronological-persistence.json")

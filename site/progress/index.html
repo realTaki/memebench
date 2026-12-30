@@ -515,19 +515,20 @@
       </table>
       <p class="note" title="Two completed repeats only: 283 shared skips, 215 R1-only follows, one R2-only follow, one shared follow.">R1/R2 · 43.2% vs 0.4% follow · agreement 56.8% · follow overlap 1/217 · κ ≈ 0.0013; R1/R3 77.2%, R2/R3 57.6% · all three 45.8% (all skips) · <a href="https://github.com/realTaki/memebench/blob/main/experiments/Q4-repeatability/pi-repeatability.md">Triplet</a></p>
       <details class="secondary-diagnostic"><summary>Secondary diagnostic · chronological disagreement</summary><p>271/500 disagree; longest consecutive run 8 (count-preserving permutation 95th percentile 13); lag 1 +0.035. <a href="https://github.com/realTaki/memebench/blob/main/experiments/Q4-repeatability/chronological-persistence.md">Exact chronology, null and aggregate chart</a>. This does not establish that persistent state caused instability.</p></details>
-      <details class="secondary-diagnostic" id="terra-pi-solo"><summary>Separate Terra solo follow-up · 2/3 verified</summary>
-      <div class="scope"><b>Terra Medium · Pi · Modeling500</b><span>R1/R2 verified · R3 queued</span></div>
-      <table class="dense" data-terra-solo-harness="pi" data-count="500">
+      <details class="secondary-diagnostic" id="terra-pi-solo"><summary>Separate Terra solo follow-up · 3/3 verified</summary>
+      <div class="scope"><b>Terra Medium · Pi · Modeling500</b><span>71.8% all three agree</span></div>
+      <table data-original-plot="q4" class="dense" data-terra-solo-harness="pi" data-count="500" data-joint="{&quot;arms&quot;:[&quot;r1&quot;,&quot;r2&quot;,&quot;r3&quot;],&quot;groups&quot;:{&quot;000&quot;:{&quot;all_follow_pnl_usd&quot;:-29.183035688168758,&quot;count&quot;:99},&quot;001&quot;:{&quot;all_follow_pnl_usd&quot;:19.455476703520407,&quot;count&quot;:27},&quot;010&quot;:{&quot;all_follow_pnl_usd&quot;:0.7302482592575124,&quot;count&quot;:4},&quot;011&quot;:{&quot;all_follow_pnl_usd&quot;:8.111251869064688,&quot;count&quot;:105},&quot;100&quot;:{&quot;all_follow_pnl_usd&quot;:-0.5058980010614943,&quot;count&quot;:2},&quot;101&quot;:{&quot;all_follow_pnl_usd&quot;:-1.8832818187346767,&quot;count&quot;:2},&quot;110&quot;:{&quot;all_follow_pnl_usd&quot;:-0.410958904109589,&quot;count&quot;:1},&quot;111&quot;:{&quot;all_follow_pnl_usd&quot;:71.01905349887768,&quot;count&quot;:260}}}">
         <caption>Prospective solo cohort · separate from Luna</caption>
         <thead><tr><th scope="col">Repeat</th><th scope="col">Followed</th><th scope="col">Invested</th><th scope="col">P&amp;L</th><th scope="col">ROI</th></tr></thead>
         <tbody>
           <tr data-arm="r1" data-status="complete" data-job="copy_trading_modeling-7b880e7dc486"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q4-repeatability/terra-pi-codex-modeling-solo-results.md">R1</a></th><td>265 (53.0%)</td><td>$546.80</td><td class="up">+$68.22</td><td class="up">+12.48%</td></tr>
           <tr data-arm="r2" data-status="complete" data-job="copy_trading_modeling-1af3993d3e64"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q4-repeatability/terra-pi-codex-modeling-solo-results.md">R2</a></th><td>370 (74.0%)</td><td>$816.22</td><td class="up">+$79.45</td><td class="up">+9.73%</td></tr>
-          <tr data-arm="r3" data-status="pending"><th scope="row">R3</th><td colspan="4">Pending</td></tr>
+          <tr data-arm="r3" data-status="complete" data-job="copy_trading_modeling-b4c3c59c6f70"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q4-repeatability/terra-pi-codex-modeling-solo-results.md">R3</a></th><td>394 (78.8%)</td><td>$856.44</td><td class="up">+$96.70</td><td class="up">+11.29%</td></tr>
         </tbody>
       </table>
-      <p class="note"><b>R1/R2 agreement 77.4% (387/500)</b> · 4 R1-only follows / 109 R2-only · follow rate +21 pp. Two-repeat comparison; R3 pending.</p>
-      <p class="note">All-follow +$67.33 · R1/R2 live s/task 8.192 / 20.233 · tokens/task 896.518 (95.25455% cache) / 971,377.644 (99.80135% cache) · <a href="https://github.com/realTaki/memebench/blob/main/experiments/Q4-repeatability/terra-pi-codex-modeling-solo-results.md">Verified result</a> · <a href="https://github.com/realTaki/memebench/blob/main/experiments/Q4-repeatability/terra-pi-codex-modeling-solo-plan.md">Queue</a>.</p>
+      <p class="note"><b>All three agree 71.8% (359/500)</b> · 260 all follow / 99 all skip · pair agreement R1/R2 77.4%, R1/R3 73.0%, R2/R3 93.2%. Mean net +$81.46 (SD $11.71); all-follow +$67.33. <a href="https://github.com/realTaki/memebench/blob/main/experiments/Q4-repeatability/terra-pi-codex-modeling-solo-results.md">Verified triplet</a>.</p>
+      <p class="note">R1/R2/R3 live s/task 8.192 / 20.233 / 18.660 · tokens/task 896.518 (95.25455% cache) / 971,377.644 (99.80135% cache) / 889,690.966 (99.90064% cache).</p>
+      <details class="secondary-diagnostic"><summary>Chronological disagreement</summary><p>141/500 disagree, longest run 4 (permutation 95th percentile 6), lag 1 −0.038. No observed excess contiguous disagreement; post-hoc descriptive, not causal.</p></details>
       </details>
 
       </div>

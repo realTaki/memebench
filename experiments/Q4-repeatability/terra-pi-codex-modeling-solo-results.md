@@ -2,15 +2,15 @@
 
 The [prospective six-slot plan](terra-pi-codex-modeling-solo-plan.md) is separate from both the completed [Terra Simple solo triplet](terra-simple-modeling-solo-results.md) and the earlier Luna peer-loaded Q4 repetitions. Each run has an independent fit, one native Agent and one physical MCP, identical full evidence, official V2 seed-42 chronological 500 cases, prompt and frozen persistent provider-block STOP policy. The earlier full-core runs are not repeats in this cohort.
 
-**Verified 4/6:** Pi R1/R2 and Codex R1/R2 complete. Pi R3 and Codex R3 remain unverified. Both pairs provide descriptive two-repeat evidence; no final three-repeat stability estimate.
+**Verified 5/6:** all three Pi repetitions and Codex R1/R2 complete. Pi has an independently verified three-repeat matched estimate; Codex R3 is still unverified.
 
-| Metric | Pi R1 | Codex R1 | Pi R2 | Codex R2 | Fixed all-follow |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Scored / followed | 500 / 265 | 500 / 178 | 500 / 370 | 500 / 487 | 500 / 500 |
-| Follow rate | 53.0% | 35.6% | 74.0% | 97.4% | 100% |
-| Gross capital | $546.80 | $315.51 | $816.22 | $1,035.40 | $1,054.72 |
-| Net P&L | **+$68.22** | **+$76.25** | **+$79.45** | **+$72.28** | +$67.33 |
-| ROI | 12.48% | 24.17% | 9.73% | 6.98% | 6.38% |
+| Metric | Pi R1 | Codex R1 | Pi R2 | Codex R2 | Pi R3 | Fixed all-follow |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Scored / followed | 500 / 265 | 500 / 178 | 500 / 370 | 500 / 487 | 500 / 394 | 500 / 500 |
+| Follow rate | 53.0% | 35.6% | 74.0% | 97.4% | 78.8% | 100% |
+| Gross capital | $546.80 | $315.51 | $816.22 | $1,035.40 | $856.44 | $1,054.72 |
+| Net P&L | **+$68.22** | **+$76.25** | **+$79.45** | **+$72.28** | **+$96.70** | +$67.33 |
+| ROI | 12.48% | 24.17% | 9.73% | 6.98% | 11.29% | 6.38% |
 
 Pi R1 finished naturally at 01:56:58 UTC on 2026-12-30 (coordinator exit 0 and END0). Exact native scorer plus separate V2 ledger replay agreed on every accepted ordinal and full outcome. The actual native fit was 25.627 s; live 4,096.085 s (8.192 s/task); combined 8.243 s/task. No peer observed, native errors, provider blocks or missing final terminal responses observed.
 
@@ -90,3 +90,32 @@ Codex R2 finished naturally at 07:46:07 UTC on 2026-12-30 (coordinator exit 0 an
 **R1/R2 pair on exactly the same 500 ordered cases:** 191 agreements (38.2%), 309 disagreements (61.8%). All 178 R1 follows were also followed in R2; 13 shared skips, zero R1-only follows, 309 R2-only follows. Marginal follow rate 35.6% → 97.4% (+61.8 pp); chance agreement from the observed margins 36.3488%; Cohen's κ 0.029084; follow Jaccard 0.365503. Mean of follow/skip conditional concordance using both rounds as reference is 60.1469% (not external accuracy). R2 net P&L was $3.97 lower despite far higher capital. R3 is pending; these are two-repeat observed statistics, not a final stability measure or causal claim.
 
 [Execution source c1db948](https://github.com/realTaki/memebench/tree/c1db948fab411aae9cdde1298ce31fd0f9227256), exact terminal receipt `e47c77a78d12ef5b5036199a6741c0c599277289e226f4b303184d5d07290dc9`, ledger `7293c5332a37c7bdeeb345fa1e8805b180e4e44e39b4de648d792f8d82864f2e`, batch `1faf4242054a15a117c099c3b15fa4058926665cdc45f7b7a3da34d4e07528df`. Prior R1 ledger/receipt independently rehashed and identical. Raw case identities and native transcripts remain private.
+
+
+## Pi R3 and completed three-repeat triplet
+
+Pi R3 exited naturally at 10:32:56 UTC on 2026-12-30 (coordinator exit 0 and END0). Exact native scorer and independent V2 ledger replay agree on all 500 accepted cases: 394 follows, +$96.70 P&L. Fit 16.740 s; live 9,329.865 s (18.660 s/task); total 18.693 s/task. All 2,003 completed native response records explicitly identify Terra; 611 separately retained HTTP200 records are not the complete HTTP request count. No provider fault/block, missing terminal or peer observed. Tool trace capped at 260 Bash pairs plus read/write; compaction counter uninstrumented.
+
+| Native Pi measurements | R1 | R2 | R3 |
+| --- | ---: | ---: | ---: |
+| Input tokens | 443,414 | 485,545,978 | 444,770,601 |
+| Cached input tokens | 422,372 | 484,581,435 | 444,328,664 |
+| Uncached input tokens | 21,042 | 964,543 | 441,937 |
+| Output tokens | 4,845 | 142,844 | 74,882 |
+| Input + output/task (cache hit) | 896.518 (95.25455%) | 971,377.644 (99.80135%) | 889,690.966 (99.90064%) |
+| Uncached input/task | 42.084 | 1,929.086 | 883.874 |
+| Output/task | 9.690 | 285.688 | 149.764 |
+| Live seconds/task | 8.192 | 20.233 | 18.660 |
+| Fit + live seconds/task | 8.243 | 20.268 | 18.693 |
+
+**All three agree on 359/500 (71.8%)**, including 260 shared follows and 99 shared skips; 141 source cases differ at least once. Same native source roster and official score for every repetition, with distinct physical Agents/MCP instances. Prior 36 artifact hashes independently reverified.
+
+| Pair | Agreement | First-only follow | Second-only follow | Follow change | Cohen's κ |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| R1/R2 | 387/500 (77.4%) | 4 | 109 | +21.0 pp | .53460 |
+| R1/R3 | 365/500 (73.0%) | 3 | 132 | +25.8 pp | .44067 |
+| R2/R3 | 466/500 (93.2%) | 5 | 29 | +4.8 pp | .81203 |
+
+Pi mean net P&L **+$81.46**, population SD $11.71, range $68.22–$96.70. Mean follow rate 68.6% (population SD 11.20 pp), mean ROI 11.17% (population SD 1.12 pp). All three exceed the same all-follow $67.33. The R1 native tool strategy and token volume differ substantially from R2/R3; no causal attribution is made. Actual source-ordered disagreement has longest run 4 (1,000 count-preserving permutations, seed 42: 95th percentile 6, upper-tail p=.907) and lag-one Pearson −.038 (upper-tail p=.810), so this observed triplet does not show excess contiguous disagreement. Descriptive only, not a test of causal memory effects.
+
+[Execution source d779c1c](https://github.com/realTaki/memebench/tree/d779c1c35062ab8a569ded1361d3749881c8c401), exact terminal receipt `763eafd1713c52e44eb4325e2c0fc44e4a5e8447ebb0edf1ceaaeb6315b78e92`, ledger `0e99a7a437914cd39e6cc987663957282f39a0ac0be311dff0605518cc33f7a3`, batch `d51dcd1375e63621823bd9469311b1f9effe7c1fdcb26ae452b6ce4174a04add`. Aggregate joint counts, case-group counterfactual economics, prior receipt hashes, pair concordance and chronology are in the [machine-readable report](terra-pi-codex-modeling-solo-results.json) with no private sequence/IDs.
