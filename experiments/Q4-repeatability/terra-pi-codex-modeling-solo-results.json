@@ -1,0 +1,107 @@
+{
+  "all_follow_reference": {
+    "followed_cases": 500,
+    "gross_buy_usd": 1054.7161855088777,
+    "realized_pnl_usd": 67.33285591864579,
+    "return_pct": 6.383978632712377,
+    "scored_cases": 500
+  },
+  "common_ordered_identity_sha256": "838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5",
+  "interpretation": "One full verified Pi result, no repeated-run agreement estimate yet. All 500 ordered cases, unchanged official V2 replay. Native Pi token telemetry does not measure subscription cost. Model-chosen tool usage is native, not a per-case model-invocation count. No causal harness or model ranking from one run.",
+  "planned_slots": 6,
+  "registered_plan_sha256": "16731b5b0deb6c581fdd9a39edb9b0d1ce23fc9f60e656e57f21fb10868ca26a",
+  "runs": {
+    "Codex": {},
+    "Pi": {
+      "R1": {
+        "actual_plan_sha256": "8a538b8e366419c7a1de6344d56da219c6265a7fc2123237625127de205b92e5",
+        "actual_solo": "Fresh single native Agent 1 CPU/6GiB, one physical MCP 2CPU/8GiB; inactive previous/terminal service, no observed peers.",
+        "artifact_hashes": {
+          "batch-plan.json": "8a538b8e366419c7a1de6344d56da219c6265a7fc2123237625127de205b92e5",
+          "batch-result.json": "d3cf9e68e26dffad207ad089076359793fe1e1cfb1369b5c7a5f181626dc5626",
+          "config.json": "5fc2bd9f093a193b0a2ac3b52d39498ccd584e72adaecb8f2e720e99c2ab52ba",
+          "harbor__jqsQQeE/agent/inference.json": "40c2c6bedfb41adf580caab045b885354f76bb617685f7b0c16f0b4742755d83",
+          "harbor__jqsQQeE/agent/task-instruction.json": "79a756fe6112a7900cab611e1ba33f51a9019f9726cbe52cc9ea9980150d2f2a",
+          "harbor__jqsQQeE/result.json": "0ed9ca0030180f80b91f5e1e6c04b13ee61e22ee91f810c9480a53ee49fa424f",
+          "native-job-input.json": "6f07d93ac7918730e9dcfd9490552fff582a57b4f5d409bf123cd75fd495996b",
+          "private/agent-telemetry/native-tools.jsonl": "81b286b7a337418ebd0163cd739dd863fd90e9f1be0f0727882814818a5e37c4",
+          "private/agent-telemetry/provider.jsonl": "0ea88d0fe8d1cf14bfb482d833a90c0cde5e75a9b50f3ba5a0709e6111445377",
+          "private/mcp-evidence/ledger/decisions.jsonl": "5744872154a6cb8fe11595fe69d3b0691679f937da9ac7ee3421b450e759b5ac",
+          "private/mcp-evidence/progress.json": "21219e2e81dca71917d5ec642157a3e6557c11cbea855a0dad941249c97e9d8b",
+          "private/mcp-evidence/result.json": "9345974ac7570d91da36f2beb3078f5d8bae1768b7cb80a8170e8419e9eed42a",
+          "private/retention.json": "6df394e97e6ae37a11639ebf873651260cd2b5d18f9179b63d7d98ac25bf5954",
+          "private/roster/roster.json": "03f5842d56a523c41541e7ef5d6916eb551deac0e9c842188c08bf6ea3cc2b79",
+          "private/session.jsonl": "8b4114e2ea7fc52d8387d2b29e08ed66dac89f76380801d3ed0c0585ec9d09d4",
+          "provider-summary.json": "fea75af76b90190e352e15dfdd75761d385659b1863798854ddb9189a3d91a2c",
+          "resources.json": "48f5fd5cf87daa437a5f542b4e10c0a71a4a4415a3aac9c9117386f080f92a73",
+          "result.json": "106cb50325616b860f03934479782b4e0310bd13a4a86fc706fc3f764da773a1"
+        },
+        "code_commit": "7601359704376f8b2efa692f86113f41450a223c",
+        "compaction": {
+          "attempts": 1,
+          "native_event_counts": {
+            "compaction_completed": {
+              "attempts_reported": 0,
+              "observed_count": null
+            },
+            "compaction_start": {
+              "attempts_reported": 0,
+              "observed_count": null
+            }
+          }
+        },
+        "coordinator_finish": "2026-12-30T01:56:58Z",
+        "coordinator_start": "2026-12-30T00:47:06Z",
+        "coordinator_status_sha256": "3d855953813efe4c17fc207c7f984a4ff68934bc7014b2869d87438f20c3ba63",
+        "fit_plus_live_seconds_per_task": 8.243424270074,
+        "independent_terminal_receipt_sha256": "b8e2af1ba9cc56bc21b84cddb2059d3a582c34442835ba71356a53213c7837ec",
+        "job": "copy_trading_modeling-7b880e7dc486",
+        "live_seconds_per_task": 8.192170714460001,
+        "meter_scope": "Pi native terminal-event meters; HTTP request and compaction counters not instrumented, not zero-call/no-compaction proof.",
+        "metrics": {
+          "followed_cases": 265,
+          "gross_buy_usd": 546.7973781486108,
+          "realized_pnl_usd": 68.21891477497194,
+          "return_pct": 12.476086664122796,
+          "scored_cases": 500
+        },
+        "native_finish": "2026-12-30T01:56:57.073713",
+        "native_input_cache_hit_rate": 0.9525454766877004,
+        "native_provider_errors_or_blocks_observed": 0,
+        "native_start": "2026-12-30T00:47:27.308835",
+        "native_terminal_responses": 38,
+        "native_tool_event_counts": {
+          "tool_end|bash": 17,
+          "tool_end|read": 1,
+          "tool_end|write": 1,
+          "tool_start|bash": 17,
+          "tool_start|read": 1,
+          "tool_start|write": 1
+        },
+        "native_usage": {
+          "cached_input_tokens": 422372,
+          "input_tokens": 443414,
+          "output_tokens": 4845,
+          "total_tokens": 448259
+        },
+        "output_tokens_per_task": 9.69,
+        "policy": "explicit-provider-block-v1-stop-persistent",
+        "prior_model_free_qualifier_sha256": "7cd1057898c9c97efe67673141dfe69ac068062203c943e72113f66e9fdcd020",
+        "status": "native_complete_independently_verified",
+        "time": {
+          "fit_plus_live_seconds": 4121.712135037,
+          "fit_seconds": 25.626777807,
+          "live_seconds": 4096.08535723,
+          "scored_cases": 500,
+          "time_per_task_seconds": 8.243424270074,
+          "time_scope": "Actual evaluator fit start through live final submission; excludes setup/verifier."
+        },
+        "tokens_per_task": 896.518,
+        "uncached_input_tokens_per_task": 42.084
+      }
+    }
+  },
+  "schema": "terra-pi-codex-modeling-solo-results-v1",
+  "scope": "Prospective solo Terra Medium Modeling500 follow-up, serial Pi and Codex repeats; prior Simple solo and Luna Q4 remain separate.",
+  "verified_completed_slots": 1
+}

@@ -191,6 +191,30 @@ class HarnessPanels(unittest.TestCase):
             self.assertEqual(agree,docs[h,mode]);seen.add((h,mode))
         self.assertEqual(seen,set(docs))
 
+    def test_terra_new_partial_results_only(self):
+        d=read("experiments/Q4-repeatability/terra-pi-codex-modeling-solo-results.json")
+        self.assertEqual(d["planned_slots"],6)
+        self.assertEqual(d["verified_completed_slots"],sum(len(v) for v in d["runs"].values()))
+        tables=[t for t in self.p.tables if "data-terra-solo-harness" in t["attrs"]]
+        for h,runs in d["runs"].items():
+            eligible=[t for t in tables if t["attrs"]["data-terra-solo-harness"]==h.lower()]
+            self.assertEqual(len(eligible),int(bool(runs)))
+            if not runs: continue
+            t=eligible[0]
+            self.assertEqual(t["context"]["data-harness-panel"],h.lower())
+            self.assertEqual(t["context"]["data-progress-task"],"Modeling")
+            for row in t["rows"]:
+                a=row["attrs"];r=a["data-arm"].upper()
+                if r not in runs:
+                    self.assertEqual(a["data-status"],"pending")
+                else:
+                    m=runs[r]["metrics"]
+                    self.assertEqual(a["data-status"],"complete")
+                    self.assertEqual(a["data-job"],runs[r]["job"])
+                    self.assertEqual(m["scored_cases"],500)
+                    self.assertEqual(int(row["cells"][1].split()[0]),m["followed_cases"])
+                    self.assertAlmostEqual(money(row["cells"][3]),m["realized_pnl_usd"],delta=.006)
+
     def test_chronology_only_aggregates(self):
         d=read("experiments/Q4-repeatability/chronological-persistence.json")
         self.assertEqual(len(d["cohorts"]),7);self.assertEqual(d["permutations"],1000)
