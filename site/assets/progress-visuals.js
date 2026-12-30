@@ -106,49 +106,95 @@
     table.before(fig); table.hidden=true; table.dataset.visualSource="";
   }
 
-  // Keep the original Q1 follow-rate/flip figure; add only the two distinct
-  // scales and report links. Evidence rates require actual measured counts.
-  for (const table of document.querySelectorAll("#q1 table[data-original-plot=q1]")) {
+  // One Q1 card combines the exact follow rate, paired decisions and economics
+  // from the same five source rows. Read coverage is a conditional annotation.
+  for (const table of document.querySelectorAll("#q1 table[data-original-plot=q1], #q1 table[data-q1-pending]")) {
     const base=baselines.get(mode(table));
     if (!base) continue;
     const n=base.n;
     const rows=[...table.tBodies[0].rows].map(tr=>{
-      const source=tr.querySelector("th a");
       const metrics=tr.dataset.status==="complete"?[...tr.cells].slice(1):null;
-      return {label:tr.cells[0].textContent.trim(),source,status:tr.dataset.status,
-        pnl:metrics?parse(metrics[2].textContent):null,
-        pnlLabel:metrics?metrics[2].textContent.trim():null,
-        evidence:tr.dataset.evidenceUseCount!==undefined?Number(tr.dataset.evidenceUseCount):null};
+      const intField=key=>tr.dataset[key]!==undefined?Number(tr.dataset[key]):null;
+      return {arm:tr.dataset.arm,label:tr.dataset.arm==="full"?"Full evidence":tr.cells[0].textContent.trim(),
+        source:tr.querySelector("th a"),status:tr.dataset.status,count:metrics?parseInt(metrics[0].textContent,10):null,
+        pnl:metrics?parse(metrics[2].textContent):null,pnlLabel:metrics?metrics[2].textContent.trim():null,
+        evidence:intField("evidenceUseCount"),lost:intField("followToSkip"),gained:intField("skipToFollow")};
     });
-    const scale=limits(rows.filter(r=>r.status==="complete").map(r=>r.pnl),base.baseline);
-    const full=rows[0].evidence;
-    const evidenceScale={min:0,max:100,baseline:Number.isFinite(full)?100*full/n:null};
-    const fig=el("figure","chart pv-q1");
-    fig.setAttribute("aria-label","Evidence use and realized P&L by evidence mask");
-    const heading=el("figcaption","pv-q1-head");
-    heading.append(el("span","","Evidence treatment"),el("span","","Market/history read"),el("span","pv-ref-label","P&L · all-follow "+cash(base.baseline)));
+    const complete=rows.filter(r=>r.status==="complete"),full=rows.find(r=>r.arm==="full");
+    const measured=r=>Number.isInteger(r.evidence)&&r.evidence>=0&&r.evidence<=n;
+    const uniformlyRead=complete.length===rows.length&&complete.every(r=>measured(r)&&r.evidence===n);
+    const knownPair=r=>full.status==="complete"&&r.status==="complete"&&r.arm!=="full"&&
+      Number.isInteger(r.lost)&&Number.isInteger(r.gained)&&r.lost>=0&&r.gained>=0&&
+      r.lost<=full.count&&r.gained<=n-full.count&&r.count===full.count-r.lost+r.gained;
+    const shiftMax=Math.max(1,...rows.filter(knownPair).map(r=>r.lost+r.gained));
+    const followScale={min:0,max:100,baseline:full.status==="complete"?100*full.count/n:null};
+    const pnlScale=limits(complete.map(r=>r.pnl),base.baseline);
+    const fig=el("figure","chart pv-q1-unified");
+    fig.dataset.q1Unified="";
+    fig.setAttribute("aria-label","Evidence ablation: follow rate, changed decisions and realized P&L");
+    const heading=el("figcaption","q1-unified-title");
+    heading.append(el("strong","",complete.length===rows.length?"Five evidence conditions":complete.length+"/5 verified"),
+      el("span","pv-ref-label","All-follow "+cash(base.baseline)));
     fig.append(heading);
-    const axes=el("div","pv-q1-axis");
-    axes.append(el("span"),axis(evidenceScale,pct),axis(scale,cash));fig.append(axes);
-    for (const r of rows) {
-      const line=el("div","pv-q1-row");
-      line.append(report(r.source,r.label,r.status==="complete"?`${r.label}: ${r.pnlLabel} realized P&L. Open report.`:"Pending"));
-      if (r.status!=="complete") {
-        line.append(el("span","pv-pending","Pending"));
-      } else {
-        const ev=el("div","pv-q1-metric"),pnl=el("div","pv-q1-metric");
-        if (Number.isInteger(r.evidence)&&r.evidence>=0&&r.evidence<=n) {
-          const rate=100*r.evidence/n,desc=`${r.evidence} of ${n} live signals with a successful structured market or history read (${pct(rate)})`;
-          ev.append(bar(rate,evidenceScale,desc),el("b","",`${pct(rate)} · ${r.evidence}/${n}`));
-          ev.title=desc;
-        } else ev.append(el("span","pv-muted","Not measured"));
-        pnl.append(bar(r.pnl,scale,`${r.pnlLabel}; all-follow ${cash(base.baseline)}`),el("b",r.pnl<0?"down":"up",r.pnlLabel));
-        line.append(ev,pnl);
-      }
-      fig.append(line);
+    const grid=el("div","q1-unified-grid");grid.setAttribute("role","table");
+    const head=el("div","q1-unified-head");head.setAttribute("role","row");
+    for(const label of ["Evidence","Follow rate","Decisions changed","P&L"]){
+      const cell=el("span","",label);cell.setAttribute("role","columnheader");head.append(cell);
     }
-    const note=el("p","pv-caption","Read rate: unique live signals with a successful structured market or history response; fit excluded. Dashed ticks: full-evidence read rate where known, and the same-roster all-follow P&L.");
-    fig.append(note);
+    grid.append(head);
+    for(const r of rows){
+      const line=el("div", "q1-unified-row");line.dataset.arm=r.arm;line.dataset.status=r.status;line.setAttribute("role","row");
+      if(r.arm==="full")line.classList.add("q1-unified-baseline");
+      const label=el("div","q1-unified-label");label.setAttribute("role","rowheader");
+      label.append(report(r.source,r.label,r.status==="complete"?r.label+": open verified report":"Pending"));
+      if(r.arm==="full")label.append(el("small","","Baseline"));
+      if(r.status==="complete"&&!uniformlyRead){
+        const read=el("small","q1-read",measured(r)?"Read "+pct(100*r.evidence/n):"Read not measured");
+        if(measured(r))read.title=r.evidence+" of "+n+" live signals with a successful structured market or history response";
+        label.append(read);
+      }
+      line.append(label);
+      if(r.status!=="complete"){
+        for(let i=0;i<3;i++){const cell=el("div","q1-unified-pending","Pending");cell.setAttribute("role","cell");line.append(cell);}
+      }else{
+        const follow=el("div","q1-unified-metric q1-follow"),changed=el("div","q1-unified-metric q1-changed"),
+          pnl=el("div","q1-unified-metric q1-pnl");
+        for(const cell of [follow,changed,pnl])cell.setAttribute("role","cell");
+        const rate=100*r.count/n;
+        follow.append(el("b","",pct(rate)),bar(rate,followScale,r.count+" of "+n+" followed"),el("small","",r.count+"/"+n));
+        if(r.arm!=="full"&&full.status==="complete"){
+          const pp=100*(r.count-full.count)/n;
+          follow.append(el("small","q1-delta",(pp>0?"+":"")+Number(pp.toFixed(1))+" pp"));
+        }
+        if(r.arm==="full"){
+          changed.append(el("small","q1-reference","Reference"));
+        }else if(knownPair(r)){
+          const desc=r.lost+" follow to skip; "+r.gained+" skip to follow";
+          changed.append(el("b","",String(r.lost+r.gained)));
+          const g=svg("svg",{viewBox:"0 0 200 14",preserveAspectRatio:"none",role:"img","aria-label":desc,class:"q1-flip-bar"});
+          const lost=196*r.lost/shiftMax,gained=196*r.gained/shiftMax;
+          g.append(svg("rect",{x:2,y:3,width:lost,height:8,class:"q1-flip-lost"}),
+            svg("rect",{x:2+lost,y:3,width:gained,height:8,class:"q1-flip-gained"}));
+          changed.append(g);
+          const split=el("small","q1-direction");split.title=desc;
+          split.append(el("span","q1-lost","−"+r.lost),el("span","q1-gained","+"+r.gained));changed.append(split);
+        }else changed.append(el("small","q1-reference","Not measured"));
+        pnl.append(el("b",r.pnl<0?"down":"up",r.pnlLabel),
+          bar(r.pnl,pnlScale,r.pnlLabel+" realized P&L; all-follow "+cash(base.baseline)));
+        line.append(follow,changed,pnl);
+      }
+      grid.append(line);
+    }
+    fig.append(grid);
+    if(complete.length){
+      const legend=el("p","q1-unified-legend pv-caption");
+      legend.append(el("span","q1-lost","− Follow → skip"),el("span","q1-gained","+ Skip → follow"),
+        el("span","pv-ref-label","Full-follow / all-follow markers"));
+      fig.append(legend);
+      const note=uniformlyRead?"Market/history read: all five 100% ("+n+"/"+n+"); fit excluded.":
+        "Read: successful structured market/history response, rate per live signal; fit excluded.";
+      fig.append(el("p","pv-caption",note));
+    }else fig.append(el("p","pv-caption","All five conditions are queued; no completed evidence or decision metrics yet."));
     table.before(fig);table.hidden=true;table.dataset.visualSource="";
   }
   // Q3 full-core panels reuse all 24 source-qualified reports. Show

@@ -103,6 +103,16 @@ class HarnessPanels(unittest.TestCase):
                 rows=tables[0]["rows"]
                 self.assertEqual([r["attrs"]["data-arm"] for r in rows],["full","no-name-symbol","no-comments","no-derived-finance","no-basic-metadata"])
                 self.assertTrue(all(r["attrs"]["data-status"]==("complete" if harness=="simple" else "pending") for r in rows))
+                self.assertEqual(rows[0]["cells"][0],"Full evidence")
+                if harness=="simple":
+                    n=200 if mode=="ZeroShot" else 500
+                    baseline=int(rows[0]["cells"][1].split()[0])
+                    expected=[200]*5 if mode=="ZeroShot" else [3,480,500,5,4]
+                    self.assertEqual([int(r["attrs"]["data-evidence-use-count"]) for r in rows],expected)
+                    for row in rows[1:]:
+                        a=row["attrs"];lost=int(a["data-follow-to-skip"]);added=int(a["data-skip-to-follow"])
+                        self.assertTrue(0<=lost<=baseline and 0<=added<=n-baseline)
+                        self.assertEqual(int(row["cells"][1].split()[0]),baseline-lost+added)
 
     def test_primary_content_before_interpretation(self):
         for q in ("q1","q2","q3","q4"):

@@ -128,3 +128,35 @@
   #q2 .q2-round-chart .waffle svg { grid-area:1/2/5/3; }
   #q2 .q2-round-chart .q2-pnl { grid-column:1; font-size:.76rem; margin-top:.12rem; }
 }
+
+/* Q1: one five-row card instead of duplicated ablation figures. */
+.q1-unified-title,.q1-unified-legend { display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:.35rem .75rem; }
+.q1-unified-title strong { color:var(--ink); font-size:1rem; }
+.q1-unified-head,.q1-unified-row { display:grid; grid-template-columns:minmax(6.2rem,1.15fr) minmax(0,1fr) minmax(0,1.15fr) minmax(0,1fr); align-items:center; gap:.65rem; }
+.q1-unified-head { margin-top:.8rem; padding-bottom:.4rem; font-size:.84rem; font-weight:650; color:var(--ink); }
+.q1-unified-row { padding:.6rem 0; border-top:1px solid var(--rule); font-size:.9rem; }
+.q1-unified-baseline { background:var(--faint); border-radius:.45rem; }
+.q1-unified-label,.q1-unified-metric { min-width:0; }
+.q1-unified-label a,.q1-unified-label > span { display:block; color:var(--ink); }
+.q1-unified-label a:hover { color:var(--accent); }
+.q1-unified-label small,.q1-unified-metric small { display:block; font-size:.76rem; line-height:1.28; color:var(--quiet); }
+.q1-unified-metric b { display:block; font-size:.9rem; line-height:1.3; font-variant-numeric:tabular-nums; }
+.q1-unified-metric .pv-bar { height:1rem; }
+.q1-unified-pending { color:var(--quiet); font-size:.8rem; }
+.q1-flip-bar { display:block; width:100%; height:.72rem; overflow:visible; }
+.q1-flip-lost { fill:var(--loss); }
+.q1-flip-gained { fill:var(--accent); }
+.q1-unified-metric .q1-direction { display:flex; gap:.45rem; font-weight:650; font-variant-numeric:tabular-nums; }
+.q1-lost { color:var(--loss); }
+.q1-gained { color:var(--accent); }
+.q1-unified-legend { justify-content:start; }
+.q1-unified-legend + .pv-caption { margin-top:.3rem; }
+@media(max-width:525px) {
+  .q1-unified-head,.q1-unified-row { grid-template-columns:minmax(0,1.03fr) minmax(0,.88fr) minmax(0,1.10fr) minmax(0,.88fr); gap:.36rem; }
+  .q1-unified-head { font-size:.69rem; line-height:1.28; }
+  .q1-unified-row { font-size:.77rem; line-height:1.25; padding:.5rem 0; }
+  .q1-unified-label small,.q1-unified-metric small { font-size:.68rem; }
+  .q1-unified-metric b,.q1-unified-pending { font-size:.72rem; }
+  .q1-unified-title strong { font-size:.87rem; }
+  .q1-unified-title > span { font-size:.77rem; }
+}

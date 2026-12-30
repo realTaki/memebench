@@ -8,10 +8,10 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Copy trading experiments · MEMEBench</title>
   <link rel="stylesheet" href="../assets/site.css?v=fb718377a772">
-  <script src="../assets/progress-plots.js?v=0d80a1f5b753" defer></script>
+  <script src="../assets/progress-plots.js?v=26788e0d1650" defer></script>
   <script src="../assets/case-plots.js?v=4638ac60c222" defer></script>
-  <link rel="stylesheet" href="../assets/progress-visuals.css?v=b1c43cf118f1">
-  <script src="../assets/progress-visuals.js?v=a41da6c97ebf" defer></script>
+  <link rel="stylesheet" href="../assets/progress-visuals.css?v=5da5ede2db86">
+  <script src="../assets/progress-visuals.js?v=6902469d98fd" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -85,7 +85,7 @@
         <caption>One category hidden at a time · Simple + GPT-6 Luna</caption>
         <thead><tr><th scope="col">Hidden</th><th scope="col">Followed</th><th scope="col">Invested</th><th scope="col">P&amp;L</th><th scope="col">ROI</th></tr></thead>
         <tbody>
-          <tr data-task="ZeroShot" data-arm="full" data-status="complete" data-evidence-use-count="200"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-luna-simple-seed42-200.md">None</a></th><td>81 (40.5%)</td><td>$171.91</td><td class="down">−$4.96</td><td class="down">−2.88%</td></tr>
+          <tr data-task="ZeroShot" data-arm="full" data-status="complete" data-evidence-use-count="200"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-luna-simple-seed42-200.md">Full evidence</a></th><td>81 (40.5%)</td><td>$171.91</td><td class="down">−$4.96</td><td class="down">−2.88%</td></tr>
           <tr data-task="ZeroShot" data-arm="no-name-symbol" data-status="complete" data-evidence-use-count="200" data-follow-to-skip="15" data-skip-to-follow="23"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q1-mcp-ablation/no-name-symbol/native-zeroshot-v5-result-n200.md">Name &amp; symbol</a></th><td>89 (44.5%)</td><td>$195.26</td><td class="up">+$4.38</td><td class="up">+2.24%</td></tr>
           <tr data-task="ZeroShot" data-arm="no-comments" data-status="complete" data-evidence-use-count="200" data-follow-to-skip="16" data-skip-to-follow="26"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q1-mcp-ablation/no-comments/native-zeroshot-v5-result-n200.md">Reply data</a></th><td>91 (45.5%)</td><td>$208.56</td><td class="up">+$19.42</td><td class="up">+9.31%</td></tr>
           <tr data-task="ZeroShot" data-arm="no-derived-finance" data-status="complete" data-evidence-use-count="200" data-follow-to-skip="76" data-skip-to-follow="8"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q1-mcp-ablation/no-derived-finance/native-zeroshot-v5-result-n200.md">Derived finance</a></th><td>13 (6.5%)</td><td>$14.20</td><td class="up">+$4.30</td><td class="up">+30.30%</td></tr>
@@ -102,7 +102,7 @@
         <caption>One category hidden at a time · Simple + GPT-6 Luna</caption>
         <thead><tr><th scope="col">Hidden</th><th scope="col">Followed</th><th scope="col">Invested</th><th scope="col">P&amp;L</th><th scope="col">ROI</th></tr></thead>
         <tbody>
-          <tr data-task="Modeling" data-arm="full" data-status="complete" data-evidence-use-count="3"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-luna-simple-seed42-500.md">None</a></th><td>1 (0.2%)</td><td>$4.00</td><td class="up">+$0.60</td><td class="up">+15.12%</td></tr>
+          <tr data-task="Modeling" data-arm="full" data-status="complete" data-evidence-use-count="3"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-luna-simple-seed42-500.md">Full evidence</a></th><td>1 (0.2%)</td><td>$4.00</td><td class="up">+$0.60</td><td class="up">+15.12%</td></tr>
           <tr data-task="Modeling" data-arm="no-name-symbol" data-status="complete" data-evidence-use-count="480" data-follow-to-skip="1" data-skip-to-follow="100"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q1-mcp-ablation/no-name-symbol/native-modeling-v6-result-n500.md">Name &amp; symbol</a></th><td>100 (20%)</td><td>$322.40</td><td class="up">+$21.24</td><td class="up">+6.59%</td></tr>
           <tr data-task="Modeling" data-arm="no-comments" data-status="complete" data-evidence-use-count="500" data-follow-to-skip="1" data-skip-to-follow="235"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q1-mcp-ablation/no-comments/native-modeling-v6-result-n500.md">Reply data</a></th><td>235 (47.0%)</td><td>$508.21</td><td class="up">+$20.47</td><td class="up">+4.03%</td></tr>
           <tr data-task="Modeling" data-arm="no-derived-finance" data-status="complete" data-evidence-use-count="5" data-follow-to-skip="1" data-skip-to-follow="2"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q1-mcp-ablation/no-derived-finance/native-modeling-v6-result-n500.md">Derived finance</a></th><td>2 (0.4%)</td><td>$4.19</td><td class="up">+$0.87</td><td class="up">+20.73%</td></tr>
@@ -121,7 +121,7 @@
       <table class="dense" data-q1-pending="pi" data-count="200">
         <caption>Pi + Luna · 0/5 verified</caption>
         <thead><tr><th scope="col">Hidden</th><th scope="col">Followed</th><th scope="col">Invested</th><th scope="col">P&amp;L</th><th scope="col">ROI</th></tr></thead>
-        <tbody><tr data-arm="full" data-status="pending"><th scope="row">None (full evidence)</th><td colspan="4">Pending</td></tr><tr data-arm="no-name-symbol" data-status="pending"><th scope="row">Name &amp; symbol</th><td colspan="4">Pending</td></tr><tr data-arm="no-comments" data-status="pending"><th scope="row">Reply data</th><td colspan="4">Pending</td></tr><tr data-arm="no-derived-finance" data-status="pending"><th scope="row">Derived finance</th><td colspan="4">Pending</td></tr><tr data-arm="no-basic-metadata" data-status="pending"><th scope="row">Basic metadata</th><td colspan="4">Pending</td></tr></tbody>
+        <tbody><tr data-arm="full" data-status="pending"><th scope="row">Full evidence</th><td colspan="4">Pending</td></tr><tr data-arm="no-name-symbol" data-status="pending"><th scope="row">Name &amp; symbol</th><td colspan="4">Pending</td></tr><tr data-arm="no-comments" data-status="pending"><th scope="row">Reply data</th><td colspan="4">Pending</td></tr><tr data-arm="no-derived-finance" data-status="pending"><th scope="row">Derived finance</th><td colspan="4">Pending</td></tr><tr data-arm="no-basic-metadata" data-status="pending"><th scope="row">Basic metadata</th><td colspan="4">Pending</td></tr></tbody>
       </table>
       <details class="panel-context"><summary>Queue and matching conditions</summary>
       <p><strong>0/5 verified in this prospective panel.</strong> Four masks and a freshly matched full control are queued after the Terra repeats. No Simple result is substituted.</p>
@@ -132,7 +132,7 @@
       <table class="dense" data-q1-pending="pi" data-count="500">
         <caption>Pi + Luna · 0/5 verified</caption>
         <thead><tr><th scope="col">Hidden</th><th scope="col">Followed</th><th scope="col">Invested</th><th scope="col">P&amp;L</th><th scope="col">ROI</th></tr></thead>
-        <tbody><tr data-arm="full" data-status="pending"><th scope="row">None (full evidence)</th><td colspan="4">Pending</td></tr><tr data-arm="no-name-symbol" data-status="pending"><th scope="row">Name &amp; symbol</th><td colspan="4">Pending</td></tr><tr data-arm="no-comments" data-status="pending"><th scope="row">Reply data</th><td colspan="4">Pending</td></tr><tr data-arm="no-derived-finance" data-status="pending"><th scope="row">Derived finance</th><td colspan="4">Pending</td></tr><tr data-arm="no-basic-metadata" data-status="pending"><th scope="row">Basic metadata</th><td colspan="4">Pending</td></tr></tbody>
+        <tbody><tr data-arm="full" data-status="pending"><th scope="row">Full evidence</th><td colspan="4">Pending</td></tr><tr data-arm="no-name-symbol" data-status="pending"><th scope="row">Name &amp; symbol</th><td colspan="4">Pending</td></tr><tr data-arm="no-comments" data-status="pending"><th scope="row">Reply data</th><td colspan="4">Pending</td></tr><tr data-arm="no-derived-finance" data-status="pending"><th scope="row">Derived finance</th><td colspan="4">Pending</td></tr><tr data-arm="no-basic-metadata" data-status="pending"><th scope="row">Basic metadata</th><td colspan="4">Pending</td></tr></tbody>
       </table>
       <details class="panel-context"><summary>Queue and matching conditions</summary>
       <p><strong>0/5 verified in this prospective panel.</strong> Four masks and a freshly matched full control are queued after the Terra repeats. No Simple result is substituted.</p>
@@ -146,7 +146,7 @@
       <table class="dense" data-q1-pending="codex" data-count="200">
         <caption>Codex + Luna · 0/5 verified</caption>
         <thead><tr><th scope="col">Hidden</th><th scope="col">Followed</th><th scope="col">Invested</th><th scope="col">P&amp;L</th><th scope="col">ROI</th></tr></thead>
-        <tbody><tr data-arm="full" data-status="pending"><th scope="row">None (full evidence)</th><td colspan="4">Pending</td></tr><tr data-arm="no-name-symbol" data-status="pending"><th scope="row">Name &amp; symbol</th><td colspan="4">Pending</td></tr><tr data-arm="no-comments" data-status="pending"><th scope="row">Reply data</th><td colspan="4">Pending</td></tr><tr data-arm="no-derived-finance" data-status="pending"><th scope="row">Derived finance</th><td colspan="4">Pending</td></tr><tr data-arm="no-basic-metadata" data-status="pending"><th scope="row">Basic metadata</th><td colspan="4">Pending</td></tr></tbody>
+        <tbody><tr data-arm="full" data-status="pending"><th scope="row">Full evidence</th><td colspan="4">Pending</td></tr><tr data-arm="no-name-symbol" data-status="pending"><th scope="row">Name &amp; symbol</th><td colspan="4">Pending</td></tr><tr data-arm="no-comments" data-status="pending"><th scope="row">Reply data</th><td colspan="4">Pending</td></tr><tr data-arm="no-derived-finance" data-status="pending"><th scope="row">Derived finance</th><td colspan="4">Pending</td></tr><tr data-arm="no-basic-metadata" data-status="pending"><th scope="row">Basic metadata</th><td colspan="4">Pending</td></tr></tbody>
       </table>
       <details class="panel-context"><summary>Queue and matching conditions</summary>
       <p><strong>0/5 verified in this prospective panel.</strong> Four masks and a freshly matched full control are queued after the Terra repeats. No Simple result is substituted.</p>
@@ -157,7 +157,7 @@
       <table class="dense" data-q1-pending="codex" data-count="500">
         <caption>Codex + Luna · 0/5 verified</caption>
         <thead><tr><th scope="col">Hidden</th><th scope="col">Followed</th><th scope="col">Invested</th><th scope="col">P&amp;L</th><th scope="col">ROI</th></tr></thead>
-        <tbody><tr data-arm="full" data-status="pending"><th scope="row">None (full evidence)</th><td colspan="4">Pending</td></tr><tr data-arm="no-name-symbol" data-status="pending"><th scope="row">Name &amp; symbol</th><td colspan="4">Pending</td></tr><tr data-arm="no-comments" data-status="pending"><th scope="row">Reply data</th><td colspan="4">Pending</td></tr><tr data-arm="no-derived-finance" data-status="pending"><th scope="row">Derived finance</th><td colspan="4">Pending</td></tr><tr data-arm="no-basic-metadata" data-status="pending"><th scope="row">Basic metadata</th><td colspan="4">Pending</td></tr></tbody>
+        <tbody><tr data-arm="full" data-status="pending"><th scope="row">Full evidence</th><td colspan="4">Pending</td></tr><tr data-arm="no-name-symbol" data-status="pending"><th scope="row">Name &amp; symbol</th><td colspan="4">Pending</td></tr><tr data-arm="no-comments" data-status="pending"><th scope="row">Reply data</th><td colspan="4">Pending</td></tr><tr data-arm="no-derived-finance" data-status="pending"><th scope="row">Derived finance</th><td colspan="4">Pending</td></tr><tr data-arm="no-basic-metadata" data-status="pending"><th scope="row">Basic metadata</th><td colspan="4">Pending</td></tr></tbody>
       </table>
       <details class="panel-context"><summary>Queue and matching conditions</summary>
       <p><strong>0/5 verified in this prospective panel.</strong> Four masks and a freshly matched full control are queued after the Terra repeats. No Simple result is substituted.</p>

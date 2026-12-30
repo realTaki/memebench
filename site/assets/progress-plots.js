@@ -98,8 +98,11 @@
     }
   }
   [...document.querySelectorAll("table[data-original-plot]")].forEach((table,i)=>{
-    const type=table.dataset.originalPlot,fig=document.querySelector("#original-"+type).content.firstElementChild.cloneNode(true),data=rows(table),n=+table.dataset.count||200;
-    if(type==="q1")q1(table,fig,data,n);else compare(table,fig,data,n,i);
+    const type=table.dataset.originalPlot;
+    // The unified ablation card is drawn once by progress-visuals.js.
+    if(type==="q1")return;
+    const fig=document.querySelector("#original-"+type).content.firstElementChild.cloneNode(true),data=rows(table),n=+table.dataset.count||200;
+    compare(table,fig,data,n,i);
     // Q2 repeat panels retain the exact anonymous joint plots, but put
     // realized P&L next to each harness's follow count instead of a second switch.
     if(table.dataset.q2Round){
