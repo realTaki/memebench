@@ -2,15 +2,15 @@
 
 The [prospective six-slot plan](terra-pi-codex-modeling-solo-plan.md) is separate from both the completed [Terra Simple solo triplet](terra-simple-modeling-solo-results.md) and the earlier Luna peer-loaded Q4 repetitions. Each run has an independent fit, one native Agent and one physical MCP, identical full evidence, official V2 seed-42 chronological 500 cases, prompt and frozen persistent provider-block STOP policy. The earlier full-core runs are not repeats in this cohort.
 
-**Verified 5/6:** all three Pi repetitions and Codex R1/R2 complete. Pi has an independently verified three-repeat matched estimate; Codex R3 is still unverified.
+**Verified 6/6:** all three Pi and all three Codex repetitions complete. Both harnesses have independently verified three-repeat estimates.
 
-| Metric | Pi R1 | Codex R1 | Pi R2 | Codex R2 | Pi R3 | Fixed all-follow |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Scored / followed | 500 / 265 | 500 / 178 | 500 / 370 | 500 / 487 | 500 / 394 | 500 / 500 |
-| Follow rate | 53.0% | 35.6% | 74.0% | 97.4% | 78.8% | 100% |
-| Gross capital | $546.80 | $315.51 | $816.22 | $1,035.40 | $856.44 | $1,054.72 |
-| Net P&L | **+$68.22** | **+$76.25** | **+$79.45** | **+$72.28** | **+$96.70** | +$67.33 |
-| ROI | 12.48% | 24.17% | 9.73% | 6.98% | 11.29% | 6.38% |
+| Metric | Pi R1 | Codex R1 | Pi R2 | Codex R2 | Pi R3 | Codex R3 | Fixed all-follow |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Scored / followed | 500 / 265 | 500 / 178 | 500 / 370 | 500 / 487 | 500 / 394 | 500 / 435 | 500 / 500 |
+| Follow rate | 53.0% | 35.6% | 74.0% | 97.4% | 78.8% | 87.0% | 100% |
+| Gross capital | $546.80 | $315.51 | $816.22 | $1,035.40 | $856.44 | $949.19 | $1,054.72 |
+| Net P&L | **+$68.22** | **+$76.25** | **+$79.45** | **+$72.28** | **+$96.70** | **+$83.91** | +$67.33 |
+| ROI | 12.48% | 24.17% | 9.73% | 6.98% | 11.29% | 8.84% | 6.38% |
 
 Pi R1 finished naturally at 01:56:58 UTC on 2026-12-30 (coordinator exit 0 and END0). Exact native scorer plus separate V2 ledger replay agreed on every accepted ordinal and full outcome. The actual native fit was 25.627 s; live 4,096.085 s (8.192 s/task); combined 8.243 s/task. No peer observed, native errors, provider blocks or missing final terminal responses observed.
 
@@ -119,3 +119,42 @@ Pi R3 exited naturally at 10:32:56 UTC on 2026-12-30 (coordinator exit 0 and END
 Pi mean net P&L **+$81.46**, population SD $11.71, range $68.22–$96.70. Mean follow rate 68.6% (population SD 11.20 pp), mean ROI 11.17% (population SD 1.12 pp). All three exceed the same all-follow $67.33. The R1 native tool strategy and token volume differ substantially from R2/R3; no causal attribution is made. Actual source-ordered disagreement has longest run 4 (1,000 count-preserving permutations, seed 42: 95th percentile 6, upper-tail p=.907) and lag-one Pearson −.038 (upper-tail p=.810), so this observed triplet does not show excess contiguous disagreement. Descriptive only, not a test of causal memory effects.
 
 [Execution source d779c1c](https://github.com/realTaki/memebench/tree/d779c1c35062ab8a569ded1361d3749881c8c401), exact terminal receipt `763eafd1713c52e44eb4325e2c0fc44e4a5e8447ebb0edf1ceaaeb6315b78e92`, ledger `0e99a7a437914cd39e6cc987663957282f39a0ac0be311dff0605518cc33f7a3`, batch `d51dcd1375e63621823bd9469311b1f9effe7c1fdcb26ae452b6ce4174a04add`. Aggregate joint counts, case-group counterfactual economics, prior receipt hashes, pair concordance and chronology are in the [machine-readable report](terra-pi-codex-modeling-solo-results.json) with no private sequence/IDs.
+
+
+## Codex R3 and completed three-repeat triplet
+
+Codex R3 exited naturally at 11:50:06 UTC on 2026-12-30 (coordinator exit 0 and END0). Exact native scorer and independent V2 replay agree on all 500 accepted ordered cases: 435 follows, +$83.91 P&L. Fit 111.088 s; live 4,332.454 s; no peer, observed native failure/block or interruption; one native SDK turn requested and completed, requested Terra identity verified, returned model and internal HTTP/compaction counts uninstrumented. Web search disabled and unobserved. Retained tool trace contains 223 paired command records and its instrumentation limit.
+
+| Native Codex measurement | R1 | R2 | R3 |
+| --- | ---: | ---: | ---: |
+| Input tokens | 10,798,600 | 12,479,737 | 4,114,315 |
+| Cached input tokens | 10,742,956 | 12,429,245 | 4,075,634 |
+| Uncached input tokens | 55,644 | 50,492 | 38,681 |
+| Output tokens | 14,615 | 17,913 | 9,542 |
+| Input + output/task (cache hit) | 21,626.430 (99.48471%) | 24,995.300 (99.59541%) | 8,247.714 (99.05984%) |
+| Uncached input/task | 111.288 | 100.984 | 77.362 |
+| Output/task | 29.230 | 35.826 | 19.084 |
+| Live seconds/task | 9.350 | 8.362 | 8.665 |
+| Fit + live seconds/task | 10.175 | 9.475 | 8.887 |
+
+**All three agree 188/500 (37.6%)**: 176 all follow, 12 all skip, 312 differ at least once. The exact 54/54 artifact hashes across all three source-native receipts verified; same source coordinates, distinct physical Agent/MCP IDs.
+
+| Pair | Agreement | First-only follow | Second-only follow | Follow change | Cohen’s κ |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| R1/R2 | 191/500 (38.2%) | 0 | 309 | +61.8 pp | 0.02908 |
+| R1/R3 | 239/500 (47.8%) | 2 | 259 | +51.4 pp | 0.13941 |
+| R2/R3 | 446/500 (89.2%) | 53 | 1 | -10.4 pp | 0.27633 |
+
+Mean net P&L **+$77.48**, population SD $4.83; range +$72.28–+$83.91. Mean follow 73.3% (SD 27.02 pp) and ROI 13.33% (SD 7.70 pp). Every repeat exceeds the same fixed all-follow +$67.33 despite weak action agreement. Actual source-order disagreement longest run 10 (count-preserving permutation 95th percentile 17, upper-tail p=0.856); lag-one +0.034 (upper-tail p=0.236). Descriptive only.
+
+[Execution source 7d96988](https://github.com/realTaki/memebench/tree/7d9698861092448bfcebf06ea279d2e4b2afaf0e), exact terminal receipt `6da5b294f0893a2c97be0fbc1bf88d5bdd5020e696ee38ba7fbbf1e02b8bd057`, ledger `714e00fd4159ccdff2bf69f802e058ce5f13d15ea61a3005d045645bd60fddb1`, batch `bfcfc5e9a834bb150c746dfeb6b8c12b59fc74a7ca686f4363900ed38a48f54a`.
+
+## Cross-harness comparison (descriptive, not pooled)
+
+| Modeling500 harness | Terra Medium, solo | Luna Medium, historical Q4 |
+| --- | ---: | ---: |
+| Simple | 93.2% (466/500) | 68.8% (344/500) |
+| Pi | 71.8% (359/500) | 45.8% (229/500) |
+| Codex | 37.6% (188/500) | 53.6% (268/500) |
+
+These are all-three matched decision agreement rates, not accuracy. All Terra groups used one independent Agent and physical MCP, while the earlier Luna Q4 groups historically had peer load and Simple includes mixed provider-block policy. Terra is not uniformly more stable across the three harnesses; the observed Codex result is particularly sensitive to follow marginal shifts. Preserve all Luna measurements, and do not infer a causal model effect from these cross-condition comparisons.
