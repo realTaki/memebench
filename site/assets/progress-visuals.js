@@ -192,7 +192,7 @@
         el("span","pv-ref-label","Full-follow / all-follow markers"));
       fig.append(legend);
       const note=uniformlyRead?"Market/history read: all five 100% ("+n+"/"+n+"); fit excluded.":
-        "Read: successful structured market/history response, rate per live signal; fit excluded.";
+        "Market/history read: successful structured response per live signal; fit excluded.";
       fig.append(el("p","pv-caption",note));
     }else fig.append(el("p","pv-caption","All five conditions are queued; no completed evidence or decision metrics yet."));
     table.before(fig);table.hidden=true;table.dataset.visualSource="";

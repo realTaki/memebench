@@ -94,6 +94,10 @@ class HarnessPanels(unittest.TestCase):
         plan=read("experiments/Q1-mcp-ablation/luna-pi-codex-extension-plan.json")
         self.assertEqual(len(plan["slots"]),20)
         self.assertTrue(all(x["state"]=="queued_no_model_inference" for x in plan["slots"]))
+        results=read("experiments/Q1-mcp-ablation/luna-pi-codex-extension-results.json")
+        self.assertEqual(results["planned_slots"],len(plan["slots"]))
+        self.assertEqual(results["verified_completed_slots"],len(results["runs"]))
+        self.assertTrue(set(results["runs"])<={x["slot"] for x in plan["slots"]})
         for harness in ("simple","pi","codex"):
             for mode in ("ZeroShot","Modeling"):
                 tables=[t for t in self.p.tables if t["context"].get("section")=="q1"
@@ -102,7 +106,22 @@ class HarnessPanels(unittest.TestCase):
                 self.assertEqual(len(tables),1)
                 rows=tables[0]["rows"]
                 self.assertEqual([r["attrs"]["data-arm"] for r in rows],["full","no-name-symbol","no-comments","no-derived-finance","no-basic-metadata"])
-                self.assertTrue(all(r["attrs"]["data-status"]==("complete" if harness=="simple" else "pending") for r in rows))
+                for row in rows:
+                    attrs=row["attrs"]
+                    if harness=="simple":
+                        self.assertEqual(attrs["data-status"],"complete")
+                        continue
+                    slot=f'{harness}-{mode.lower()}-{attrs["data-arm"]}'
+                    actual=results["runs"].get(slot)
+                    if actual is None:
+                        self.assertEqual(attrs["data-status"],"pending")
+                        continue
+                    self.assertEqual(attrs["data-status"],"complete")
+                    self.assertEqual(attrs["data-job"],actual["job"])
+                    self.assertEqual(actual["metrics"]["scored_cases"],200 if mode=="ZeroShot" else 500)
+                    self.assertEqual(int(row["cells"][1].split()[0]),actual["metrics"]["followed_cases"])
+                    self.assertAlmostEqual(money(row["cells"][3]),actual["metrics"]["realized_pnl_usd"],delta=.006)
+                    self.assertEqual(int(attrs["data-evidence-use-count"]),actual["delivery_exposure"]["market_history_delivered_cases"])
                 self.assertEqual(rows[0]["cells"][0],"Full evidence")
                 if harness=="simple":
                     n=200 if mode=="ZeroShot" else 500

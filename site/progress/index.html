@@ -72,7 +72,7 @@
       </div>
     </section>
     <section id="q1">
-      <div class="scope"><b>Q1 · Evidence · Luna Medium</b><span data-progress-task="ZeroShot">ZeroShot · 5/15 verified</span><span data-progress-task="Modeling">Modeling 500 · 5/15 verified</span></div>
+      <div class="scope"><b>Q1 · Evidence · Luna Medium</b><span data-progress-task="ZeroShot">ZeroShot · 6/15 verified</span><span data-progress-task="Modeling">Modeling 500 · 5/15 verified</span></div>
       <h2>Which clues change the decision?</h2>
       <input class="sr" type="radio" name="q1-harness" id="q1-harness-simple" aria-label="Simple harness" checked>
       <input class="sr" type="radio" name="q1-harness" id="q1-harness-pi" aria-label="Pi harness">
@@ -92,6 +92,7 @@
           <tr data-task="ZeroShot" data-arm="no-basic-metadata" data-status="complete" data-evidence-use-count="200" data-follow-to-skip="22" data-skip-to-follow="28"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q1-mcp-ablation/no-basic-metadata/native-zeroshot-v5-result-n200.md">Basic metadata</a></th><td>87 (43.5%)</td><td>$164.34</td><td class="up">+$17.38</td><td class="up">+10.58%</td></tr>
         </tbody>
       </table>
+      <p class="note">Reply data: full received positive data in 149/200; masked unavailable in 193/200. Delivery is not consumption.</p>
       <details class="panel-context"><summary>Evidence interpretation</summary>
       <p>Name/symbol changed <strong>38 decisions</strong>, no comments <strong>42</strong>, derived finance <strong>84</strong> (including one scored timeout), basic metadata <strong>50</strong>. Full evidence delivered positive comment data in 149/200 cases, the comment mask none. Differences describe these runs, not causal effects.</p>
       </details>
@@ -109,6 +110,7 @@
           <tr data-task="Modeling" data-arm="no-basic-metadata" data-status="complete" data-evidence-use-count="4" data-follow-to-skip="1" data-skip-to-follow="1"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q1-mcp-ablation/no-basic-metadata/native-modeling-v6-result-n500.md">Basic metadata</a></th><td>1 (0.2%)</td><td>$3.19</td><td class="up">+$0.70</td><td class="up">+22.05%</td></tr>
         </tbody>
       </table>
+      <p class="note">Reply-data mask: 236 decisions changed, but neither run requested or received reply data. Market/history reads are separate.</p>
       <details class="panel-context"><summary>Evidence interpretation</summary>
       <p>All five conditions completed. Name/symbol changed <strong>101 decisions</strong>, no comments <strong>236</strong>, derived finance <strong>3</strong>, basic metadata <strong>2</strong>. Neither the full nor no-comments run requested comment evidence. Differences describe these runs, not causal effects.</p>
       </details>
@@ -119,12 +121,13 @@
       <div data-harness-panel="pi">
       <div data-progress-task="ZeroShot">
       <table class="dense" data-q1-pending="pi" data-count="200">
-        <caption>Pi + Luna · 0/5 verified</caption>
+        <caption>Pi + Luna · 1/5 verified</caption>
         <thead><tr><th scope="col">Hidden</th><th scope="col">Followed</th><th scope="col">Invested</th><th scope="col">P&amp;L</th><th scope="col">ROI</th></tr></thead>
-        <tbody><tr data-arm="full" data-status="pending"><th scope="row">Full evidence</th><td colspan="4">Pending</td></tr><tr data-arm="no-name-symbol" data-status="pending"><th scope="row">Name &amp; symbol</th><td colspan="4">Pending</td></tr><tr data-arm="no-comments" data-status="pending"><th scope="row">Reply data</th><td colspan="4">Pending</td></tr><tr data-arm="no-derived-finance" data-status="pending"><th scope="row">Derived finance</th><td colspan="4">Pending</td></tr><tr data-arm="no-basic-metadata" data-status="pending"><th scope="row">Basic metadata</th><td colspan="4">Pending</td></tr></tbody>
+        <tbody><tr data-arm="full" data-status="complete" data-evidence-use-count="200" data-job="copy_trading_zeroshot-e65fc393bf0d" data-report-sha="acfabdc838702d9c6c76093108b6ab3e3f3aa7546e976bcd8e4dbb54a4e6fde3"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q1-mcp-ablation/luna-pi-codex-extension-results.md">Full evidence</a></th><td>95 (47.5%)</td><td>$200.13</td><td class="up">+$7.58</td><td class="up">+3.79%</td></tr><tr data-arm="no-name-symbol" data-status="pending"><th scope="row">Name &amp; symbol</th><td colspan="4">Pending</td></tr><tr data-arm="no-comments" data-status="pending"><th scope="row">Reply data</th><td colspan="4">Pending</td></tr><tr data-arm="no-derived-finance" data-status="pending"><th scope="row">Derived finance</th><td colspan="4">Pending</td></tr><tr data-arm="no-basic-metadata" data-status="pending"><th scope="row">Basic metadata</th><td colspan="4">Pending</td></tr></tbody>
       </table>
+      <p class="note">Full control: reply data requested in 188/200; positive data delivered in 140/200. Market/history read is separate.</p>
       <details class="panel-context"><summary>Queue and matching conditions</summary>
-      <p><strong>0/5 verified in this prospective panel.</strong> Four masks and a freshly matched full control are queued after the Terra repeats. No Simple result is substituted.</p>
+      <p><strong>1/5 verified.</strong> The freshly matched full control is complete; four masks are pending. No Simple result or older core run is substituted.</p>
       </details>
       <p class="note">Historical verified full reference: <a href="https://github.com/realTaki/memebench/blob/main/benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-pi-seed42-200.md">+$26.90</a>, 103/200 followed. Earlier policy/source/load; not counted as the new matched control. <a href="https://github.com/realTaki/memebench/blob/main/experiments/Q1-mcp-ablation/luna-pi-codex-extension-plan.md">Prospective queue and protocol</a>.</p>
       </div>
@@ -578,6 +581,7 @@
         </tbody>
       </table>
       <p class="note"><b>All three agree 37.6% (188/500)</b> · 176 all follow / 12 all skip · pair agreement R1/R2 38.2%, R1/R3 47.8%, R2/R3 89.2%. Mean net +$77.48 (SD $4.83); all-follow +$67.33. <a href="https://github.com/realTaki/memebench/blob/main/experiments/Q4-repeatability/terra-pi-codex-modeling-solo-results.md">Verified triplet</a>.</p>
+      <p class="note">Post-hoc: sorted follow sets R1→R3→R2 are nested except 3/500 cases. The common 176 follows account for +$73.92; no inferred causal threshold.</p>
       <p class="note">R1/R2/R3 live s/task 9.350 / 8.362 / 8.665 · SDK tokens/task 21,626.430 (99.48471% cache) / 24,995.300 (99.59541% cache) / 8,247.714 (99.05984% cache).</p>
       <details class="secondary-diagnostic"><summary>Chronological disagreement</summary><p>312/500 disagree, longest run 10 (permutation 95th percentile 17), lag 1 +0.034. Post-hoc descriptive, not causal.</p></details>
       </details>
