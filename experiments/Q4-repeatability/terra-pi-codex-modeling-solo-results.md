@@ -2,15 +2,15 @@
 
 The [prospective six-slot plan](terra-pi-codex-modeling-solo-plan.md) is separate from both the completed [Terra Simple solo triplet](terra-simple-modeling-solo-results.md) and the earlier Luna peer-loaded Q4 repetitions. Each run has an independent fit, one native Agent and one physical MCP, identical full evidence, official V2 seed-42 chronological 500 cases, prompt and frozen persistent provider-block STOP policy. The earlier full-core runs are not repeats in this cohort.
 
-**Verified 3/6:** Pi R1/R2 and Codex R1 complete. Pi R3 and Codex R2/R3 remain unverified. The Pi pair is descriptive two-repeat evidence; no final three-repeat stability estimate.
+**Verified 4/6:** Pi R1/R2 and Codex R1/R2 complete. Pi R3 and Codex R3 remain unverified. Both pairs provide descriptive two-repeat evidence; no final three-repeat stability estimate.
 
-| Metric | Pi R1 | Codex R1 | Pi R2 | Fixed all-follow |
-| --- | ---: | ---: | ---: | ---: |
-| Scored / followed | 500 / 265 | 500 / 178 | 500 / 370 | 500 / 500 |
-| Follow rate | 53.0% | 35.6% | 74.0% | 100% |
-| Gross capital | $546.80 | $315.51 | $816.22 | $1,054.72 |
-| Net P&L | **+$68.22** | **+$76.25** | **+$79.45** | +$67.33 |
-| ROI | 12.48% | 24.17% | 9.73% | 6.38% |
+| Metric | Pi R1 | Codex R1 | Pi R2 | Codex R2 | Fixed all-follow |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Scored / followed | 500 / 265 | 500 / 178 | 500 / 370 | 500 / 487 | 500 / 500 |
+| Follow rate | 53.0% | 35.6% | 74.0% | 97.4% | 100% |
+| Gross capital | $546.80 | $315.51 | $816.22 | $1,035.40 | $1,054.72 |
+| Net P&L | **+$68.22** | **+$76.25** | **+$79.45** | **+$72.28** | +$67.33 |
+| ROI | 12.48% | 24.17% | 9.73% | 6.98% | 6.38% |
 
 Pi R1 finished naturally at 01:56:58 UTC on 2026-12-30 (coordinator exit 0 and END0). Exact native scorer plus separate V2 ledger replay agreed on every accepted ordinal and full outcome. The actual native fit was 25.627 s; live 4,096.085 s (8.192 s/task); combined 8.243 s/task. No peer observed, native errors, provider blocks or missing final terminal responses observed.
 
@@ -70,3 +70,23 @@ R2's four separately retained HTTP200 records are not its complete request count
 **R1/R2 pair on exactly the same 500 ordered source cases:** 387 agreements (77.4%), 113 disagreements (22.6%). Both follow 261, both skip 126, R1-only follow 4, R2-only follow 109. Marginal follow rate rises from 53.0% to 74.0% (+21 pp). Follow Jaccard 0.697861, Cohen's κ 0.534596. R2 net P&L exceeds R1 by $11.23. These are two-repetition matched descriptive outcomes only; R3 remains necessary for a three-way estimate. No causal attribution to the observed tool strategies or token volume.
 
 [Execution source fa03068](https://github.com/realTaki/memebench/tree/fa03068f3c16ebcc108fbfcee75ebb39bfda262e), terminal receipt `92cbdff7bf9a324962f380f92af1ca88a2edccec3a13b29682f9cc20de398ef6`, ledger `d57aa97baa40f5964865d9f02ba0d97a3b2523c731bb658386f41767ccb5ea97`, batch `fe8e749c838d5292018f7cc01a519ad1d9eca8f5b9a38fdb9512875ba9d11879`. Existing R1 ledgers/receipts independently rehashed and identical. Private case records retained, aggregate counts only published.
+
+
+## Codex R2 verified terminal and matched pair
+
+Codex R2 finished naturally at 07:46:07 UTC on 2026-12-30 (coordinator exit 0 and END0). The native scorer and independent official V2 ledger replay agree on each of 500 accepted cases: 487 follows, +$72.28 P&L. Actual fit 556.948 s; live 4,180.782 s (8.362 s/task); total 9.475 s/task. One native SDK turn requested and completed, requested Terra identity verified; returned identity and internal HTTP/compaction counters are uninstrumented. Web search disabled and unobserved; no native failure, interruption or provider block observed, no peer overlap. Retained tool trace capped at 222 command pairs, not the total operation count.
+
+| Measured native Codex SDK quantity | R1 | R2 |
+| --- | ---: | ---: |
+| Complete SDK turns | 1 | 1 |
+| Input tokens | 10,798,600 | 12,479,737 |
+| Cached input tokens | 10,742,956 | 12,429,245 |
+| Uncached input tokens | 55,644 | 50,492 |
+| Output tokens | 14,615 | 17,913 |
+| Input + output/task (cache hit) | 21,626.430 (99.48471%) | 24,995.300 (99.59541%) |
+| Uncached input/task | 111.288 | 100.984 |
+| Output/task | 29.230 | 35.826 |
+
+**R1/R2 pair on exactly the same 500 ordered cases:** 191 agreements (38.2%), 309 disagreements (61.8%). All 178 R1 follows were also followed in R2; 13 shared skips, zero R1-only follows, 309 R2-only follows. Marginal follow rate 35.6% → 97.4% (+61.8 pp); chance agreement from the observed margins 36.3488%; Cohen's κ 0.029084; follow Jaccard 0.365503. Mean of follow/skip conditional concordance using both rounds as reference is 60.1469% (not external accuracy). R2 net P&L was $3.97 lower despite far higher capital. R3 is pending; these are two-repeat observed statistics, not a final stability measure or causal claim.
+
+[Execution source c1db948](https://github.com/realTaki/memebench/tree/c1db948fab411aae9cdde1298ce31fd0f9227256), exact terminal receipt `e47c77a78d12ef5b5036199a6741c0c599277289e226f4b303184d5d07290dc9`, ledger `7293c5332a37c7bdeeb345fa1e8805b180e4e44e39b4de648d792f8d82864f2e`, batch `1faf4242054a15a117c099c3b15fa4058926665cdc45f7b7a3da34d4e07528df`. Prior R1 ledger/receipt independently rehashed and identical. Raw case identities and native transcripts remain private.

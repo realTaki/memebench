@@ -227,20 +227,29 @@ class HarnessPanels(unittest.TestCase):
 
     def test_terra_paired_repeat_counts(self):
         d=read("experiments/Q4-repeatability/terra-pi-codex-modeling-solo-results.json")
-        pair=d["two_repeat_pairs"]["Pi"]
-        a,b=d["runs"]["Pi"]["R1"],d["runs"]["Pi"]["R2"]
-        self.assertEqual(pair["first_metrics"],a["metrics"])
-        self.assertEqual(pair["second_metrics"],b["metrics"])
-        self.assertEqual(pair["first_ledger_sha256"],a["artifact_hashes"]["private/mcp-evidence/ledger/decisions.jsonl"])
-        self.assertEqual(pair["second_ledger_sha256"],b["artifact_hashes"]["private/mcp-evidence/ledger/decisions.jsonl"])
-        both,skip,lost,gained=[pair[k] for k in ("both_follow","both_skip","R1_only_follow","R2_only_follow")]
-        self.assertEqual(both+skip+lost+gained,pair["cases"])
-        self.assertEqual(both+lost,a["metrics"]["followed_cases"])
-        self.assertEqual(both+gained,b["metrics"]["followed_cases"])
-        self.assertEqual(both+skip,pair["agreement_count"])
-        self.assertEqual(lost+gained,pair["disagreement_count"])
-        self.assertAlmostEqual(pair["agreement_pct"],100*(both+skip)/pair["cases"])
-        self.assertAlmostEqual(pair["follow_rate_change_pp"],100*(gained-lost)/pair["cases"])
+        for h,pair in d["two_repeat_pairs"].items():
+            a,b=d["runs"][h]["R1"],d["runs"][h]["R2"]
+            self.assertEqual(pair["first_metrics"],a["metrics"])
+            self.assertEqual(pair["second_metrics"],b["metrics"])
+            self.assertEqual(pair["first_ledger_sha256"],a["artifact_hashes"]["private/mcp-evidence/ledger/decisions.jsonl"])
+            self.assertEqual(pair["second_ledger_sha256"],b["artifact_hashes"]["private/mcp-evidence/ledger/decisions.jsonl"])
+            both,skip,lost,gained=[pair[k] for k in ("both_follow","both_skip","R1_only_follow","R2_only_follow")]
+            self.assertEqual(both+skip+lost+gained,pair["cases"])
+            self.assertEqual(both+lost,a["metrics"]["followed_cases"])
+            self.assertEqual(both+gained,b["metrics"]["followed_cases"])
+            self.assertEqual(both+skip,pair["agreement_count"])
+            self.assertEqual(lost+gained,pair["disagreement_count"])
+            n=pair["cases"]
+            self.assertAlmostEqual(pair["agreement_pct"],100*(both+skip)/n)
+            self.assertAlmostEqual(pair["follow_rate_change_pp"],100*(gained-lost)/n)
+            x=(both+lost)/n;y=(both+gained)/n
+            chance=x*y+(1-x)*(1-y)
+            self.assertAlmostEqual(pair["cohens_kappa"],((both+skip)/n-chance)/(1-chance))
+            if "balanced_conditional_concordance" in pair:
+                c=pair["balanced_conditional_concordance"]
+                self.assertAlmostEqual(c["R1_as_reference"],(both/(both+lost)+skip/(skip+gained))/2)
+                self.assertAlmostEqual(c["R2_as_reference"],(both/(both+gained)+skip/(skip+lost))/2)
+                self.assertAlmostEqual(c["symmetric_average"],(c["R1_as_reference"]+c["R2_as_reference"])/2)
 
     def test_chronology_only_aggregates(self):
         d=read("experiments/Q4-repeatability/chronological-persistence.json")

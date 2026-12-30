@@ -565,18 +565,19 @@
       <p class="note">Original complete native scores (not strict-qualified): <a href="https://github.com/realTaki/memebench/blob/main/experiments/Q4-repeatability/modeling-codex-r1.md">212/500, +$64.39</a> · <a href="https://github.com/realTaki/memebench/blob/main/experiments/Q4-repeatability/modeling-codex-r2-unqualified.md">189/500, +$39.41</a>. <a href="https://github.com/realTaki/memebench/blob/main/experiments/Q4-repeatability/zeroshot-codex-r1-stopped.md">Stopped peer qualification audit</a>. All three fresh synchronized replacements strict-qualified. Host-orphan R2 attempt excluded.</p>
       <p class="note research-source"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q4-repeatability/README.md">Protocol</a></p>
       <details class="secondary-diagnostic"><summary>Secondary diagnostic · chronological disagreement</summary><p>232/500 disagree; longest consecutive run 5 (count-preserving permutation 95th percentile 11); lag 1 -0.031. <a href="https://github.com/realTaki/memebench/blob/main/experiments/Q4-repeatability/chronological-persistence.md">Exact chronology, null and aggregate chart</a>. This does not establish that persistent state caused instability.</p></details>
-      <details class="secondary-diagnostic" id="terra-codex-solo"><summary>Separate Terra solo follow-up · 1/3 verified</summary>
-      <div class="scope"><b>Terra Medium · Codex · Modeling500</b><span>R1 verified · R2/R3 queued</span></div>
+      <details class="secondary-diagnostic" id="terra-codex-solo"><summary>Separate Terra solo follow-up · 2/3 verified</summary>
+      <div class="scope"><b>Terra Medium · Codex · Modeling500</b><span>R1/R2 verified · R3 queued</span></div>
       <table class="dense" data-terra-solo-harness="codex" data-count="500">
         <caption>Prospective solo cohort · separate from Luna</caption>
         <thead><tr><th scope="col">Repeat</th><th scope="col">Followed</th><th scope="col">Invested</th><th scope="col">P&amp;L</th><th scope="col">ROI</th></tr></thead>
         <tbody>
           <tr data-arm="r1" data-status="complete" data-job="copy_trading_modeling-fb32b583015c"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q4-repeatability/terra-pi-codex-modeling-solo-results.md">R1</a></th><td>178 (35.6%)</td><td>$315.51</td><td class="up">+$76.25</td><td class="up">+24.17%</td></tr>
-          <tr data-arm="r2" data-status="pending"><th scope="row">R2</th><td colspan="4">Pending</td></tr>
+          <tr data-arm="r2" data-status="complete" data-job="copy_trading_modeling-0c1da7008818"><th scope="row"><a href="https://github.com/realTaki/memebench/blob/main/experiments/Q4-repeatability/terra-pi-codex-modeling-solo-results.md">R2</a></th><td>487 (97.4%)</td><td>$1,035.40</td><td class="up">+$72.28</td><td class="up">+6.98%</td></tr>
           <tr data-arm="r3" data-status="pending"><th scope="row">R3</th><td colspan="4">Pending</td></tr>
         </tbody>
       </table>
-      <p class="note">All-follow +$67.33 · 9.350 live s/task · 21,626.430 SDK tokens/task (99.48471% cache input) · <a href="https://github.com/realTaki/memebench/blob/main/experiments/Q4-repeatability/terra-pi-codex-modeling-solo-results.md">Verified result</a> · <a href="https://github.com/realTaki/memebench/blob/main/experiments/Q4-repeatability/terra-pi-codex-modeling-solo-plan.md">Queue</a>. Agreement awaits all three verified repeats.</p>
+      <p class="note"><b>R1/R2 agreement 38.2% (191/500)</b> · 0 R1-only follows / 309 R2-only · follow rate +61.8 pp · κ 0.0291. Two-repeat comparison; R3 pending.</p>
+      <p class="note">All-follow +$67.33 · R1/R2 live s/task 9.350 / 8.362 · SDK tokens/task 21,626.430 (99.48471% cache) / 24,995.300 (99.59541% cache) · <a href="https://github.com/realTaki/memebench/blob/main/experiments/Q4-repeatability/terra-pi-codex-modeling-solo-results.md">Verified result</a> · <a href="https://github.com/realTaki/memebench/blob/main/experiments/Q4-repeatability/terra-pi-codex-modeling-solo-plan.md">Queue</a>.</p>
       </details>
 
       </div>
