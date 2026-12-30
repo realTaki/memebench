@@ -225,6 +225,23 @@ class HarnessPanels(unittest.TestCase):
                     self.assertEqual(int(row["cells"][1].split()[0]),m["followed_cases"])
                     self.assertAlmostEqual(money(row["cells"][3]),m["realized_pnl_usd"],delta=.006)
 
+    def test_terra_paired_repeat_counts(self):
+        d=read("experiments/Q4-repeatability/terra-pi-codex-modeling-solo-results.json")
+        pair=d["two_repeat_pairs"]["Pi"]
+        a,b=d["runs"]["Pi"]["R1"],d["runs"]["Pi"]["R2"]
+        self.assertEqual(pair["first_metrics"],a["metrics"])
+        self.assertEqual(pair["second_metrics"],b["metrics"])
+        self.assertEqual(pair["first_ledger_sha256"],a["artifact_hashes"]["private/mcp-evidence/ledger/decisions.jsonl"])
+        self.assertEqual(pair["second_ledger_sha256"],b["artifact_hashes"]["private/mcp-evidence/ledger/decisions.jsonl"])
+        both,skip,lost,gained=[pair[k] for k in ("both_follow","both_skip","R1_only_follow","R2_only_follow")]
+        self.assertEqual(both+skip+lost+gained,pair["cases"])
+        self.assertEqual(both+lost,a["metrics"]["followed_cases"])
+        self.assertEqual(both+gained,b["metrics"]["followed_cases"])
+        self.assertEqual(both+skip,pair["agreement_count"])
+        self.assertEqual(lost+gained,pair["disagreement_count"])
+        self.assertAlmostEqual(pair["agreement_pct"],100*(both+skip)/pair["cases"])
+        self.assertAlmostEqual(pair["follow_rate_change_pp"],100*(gained-lost)/pair["cases"])
+
     def test_chronology_only_aggregates(self):
         d=read("experiments/Q4-repeatability/chronological-persistence.json")
         self.assertEqual(len(d["cohorts"]),7);self.assertEqual(d["permutations"],1000)
