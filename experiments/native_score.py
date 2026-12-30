@@ -82,6 +82,14 @@ ARMS = {
     "astra": (SIMPLE, ASTRA, "full"),
 }
 QUESTIONS = {"Q1":tuple(ARMS)[:5], "Q2":("full","pi","codex"), "Q3":("full","sol","astra")}
+# Separate prospective Luna Q1 panels. The original QUESTIONS/ARMS remain
+# unchanged; only explicit native receipt validation accepts these arm names.
+Q1_EXTENSION_ARMS = {
+    f"{label}-zeroshot-{projection}": (harness,LUNA,projection)
+    for label,harness in (("pi",PI),("codex",CODEX))
+    for projection in ("full","no-name-symbol","no-comments","no-derived-finance","no-basic-metadata")
+}
+
 
 
 def require(ok, message):
@@ -330,7 +338,7 @@ def verify_case_artifacts(job,summary,ledger,expected_roster_hash,prompt,project
 
 
 def load_arm(name,job):
-    harness,model,projection=(ARMS[name] if name in ARMS else NATIVE_BASELINE_ARMS[name])
+    harness,model,projection=(ARMS[name] if name in ARMS else Q1_EXTENSION_ARMS[name] if name in Q1_EXTENSION_ARMS else NATIVE_BASELINE_ARMS[name])
     plan,plan_sha=read(job/"batch-plan.json")
     summary,batch_sha=read(job/"batch-result.json")
     ledger,ledger_sha=read(job/"private/decisions.json")

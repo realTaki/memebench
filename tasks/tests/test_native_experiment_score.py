@@ -188,6 +188,12 @@ class ScoreFixture(unittest.TestCase):
         self.assertEqual(s.QUESTIONS,{"Q1":("full","no-name-symbol","no-comments","no-derived-finance","no-basic-metadata"),
                                       "Q2":("full","pi","codex"),"Q3":("full","sol","astra")})
         self.assertEqual(len(s.ARMS),9)
+        self.assertEqual(s.Q1_EXTENSION_ARMS,{
+            f"{label}-zeroshot-{projection}":(h,s.LUNA,projection)
+            for label,h in (("pi",s.PI),("codex",s.CODEX))
+            for projection in s.QUESTIONS["Q1"]})
+        self.assertFalse(set(s.Q1_EXTENSION_ARMS)&(set(s.ARMS)|set(s.NATIVE_BASELINE_ARMS)))
+
         self.assertEqual(s.MODELING_ARMS[s.PI],(s.PI,s.LUNA))
         self.assertEqual(s.MODELING_ARMS[f"{s.PI}+{s.TERRA}"],(s.PI,s.TERRA))
         self.assertNotIn("step-5",s.MODEL_LABEL)
