@@ -461,6 +461,32 @@ path.up, path.down { stroke: currentColor; }
 #comparison .point[aria-pressed="true"] .name, #comparison .point:hover .name { text-decoration: underline; }
 #comparison .point:focus-visible { outline: none; }
 #comparison .point:focus-visible .hit { stroke: var(--ink); stroke-dasharray: 3 2; }
+/* Q4 repeat observations are descriptive, separate from the ranked points.
+   Keep their line secondary to the frontier until the user inspects it. */
+#comparison .repeat-point { cursor: pointer; color: var(--point-ink, var(--quiet)); }
+#comparison .repeat-hit-path { fill: none; stroke: transparent; stroke-width: 13; pointer-events: stroke; }
+#comparison .repeat-hit-mean { fill: transparent; }
+#comparison .repeat-path, #comparison .repeat-tick { fill: none; stroke: currentColor; stroke-linecap: round; pointer-events: none; }
+#comparison .repeat-path { stroke-width: 1.8; opacity: .32; }
+#comparison .repeat-tick { stroke-width: 2; opacity: .55; }
+#comparison .repeat-mean { fill: white; stroke: currentColor; stroke-width: 2; opacity: .72; pointer-events: none; }
+#comparison .repeat-point:is(:hover, :focus, [aria-expanded="true"]) :is(.repeat-path, .repeat-tick, .repeat-mean) { opacity: 1; }
+#comparison .repeat-point:is(:hover, :focus, [aria-expanded="true"]) .repeat-path { stroke-width: 2.5; }
+#comparison .repeat-point:focus-visible { outline: none; }
+#comparison .repeat-point:focus-visible .repeat-hit-mean { stroke: var(--ink); stroke-dasharray: 3 2; }
+#comparison .repeat-key:not([hidden]) { display: block; margin-top: .38rem; }
+#comparison .repeat-key::before {
+  content: ""; display: inline-block; width: 1.45rem; margin-right: .5rem;
+  border-top: 2px solid #e4610c66; vertical-align: .22em;
+}
+#comparison .repeat-key strong { color: var(--ink); }
+#point-details .repeat-summary { font-weight: 650; color: var(--ink); margin: .45rem 0; }
+#point-details .repeat-details { list-style: none; padding: 0; margin: .45rem 0; }
+#point-details .repeat-details li { border-top: 1px solid var(--rule); padding: .3rem 0; }
+#point-details .repeat-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .15rem .35rem; font-variant-numeric: tabular-nums; }
+#point-details .repeat-row strong { color: var(--ink); }
+#point-details .repeat-other { padding-left: 1.45rem; }
+
 #comparison figcaption {
   grid-area: note; margin-top: 1.35rem; padding-top: 1.1rem; border-top: 1px solid var(--rule); font-size: .89rem;
 }

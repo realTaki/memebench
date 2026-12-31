@@ -12,6 +12,8 @@
   const closeButton = popover?.querySelector(".close-details");
   const runs = [...section.querySelectorAll("#runs article")];
   const baselineEntries = [...section.querySelectorAll("#baseline-references article")];
+  const repeatEntries = [...section.querySelectorAll("#repeat-runs [data-repeat-group]")];
+  const repeatKey = figure.querySelector("#repeat-key");
   const baselineKey = figure.querySelector("#baseline-key");
   const trimButton = figure.querySelector("#trim-extremes");
   const sensitivityNote = figure.querySelector("#sensitivity-note");
@@ -77,7 +79,9 @@
   let hideTimer;
   let points = [];
   let references = [];
-  const targets = () => [...points, ...references];
+  let repeats = [];
+  let returningFocus = false;
+  const targets = () => [...points, ...repeats, ...references];
 
   function clearDetails(restoreFocus = false) {
     const active = targets().find(p => p.entry === selected)?.group;
@@ -89,7 +93,11 @@
       group.setAttribute("aria-pressed", "false");
       group.setAttribute("aria-expanded", "false");
     }
-    if (restoreFocus) active?.focus({preventScroll: true});
+    if (restoreFocus) {
+      returningFocus = true;
+      active?.focus({preventScroll: true});
+      returningFocus = false;
+    }
   }
 
   function showDetails(p, pin = false) {
@@ -100,8 +108,8 @@
       group.setAttribute("aria-pressed", String(pin && entry === selected));
       group.setAttribute("aria-expanded", String(entry === selected));
     }
-    const card = p.entry.cloneNode(true);
-    if (trimActive) {
+    const card = p.repeat ? repeatCard(p) : p.entry.cloneNode(true);
+    if (trimActive && !p.repeat) {
       const d = values(p.entry);
       const metricValues = {
         "Realized P&L": ["pnl", number(d.pnl)], "ROI": ["roi", number(d.roi)],
@@ -191,6 +199,120 @@
 
   function tokenPoint(value, rate) {
     return format("tokens", value) + " (" + (rate === null ? "cache unknown" : rate.toFixed(2) + "% cache") + ")";
+  }
+
+  const mean = values => values.reduce((sum, v) => sum + v, 0) / values.length;
+  const sum = values => values.reduce((total, v) => total + v, 0);
+  const reportLink = file => "https://github.com/realTaki/memebench/blob/main/" + file;
+  const signed = (kind, value) => ((kind === "pnl" || kind === "roi") && value > 0 ? "+" : "") + format(kind, value);
+  const meanText = (kind, value) => kind === "copied" ? value.toFixed(1).replace(/\.0$/, "") : signed(kind, value);
+
+  // Explicit registered triplets are a separate descriptive overlay: never
+  // use the earlier ranked point, exclusions, or ablations to fill missing R's.
+  function repeatGroups(x, y) {
+    const groups = [], unavailable = [];
+    for (const entry of repeatEntries) {
+      const {model, harness, condition, repeatGroup} = entry.dataset, task = taskFor(entry);
+      if (excluded.task.has(task) || excluded.model.has(model) || excluded.harness.has(harness)) continue;
+      const name = harness + " · " + model.replace(/^GPT-/, "");
+      if (trimActive) continue;  // No matched tail-trim receipt for all these triplets.
+      const observed = [...entry.querySelectorAll("[data-repeat]")].map(row => {
+        const d = row.dataset, tokens = tokenMetrics(d);
+        const a = x === "tokens" ? tokens.average : number(d[x]), b = number(d[y]);
+        return {a, b, tokens, raw: d};
+      });
+      if (observed.length < 2 || observed.some(r => r.a === null || r.b === null || r.a < 0 || r.tokens.average === null)) {
+        unavailable.push(name);
+        continue;
+      }
+      const a = mean(observed.map(r => r.a)), b = mean(observed.map(r => r.b));
+      const cacheRate = observed.every(r => r.tokens.rate !== null)
+        ? 100 * sum(observed.map(r => number(r.raw.tokenCached))) / sum(observed.map(r => number(r.raw.tokenCacheMetered))) : null;
+      groups.push({entry, repeat: true, id: repeatGroup, name, task, model, harness, condition, observed, a, b, cacheRate, x, y, cost: null});
+    }
+    return {groups, unavailable};
+  }
+
+  function repeatCard(p) {
+    const card = document.createElement("article");
+    const append = (parent, tag, text, cls = "") => {
+      const el = document.createElement(tag);
+      el.textContent = text;
+      if (cls) el.className = cls;
+      parent.append(el);
+      return el;
+    };
+    append(card, "h3", p.name);
+    append(card, "p", p.condition + " · " + p.task + " · Medium · n=" + p.observed.length);
+    const avgTokens = mean(p.observed.map(r => r.tokens.average));
+    const avgPnl = mean(p.observed.map(r => number(r.raw.pnl)));
+    append(card, "p", "Mean: " + tokenPoint(avgTokens, p.cacheRate) + " · " + signed("pnl", avgPnl), "repeat-summary");
+    if (p.x !== "tokens" || p.y !== "pnl")
+      append(card, "p", "Selected axes mean: " + meanText(p.x, p.a) + " · " + meanText(p.y, p.b));
+    const list = append(card, "ul", "", "repeat-details");
+    for (const r of p.observed) {
+      const li = append(list, "li", "");
+      const line = append(li, "p", "", "repeat-row");
+      const link = append(line, "a", r.raw.repeat);
+      link.href = reportLink(r.raw.source);
+      append(line, "span", tokenPoint(r.tokens.average, r.tokens.rate));
+      append(line, "strong", signed("pnl", number(r.raw.pnl)));
+      if (p.x !== "tokens" || p.y !== "pnl")
+        append(li, "p", meanText(p.x, r.a) + " · " + meanText(p.y, r.b), "repeat-other");
+    }
+    append(card, "p", "Equal-run means on each axis; mean cache percentage pools the reported cache-metered input. Ticks are actual pairs, connected in run order, not a trend or confidence interval.");
+    const scope = p.observed[0].raw.tokenScope === "sdk-turn" ? "Native SDK turn aggregates; individual requests unobserved." : "Native terminal token counts.";
+    append(card, "p", scope + " " + (p.task === taskKeys[1] ? "Fit + live tokens." : "Selected scored-attempt tokens.") + " Earlier ranked run excluded.", "time-explainer");
+    const summary = append(card, "a", "Verified Q4 cohort");
+    summary.href = reportLink(p.entry.dataset.summary);
+    return card;
+  }
+
+  function drawRepeat(p, X, Y) {
+    const px = X(p.a), py = Y(p.b);
+    const samples = p.observed.map(r => ({x: X(r.a), y: Y(r.b), label: r.raw.repeat}));
+    const group = shape(svg, "g", {class: "repeat-point", "data-repeat-id": p.id, "data-task": p.task,
+      "data-ink": modelColor(p.model), "data-marker": harnessShape(p.harness), role: "button", tabindex: "0",
+      "aria-pressed": "false", "aria-expanded": "false", "aria-controls": "point-details",
+      "aria-label": p.task + ": " + p.name + ", " + p.condition + ", n=" + samples.length +
+        " observed pairs, mean " + metric[p.x] + " " + (p.x === "tokens" ? tokenPoint(p.a, p.cacheRate) : meanText(p.x, p.a)) +
+        ", " + metric[p.y] + " " + meanText(p.y, p.b) + ", not ranked. Select for individual repeat values."});
+    Object.assign(p, {group, px, py, samples});
+    const coords = samples.map(r => r.x + "," + r.y).join(" ");
+    shape(group, "polyline", {class: "repeat-hit-path", points: coords, "aria-hidden": "true"});
+    shape(group, "polyline", {class: "repeat-path", points: coords, "aria-hidden": "true"});
+    for (let i = 0; i < samples.length; i++) {
+      const s = samples[i], before = samples[Math.max(0, i-1)], after = samples[Math.min(samples.length-1, i+1)];
+      let dx = after.x-before.x, dy = after.y-before.y;
+      if (Math.hypot(dx, dy) < 1e-9 && i > 0) { dx = s.x-before.x; dy = s.y-before.y; }
+      if (Math.hypot(dx, dy) < 1e-9) { dx = 1; dy = 0; }
+      const len = Math.hypot(dx, dy), tx = -dy*4/len, ty = dx*4/len;
+      shape(group, "line", {class: "repeat-tick", "data-repeat": s.label, "data-px": s.x, "data-py": s.y,
+        x1: s.x-tx, y1: s.y-ty, x2: s.x+tx, y2: s.y+ty, "aria-hidden": "true"});
+    }
+    shape(group, "circle", {class: "repeat-hit-mean", cx: px, cy: py, r: 11, "aria-hidden": "true"});
+    marker(group, harnessShape(p.harness), px, py, 6, {class: "repeat-mean", "aria-hidden": "true"});
+    group.addEventListener("pointerenter", event => {
+      if (event.pointerType !== "touch" && !pinned) showDetails(p);
+    });
+    group.addEventListener("pointerleave", hoverEnd);
+    group.addEventListener("focus", () => {
+      if (!returningFocus && !pinned) showDetails(p);
+    });
+    group.addEventListener("blur", hoverEnd);
+    group.addEventListener("click", () => {
+      if (pinned && selected === p.entry) clearDetails();
+      else showDetails(p, true);
+    });
+    group.addEventListener("keydown", event => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      if (pinned && selected === p.entry) clearDetails();
+      else {
+        showDetails(p, true);
+        closeButton.focus({preventScroll: true});
+      }
+    });
   }
 
   function tokenTick(value) {
@@ -363,6 +485,7 @@
     if (!pinned) clearDetails();
     points = [];
     references = [];
+    repeats = [];
     baselineKey.replaceChildren();
     baselineKey.hidden = true;
     svg.replaceChildren();
@@ -398,14 +521,16 @@
     }
     points = candidates.filter(p => !excluded.task.has(p.task) && !excluded.model.has(p.model) && !excluded.harness.has(p.harness))
       .sort((u, v) => v.b - u.b);
+    const {groups: repeatGroupsVisible, unavailable: repeatUnavailable} = repeatGroups(x, y);
+    repeats = repeatGroupsVisible;
     const visibleBaselines = baselineEntries
       .filter(entry => !excluded.task.has(taskFor(entry)))
       .map(entry => ({entry, task: taskFor(entry), b: number(values(entry)[y]), cost: null}))
       .filter(p => p.b !== null);
     resetFilters.hidden = excluded.model.size === 0 && excluded.harness.size === 0;
-    emptySelection.hidden = points.length > 0 || visibleBaselines.length > 0;
+    emptySelection.hidden = points.length > 0 || repeats.length > 0 || visibleBaselines.length > 0;
     emptySelection.textContent = candidates.length ? "No runs match these filters." : "No runs have both selected metrics.";
-    const status = points.length ? "Showing " + points.length + " of " + candidates.filter(p=>!excluded.task.has(p.task)).length + " plottable runs in this cohort." : visibleBaselines.length ? "Reference only; no qualified scored runs in this selection." : emptySelection.textContent;
+    const status = (points.length ? "Showing " + points.length + " of " + candidates.filter(p=>!excluded.task.has(p.task)).length + " ranked runs in this cohort." : visibleBaselines.length ? "Reference only; no ranked runs in this selection." : emptySelection.textContent) + (repeats.length ? " " + repeats.length + " separate repeat cohorts." : "");
     if (filterStatus.textContent !== status) filterStatus.textContent = status;
     const omissionNotes = [];
     if (trimReady) {
@@ -420,29 +545,37 @@
     if (omitted.length) omissionNotes.push("Missing comparable " + metric[x] + " or " + metric[y] + ": " + omitted.join(", ") + ".");
     if (unavailableRoi.length) omissionNotes.push("ROI N/A (no invested capital): " + unavailableRoi.join(", ") + ". View P&L to compare.");
     figure.querySelector("#omitted").textContent = omissionNotes.join(" ");
+    if (repeatKey) {
+      repeatKey.hidden = !repeatEntries.length;
+      repeatKey.querySelector(".repeat-note").textContent = trimActive
+        ? "Repeat overlay hidden for tail-trim sensitivity: no comparable trim receipt for every cohort."
+        : (repeats.length ? repeats.length + " separate Q4 cohorts shown; " : "No qualified repeat cohort in this selection; ") +
+          "hollow symbol = mean; ticks = observed run pairs. Hover, focus or tap to inspect. Unranked; no trend or confidence interval." +
+          (repeatUnavailable.length ? " Missing selected-axis data: " + repeatUnavailable.join(", ") + "." : "");
+    }
     figure.querySelector("#measure").textContent = captions[x] + (points.length ? " Hover or select a point for details." : "");
     const fx = figure.querySelector("#fx-note");
     if (fx) fx.hidden = x !== "cost" || !points.some(p => p.entry.dataset.currency === "CNY");
     taskNote.textContent = !excluded.task.has(taskKeys[0])
       ? (trimActive ? "ZeroShot · seed-42 cohort." : "ZeroShot · 200 seed-42 cases. Current native Harbor results.")
       : (trimActive ? "Modeling · seed-42 chronological cohort." : "Modeling · current 500 chronological cases; independent cohort, with only verified 500-case scores and their matching all-follow reference.");
-    svg.classList.toggle("empty", !points.length && !visibleBaselines.length);
+    svg.classList.toggle("empty", !points.length && !repeats.length && !visibleBaselines.length);
     const currentPoints = points.filter(p => !p.historical);
     figure.querySelector("#frontier-key").hidden = !currentPoints.length;
-    if (!points.length && !visibleBaselines.length) {
+    if (!points.length && !repeats.length && !visibleBaselines.length) {
       clearDetails();
       return;
     }
 
     const width = svg.clientWidth, height = svg.clientHeight;
     const left = 43, right = width - 18, top = width < 500 ? 36 : 25, bottom = height - 35;
-    // Only visible runs (and their full cost intervals) determine both axes.
-    const X = points.length ? scale(points.flatMap(p => p.range ? [p.low, p.high] : [p.a]), width < 500 ? 4 : 6,
+    // Include the actual visible paired repeat coordinates in the scale, never a fabricated range endpoint.
+    const X = points.length || repeats.length ? scale([...points.flatMap(p => p.range ? [p.low, p.high] : [p.a]), ...repeats.flatMap(p => p.observed.map(r => r.a))], width < 500 ? 4 : 6,
       left, right, x, (px, label) => {
         shape(svg, "line", {class: "guide", x1: px, x2: px, y1: top, y2: bottom});
         shape(svg, "text", {x: px, y: bottom + 24, "text-anchor": "middle"}, label);
       }) : null;
-    const Y = scale([...points.map(p => p.b), ...visibleBaselines.map(p => p.b)], 6, bottom, top, y, (py, label, zero) => {
+    const Y = scale([...points.map(p => p.b), ...visibleBaselines.map(p => p.b), ...repeats.flatMap(p => p.observed.map(r => r.b))], 6, bottom, top, y, (py, label, zero) => {
       shape(svg, "line", {class: zero ? "zero" : "guide", x1: left, x2: right, y1: py, y2: py});
       shape(svg, "text", {x: left - 8, y: py + 4, "text-anchor": "end"}, label);
     });
@@ -488,6 +621,9 @@
       }
     }
 
+    // Draw below ranked markers so existing single-run click targets stay above the range paths.
+    for (const p of repeats) drawRepeat(p, X, Y);
+    // Ranked labels retain their existing placement priority over secondary spreads.
     const occupied = [];
     const radius = width < 500 ? 6 : 7.5;
     for (const p of points) {
@@ -577,7 +713,7 @@
   closeButton.addEventListener("click", () => clearDetails(true));
   document.addEventListener("pointerdown", event => {
     if (selected && !popover.contains(event.target) &&
-        !event.target.closest(".point, .series-legend, .axis-controls, .baseline-key")) clearDetails();
+        !event.target.closest(".point, .repeat-point, .series-legend, .axis-controls, .baseline-key")) clearDetails();
   });
   document.addEventListener("keydown", event => {
     if (event.key === "Escape" && selected) clearDetails(popover.contains(document.activeElement));
