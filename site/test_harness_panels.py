@@ -197,6 +197,20 @@ class HarnessPanels(unittest.TestCase):
         self.assertEqual((paired["both_follow"],paired["both_skip"],paired["follow_to_skip"],paired["skip_to_follow"]),(0,405,94,1))
         self.assertEqual(r["matched_full_control"]["source_report_sha256"],d["reused_controls"]["pi-modeling-full"]["source_report_sha256"])
 
+    def test_pi_modeling_finance_actual_exposure_scope(self):
+        d=read("experiments/Q1-mcp-ablation/luna-pi-codex-extension-results.json")
+        r=d["runs"]["pi-modeling-no-derived-finance"]
+        self.assertEqual(r["metrics"]["followed_cases"],14)
+        ev=r["actual_source_evidence"]
+        self.assertEqual((ev["same_current_signal_values_cases"],ev["native_boolean_submissions_exact"]),(500,500))
+        self.assertEqual((ev["full_whole_finance_requests"],ev["mask_whole_finance_requests"],ev["mask_whole_finance_withheld"]),(0,1,1))
+        self.assertEqual((ev["full_summary_excluded_positive_cases"],ev["mask_summary_excluded_positive_cases"],ev["mask_summary_allowed_keys"]),(302,0,6))
+        pair=r["paired_live_delivery"]["market_history_delivered_cases"]
+        self.assertEqual((pair["full"],pair["mask"],pair["both"],pair["full_only"],pair["mask_only"],pair["neither"]),(302,45,44,258,1,197))
+        paired=r["matched_full_control"]["paired"]
+        self.assertEqual((paired["both_follow"],paired["both_skip"],paired["follow_to_skip"],paired["skip_to_follow"]),(5,397,89,9))
+        self.assertEqual(r["matched_full_control"]["source_report_sha256"],d["reused_controls"]["pi-modeling-full"]["source_report_sha256"])
+
     def test_primary_content_before_interpretation(self):
         for q in ("q1","q2","q3","q4"):
             for panel in (("r1","r2","r3") if q=="q2" else ("simple","pi","codex")):

@@ -1,6 +1,6 @@
 # Luna Medium · Pi and Codex · prospective Q1 extension
 
-[Registered plan](luna-pi-codex-extension-plan.md). **7/17 fresh verified + 3 historical reused controls (10/20 covered)**; Pi ZeroShot full-evidence control and all four masks finished naturally, all 200 answered per arm. Pi ZeroShot panel complete; two Pi Modeling500 masks verified against the reused historical full. Remaining ten fresh Pi Modeling/Codex masks queued. [Reuse-first amendment](luna-pi-codex-reuse-amendment.md) now reuses the three still-unrun main-board full controls for descriptive matched-case comparisons; the original Pi ZeroShot prospective full remains fixed.
+[Registered plan](luna-pi-codex-extension-plan.md). **8/17 fresh verified + 3 historical reused controls (11/20 covered)**; Pi ZeroShot full-evidence control and all four masks finished naturally, all 200 answered per arm. Pi ZeroShot panel complete; three Pi Modeling500 masks verified against the reused historical full. Remaining nine fresh Pi Modeling/Codex masks queued. [Reuse-first amendment](luna-pi-codex-reuse-amendment.md) now reuses the three still-unrun main-board full controls for descriptive matched-case comparisons; the original Pi ZeroShot prospective full remains fixed.
 
 | Pi ZeroShot200 evidence condition | Followed | P&L | ROI | Successful market/history delivery |
 | --- | ---: | ---: | ---: | ---: |
@@ -171,6 +171,23 @@ Natural terminal 01:00:44 UTC Dec31, single native Agent/MCP. Official native sc
 **Direct comments were never requested or delivered in either fit or live arm (0 requests, 0 delivery);** all 500 actual current-signal values identical, both delivered market-summary schemas without comment/reply fields. No-comments projection was enabled but those direct paths were unexercised. Neighboring evidence accesses differ enormously: live market/history 302→7 cases (7 both, 295 full-only, 198 neither); raw history 9→6 cases (6 both, 3 full-only, 491 neither). This is a single-run descriptive contrast, not evidence of a causal comment effect. Older executable and provider policy differ in historical full; indirect cues remain possible and tool delivery is not consumption.
 
 1,016 actual native Luna completed responses, 129,532,957 input (129,284,023 cached), 19,315 output; no missing/incomplete responses; 99.80782% cache fraction of metered input, not quota/cost. Native compaction counters unreported. Source [0de0084](https://github.com/realTaki/memebench/tree/0de00844306d4235c9ba4432dccdcfdc542fc5e1); exact terminal receipt `e73677ebca90cd4e623c7e75ab52207b55870682bbcdf942a9dff033843d04ad`, batch `c404f703d26dd9de4735535e10de9b8579a415487daf43b11497be8f23be20e0`, ledger `ad9792d1e2ca858250d334f6b4ab9c80be6663b9f8ef36e3191079e12f2aa583`, delivery receipt `d5e43a7c8da949232d2a515aab0369924c180e8d7ae32e61343d98c9a4aa05e0`. Exact historical source control and 23 actual artifact hashes retained.
+
+
+
+## Pi Modeling500 · no derived finance (third Modeling contrast)
+
+Natural terminal 02:24:54 UTC Dec31, single native Agent/MCP. Exact official score and independent V2 replay of all 500 ordered source cases, actual 500 Boolean submissions and issued/accepted time/block boundaries. Fit 25.746 s/live 3,495.014 s (7.042 s/scored case); zero timeout, no-answer, provider block or retries. Two unrelated history-query errors during fit, no live tool errors.
+
+| Condition | Followed | P&L | ROI | Successful live market/history delivery |
+| --- | ---: | ---: | ---: | ---: |
+| Reused historical full | 94/500 (18.8%) | +$13.65 | 7.06% | 302/500 |
+| No derived finance | 14/500 (2.8%) | +$5.18 | 22.32% | 45/500 |
+
+89 follow→skip, 9 skip→follow, both follow 5, both skip 397: **98/500 changed (19.6%)**, agreement80.4%, κ .04610. Marginal −16 pp; P&L change −$8.47; gross $23.20 vs $193.44. Chronological follow blocks of100: full [45,38,11,0,0], mask [11,1,1,1,0].
+
+**Observed direct finance projection:** one actual live token_ohlcv request received the exact evidence_withheld response; zero forbidden-family deliveries (the full requested none). Actual market summaries in the full returned 50 field keys and excluded positive finance fields in 302/500 cases; masked 45/500 summaries returned only six allowed lifecycle/address keys, zero excluded positive values. No timing-entry request in either run. All 500 current-signal values identical. Raw trading history remains available: live raw query delivery 9→45/500 (both9, mask-only36), broad market/history delivery 302→45/500 (44 both,258 full-only,1 mask-only,197 neither). Independent computation and indirect cues remain. Actual delivered evidence, not consumption or causality. A single draw vs historical source-linked full with earlier executable/provider policy, not a repeatability estimate.
+
+1,076 actual completed native Luna responses, 139,673,613 input (139,155,750 cached), 34,794 output; 99.62923% cache fraction of metered input and no incomplete/missing, not cost or quota. Compaction meter unreported. Frozen [f412627](https://github.com/realTaki/memebench/tree/f412627a2ad956ae822251ecff29dbaafdc636bb), terminal receipt `17b4162558febf9d8aec4dbf309fec5f3673d0d6a6e32ccf0137751f95addab0`, batch `4fcab82de5c2345ae0d1264ddd2a243d1edca45aa0d0530024b9c71151b34227`, ledger `1458775272326a411643b26d76243165580d2085dc7ce78475c19424c1c652a0`, exposure `1ee8b22989e763ba2419d40bf612f9bab2a66749c4c41e5e998f83f473b3f59b`. Historical full retained and same 23 actual artifact hashes verified.
 
 
 ## Reused controls (owner-directed amendment)
