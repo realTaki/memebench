@@ -175,6 +175,13 @@ class HarnessPanels(unittest.TestCase):
         self.assertEqual(basic["delivery_exposure"]["candlestick_scope_counts"]["overview_delivered"],2)
         self.assertEqual(basic["delivery_exposure"]["candlestick_scope_counts"].get("overview_with_overview_timing_fields",0),0)
         self.assertEqual(basic["delivery_exposure"]["contract_violations"],0)
+        if "pi-modeling-no-name-symbol" in d["runs"]:
+            mod=d["runs"]["pi-modeling-no-name-symbol"]
+            self.assertEqual(mod["delivery_exposure"]["case_counts"]["signal_identity_both_null_cases"],500)
+            self.assertEqual(mod["full_control_identity_and_history_exposure"]["case_counts"]["signal_identity_positive_cases"],500)
+            self.assertEqual(mod["paired_live_delivery"]["market_history_delivered_cases"]["full"],302)
+            self.assertEqual(mod["paired_live_delivery"]["market_history_delivered_cases"]["mask"],498)
+            self.assertEqual(mod["matched_full_control"]["source_report_sha256"],d["reused_controls"]["pi-modeling-full"]["source_report_sha256"])
 
     def test_primary_content_before_interpretation(self):
         for q in ("q1","q2","q3","q4"):

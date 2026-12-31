@@ -1,6 +1,6 @@
 # Luna Medium · Pi and Codex · prospective Q1 extension
 
-[Registered plan](luna-pi-codex-extension-plan.md). **5/17 fresh verified + 3 historical reused controls (8/20 covered)**; Pi ZeroShot full-evidence control and all four masks finished naturally, all 200 answered per arm. Pi ZeroShot panel complete; remaining twelve fresh Pi Modeling/Codex masks queued. [Reuse-first amendment](luna-pi-codex-reuse-amendment.md) now reuses the three still-unrun main-board full controls for descriptive matched-case comparisons; the original Pi ZeroShot prospective full remains fixed.
+[Registered plan](luna-pi-codex-extension-plan.md). **6/17 fresh verified + 3 historical reused controls (9/20 covered)**; Pi ZeroShot full-evidence control and all four masks finished naturally, all 200 answered per arm. Pi ZeroShot panel complete; first Pi Modeling500 mask verified against the reused historical full. Remaining eleven fresh Pi Modeling/Codex masks queued. [Reuse-first amendment](luna-pi-codex-reuse-amendment.md) now reuses the three still-unrun main-board full controls for descriptive matched-case comparisons; the original Pi ZeroShot prospective full remains fixed.
 
 | Pi ZeroShot200 evidence condition | Followed | P&L | ROI | Successful market/history delivery |
 | --- | ---: | ---: | ---: | ---: |
@@ -127,6 +127,33 @@ Raw history delivered 87→79/200 (34 both,53 full-only,45 mask-only,68 neither)
 **Historical main-board full sensitivity**: mask vs fixed earlier full +$26.90 (103 follows) has 35 changes (11 follow→skip,24 skip→follow), +13 net follows, P&L −$17.77. Contemporary full remains primary; differences in historical executable/policy/recovery remain disclosed.
 
 Source [df8ac61](https://github.com/realTaki/memebench/tree/df8ac61c6de738a426b3687c681aa047f1fd0948), terminal receipt `6db95c90751d48cb00ba5c4c35e4f7aab10f2670ff7bfc54436ac24fd904682d`, batch `3ecb3b86f534e3ed0bdda6b5b4c4b17fa10722f78265848ed6bea88547566c02`, ledger `a2fe6268cf17e31a8c266ca08489532b46ce5a7e8faa196f1de8f467b8b77c59`, exposure receipt `5b2e9985b26dff53f57cec8746a67ab72db4963dba4178ade6ac3561864146d6`. Prior full's 13 artifact hashes and 1,000 actual selected trial/instruction/evaluator/provider/exposure artifact hashes verified; qualification and actual source rosters unchanged.
+
+
+## Pi Modeling500 · no name/symbol (first Modeling contrast)
+
+Natural coordinator terminal 00:27:38 UTC Dec31, native resource ceilings verified: one persistent Agent and one physical MCP, no overlap. Official native scorer and independent V2 replay agree over the same 500 chronological source rows; every accepted signal/time/block boundary and native decision identity verified. Fit sealed after 23.275 s; live duration 7,335.879 s, all 500 scored, zero errors or retries.
+
+| Evidence condition | Followed | P&L | ROI | Successful live market/history delivery |
+| --- | ---: | ---: | ---: | ---: |
+| Full (reused historical main-board) | 94/500 (18.8%) | +$13.65 | 7.06% | 302/500 |
+| No name/symbol | 99/500 (19.8%) | +$29.40 | 11.47% | 498/500 |
+
+| Same 500 source cases | Count |
+| --- | ---: |
+| Both follow | 26 |
+| Both skip | 333 |
+| Full follow → mask skip | 68 |
+| Full skip → mask follow | 73 |
+| Total changed | **141 (28.2%)** |
+| Agreement | 359 (71.8%) |
+
+Marginal +1 pp follow rate conceals 68 offsetting pairs and only five net follows. Cohen's κ 0.09485; symmetric balanced conditional concordance 0.54746. Net P&L difference +$15.75. The reused full was earlier native Pi/Luna, same task source roster, prompt, evidence and fit/live limits, actual solo; historical earlier executable and pre-v1 provider policy versus current explicit stop-persistent policy. This is a descriptive linked-case contrast, **not** a contemporaneous identical-condition causal experiment or repeatability estimate.
+
+**Direct identity delivery**: full all 500 current signals contained positive name/symbol, mask all 500 contained both null. Neither arm requested token/launch identity-bearing history-table artifacts or direct token_metadata; those unused paths were not empirically exercised. Both read one trading-history artifact during fit (excluded from live). Full live: 302 market-summary deliveries and 9 raw trading-history queries; mask: zero summaries and 498 raw trading-history queries. Actual live market/history delivery **302 → 498/500**, both301/full-only1/mask-only197/neither1; raw queries **9 → 498 cases** (both9/mask-only489/neither2). Address, raw trading history and indirect clues remain. Observed delivery and tool-path differences, not evidence of internal reasoning or causal substitution.
+
+Actual selected provider meter: 2,023 native Luna completions, 264,529,109 input (263,521,098 cached, 99.61894% of metered input), 169,903 output; no missing/incomplete/error. Per scored task 529,398.024 total input + output, 2,355.828 uncached input + output. These are native counters, not subscription quota or billing. Native compaction telemetry was not exposed; do not infer zero compactions.
+
+Source [31903ff](https://github.com/realTaki/memebench/tree/31903ff55508a445d3b3a52155348b14ebe40d1e), exact terminal receipt `0b6dc7638499d395e690057f0bdd646d0c7e09771d112937c0dd6c2c90d04a3b`, batch `b1b87464e846f83bb9aee58de7c3de9593a6f04cd78bc81c01b9517314aca9e3`, chronological ledger `d1329b4824e4399446b7d07ad22a6ec84d88b7d076d8ddd671db689cbb1f9ea4`, delivery receipt `fe1a5ae4fc942740f363825c78eee74d6ee0f7e4443d058ec213a9df4546bd3b`. Qualified exact source and 23 actual artifact hashes retained; native full comparator [original report](../../benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-luna-pi-seed42-500.md) and scorer independently verified; original full not rerun. Remaining masks pending.
 
 
 ## Reused controls (owner-directed amendment)
