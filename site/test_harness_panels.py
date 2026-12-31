@@ -251,6 +251,17 @@ class HarnessPanels(unittest.TestCase):
         self.assertEqual((p["both_follow"],p["both_skip"],p["follow_to_skip"],p["skip_to_follow"]),(61,94,24,21))
         self.assertEqual(r["provider_usage"]["native_turns_requested"],r["provider_usage"]["native_turns_completed"])
 
+    def test_codex_zeroshot_finance_exposure_and_paired_decisions(self):
+        r=read("experiments/Q1-mcp-ablation/luna-pi-codex-extension-results.json")["runs"]["codex-zeroshot-no-derived-finance"]
+        self.assertEqual(r["metrics"]["followed_cases"],47)
+        self.assertEqual(r["same_initial_retained_values_cases"],200)
+        self.assertTrue(all(r["delivery_exposure"]["case_counts"].get(t+"_delivered_cases",0)==0 for t in ("token_ohlcv","token_candlestick_chart","wallet_rolling_returns","wallet_closed_projects","wallet_open_positions")))
+        self.assertEqual(r["full_control_finance_exposure"]["case_counts"].get("whole_finance_requested_cases",0),200)
+        self.assertEqual(r["delivery_exposure"]["case_counts"]["whole_finance_unavailable_cases"],200)
+        p=r["matched_full_control"]["paired"]
+        self.assertEqual((p["both_follow"],p["both_skip"],p["follow_to_skip"],p["skip_to_follow"]),(32,100,53,15))
+        self.assertEqual(r["provider_usage"]["native_turns_requested"],r["provider_usage"]["native_turns_completed"])
+
     def test_primary_content_before_interpretation(self):
         for q in ("q1","q2","q3","q4"):
             for panel in (("r1","r2","r3") if q=="q2" else ("simple","pi","codex")):
