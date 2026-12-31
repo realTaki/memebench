@@ -183,6 +183,20 @@ class HarnessPanels(unittest.TestCase):
             self.assertEqual(mod["paired_live_delivery"]["market_history_delivered_cases"]["mask"],498)
             self.assertEqual(mod["matched_full_control"]["source_report_sha256"],d["reused_controls"]["pi-modeling-full"]["source_report_sha256"])
 
+    def test_pi_modeling_comments_actual_exposure_scope(self):
+        d=read("experiments/Q1-mcp-ablation/luna-pi-codex-extension-results.json")
+        r=d["runs"]["pi-modeling-no-comments"]
+        self.assertEqual(r["metrics"]["followed_cases"],1)
+        self.assertEqual(r["actual_source_evidence"]["same_current_signal_values_cases"],500)
+        self.assertEqual(r["actual_source_evidence"]["native_boolean_submissions_exact"],500)
+        self.assertEqual(r["actual_source_evidence"]["direct_comment_requests_both_arms"],0)
+        self.assertEqual(r["actual_source_evidence"]["direct_comment_delivered_both_arms"],0)
+        pair=r["paired_live_delivery"]["market_history_delivered_cases"]
+        self.assertEqual((pair["full"],pair["mask"],pair["both"],pair["full_only"],pair["neither"]),(302,7,7,295,198))
+        paired=r["matched_full_control"]["paired"]
+        self.assertEqual((paired["both_follow"],paired["both_skip"],paired["follow_to_skip"],paired["skip_to_follow"]),(0,405,94,1))
+        self.assertEqual(r["matched_full_control"]["source_report_sha256"],d["reused_controls"]["pi-modeling-full"]["source_report_sha256"])
+
     def test_primary_content_before_interpretation(self):
         for q in ("q1","q2","q3","q4"):
             for panel in (("r1","r2","r3") if q=="q2" else ("simple","pi","codex")):
