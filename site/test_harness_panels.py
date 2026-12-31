@@ -225,6 +225,21 @@ class HarnessPanels(unittest.TestCase):
         self.assertEqual((paired["both_follow"],paired["both_skip"],paired["follow_to_skip"],paired["skip_to_follow"]),(0,405,94,1))
         self.assertEqual(r["matched_full_control"]["source_report_sha256"],d["reused_controls"]["pi-modeling-full"]["source_report_sha256"])
 
+    def test_codex_zeroshot_name_actual_exposure_scope(self):
+        d=read("experiments/Q1-mcp-ablation/luna-pi-codex-extension-results.json")
+        r=d["runs"]["codex-zeroshot-no-name-symbol"]
+        self.assertEqual(r["metrics"]["followed_cases"],79)
+        self.assertEqual(r["same_initial_retained_values_cases"],200)
+        self.assertEqual(r["delivery_exposure"]["case_counts"]["initial_identity_both_null_cases"],200)
+        self.assertEqual(r["delivery_exposure"]["case_counts"]["metadata_identity_null_cases"],176)
+        self.assertEqual(r["full_control_direct_identity_exposure"]["case_counts"]["metadata_identity_positive_cases"],60)
+        self.assertEqual(r["full_control_direct_identity_exposure"]["case_counts"]["initial_identity_positive_cases"],200)
+        self.assertEqual(r["full_control_direct_identity_exposure"]["selected_case_sources"],{"copy_trading_zeroshot-a0f3aee09547":117,"copy_trading_zeroshot-326cf2b206ce":83})
+        paired=r["matched_full_control"]["paired"]
+        self.assertEqual((paired["both_follow"],paired["both_skip"],paired["follow_to_skip"],paired["skip_to_follow"]),(56,92,29,23))
+        self.assertEqual(r["matched_full_control"]["source_report_sha256"],d["reused_controls"]["codex-zeroshot-full"]["source_report_sha256"])
+        self.assertIsNone(r["returned_model"])
+
     def test_primary_content_before_interpretation(self):
         for q in ("q1","q2","q3","q4"):
             for panel in (("r1","r2","r3") if q=="q2" else ("simple","pi","codex")):

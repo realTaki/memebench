@@ -1,6 +1,6 @@
 # Luna Medium · Pi and Codex · prospective Q1 extension
 
-[Registered plan](luna-pi-codex-extension-plan.md). **9/17 fresh verified + 3 historical reused controls (12/20 covered)**; Pi ZeroShot full-evidence control and all four masks finished naturally, all 200 answered per arm. Pi ZeroShot panel complete; all four Pi Modeling500 masks verified against the reused historical full. Both Pi panels complete. Remaining eight fresh Codex masks queued. [Reuse-first amendment](luna-pi-codex-reuse-amendment.md) now reuses the three still-unrun main-board full controls for descriptive matched-case comparisons; the original Pi ZeroShot prospective full remains fixed.
+[Registered plan](luna-pi-codex-extension-plan.md). **10/17 fresh verified + 3 historical reused controls (13/20 covered)**; Pi ZeroShot full-evidence control and all four masks finished naturally, all 200 answered per arm. Pi ZeroShot panel complete; all four Pi Modeling500 masks verified against the reused historical full. Both Pi panels complete; first Codex ZeroShot200 mask verified against the historical full. Remaining seven fresh Codex masks queued. [Reuse-first amendment](luna-pi-codex-reuse-amendment.md) now reuses the three still-unrun main-board full controls for descriptive matched-case comparisons; the original Pi ZeroShot prospective full remains fixed.
 
 | Pi ZeroShot200 evidence condition | Followed | P&L | ROI | Successful market/history delivery |
 | --- | ---: | ---: | ---: | ---: |
@@ -205,6 +205,23 @@ Natural terminal 03:12:35 UTC Dec31; native score and independent exact V2 repla
 **Actual basic metadata projection:** full positive designated lifecycle in all 500 current signals vs masked no lifecycle keys in all 500. Retained signal fields match exactly after deleting only designated lifecycle keys. Full 302 actual market summaries contain lifecycle keys, masked one returned summary zero lifecycle keys; other designated basic tools/launch-history/chart paths were not requested, not empirically exercised. Raw history remains accessible, 9→3 cases (3 both,6 full-only). Broad market/history delivery 302→3 cases (3 both,299 full-only,198 neither). Delivery is not consumption or absence of indirect cues; historical full earlier executable/provider policy.
 
 1,025 actual Luna completed provider responses, 75,910,087 input (75,765,865 cached), 19,689 output; 99.81001% cached fraction of metered input, no incomplete/missing; native compaction counters not exposed, no quota/cost inference. Frozen [0f61b61](https://github.com/realTaki/memebench/tree/0f61b6188a0869a11f52a3ee30dfb2074d5a8004); terminal `9b3cefa81906da148bc8d8c227853375b4bf5039b9fc0fa2812d742ddc8e356e`, batch `f8e649fba415b61d62b682366ea87ada57901073909f02a527fbc01be19d23ef`, ledger `e1cf698d24754187142e5708461ded7625c7ead3461a6c5bb2f8374fb348023f`, actual delivery `1e7d56c35cc714f0811e7ddc48ec501a6b50232922e2050cccdb940ea397e533`. All 23 actual artifact hashes verified; Pi ZeroShot and Modeling panels complete; Codex masks remain.
+
+
+
+## Codex ZeroShot200 · no name/symbol (first Codex contrast)
+
+Natural terminal 06:23:38 UTC Dec31; 200/200 actual selected native trials same source roster and official scorer plus independent V1 replay agree. Native Agent phase only mean 40.940 s/task; coordinator elapsed 3h00m34s including setup/verifier. Zero timeout, no-answer, provider block, errored/retried trial. One physical MCP and one Agent at a time. Historical full reused by owner direction: 83 original + 117 recovered selected cases, same source/order/native args/medium/prompt/timeout; earlier executable and provider policy, historical peer-loaded, not equivalent timing or contemporaneous causal control.
+
+| Condition | Followed | P&L | ROI | Successful market/history delivery |
+| --- | ---: | ---: | ---: | ---: |
+| Historical full reused | 85/200 (42.5%) | +$15.91 | 8.36% | 200/200 |
+| No name/symbol | 79/200 (39.5%) | +$32.95 | 23.94% | 200/200 |
+
+29 follow→skip, 23 skip→follow, both follow56, both skip92: **52 changed (26%)**, agreement74%, κ .46309, marginal −3pp, +$17.04 net P&L difference; 23 offsetting turnover pairs. A single matched-case contrast, not a causal or repeatability estimate.
+
+**Observed direct identity projection:** selected historical 83+117 and mask200 actual native case sessions parsed; full positive name/symbol initial200→mask both-null200 (all repeated issued observations checked, full368/mask422), other initial values identical all200. Token_metadata delivered in 60→176 cases, positive name/symbol keys60→0, mask direct null all176. Other raw data and indirect identity clues remain. Successful broad market/history delivery200 both; raw history61→63 (17 both,44 full-only,46 mask-only,93 neither), token history30→35 (5 both), wallet history44→44 (10 both), closed projects195→193 (188 both); positive reply deliveries122→101. Recoverable tool-result errors in selected traces7→15, not provider/trial failures or missing scored cases. Delivery ≠ consumption.
+
+422 requested and completed native Codex SDK turns, requested Luna Medium; SDK wire returned model not exposed, subscription OAuth, no web search observed. 47,782,397 metered input (39,563,515 cached), 368,562 output, cache fraction82.79935% of metered input; 0 SDK failed/interrupted/missing. Not HTTP count/quota/cost. Source [be2abee](https://github.com/realTaki/memebench/tree/be2abee43fdeb4eb071f5b794fb18eaa5ab3a99d), terminal `9c771f0aa5f59986eb70bd2ebd33174080d5285757f9998231010b912cfafc8c`, batch `d90f306af4936aab1295dfc49f2f7c1ef525aea02280a799be0d07052689bd00`, ledger `e4a68292ccb8a387e90dfcf7549928bcc776276a09e12d61355e4694234be9d4`, exposure `612da247f8a4f00b84eff453c61cb88c2d5a76c1153c2a40c221815990ac3386`, 1000 selected artifact manifest `12565de37f9c56eac1ea57c4ef4500f7cba4521c7747283461f477516f9e465a`; 13 top-level actual artifacts verified. No duplicate historical full.
 
 
 ## Reused controls (owner-directed amendment)
