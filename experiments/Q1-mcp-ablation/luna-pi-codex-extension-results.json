@@ -178,6 +178,532 @@
     }
   },
   "runs": {
+    "pi-modeling-no-basic-metadata": {
+      "actual_live_admission_receipt_sha256": "29e6aaad965a729e5c80d5ca917af4326fe3b2d3f884a8a9403dee60a625db38",
+      "actual_native_status": "COMPLETE exit=0 END0; prior sole native service inactive and Docker empty before next qualification",
+      "actual_source_evidence": {
+        "full_market_summary_lifecycle_key_cases": 302,
+        "full_signal_lifecycle_positive_cases": 500,
+        "historical_full_follow_count_per100": [
+          45,
+          38,
+          11,
+          0,
+          0
+        ],
+        "mask_follow_count_per100": [
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        "mask_market_summary_lifecycle_key_cases": 0,
+        "mask_signal_lifecycle_key_cases": 0,
+        "mask_tool_errors_fit": {
+          "fit/history_query": 1,
+          "live/submit_follow": 1
+        },
+        "native_boolean_submissions_exact": 500,
+        "native_provider_completed_only": 1025,
+        "rejected_live_submit_calls": 1,
+        "same_retained_current_signal_values_after_lifecycle_mask_cases": 500,
+        "source_condition_note": "Actual retained native fit/live requests and structured tool deliveries matched to current_signal and genuine Boolean submit, with full source chronology independently verified. Current-signal retained values exactly match full after removing designated lifecycle keys for all 500, full positive lifecycle all 500 and mask none. Actual 1 masked market summary has no designated lifecycle keys; full 302 contain them. Raw trading remains, no other basic-tool/chart/launch-history channels exercised. A rejected submit (generic unavailable/not permitted) was not accepted, eventual 500 exact native Boolean submissions verified; one unrelated fit history-query error. Historical comparator and stochastic path differ; indirect clues remain; not causal or consumption."
+      },
+      "admission_sha256": "0c7dc98abf5ba47b8514504ee6065c7f969b4d08072b4cb4bed4209ed75c799f",
+      "agent_image_id": "sha256:318befab28fa49e5f847ec9080a7e50e718460d6adaff03633fc5596c1c01734",
+      "agent_source_sha256": "636508cc2dc70155aa788f05dc5cc7e47fdbd804bd4ba240adcdd57da69c1742",
+      "all_follow_reference": {
+        "followed_cases": 500,
+        "gross_buy_usd": 1054.7161855088777,
+        "realized_pnl_usd": 67.33285591864579,
+        "return_pct": 6.383978632712377,
+        "scored_cases": 500
+      },
+      "artifact_hashes": {
+        "batch-plan.json": "5607fc9b33b330850c40b8d0c352679e4456f17e4fba759d0c52a85cf8231692",
+        "batch-result.json": "f8e649fba415b61d62b682366ea87ada57901073909f02a527fbc01be19d23ef",
+        "config.json": "23024cb41690479abcda483fe7dc983daf61ccd0736d19d74e6b37a7260d202b",
+        "harbor__micvBwW/agent/inference.json": "e47e325d0bbeea33f7e02775df34f3737da1e3396445866c29d933b333edfe89",
+        "harbor__micvBwW/agent/task-instruction.json": "79a756fe6112a7900cab611e1ba33f51a9019f9726cbe52cc9ea9980150d2f2a",
+        "harbor__micvBwW/artifacts/evidence/provider.jsonl": "3166e6efa0e67eb9d7a74f44e367c87a9b1ed9c637034b3f5b3a20509385c969",
+        "harbor__micvBwW/artifacts/evidence/result.json": "e0dd2766ae22192f896a994b402164e83af6f0ad9bdcfcf8a23bc1062ad44616",
+        "harbor__micvBwW/result.json": "4b0e6bc9daadd1f11b303a01fdb6b048fa622e2839d6dcb9714c1f8a1d082a5c",
+        "native-job-input.json": "da73a616e37367be1c73b1bf4362298c3f0facc0f686572588375f51f89c4098",
+        "private/agent-telemetry/native-tools.jsonl": "62b4ec3e6f11dd9efb6c5dfaa9ba0580c0b7cfb940b4ac22d2f719403725eb7d",
+        "private/agent-telemetry/provider.jsonl": "3166e6efa0e67eb9d7a74f44e367c87a9b1ed9c637034b3f5b3a20509385c969",
+        "private/mcp-evidence/accepted-times.jsonl": "7457794815ec1ba3d20fdde8557d906ffb60931cc3f343ad01cc2cb00dd563cf",
+        "private/mcp-evidence/egress.json": "819e09545d07aef933caba1b66fbcafd2009ef5c566a254e8db5b2f31a91d740",
+        "private/mcp-evidence/lane-config.json": "c8267d7f5de8c5c681f2bf4a73176da00fa749a271dc52b23848638b72a24e15",
+        "private/mcp-evidence/ledger/decisions.jsonl": "e1cf698d24754187142e5708461ded7625c7ead3461a6c5bb2f8374fb348023f",
+        "private/mcp-evidence/result.json": "e0dd2766ae22192f896a994b402164e83af6f0ad9bdcfcf8a23bc1062ad44616",
+        "private/mcp-evidence/roster-admission.json": "0c7dc98abf5ba47b8514504ee6065c7f969b4d08072b4cb4bed4209ed75c799f",
+        "private/retention.json": "e5ad85daec39a690e0d8153d903101a9ee6e43c0202355219764b4af6e4f8dd4",
+        "private/roster/roster.json": "b50c12214926af1dd96eb139a364975fe931be944bc8abbf60d13207c1f6c6c5",
+        "private/session.jsonl": "915cfbd06dd888c639937123873ca3bc9f1f6e823b486037cd7436b29c4793df",
+        "provider-summary.json": "5be1a6583eedd0e60c6b9419ae7553271997ee44f72c38e4d54079297bfe274b",
+        "resources.json": "18c2cef7a284fba2f8a7862fddc3b8fae1a6cabbfce58f7451f71b6be915ce40",
+        "result.json": "1f04533a5d28bfbc331355561d498bad1ae43e06d615a97a8f8ef5fb8985397d"
+      },
+      "cohort_sha256": "838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5",
+      "compaction": {
+        "attempts": 1,
+        "native_event_counts": {
+          "compaction_completed": {
+            "attempts_reported": 0,
+            "observed_count": null
+          },
+          "compaction_start": {
+            "attempts_reported": 0,
+            "observed_count": null
+          }
+        }
+      },
+      "coordinator_finish": "2026-12-31T03:12:35Z",
+      "coordinator_start": "2026-12-31T02:36:09Z",
+      "coordinator_status_sha256": "22d3bb95d897ced276536ab41f9b7be43c0c48cb90e376fe90fe4fc0604092d8",
+      "delivery_exposure": {
+        "case_counts": {
+          "accepted_cases": 500,
+          "current_signal_cases": 500,
+          "history_query_delivered_cases": 3,
+          "market_history_delivered_cases": 3,
+          "raw_history_delivered_cases": 3,
+          "token_market_summary_delivered_cases": 1
+        },
+        "chronology_verified": 500,
+        "comment_artifact_columns": [],
+        "denominator": 500,
+        "direct_comment_delivered_events": 0,
+        "direct_comment_requests_by_phase": {
+          "fit": 0,
+          "live": 0
+        },
+        "direct_comment_withheld_by_phase": {
+          "fit": 0,
+          "live": 0
+        },
+        "event_counts": {
+          "accepted_events": 500,
+          "sealed_fit": 1,
+          "signal_deliveries": 500
+        },
+        "follow_count_per_consecutive_100": [
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        "history_query_delivered_artifacts_by_table": {
+          "fit": {
+            "trading": 1
+          },
+          "live": {
+            "trading": 4
+          }
+        },
+        "market_history_delivered_cases": 3,
+        "market_summary_observed_keys": [
+          "ath_price_sol",
+          "ath_price_usd",
+          "atl_price_sol",
+          "atl_price_usd",
+          "buy_count",
+          "buy_sell_volume_ratio",
+          "buy_volume_share_15m",
+          "buy_volume_share_1m",
+          "buy_volume_share_5m",
+          "buy_volume_sol",
+          "buy_volume_usd",
+          "creator_active_last_5m",
+          "creator_bought_tokens",
+          "creator_buy_count",
+          "creator_net_sol",
+          "creator_sell_count",
+          "creator_sold_share_of_bought",
+          "creator_sold_tokens",
+          "drawdown_from_ath_pct",
+          "first_price_sol",
+          "first_price_usd",
+          "latest_price_sol",
+          "latest_price_usd",
+          "net_buy_volume_sol",
+          "return_from_first_price_multiple",
+          "seconds_since_last_swap",
+          "sell_count",
+          "sell_volume_sol",
+          "sell_volume_usd",
+          "swaps_15m",
+          "swaps_1m",
+          "swaps_5m",
+          "token_address",
+          "top10_buyer_volume_share",
+          "top1_buyer_volume_share",
+          "top5_buyer_volume_share",
+          "total_swap_count",
+          "total_volume_sol",
+          "total_volume_usd",
+          "unique_buyers",
+          "unique_sellers",
+          "unique_traders",
+          "volume_sol_15m",
+          "volume_sol_1m",
+          "volume_sol_5m"
+        ],
+        "native_boolean_submit_ledger_exact": 500,
+        "native_completed_response_count": 1025,
+        "raw_history_delivered_cases": 3,
+        "scope": "Actual retained native fit/live requests and structured tool deliveries matched to current_signal and genuine Boolean submit, with full source chronology independently verified. Current-signal retained values exactly match full after removing designated lifecycle keys for all 500, full positive lifecycle all 500 and mask none. Actual 1 masked market summary has no designated lifecycle keys; full 302 contain them. Raw trading remains, no other basic-tool/chart/launch-history channels exercised. A rejected submit (generic unavailable/not permitted) was not accepted, eventual 500 exact native Boolean submissions verified; one unrelated fit history-query error. Historical comparator and stochastic path differ; indirect clues remain; not causal or consumption.",
+        "session_sha256": "915cfbd06dd888c639937123873ca3bc9f1f6e823b486037cd7436b29c4793df",
+        "signal_observed_keys": [
+          "description",
+          "first_trade",
+          "name",
+          "ordinal",
+          "signal_block",
+          "signal_time",
+          "symbol",
+          "telegram",
+          "token_address",
+          "twitter",
+          "wallet_address",
+          "website"
+        ],
+        "signal_values_sha256": "54756d1ad7a1d071e22691aa15fe415322168f7c98ce0fbcf7130df24cb01e57",
+        "successful_market_history_result_events_by_phase": {
+          "fit/history_query": 1,
+          "live/history_query": 4,
+          "live/token_market_summary": 1
+        },
+        "tool_error_events_by_phase": {
+          "fit/history_query": 1,
+          "live/submit_follow": 1
+        }
+      },
+      "evidence_projection_sha256": "b46cc649edc8e5d21759d9ed5b026533d7d751c0a443152a16cecd1ac634d0c9",
+      "fit_deadline_steered": false,
+      "fit_transition": "sealed",
+      "frozen_source": "0f61b6188a0869a11f52a3ee30dfb2074d5a8004",
+      "full_control_identity_and_history_exposure": {
+        "case_counts": {
+          "accepted_cases": 500,
+          "current_signal_cases": 500,
+          "history_query_delivered_cases": 9,
+          "market_history_delivered_cases": 302,
+          "market_summary_lifecycle_key_cases": 302,
+          "raw_history_delivered_cases": 9,
+          "signal_lifecycle_key_cases": 500,
+          "signal_lifecycle_nonnull_cases": 500,
+          "token_market_summary_delivered_cases": 302
+        },
+        "chronology_verified": 500,
+        "comment_artifact_columns": [],
+        "denominator": 500,
+        "direct_comment_delivered_events": 0,
+        "direct_comment_requests_by_phase": {
+          "fit": 0,
+          "live": 0
+        },
+        "direct_comment_withheld_by_phase": {
+          "fit": 0,
+          "live": 0
+        },
+        "event_counts": {
+          "accepted_events": 500,
+          "sealed_fit": 1,
+          "signal_deliveries": 500
+        },
+        "follow_count_per_consecutive_100": [
+          45,
+          38,
+          11,
+          0,
+          0
+        ],
+        "history_query_delivered_artifacts_by_table": {
+          "fit": {
+            "trading": 1
+          },
+          "live": {
+            "trading": 9
+          }
+        },
+        "market_history_delivered_cases": 302,
+        "market_summary_observed_keys": [
+          "ath_price_sol",
+          "ath_price_usd",
+          "atl_price_sol",
+          "atl_price_usd",
+          "blocks_since_launch",
+          "buy_count",
+          "buy_sell_volume_ratio",
+          "buy_volume_share_15m",
+          "buy_volume_share_1m",
+          "buy_volume_share_5m",
+          "buy_volume_sol",
+          "buy_volume_usd",
+          "creator_active_last_5m",
+          "creator_bought_tokens",
+          "creator_buy_count",
+          "creator_net_sol",
+          "creator_sell_count",
+          "creator_sold_share_of_bought",
+          "creator_sold_tokens",
+          "drawdown_from_ath_pct",
+          "first_price_sol",
+          "first_price_usd",
+          "graduated",
+          "latest_price_sol",
+          "latest_price_usd",
+          "launch_block_id",
+          "launch_timestamp",
+          "net_buy_volume_sol",
+          "return_from_first_price_multiple",
+          "seconds_since_last_swap",
+          "seconds_since_launch",
+          "sell_count",
+          "sell_volume_sol",
+          "sell_volume_usd",
+          "swaps_15m",
+          "swaps_1m",
+          "swaps_5m",
+          "token_address",
+          "top10_buyer_volume_share",
+          "top1_buyer_volume_share",
+          "top5_buyer_volume_share",
+          "total_swap_count",
+          "total_volume_sol",
+          "total_volume_usd",
+          "unique_buyers",
+          "unique_sellers",
+          "unique_traders",
+          "volume_sol_15m",
+          "volume_sol_1m",
+          "volume_sol_5m"
+        ],
+        "native_boolean_submit_ledger_exact": 500,
+        "native_completed_response_count": 1325,
+        "raw_history_delivered_cases": 9,
+        "session_sha256": "f23e14e6a622257fe92e4d366af716a9031dba94b329149e5f11ba8936d0d630",
+        "signal_observed_keys": [
+          "creator_address",
+          "description",
+          "first_trade",
+          "launch_block_id",
+          "launch_timestamp",
+          "launch_tx_id",
+          "name",
+          "ordinal",
+          "pumpfun_pool_address",
+          "signal_block",
+          "signal_time",
+          "symbol",
+          "telegram",
+          "token_address",
+          "twitter",
+          "uri",
+          "wallet_address",
+          "website"
+        ],
+        "signal_values_sha256": "a25ffd1459c8c48412a2e0ffbe2ece7af47a812a5cb215d2027472288a94fb0a",
+        "successful_market_history_result_events_by_phase": {
+          "fit/history_query": 1,
+          "live/history_query": 9,
+          "live/token_market_summary": 302
+        },
+        "tool_error_events_by_phase": {}
+      },
+      "independent_core_receipt_sha256": "8be3c270d127771185339fe6ea8246c6e42051a42a4416361860497637d5d93d",
+      "independent_exposure_receipt_sha256": "1e7d56c35cc714f0811e7ddc48ec501a6b50232922e2050cccdb940ea397e533",
+      "independent_terminal_receipt_sha256": "9b3cefa81906da148bc8d8c227853375b4bf5039b9fc0fa2812d742ddc8e356e",
+      "instruction_sha256": "267b6ba7667fe6e4fbcba33d0fca3e0c63c7afd3033683e027bacdfc1672f4f8",
+      "job": "copy_trading_modeling-4f1939e54852",
+      "matched_full_control": {
+        "actual_plan_delta_keys": [
+          "agent_image_id",
+          "agent_image_ref",
+          "agent_source_commit",
+          "agent_source_sha256",
+          "artifact_hashes",
+          "commit",
+          "evidence_projection",
+          "mcp_source_commit",
+          "provider_block_policy",
+          "roster_sha256",
+          "server_roster_admission_sha256"
+        ],
+        "current_provider_block_policy": "explicit-provider-block-v1-stop-persistent",
+        "generated_artifact_delta_keys": [
+          "task.toml"
+        ],
+        "historical_provider_block_policy": "historical strict pre-v1; no selected timeout/no-answer",
+        "historical_source_commit": "b81554e2e433a6d83435dae575f7fa80f93701d3",
+        "job": "copy_trading_modeling-f82b6738f120",
+        "metrics": {
+          "followed_cases": 94,
+          "gross_buy_usd": 193.4438882498102,
+          "realized_pnl_usd": 13.648114859011153,
+          "return_pct": 7.055335261554609,
+          "scored_cases": 500
+        },
+        "paired": {
+          "agreement_count": 405,
+          "agreement_pct": 81.0,
+          "balanced_turnover_pairs_min": 1,
+          "both_follow": 0,
+          "both_skip": 405,
+          "cases": 500,
+          "chance_agreement_pct": 81.07520000000001,
+          "changed_decisions": 95,
+          "cohens_kappa": -0.003973621914102587,
+          "follow_to_skip": 94,
+          "marginal_follow_change_pp": -18.6,
+          "net_pnl_change_usd": -13.043439261427755,
+          "scope": "Descriptive matched source cases, historical main-board full reused with differing source/fault policy, not a contemporaneous identical-condition or causal result.",
+          "skip_to_follow": 1,
+          "symmetric_balanced_conditional_concordance": 0.45229004807644846
+        },
+        "source_report": "benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-luna-pi-seed42-500.json",
+        "source_report_sha256": "adad6d744f756fea378af1d4f6fc786bc0c98f2e025663392d648b1b4fdd247f",
+        "source_scope": "Main-board historical control independently source-replayed exactly. Reused by owner direction; same source case/task/prompt/model/harness/evidence, not identical newest executable/fault-handling policy. Descriptive matched comparison, not causal or timing equivalence."
+      },
+      "metrics": {
+        "followed_cases": 1,
+        "gross_buy_usd": 4.0,
+        "realized_pnl_usd": 0.6046755975833985,
+        "return_pct": 15.116889939584963,
+        "scored_cases": 500
+      },
+      "native_agent_phase_seconds": 2158.115281,
+      "native_finish": "2026-12-31T03:12:34.036356",
+      "native_start": "2026-12-31T02:36:21.134383",
+      "paired_live_delivery": {
+        "comment_requested_cases": {
+          "both": 0,
+          "full": 0,
+          "full_only": 0,
+          "mask": 0,
+          "mask_only": 0,
+          "neither": 500
+        },
+        "history_query_delivered_cases": {
+          "both": 3,
+          "full": 9,
+          "full_only": 6,
+          "mask": 3,
+          "mask_only": 0,
+          "neither": 491
+        },
+        "market_history_delivered_cases": {
+          "both": 3,
+          "full": 302,
+          "full_only": 299,
+          "mask": 3,
+          "mask_only": 0,
+          "neither": 198
+        },
+        "raw_history_delivered_cases": {
+          "both": 3,
+          "full": 9,
+          "full_only": 6,
+          "mask": 3,
+          "mask_only": 0,
+          "neither": 491
+        },
+        "token_market_summary_delivered_cases": {
+          "both": 1,
+          "full": 302,
+          "full_only": 301,
+          "mask": 1,
+          "mask_only": 0,
+          "neither": 198
+        }
+      },
+      "progressive_history": {
+        "accepted_times_sha256": "7457794815ec1ba3d20fdde8557d906ffb60931cc3f343ad01cc2cb00dd563cf",
+        "final_history_before_block": 340458603,
+        "final_history_cutoff": "2025-05-16T19:19:55+00:00",
+        "history_pagination_policy": "asof-time-ordered-keyset-v1",
+        "history_policy": "progressive-asof-current-signal-v1",
+        "ledger_sha256": "e1cf698d24754187142e5708461ded7625c7ead3461a6c5bb2f8374fb348023f",
+        "verified_signal_boundaries": 500
+      },
+      "projection": "no-basic-metadata",
+      "provider_blocked": {
+        "count": 0,
+        "policy": "explicit-provider-block-v1-stop-persistent",
+        "scope": "No provider stop occurred; complete 500 accepted."
+      },
+      "provider_usage": {
+        "cache_hit_responses": 1024,
+        "cache_metered_input_tokens": 75910087,
+        "cache_metered_responses": 1025,
+        "cache_missing_responses": 0,
+        "cache_request_hit_rate": 0.9990243902439024,
+        "cache_token_hit_rate": 0.998100094391935,
+        "cached_input_tokens": 75765865,
+        "http_requests": 0,
+        "incomplete_responses": 0,
+        "input_tokens_reported": 75910087,
+        "missing_terminal_responses": 0,
+        "models": [
+          "gpt-6-luna"
+        ],
+        "output_tokens_reported": 19689,
+        "terminal_responses": 1025
+      },
+      "qualification_delta_keys": [
+        "artifact_hashes"
+      ],
+      "qualification_generated_artifact_delta_keys": [
+        "environment/docker-compose.yaml"
+      ],
+      "qualification_sha256": "7909ac97b8346ac125b34ed4177c796b1a093c1323387b18aae0f22d78574035",
+      "registration_sha256": "d2e7fdba5fd4321fcd7d25acb859cba8a408f54b9779dcddcd90bdfcfb821617",
+      "requested_model": "gpt-6-luna",
+      "returned_model": "gpt-6-luna",
+      "reuse_amendment_sha256": "ae514a7905f4e6eb29cbb4842dc7f23102caf4a9550556ec3bb4df9d8e2b8f4f",
+      "schema": "q1-luna-pi-codex-solo-modeling-independent-terminal-v1",
+      "slot": "pi-modeling-no-basic-metadata",
+      "solo_resource_condition": {
+        "agent_CPU": 1.0,
+        "agent_memory_bytes": 6442450944,
+        "host": {
+          "architecture": "aarch64",
+          "available_logical_cpus": 4,
+          "concurrent_agent_ceiling": 2,
+          "cpu_model": "Neoverse-N1",
+          "mcp_cpu_ceiling_shared": true,
+          "parallel_trials": 1,
+          "shared_mcp": true,
+          "swap_total_bytes": 0
+        },
+        "mcp_CPU": 2.0,
+        "mcp_memory_bytes": 8589934592,
+        "resource_limits_verified": true,
+        "trials": 1
+      },
+      "source_configuration": {
+        "path": "benchmarks/copy_trading_modeling/pi-agent-session+GPT-6-Luna-Medium/config.json",
+        "sha256": "ddab937955eb5f085c3f19db63457bdfbe7a3ed2254974750565394a18963bbd"
+      },
+      "status": "native_complete_independently_verified",
+      "status_counts": {
+        "answered": 500,
+        "no_answer": 0,
+        "timeout": 0
+      },
+      "time": {
+        "fit_plus_live_seconds": 2151.425537393,
+        "fit_seconds": 18.268594223,
+        "live_seconds": 2133.15694317,
+        "scored_cases": 500,
+        "time_per_task_seconds": 4.302851074786,
+        "time_scope": "Actual evaluator fit start through live final submission; excludes setup/verifier."
+      },
+      "verified_utc": "2026-12-31T03:21:56.579309+00:00"
+    },
     "pi-modeling-no-comments": {
       "actual_live_admission_receipt_sha256": "4d908df02e283b29ce3e66e1a70815b4b37fe3ce473846994e076d68e7be5df9",
       "actual_native_status": "COMPLETE exit=0 END0; prior sole native service inactive and Docker empty before next qualification",
@@ -4281,6 +4807,6 @@
   },
   "schema": "memebench-q1-luna-pi-codex-extension-results-v1",
   "scope": "Fresh solo native Luna Medium Q1 extension. Each harness/mode fixed task roster, prompt, model, provider policy; exact full control and four separately qualified masks. One run per condition; descriptive only. Prior Simple controls and older core results not substituted. No raw per-case data, queries or transcripts exported.",
-  "verified_completed_slots": 8,
-  "verified_covered_slots": 11
+  "verified_completed_slots": 9,
+  "verified_covered_slots": 12
 }
