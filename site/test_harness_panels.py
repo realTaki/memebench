@@ -240,6 +240,17 @@ class HarnessPanels(unittest.TestCase):
         self.assertEqual(r["matched_full_control"]["source_report_sha256"],d["reused_controls"]["codex-zeroshot-full"]["source_report_sha256"])
         self.assertIsNone(r["returned_model"])
 
+    def test_codex_zeroshot_comments_exposure_and_paired_decisions(self):
+        r=read("experiments/Q1-mcp-ablation/luna-pi-codex-extension-results.json")["runs"]["codex-zeroshot-no-comments"]
+        self.assertEqual(r["metrics"]["followed_cases"],82)
+        self.assertEqual(r["same_initial_retained_values_cases"],200)
+        self.assertEqual(r["delivery_exposure"]["case_counts"].get("positive_reply_data_cases",0),0)
+        self.assertEqual(r["full_control_reply_exposure"]["case_counts"]["positive_reply_data_cases"],122)
+        self.assertEqual(r["delivery_exposure"]["case_counts"]["direct_comment_unavailable_cases"],160)
+        p=r["matched_full_control"]["paired"]
+        self.assertEqual((p["both_follow"],p["both_skip"],p["follow_to_skip"],p["skip_to_follow"]),(61,94,24,21))
+        self.assertEqual(r["provider_usage"]["native_turns_requested"],r["provider_usage"]["native_turns_completed"])
+
     def test_primary_content_before_interpretation(self):
         for q in ("q1","q2","q3","q4"):
             for panel in (("r1","r2","r3") if q=="q2" else ("simple","pi","codex")):

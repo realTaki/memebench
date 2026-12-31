@@ -1,6 +1,6 @@
 # Luna Medium · Pi and Codex · prospective Q1 extension
 
-[Registered plan](luna-pi-codex-extension-plan.md). **10/17 fresh verified + 3 historical reused controls (13/20 covered)**; Pi ZeroShot full-evidence control and all four masks finished naturally, all 200 answered per arm. Pi ZeroShot panel complete; all four Pi Modeling500 masks verified against the reused historical full. Both Pi panels complete; first Codex ZeroShot200 mask verified against the historical full. Remaining seven fresh Codex masks queued. [Reuse-first amendment](luna-pi-codex-reuse-amendment.md) now reuses the three still-unrun main-board full controls for descriptive matched-case comparisons; the original Pi ZeroShot prospective full remains fixed.
+[Registered plan](luna-pi-codex-extension-plan.md). **11/17 fresh verified + 3 historical reused controls (14/20 covered)**; Pi ZeroShot full-evidence control and all four masks finished naturally, all 200 answered per arm. Pi ZeroShot panel complete; all four Pi Modeling500 masks verified against the reused historical full. Both Pi panels complete; two Codex ZeroShot200 masks verified against the historical full. Six fresh Codex masks remain. [Reuse-first amendment](luna-pi-codex-reuse-amendment.md) now reuses the three still-unrun main-board full controls for descriptive matched-case comparisons; the original Pi ZeroShot prospective full remains fixed.
 
 | Pi ZeroShot200 evidence condition | Followed | P&L | ROI | Successful market/history delivery |
 | --- | ---: | ---: | ---: | ---: |
@@ -223,6 +223,14 @@ Natural terminal 06:23:38 UTC Dec31; 200/200 actual selected native trials same 
 
 422 requested and completed native Codex SDK turns, requested Luna Medium; SDK wire returned model not exposed, subscription OAuth, no web search observed. 47,782,397 metered input (39,563,515 cached), 368,562 output, cache fraction82.79935% of metered input; 0 SDK failed/interrupted/missing. Not HTTP count/quota/cost. Source [be2abee](https://github.com/realTaki/memebench/tree/be2abee43fdeb4eb071f5b794fb18eaa5ab3a99d), terminal `9c771f0aa5f59986eb70bd2ebd33174080d5285757f9998231010b912cfafc8c`, batch `d90f306af4936aab1295dfc49f2f7c1ef525aea02280a799be0d07052689bd00`, ledger `e4a68292ccb8a387e90dfcf7549928bcc776276a09e12d61355e4694234be9d4`, exposure `612da247f8a4f00b84eff453c61cb88c2d5a76c1153c2a40c221815990ac3386`, 1000 selected artifact manifest `12565de37f9c56eac1ea57c4ef4500f7cba4521c7747283461f477516f9e465a`; 13 top-level actual artifacts verified. No duplicate historical full.
 
+
+## Codex ZeroShot200 · no reply data
+
+With comments hidden, Codex followed **82/200 (41%)** and realized **+$8.40** on $168.26 (+4.99% ROI). The exact same 200 cases with full evidence had 85 follows and +$15.91. **45 decisions changed**: 24 follow→skip and 21 skip→follow; 61 were followed in both runs and 94 skipped in both. Agreement was 77.5%. These are descriptions of two runs, not a causal comment effect.
+
+Positive reply or comment-bot data was delivered in **122/200** historical full cases and **0/200** masked cases. The masked agent requested these tools 219 times across 161 cases; 218 received the explicit unavailable message and 1 failed input validation before delivering data. Broad market/history responses remained available in 200 full and 200 masked cases. Initial signal values matched in 200/200. The historical full baseline was reconstructed from 83 original plus 117 recovered cases; its fault policy and resource-sharing conditions differ from this solo masked run.
+
+The native job ended normally, with 200 answered, 0 timed out and 0 unanswered; 413 native SDK turns requested and 413 completed. No external search was observed; the SDK does not expose the returned wire model. Scores were independently replayed against the original Parquet rows. [Frozen source](https://github.com/realTaki/memebench/tree/88a2ecc5f67ad1d09e96d7b3daeb65da12d22249); job `copy_trading_zeroshot-26f4396d9eb6`; terminal `7d07b5513c49f298900eb3c34d9519f3863a215cb195a96d13911132b8d5220f`; masked ledger `510864ec7a58867d19173001b5efd7905cdae05801d23be65446861cf3a562b2`; exposure `40be1d0a072c163a83692fc470001aca35fc1b6ff2f9fe8d1a9b0053d91c0c0b`.
 
 ## Reused controls (owner-directed amendment)
 
