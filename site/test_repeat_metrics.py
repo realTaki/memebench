@@ -4,7 +4,7 @@ import statistics
 import unittest
 from pathlib import Path
 
-from repeat_metrics import BLOCK, load_groups, refresh
+from repeat_metrics import BLOCK, load_groups, refresh, refresh_progress
 
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -39,6 +39,30 @@ class RepeatMetrics(unittest.TestCase):
         self.assertEqual([r["role"] for r in codex["runs"]],["core","q4","q4","q4","supplemental","supplemental"])
         pi=next(g for g in self.groups if g["attrs"]["repeat-group"]=="luna-pi-zero")
         self.assertEqual(pi["runs"][-1]["role"],"full-control")
+
+    def test_progress_is_same_full_observed_groups(self):
+        progress=(ROOT/"site/progress/index.html").read_text()
+        self.assertEqual(refresh_progress(progress,self.groups),progress)
+        self.assertEqual(progress.count('class="core-repeat-aggregate"'),9)
+        self.assertEqual(progress.count('class="core-repeat-runs"'),9)
+        self.assertNotIn('id="trim-extremes"',self.page)
+        self.assertNotIn('id="sensitivity-note"',self.page)
+        for g in self.groups:
+            rows=g["runs"]
+            self.assertEqual({r["cases"] for r in rows},{200 if g["attrs"]["task"]=="ZeroShot" else 500})
+        self.assertIn('78.75/200 mean · n=4',progress)
+
+    def test_effective_token_means_exact_complete_meter(self):
+        expected={"luna-simple-zero":8842.61375,"luna-pi-zero":10001.708,
+                  "luna-codex-zero":40270.8725,"luna-simple-modeling":944.903,
+                  "luna-pi-modeling":2266.3235,"luna-codex-modeling":354.193,
+                  "terra-simple-modeling":1534.036,"terra-pi-modeling":1094.879,
+                  "terra-codex-modeling":112.169}
+        for g in self.groups:
+            rows=g["runs"]
+            self.assertTrue(all(r["token-cache-metered"]==r["token-input"] for r in rows))
+            avg=statistics.mean((r["token-input"]-r["token-cached"]+r["token-output"])/r["cases"] for r in rows)
+            self.assertAlmostEqual(avg,expected[g["attrs"]["repeat-group"]],places=7)
 
     def test_representative_values_and_undefined_roi(self):
         simple=next(g for g in self.groups if g["attrs"]["repeat-group"]=="luna-simple-zero")["runs"]

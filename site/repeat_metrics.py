@@ -14,6 +14,7 @@ import json
 import math
 from pathlib import Path
 import re
+import statistics
 
 from derive_repeat_receipt import registry, CORE, Q4, TRIM
 from token_metrics import ARTICLE, REPORT, ATTR, token_data
@@ -174,6 +175,52 @@ def refresh(page,repo):
     result,count=BLOCK.subn(lambda _:markup(groups),page)
     assert count==1
     return result,groups
+
+
+CORE_SECTION = re.compile(r'(?s)<section id="core">.*?</section>')
+CORE_CELL = re.compile(r'(?s)<td data-status="complete">.*?</td>')
+CORE_REPEAT = re.compile(r'(?s)<!-- core-repeat:start -->.*?<!-- core-repeat:end -->')
+
+
+def cash(value):
+    return ("−" if value<0 else "+" if value>0 else "") + f"${abs(value):,.2f}"
+
+
+def mean_count(value):
+    return f"{value:.2f}".rstrip("0").rstrip(".")
+
+
+def refresh_progress(page,groups):
+    """Same verified full-evidence groups as homepage. Only #core changes."""
+    by_source={g["runs"][0]["source"]:g for g in groups}
+    found=set()
+    def section(match):
+        original=CORE_REPEAT.sub("",match.group())
+        def cell(m):
+            text=m.group()
+            src=REPORT.search(text)
+            if not src:return text
+            g=by_source.get(src.group(1)+".json")
+            if not g:return text
+            rows=g["runs"];n=len(rows);cases=rows[0]["cases"]
+            assert all(r["cases"]==cases for r in rows)
+            follow=statistics.mean(r["copied"] for r in rows)
+            pnl=statistics.mean(r["pnl"] for r in rows)
+            label=cash(pnl);count=mean_count(follow)
+            data=attrs({"repeat-n":n,"mean-pnl":pnl,"mean-copied":follow,"cases":cases,
+                        "mean-pnl-label":label,"mean-follows-label":count})
+            roster=[]
+            for r in rows:
+                path="https://github.com/realTaki/memebench/blob/main/"+r["source"]
+                roster.append(f'<li><a href="{html.escape(path,quote=True)}">{html.escape(r["repeat"])}</a> · {r["copied"]}/{cases} · {cash(r["pnl"])}</li>')
+            detail=f'<details class="core-repeat-runs"><summary>{n} observed runs</summary><ul>'+''.join(roster)+'</ul></details>'
+            block=f'<!-- core-repeat:start --><div class="core-repeat-aggregate"{data}><strong>{label}</strong><small>{count}/{cases} mean · n={n}</small>{detail}</div><!-- core-repeat:end -->'
+            found.add(g["attrs"]["repeat-group"])
+            return text.replace('>', '>'+block, 1)
+        return CORE_CELL.sub(cell,original)
+    result,n=CORE_SECTION.subn(section,page)
+    assert n==1 and found=={g["attrs"]["repeat-group"] for g in groups}
+    return result
 
 
 def main():

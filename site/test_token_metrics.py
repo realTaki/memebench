@@ -1,5 +1,5 @@
 import unittest
-from token_metrics import metric_text, selected_usage, token_data
+from token_metrics import metric_text, selected_usage, token_data, effective_metric_text
 
 
 class TokenMetricsTest(unittest.TestCase):
@@ -10,6 +10,12 @@ class TokenMetricsTest(unittest.TestCase):
             'usage_scope': 'native-sdk-turn'}}
         self.assertEqual(token_data(s), (100, 20, 75, 100, 'sdk-turn'))
         self.assertEqual(metric_text(*token_data(s)[:4], 3), '40 (75.00%)')
+
+    def test_effective_tokens_require_complete_meter(self):
+        self.assertEqual(effective_metric_text(100,20,75,100,3),'15')
+        self.assertEqual(effective_metric_text(100,0,100,100,4),'0')
+        for args in ((100,20,None,None,2),(100,20,25,50,2),(100,20,101,100,2),(100,20,0,100,0)):
+            self.assertEqual(effective_metric_text(*args),'N/A')
 
     def test_cache_unknown_does_not_erase_reported_tokens(self):
         s = {'meter_files_present': 1, 'usage': {

@@ -15,36 +15,13 @@
   const repeatEntries = [...section.querySelectorAll("#repeat-runs [data-repeat-group]")];
   const repeatKey = figure.querySelector("#repeat-key");
   const baselineKey = figure.querySelector("#baseline-key");
-  const trimButton = figure.querySelector("#trim-extremes");
-  const sensitivityNote = figure.querySelector("#sensitivity-note");
-  let trimActive = false;
-  // The alternative holds the exclusion set fixed within each task. Never
-  // divide actual run cost/time/reported tokens by the shorter sensitivity denominator.
-  function values(entry) {
-    const raw = entry.dataset;
-    if (!trimActive) return raw;
-    const d = {...raw};
-    for (const name of ["cases", "copied", "invested", "pnl", "roi", "profitable", "loss", "flat"]) {
-      if (raw["trim" + name[0].toUpperCase() + name.slice(1)] !== undefined)
-        d[name] = raw["trim" + name[0].toUpperCase() + name.slice(1)];
-    }
-    return d;
-  }
-  const validTrim = entry => {
-    const d = entry.dataset, n = d.task === "Modeling" ? 500 : 200;
-    return Number(d.cases) === n && Number(d.trimCases) === n - 2 * Math.floor(n * .025)
-      && ["trimCopied", "trimInvested", "trimPnl"].every(k => number(d[k]) !== null)
-      && (number(d.trimRoi) !== null || (Number(d.trimInvested) === 0 && d.trimRoi === ""));
-  };
-  const trimReady = !!(trimButton && sensitivityNote && runs.length && baselineEntries.length === 2
-    && [...runs, ...baselineEntries].every(validTrim));
-  const metric = {copied: "Copies", invested: "Capital", cost: "estimated cost per task (US cents)", time: "Answer time per task (seconds)", tokens: "Reported tokens per task (input + output)", pnl: "P&L", roi: "ROI"};
+  const metric = {copied: "Copies", invested: "Capital", cost: "estimated cost per task (US cents)", time: "Answer time per task (seconds)", tokens: "Uncached input + output tokens per task", pnl: "P&L", roi: "ROI"};
   const captions = {
     copied: "Copies count the buys the agent chose to follow in the selected cohort.",
     invested: "Capital includes the first $1 and every additional buy in the replay.",
     cost: "Cost/task is an API estimate in US cents, not an invoice. The frontier uses base estimates.",
     time: "Seconds per answer: ZeroShot Agent time; Modeling live time only (fit excluded). Setup and verification are excluded.",
-    tokens: "Reported input + output tokens per full scored case, including cached input once. Cache hit = cached / cache-metered input. Modeling includes fit + live; ZeroShot uses selected scored attempts. SDK aggregates and unmetered usage are not full provider metering."
+    tokens: "Tokens/task = (reported input − cached input + output) / full scored cases; only with complete cache-metered input. Cache hit = cached / cache-metered input; repeated groups show the pooled ratio. Not context size, cost or compute. Modeling includes fit + live; ZeroShot uses selected scored attempts. SDK aggregates and unmetered usage are not full provider metering."
   };
   // Bank of Canada, 11 Dec 2026: CAD per CNY / CAD per USD.
   // Freeze the cross-rate so the chart can be reproduced offline.
@@ -146,35 +123,7 @@
       group.setAttribute("aria-expanded", String(entry === selected));
     }
     const card = p.observed ? repeatCard(p) : p.entry.cloneNode(true);
-    if (trimActive && !p.observed) {
-      const d = values(p.entry);
-      const metricValues = {
-        "Realized P&L": ["pnl", number(d.pnl)], "ROI": ["roi", number(d.roi)],
-        "Copies": ["copied", number(d.copied)], "Capital": ["invested", number(d.invested)]
-      };
-      for (const row of card.querySelectorAll("dl > div")) {
-        const key = row.querySelector("dt")?.textContent.trim(), value = row.querySelector("dd");
-        if (!value) continue;
-        if (key === "Profit / loss / flat") {
-          value.textContent = [d.profitable, d.loss, d.flat].join(" / ");
-        } else if (metricValues[key]) {
-          const [kind, v] = metricValues[key];
-          value.textContent = v === null ? "N/A" : kind === "copied"
-            ? v + " (" + (100 * v / Number(d.cases)).toFixed(1).replace(/\.0$/, "") + "%)"
-            : ((kind === "pnl" || kind === "roi") && v > 0 ? "+" : "") + format(kind, v);
-          if (kind === "pnl" || kind === "roi") {
-            row.classList.toggle("positive", v !== null && v > 0);
-            row.classList.toggle("negative", v !== null && v < 0);
-          }
-        }
-      }
-      const note = document.createElement("p");
-      note.className = "time-explainer";
-      note.textContent = "Sensitivity · " + d.cases + "/" + p.entry.dataset.cases +
-        " cases. " + (p.entry.dataset.arm ? "Cost, time and reported tokens retain the full measured run. " : "") +
-        "Linked report contains the official full-cohort result.";
-      card.querySelector("dl")?.after(note);
-    }
+    if (!p.observed && points.includes(p)) addTokenDetails(card,[{label:"Original run",tokens:tokenMetrics(p.entry.dataset)}]);
     if (!p.observed && p.entry.dataset.currency === "CNY" && p.cost !== null) {
       const estimate = document.createElement("div");
       const key = document.createElement("dt"), value = document.createElement("dd");
@@ -222,21 +171,38 @@
     return sign + (metric === "roi" ? magnitude + "%" : "$" + magnitude);
   }
 
-  // All averages use the official scored denominator, even in sensitivity mode.
-  // A missing meter is unknown, never a synthetic zero. Cached tokens are part
-  // of input, not a third token quantity.
+  // Reported uncached input + output, not actual compute or billing. Cache
+  // subtraction requires a complete denominator for this run. A missing or
+  // partial meter is unknown, never zero. Use the full scored denominator.
   function tokenMetrics(raw) {
     const n = number(raw.cases), input = number(raw.tokenInput), output = number(raw.tokenOutput);
     const cached = number(raw.tokenCached), metered = number(raw.tokenCacheMetered);
-    const average = n > 0 && input !== null && output !== null && input >= 0 && output >= 0 &&
+    const total = n > 0 && input !== null && output !== null && input >= 0 && output >= 0 &&
       input + output > 0 ? (input + output) / n : null;
-    const rate = average !== null && cached !== null && metered !== null &&
-      metered > 0 && metered <= input && cached >= 0 && cached <= metered ? 100 * cached / metered : null;
-    return {average, rate};
+    const validCache = total !== null && cached !== null && metered !== null &&
+      metered >= 0 && metered <= input && cached >= 0 && cached <= metered;
+    const average = validCache && metered === input ? (input - cached + output) / n : null;
+    const rate = validCache && metered > 0 ? 100 * cached / metered : null;
+    return {average,total,rate,input,output,cached,metered,n,scope:raw.tokenScope};
   }
 
-  function tokenPoint(value, rate) {
-    return format("tokens", value) + " (" + (rate === null ? "cache unknown" : rate.toFixed(2) + "% cache") + ")";
+  function addTokenDetails(card,rows) {
+    const box=document.createElement("details");box.className="token-breakdown";
+    const summary=document.createElement("summary");summary.textContent="Token usage · reported counts";box.append(summary);
+    const shown=v=>v===null?"N/A":format("tokens",v);
+    for(const {label,tokens:t} of rows){
+      const line=document.createElement("p");
+      line.textContent=label+": "+shown(t.average)+" uncached + output/task · "+shown(t.total)+" total/task"
+        +" · "+(t.rate===null?"cache unknown":t.rate.toFixed(2)+"% cache")
+        +". Input "+shown(t.input)+"; cached "+shown(t.cached)+" of "+shown(t.metered)
+        +" metered input; output "+shown(t.output)+"; "+shown(t.n)+" scored cases · "+(t.scope==="sdk-turn"?"SDK whole-turn":"native terminal")+" reported meter.";
+      box.append(line);
+    }
+    card.append(box);
+  }
+
+  function tokenPoint(value, rate,pooled=false) {
+    return format("tokens", value) + " (" + (rate === null ? "cache unknown" : rate.toFixed(2) + (pooled?"% pooled cache":"% cache")) + ")";
   }
 
   const sum = a => a.reduce((s,v) => s+v,0);
@@ -253,17 +219,17 @@
     const group = repeatEntries.find(e => taskFor(e) === task && e.dataset.model === model && e.dataset.harness === harness);
     if (!group) return null;
     const observed = [...group.querySelectorAll("[data-repeat]")].map(row => {
-      const raw = row.dataset, d = values(row), tokens = tokenMetrics(raw);
-      const hasTrim = !trimActive || number(raw.trimCases) !== null;
-      const a = hasTrim ? x === "tokens" ? tokens.average : number(d[x]) : null;
-      const b = hasTrim ? number(d[y]) : null;
+      const raw = row.dataset, tokens = tokenMetrics(raw);
+      const a = x === "tokens" ? tokens.average : number(raw[x]);
+      const b = number(raw[y]);
       return {raw, tokens, a, b, valid:a !== null && b !== null && a >= 0};
     });
     const valid = observed.filter(r => r.valid);
     if (!valid.length) return {observed, valid, a:null, b:null};
     const cacheRate = valid.every(r => r.tokens.rate !== null)
       ? 100*sum(valid.map(r => number(r.raw.tokenCached)))/sum(valid.map(r => number(r.raw.tokenCacheMetered))) : null;
-    return {observed, valid, a:mean(valid.map(r=>r.a)), b:mean(valid.map(r=>r.b)), cacheRate, x, y,
+    const meanCacheRate=valid.every(r=>r.tokens.rate!==null)?mean(valid.map(r=>r.tokens.rate)):null;
+    return {observed, valid, a:mean(valid.map(r=>r.a)), b:mean(valid.map(r=>r.b)), cacheRate,meanCacheRate, x, y,
       repeatId:group.dataset.repeatGroup};
   }
 
@@ -273,8 +239,8 @@
       const el=document.createElement(tag);el.textContent=text;if(cls)el.className=cls;parent.append(el);return el;
     };
     append(card,"h3",p.name);
-    append(card,"p",p.task+" · Medium · "+countText(p)+" valid paired runs"+(trimActive?" · common-tail sensitivity":""));
-    append(card,"p","Mean: "+(p.x==="tokens"?tokenPoint(p.a,p.cacheRate):meanText(p.x,p.a))+" · "+meanText(p.y,p.b),"repeat-summary");
+    append(card,"p",p.task+" · Medium · "+countText(p)+" valid paired runs");
+    append(card,"p","Mean: "+(p.x==="tokens"?tokenPoint(p.a,p.cacheRate,true):meanText(p.x,p.a))+" · "+meanText(p.y,p.b),"repeat-summary");
     const ul=append(card,"ul","","repeat-details");
     for (const r of p.observed) {
       const li=append(ul,"li","");
@@ -294,8 +260,18 @@
       if(!r.valid)note.push("Excluded on these axes: missing/undefined paired metric");
       if(note.length)append(li,"p",note.join(" · "),"repeat-other");
     }
+    // Summaries use the observed valid values, not a fitted uncertainty interval.
+    for(const kind of ["pnl","roi"]){
+      const values=p.observed.map(r=>number(r.raw[kind]))
+        .filter(v=>v!==null).sort((a,b)=>a-b);
+      if(values.length){const n=values.length,m=(values[Math.floor((n-1)/2)]+values[Math.floor(n/2)])/2;
+        append(card,"p",metric[kind]+" median "+signed(kind,m)+" · range "+signed(kind,values[0])+" to "+signed(kind,values[n-1])+" (n="+n+")","repeat-other");}
+    }
     append(card,"p","Solid center: equal-run mean of valid pairs. Faint spokes end at individual observations; not a fitted trend or confidence interval.");
-    append(card,"p","Same task, ordered cases and full evidence. Source versions and peer exposure can differ; observed resource values are descriptive. Token cache % pools reported cache-metered input. "+(trimActive?"Cost/time/tokens use the original full run.":""),"time-explainer");
+    if(p.cacheRate!==null&&p.meanCacheRate!==null)
+      append(card,"p","Cache hit among valid pairs: pooled "+p.cacheRate.toFixed(2)+"% · equal-run mean "+p.meanCacheRate.toFixed(2)+"%.","repeat-other");
+    addTokenDetails(card,p.observed.map(r=>({label:r.raw.repeat,tokens:r.tokens})));
+    append(card,"p","Same task, ordered cases and full evidence. Source versions and peer exposure can differ; observed resource values are descriptive. Token cache % pools reported cache-metered input.","time-explainer");
     const hist=append(card,"details","","repeat-original");
     append(hist,"summary","Original scorecard (not a separate plotted point)");
     hist.append(p.entry.cloneNode(true));
@@ -383,7 +359,77 @@
   // Fit the currently visible runs, keeping zero only when it is a nearby
   // reference (or in the values' range). A flat or single-point group still
   // gets a readable nonzero domain and integral copy-count ticks.
-  function scale(values, ticks, start, end, metric, draw) {
+  // Log is a continuous symmetric log1p map, so an observed zero is not
+  // discarded and negative P&L/ROI keeps its sign. The transition scale is
+  // fixed per original unit, independent of task, visible range or filters.
+  const logThreshold={copied:1,invested:1,cost:.01,time:1,tokens:1,pnl:1,roi:1};
+  const logValue=(v,t)=>Math.sign(v)*Math.log1p(Math.abs(v)/t)/Math.LN10;
+  const logInverse=(v,t)=>Math.sign(v)*t*Math.expm1(Math.abs(v)*Math.LN10);
+  function logScale(values,ticks,start,end,metric,draw){
+    const threshold=logThreshold[metric],nonnegative=!["pnl","roi"].includes(metric);
+    const min=Math.min(...values),max=Math.max(...values);
+    let low=logValue(min,threshold),high=logValue(max,threshold);
+    const padding=low===high?Math.max(.16,Math.abs(low)*.065,["copied","tokens"].includes(metric)?Math.log10(2):0):.055*(high-low);
+    low-=padding;high+=padding;
+    if(nonnegative&&min>0)low=Math.max(0,low);
+    const position=v=>start+(end-start)*(logValue(v,threshold)-low)/(high-low);
+    const lower=logInverse(low,threshold),upper=logInverse(high,threshold);
+    const candidates=new Map(),integral=metric==="copied"||metric==="tokens";
+    const add=(v,rank=1)=>{
+      v=+(v.toPrecision(12));if(!Number.isFinite(v)||v<lower-1e-10||v>upper+1e-10||
+        nonnegative&&v<0||integral&&!Number.isInteger(v))return;
+      candidates.set(v,Math.min(rank,candidates.get(v)??Infinity));
+    };
+    add(0,0);
+    const cap=Math.max(Math.abs(lower),Math.abs(upper),threshold), exponent=Math.ceil(Math.log10(cap));
+    for(let e=exponent-12;e<=exponent;e++)for(const k of [1,2,5])for(const sign of nonnegative?[1]:[-1,1])
+      add(sign*k*10**e,k===1?1:2);
+    // A narrow, isolated cluster needs ticks inside its actual range, not
+    // several identical decade labels. Add dense, nice raw-unit candidates.
+    const span=upper-lower,target=span/(ticks*2),unit=10**Math.floor(Math.log10(target));
+    const step=Math.max(integral?1:0,([1,2,2.5,5,10].find(k=>k*unit>=target)||10)*unit);
+    const first=Math.ceil(lower/step-1e-10),last=Math.floor(upper/step+1e-10);
+    for(let i=first;i<=last&&i-first<100;i++)add(i*step,3);
+    const chosen=[],gap=Math.abs(end-start)/(ticks+1);
+    const list=[...candidates].map(([v,rank])=>({v,rank,p:position(v)}));
+    const choose=c=>{chosen.push(c);list.splice(list.indexOf(c),1)};
+    const zero=list.find(c=>c.v===0);
+    if(zero)choose(zero);
+    // If real observations cross zero, leave an explicit signed label on
+    // each occupied side. Near-zero minor labels may use the shorter safe
+    // text spacing rather than being swallowed by a whole decade budget.
+    if(!nonnegative&&min<0&&max>=0){
+      const neg=list.filter(c=>c.v<0&&(!zero||Math.abs(c.p-zero.p)>=19))
+        .sort((a,b)=>a.rank-b.rank||a.v-b.v)[0];
+      if(neg)choose(neg);
+    }
+    // Prefer zero and raw powers of ten, then intermediate nice values.
+    // Farthest-space tie breaking prevents the near-zero candidates from
+    // consuming the full tick budget on a large dynamic range.
+    while(list.length&&chosen.length<ticks+1){
+      const viable=list.filter(c=>chosen.every(q=>Math.abs(q.p-c.p)>=gap*.91));
+      if(!viable.length)break;
+      const distance=c=>Math.min(Math.abs(c.p-start),Math.abs(c.p-end),...chosen.map(q=>Math.abs(c.p-q.p)));
+      viable.sort((a,b)=>a.rank-b.rank||distance(b)-distance(a)||a.v-b.v);
+      choose(viable[0]);
+    }
+    if(chosen.length<2){
+      // Exact sample endpoints are valid raw ticks even when the domain is
+      // extremely flat. For a singleton use the rounded inverse-domain ends.
+      for(const v of [min,max])if(!chosen.some(q=>Math.abs(q.p-position(v))<1e-8))chosen.push({v,p:position(v)});
+      if(chosen.length<2){
+        const v=integral?Math.ceil(upper):+(upper.toPrecision(3));
+        if(position(v)<=Math.max(start,end)&&position(v)>=Math.min(start,end)&&v!==min)chosen.push({v,p:position(v)});
+      }
+    }
+    for(const {v,p} of chosen.sort((a,b)=>a.v-b.v)){
+      const digits=v===0?0:Math.max(0,Math.min(9,1-Math.floor(Math.log10(Math.abs(v)))));
+      draw(p,metric==="tokens"?tokenTick(v):format(metric,v,digits),v===0,v);
+    }
+    return position;
+  }
+  function scale(values, ticks, start, end, metric, draw, mode="linear") {
+    if(mode==="log")return logScale(values,ticks,start,end,metric,draw);
     const observedMin = Math.min(...values), observedMax = Math.max(...values);
     const nonnegative = ["copied", "invested", "cost", "time", "tokens"].includes(metric);
     let min = observedMin, max = observedMax;
@@ -422,7 +468,7 @@
     let digits = Math.max(0, -Math.floor(Math.log10(step)));
     if (Math.abs(step * 10 ** digits - Math.round(step * 10 ** digits)) > 1e-8) digits++;
     for (let i = first; i <= last; i++) {
-      draw(position(i * step), metric === "tokens" ? tokenTick(i * step) : format(metric, i * step, digits), i === 0);
+      draw(position(i * step), metric === "tokens" ? tokenTick(i * step) : format(metric, i * step, digits), i === 0, i * step);
     }
     return position;
   }
@@ -480,6 +526,18 @@
 
   function render() {
     const x = axis("x"), y = axis("y");
+    const xScale=figure.querySelector('input[name="x-scale"]:checked')?.value||"linear";
+    const yScale=figure.querySelector('input[name="y-scale"]:checked')?.value||"linear";
+    svg.dataset.xScale=xScale;svg.dataset.yScale=yScale;
+    svg.dataset.xThreshold=logThreshold[x];svg.dataset.yThreshold=logThreshold[y];
+    const scaleNote=figure.querySelector("#scale-note");
+    if(scaleNote){
+      const logAxes=[["X",x,xScale],["Y",y,yScale]].filter(a=>a[2]==="log");
+      scaleNote.hidden=!logAxes.length;
+      const units={copied:"copy",invested:"USD",cost:"US cent",time:"second",tokens:"token",pnl:"USD",roi:"percentage point"};
+      scaleNote.textContent=logAxes.length?"Log uses symmetric log₁₀(1 + |value| ÷ threshold), preserving the sign and zero. Threshold: "+
+        logAxes.map(([axis,key])=>axis+" "+logThreshold[key]+" "+units[key]).join("; ")+". Tick labels are original units; only spacing changes.":"";
+    }
     const omitted = [];
     const unavailableRoi = [];
     const candidates = [];
@@ -490,10 +548,10 @@
     baselineKey.replaceChildren();
     baselineKey.hidden = true;
     svg.replaceChildren();
-    svg.setAttribute("aria-label", metric[y] + " by " + metric[x] + ". Select an agent to see its report.");
+    svg.setAttribute("aria-label", metric[y] + " ("+(yScale==="log"?"symmetric log":"linear")+") by " + metric[x] + " ("+(xScale==="log"?"symmetric log":"linear")+"). Select an agent to see its report.");
     // Main chart only: current 200-case ZeroShot and 500-case Modeling. Historical reports remain in the repository.
     for (const entry of runs) {
-      const raw = entry.dataset, d = values(entry);
+      const raw = entry.dataset, d = raw;
       if (raw.task === "Modeling" && raw.cases !== "500") continue;
       const {task, model, harness} = labels(entry);
       const protocol = d.protocol || "v9";
@@ -517,7 +575,7 @@
       }
       const low = centsPerTask(number(d.low)), high = centsPerTask(number(d.high));
       const range = !rep && x === "cost" && low !== null && high !== null && low >= 0 && low <= a && high >= a && high > low;
-      const xlabel = x === "tokens" ? tokenPoint(a, rep ? rep.cacheRate : tokens.rate) : rep ? meanText(x,a) : format(x, a);
+      const xlabel = x === "tokens" ? tokenPoint(a, rep ? rep.cacheRate : tokens.rate,!!rep) : rep ? meanText(x,a) : format(x, a);
       const summary = xlabel + " · " + signed(y,b) + (rep ? " · "+countText(rep) : "");
       candidates.push({entry, name, task, model, harness, protocol, historical, a, b, cost, low, high, range, summary, xlabel, ...rep});
     }
@@ -525,7 +583,7 @@
       .sort((u, v) => v.b - u.b);
     const visibleBaselines = baselineEntries
       .filter(entry => !excluded.task.has(taskFor(entry)))
-      .map(entry => ({entry, task: taskFor(entry), b: number(values(entry)[y]), cost: null}))
+      .map(entry => ({entry, task: taskFor(entry), b: number(entry.dataset[y]), cost: null}))
       .filter(p => p.b !== null);
     resetFilters.hidden = excluded.model.size === 0 && excluded.harness.size === 0;
     emptySelection.hidden = points.length > 0 || visibleBaselines.length > 0;
@@ -533,15 +591,6 @@
     const status = points.length ? "Showing " + points.length + " of " + candidates.filter(p=>!excluded.task.has(p.task)).length + " plottable model/Harness configurations, " + sum(points.map(p=>p.valid?.length||1)) + " observed run pairs." : visibleBaselines.length ? "Reference only; no qualified scored runs in this selection." : emptySelection.textContent;
     if (filterStatus.textContent !== status) filterStatus.textContent = status;
     const omissionNotes = [];
-    if (trimReady) {
-      const n = excluded.task.has(taskKeys[0]) ? 500 : 200, each = Math.floor(n * .025), retained = n - each * 2;
-      trimButton.setAttribute("aria-pressed", String(trimActive));
-      sensitivityNote.hidden = !trimActive;
-      sensitivityNote.textContent = trimActive
-        ? "Sensitivity only · " + retained + "/" + n + " cases; same " + each +
-          " highest and " + each + " lowest all-follow P&L cases excluded for every arm. Cost, time and tokens retain full-run denominators."
-        : "";
-    }
     if (omitted.length) omissionNotes.push("Missing comparable " + metric[x] + " or " + metric[y] + ": " + omitted.join(", ") + ".");
     if (unavailableRoi.length) omissionNotes.push("ROI N/A (no invested capital): " + unavailableRoi.join(", ") + ". View P&L to compare.");
     const partial = points.filter(p=>p.observed && p.valid.length!==p.observed.length);
@@ -556,8 +605,8 @@
     const fx = figure.querySelector("#fx-note");
     if (fx) fx.hidden = x !== "cost" || !points.some(p => p.entry.dataset.currency === "CNY");
     taskNote.textContent = !excluded.task.has(taskKeys[0])
-      ? (trimActive ? "ZeroShot · seed-42 cohort." : "ZeroShot · 200 seed-42 cases. Current native Harbor results.")
-      : (trimActive ? "Modeling · seed-42 chronological cohort." : "Modeling · current 500 chronological cases; independent cohort, with only verified 500-case scores and their matching all-follow reference.");
+      ? "ZeroShot · 200 seed-42 cases. Current native Harbor results."
+      : "Modeling · current 500 chronological cases; independent cohort, with only verified 500-case scores and their matching all-follow reference.";
     svg.classList.toggle("empty", !points.length && !visibleBaselines.length);
     const currentPoints = points.filter(p => !p.historical);
     figure.querySelector("#frontier-key").hidden = !currentPoints.length;
@@ -567,18 +616,18 @@
     }
 
     const width = svg.clientWidth, height = svg.clientHeight;
-    const left = 43, right = width - 18, top = width < 500 ? 36 : 25, bottom = height - 35;
+    const left = yScale==="log"?50:43, right = width - 18, top = width < 500 ? 36 : 25, bottom = height - 35;
     // Keep actual observed endpoints inside the scale, but only the single
     // representative center per configuration can be ranked or clicked.
     const X = points.length ? scale(points.flatMap(p => p.observed ? p.valid.map(r=>r.a) : p.range ? [p.low,p.high] : [p.a]), width < 500 ? 4 : 6,
-      left, right, x, (px, label) => {
-        shape(svg, "line", {class: "guide", x1: px, x2: px, y1: top, y2: bottom});
+      left, right, x, (px, label, zero, raw) => {
+        shape(svg, "line", {class: "guide", "data-axis":"x", "data-tick-value":raw, x1: px, x2: px, y1: top, y2: bottom});
         shape(svg, "text", {x: px, y: bottom + 24, "text-anchor": "middle"}, label);
-      }) : null;
-    const Y = scale([...points.flatMap(p=>p.observed?p.valid.map(r=>r.b):[p.b]), ...visibleBaselines.map(p => p.b)], 6, bottom, top, y, (py, label, zero) => {
-      shape(svg, "line", {class: zero ? "zero" : "guide", x1: left, x2: right, y1: py, y2: py});
+      },xScale) : null;
+    const Y = scale([...points.flatMap(p=>p.observed?p.valid.map(r=>r.b):[p.b]), ...visibleBaselines.map(p => p.b)], 6, bottom, top, y, (py, label, zero, raw) => {
+      shape(svg, "line", {class: zero ? "zero" : "guide", "data-axis":"y", "data-tick-value":raw, x1: left, x2: right, y1: py, y2: py});
       shape(svg, "text", {x: left - 8, y: py + 4, "text-anchor": "end"}, label);
-    });
+    },yScale);
 
     // A deterministic all-follow reference has no Agent cost or time.
     // Show its true y-coordinate only; it never becomes a ranked scatter point.
@@ -593,9 +642,9 @@
       button.setAttribute("aria-controls", "point-details");
       button.setAttribute("aria-pressed", "false");
       button.setAttribute("aria-expanded", "false");
-      const label = (trimActive ? p.task.replace(/\d+$/, values(p.entry).cases) : p.task) + " all-follow " + (p.b > 0 ? "+" : "") + format(y, p.b);
+      const label = p.task + " all-follow " + (p.b > 0 ? "+" : "") + format(y, p.b);
       button.textContent = label;
-      button.setAttribute("aria-label", label + (trimActive ? ", sensitivity " + values(p.entry).cases + " retained cases" : "") + ", view reference details");
+      button.setAttribute("aria-label", label + ", view reference details");
       button.addEventListener("click", () => {
         if (pinned && selected === p.entry) clearDetails();
         else {
@@ -628,7 +677,7 @@
     for (const p of points) {
       const group = shape(svg, "g", {class: "point", "data-task": p.task, "data-protocol": p.protocol, "data-ink": modelColor(p.model), "data-marker": harnessShape(p.harness), "data-repeat-id":p.repeatId||"", "data-valid-runs":p.valid?.length||1, "data-total-runs":p.observed?.length||1, role: "button", tabindex: "0", "aria-pressed": "false", "aria-expanded": "false", "aria-controls": "point-details",
         "aria-label": p.task + ": " + p.name + ", " + (p.observed?"mean "+countText(p)+", ":"") + metric[x] + " " + p.xlabel + ", " + metric[y] + " " + format(y, p.b) +
-          (trimActive ? ", sensitivity " + values(p.entry).cases + " retained cases" : "") + (frontierSet.has(p) ? ", on the Pareto frontier." : "")});
+          (frontierSet.has(p) ? ", on the Pareto frontier." : "")});
       const px = X(p.a), py = Y(p.b);
       Object.assign(p, {group, px, py});
       if (p.range) shape(group, "line", {class: "interval", x1: X(p.low), x2: X(p.high), y1: py, y2: py});
@@ -698,13 +747,6 @@
   initLegend(taskLegend, [...series.map(p => p.task), ...baselineEntries.map(taskFor)], "task");
   initLegend(modelLegend, series.map(p => p.model), "model");
   initLegend(harnessLegend, series.map(p => p.harness), "harness");
-  if (trimReady) {
-    trimButton.hidden = false;
-    trimButton.addEventListener("click", () => {
-      trimActive = !trimActive;
-      update();
-    });
-  }
   resetFilters.addEventListener("click", () => {
     const disabled = [...modelLegend.querySelectorAll('.legend-toggle[aria-pressed="false"]'), ...harnessLegend.querySelectorAll('.legend-toggle[aria-pressed="false"]')];
     excluded.model.clear(); excluded.harness.clear();
@@ -717,7 +759,7 @@
   closeButton.addEventListener("click", () => clearDetails(true));
   document.addEventListener("pointerdown", event => {
     if (selected && !popover.contains(event.target) &&
-        !event.target.closest(".point, .series-legend, .axis-controls, .baseline-key")) clearDetails();
+        !event.target.closest(".point, .series-legend, .axis-controls, .scale-controls, .baseline-key")) clearDetails();
   });
   document.addEventListener("keydown", event => {
     if (event.key === "Escape" && selected) clearDetails(popover.contains(document.activeElement));

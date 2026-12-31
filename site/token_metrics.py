@@ -54,6 +54,16 @@ def metric_text(i, o, c, m, n):
     return f'{avg:,} ({cache})'
 
 
+def effective_metric_text(i, o, c, m, n):
+    """Only subtract cache for a complete reported input denominator."""
+    if (any(type(v) is not int for v in (i,o,c,m,n))
+            or n <= 0 or i < 0 or o < 0 or i + o <= 0
+            or not 0 <= c <= m == i):
+        return 'N/A'
+    avg = (Decimal(i-c+o) / n).quantize(Decimal('1'), rounding=ROUND_HALF_UP)
+    return f'{avg:,}'
+
+
 def refresh(text, repo):
     seen = set()
     receipts = []
@@ -87,7 +97,8 @@ def refresh(text, repo):
         article = tag + '>' + article.split('>', 1)[1]
         article = TOKEN_METRIC.sub('', article)
         article = TOKEN_NOTE.sub('', article)
-        row = f'            <div class="token-stat"><dt>Reported tokens/task (cache hit)</dt><dd>{metric_text(i,o,c,m,n)}</dd></div>'
+        row = (f'            <div class="token-stat"><dt>Uncached input + output/task</dt><dd>{effective_metric_text(i,o,c,m,n)}</dd></div>\n'
+               f'            <div class="token-stat"><dt>Reported tokens/task (cache hit)</dt><dd>{metric_text(i,o,c,m,n)}</dd></div>')
         assert article.count('</dl>') == 1
         article = article.replace('          </dl>', row + '\n          </dl>')
         note = ('Reported selected scored attempts.' if task == 'ZeroShot' else
@@ -108,7 +119,7 @@ def refresh(text, repo):
             note += f' {missing_files} meter files absent.'
         if i is not None and m is not None and m < i:
             note += f' Cache meter covers {m:,} of {i:,} reported input tokens.'
-        note += ' Cache hit = cached / cache-metered input.'
+        note += ' Cache hit = cached / cache-metered input. Uncached + output uses the full scored denominator and requires complete reported input cache coverage; not compute or billing.'
         article = article.replace('          <a href=', f'          <p class="cost-explainer token-explainer">{html.escape(note)}</p>\n          <a href=', 1)
         receipts.append({'report':str(path.relative_to(repo)), 'arm':attrs['arm'], 'task':task,'cases':n,
                          'pnl':float(attrs['pnl']), **fields, 'metric':metric_text(i,o,c,m,n)})

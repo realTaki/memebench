@@ -68,12 +68,14 @@
     const hs=[...table.tHead.rows[0].cells].slice(1).map(x=>x.textContent.trim());
     const rows=[...table.tBodies[0].rows].map(tr=>({
       model:tr.cells[0].textContent.trim(),
-      arms:[...tr.cells].slice(1).map((td,i)=>({
-        harness:hs[i],status:td.dataset.status,source:td.querySelector("a"),
-        pnl:td.dataset.status==="complete"?parse(td.querySelector("a").textContent):null,
-        pnlLabel:td.dataset.status==="complete"?td.querySelector("a").textContent.trim():null,
-        follows:td.dataset.status==="complete"?td.querySelector("small").textContent.trim():null
-      }))
+      arms:[...tr.cells].slice(1).map((td,i)=>{
+        const repeat=td.querySelector(".core-repeat-aggregate"),source=td.querySelector(":scope > a");
+        const complete=td.dataset.status==="complete";
+        return {harness:hs[i],status:td.dataset.status,source,repeat,
+          pnl:complete?(repeat?+repeat.dataset.meanPnl:parse(source.textContent)):null,
+          pnlLabel:complete?(repeat?repeat.dataset.meanPnlLabel:source.textContent.trim()):null,
+          follows:complete?(repeat?repeat.dataset.meanFollowsLabel+"/"+repeat.dataset.cases+" mean":td.querySelector(":scope > small").textContent.trim()):null};
+      })
     }));
     const n=+table.dataset.count||200;
     const scale=limits(rows.flatMap(r=>r.arms).filter(a=>a.status==="complete").map(a=>a.pnl),baseline);
@@ -81,7 +83,7 @@
     const fig=el("figure","chart pv-core");
     fig.setAttribute("aria-label",table.caption.textContent);
     const top=el("figcaption","pv-head");
-    top.append(el("strong","","Realized P&L"),el("span","pv-ref-label","All-follow "+cash(baseline)));
+    top.append(el("strong","","Realized P&L · equal-run mean where repeated"),el("span","pv-ref-label","All-follow "+cash(baseline)));
     fig.append(top);
     const groups=el("div","pv-core-groups");
     for (const row of rows) {
@@ -90,10 +92,15 @@
       for (const a of row.arms) {
         const line=el("div","pv-core-arm");
         if (a.status==="complete" && Number.isFinite(a.pnl)) {
-          const text=`${row.model} · ${a.harness}: ${a.pnlLabel} realized P&L, ${a.follows} followed; all-follow ${cash(baseline)}. Open report for full precision and evidence.`;
-          line.append(report(a.source,a.harness,text),bar(a.pnl,scale,text));
-          const value=report(a.source,a.pnlLabel,text);value.className=a.pnl<0?"pv-value down":"pv-value up";
+          const text=`${row.model} · ${a.harness}: ${a.pnlLabel} ${a.repeat?"mean ":""}realized P&L, ${a.follows} followed; all-follow ${cash(baseline)}.`;
+          line.append(report(a.source,a.harness,a.repeat?text+" Open original Core report; other runs below.":text+" Open report."),bar(a.pnl,scale,text));
+          const value=a.repeat?el("span","",a.pnlLabel):report(a.source,a.pnlLabel,text);
+          value.className=a.pnl<0?"pv-value down":"pv-value up";
           value.append(el("small","pv-muted",a.follows));line.append(value);
+          if(a.repeat){
+            const runs=a.repeat.querySelector(".core-repeat-runs").cloneNode(true);
+            runs.classList.add("pv-core-runs");line.append(runs);
+          }
         } else {
           line.append(report(a.source,a.harness,"Pending"));
           line.append(el("span","pv-pending","Pending"));

@@ -7,13 +7,13 @@
 .pv-core-groups { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem 1.6rem; }
 .pv-core-group { min-width:0; border-top:1px solid var(--rule); padding-top:.62rem; }
 .pv-core-group h3 { font-size:1rem; margin:.1rem 0 .48rem; letter-spacing:0; }
-.pv-core-arm { display:grid; grid-template-columns:3.8rem minmax(0,1fr) 4.3rem; gap:.45rem; align-items:center; min-height:2.4rem; font-size:.88rem; }
+.pv-core-arm { display:grid; grid-template-columns:3.8rem minmax(0,1fr) 5.2rem; gap:.45rem; align-items:center; min-height:2.4rem; font-size:.88rem; }
 .pv-core-arm a { text-underline-offset:.16em; }
 .pv-core-arm .pv-value { text-align:right; font-weight:650; font-variant-numeric:tabular-nums; }
 .pv-value small { display:block; font-size:.72rem; font-weight:400; }
 .pv-muted, .pv-pending, .pv-axis { color:var(--quiet); }
 .pv-axis { font-variant-numeric:tabular-nums; font-size:.72rem; }
-.pv-core-group .pv-axis { margin-left:4.25rem; margin-right:4.75rem; }
+.pv-core-group .pv-axis { margin-left:4.25rem; margin-right:5.65rem; }
 .pv-pending { grid-column:2/-1; font-size:.86rem; }
 .pv-bar { display:block; width:100%; height:1.6rem; overflow:visible; }
 .pv-track { fill:none; stroke:var(--rule); stroke-width:1; vector-effect:non-scaling-stroke; }
@@ -38,8 +38,8 @@
 @media(max-width:420px) {
   .pv-head { font-size:.78rem; }
   .pv-head strong { font-size:.84rem; }
-  .pv-core-arm { grid-template-columns:3.25rem minmax(0,1fr) 3.65rem; gap:.4rem; font-size:.82rem; }
-  .pv-core-group .pv-axis { margin-left:3.65rem; margin-right:4.05rem; }
+  .pv-core-arm { grid-template-columns:3.25rem minmax(0,1fr) 4.8rem; gap:.4rem; font-size:.82rem; }
+  .pv-core-group .pv-axis { margin-left:3.65rem; margin-right:5.2rem; }
   .pv-q1-head,.pv-q1-axis,.pv-q1-row { grid-template-columns:minmax(4.5rem,1fr) minmax(0,1.15fr) minmax(0,1.15fr); gap:.4rem; }
   .pv-q1-head,.pv-q1-row { font-size:.75rem; }
   .pv-q1-metric b,.pv-caption { font-size:.72rem; }
@@ -160,3 +160,15 @@
   .q1-unified-title strong { font-size:.87rem; }
   .q1-unified-title > span { font-size:.77rem; }
 }
+
+/* Mean summaries share the homepage's verified run roster; preserve the original
+   primary links and compact per-run evidence, without an extra bar. */
+.core-matrix td:has(> .core-repeat-aggregate) > a,
+.core-matrix td:has(> .core-repeat-aggregate) > small { display:none; }
+.core-repeat-aggregate strong { font-weight:650; }
+.core-repeat-runs { font-size:.75rem; text-align:left; padding:0; border:0; }
+.core-repeat-runs summary { cursor:pointer; color:var(--quiet); font-size:.75rem; line-height:1.25; }
+.core-repeat-runs ul { margin:.25rem 0 .45rem; padding-left:1rem; }
+.pv-core-arm .pv-core-runs { grid-column:1/-1; margin:-.18rem 0 .32rem; }
+.pv-core-arm:has(.pv-core-runs) { row-gap:.12rem; }
+.core-repeat-runs li { font-size:.78rem; }
