@@ -1,0 +1,897 @@
+{
+  "common_tail_receipt_sha256": "46bb257e47c03e2a696ee4ee84501a895ff3cebefbefd06343459a5bedf1b6a8",
+  "runs": [
+    {
+      "group": "luna-simple-zero",
+      "job": "copy_trading_zeroshot-1fcb0861fbd8",
+      "label": "Core",
+      "ledger_sha256": "df95422862d09365238ad4995e4906bfd55c31c7764427f577c35396051e21f5",
+      "observed_provider_blocks": 0,
+      "observed_timeouts": 0,
+      "ordered_cohort_sha256": "8a0d4213a4d455ad7e883f902b3101816e953be36357193aa5abe0f64161cf51",
+      "report": "benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-luna-simple-seed42-200.json",
+      "report_sha256": "c6c439251ff4098ab79d9ec49dc36747a157488a0cbb72bd02a5e565afeb393c",
+      "role": "core",
+      "roster_sha256": "46af13f853e9c06ad925e94d52ea92d8c922a9c6b8093316b13ddfaff4c274f2",
+      "selector": [],
+      "trim": {
+        "cases": 190,
+        "copied": 79,
+        "invested": 159.92435022798495,
+        "pnl": 3.260057767297444,
+        "roi": 2.03849992990434
+      }
+    },
+    {
+      "group": "luna-simple-zero",
+      "job": "copy_trading_zeroshot-4ee84d0c3e3a",
+      "label": "Q4 R1",
+      "ledger_sha256": "28a0e9216f3ebceb336678d43b3843de2bb6df49f1d376e715deb81f2123c03d",
+      "observed_provider_blocks": 0,
+      "observed_timeouts": 1,
+      "ordered_cohort_sha256": "8a0d4213a4d455ad7e883f902b3101816e953be36357193aa5abe0f64161cf51",
+      "report": "experiments/Q4-repeatability/zeroshot-simple-r1.json",
+      "report_sha256": "b45719d88921899540095809172a0d0dc0d34e9df6623dd3785f276dd46bc497",
+      "role": "q4",
+      "roster_sha256": "32877acaf5aaa00b3a6c39484dacb223359f72cf694d83dbd876ed53fd837d20",
+      "selector": [],
+      "trim": {
+        "cases": 190,
+        "copied": 69,
+        "invested": 109.71752225401325,
+        "pnl": -5.3135490825668095,
+        "roi": -4.842935725676625
+      }
+    },
+    {
+      "group": "luna-simple-zero",
+      "job": "copy_trading_zeroshot-e6eb7b112444",
+      "label": "Q4 R2",
+      "ledger_sha256": "f0627decf702f5304676c1ce23d860569d11ce5fb9771c5a97cca713ac4478bf",
+      "native_phase_time": {
+        "scope": "Existing selected native Agent execution phase; excludes setup/verifier",
+        "selected_result_hashes_sha256": "d1dfc493c489f6ca118be853c47914134bcbff00cd5c7fcae65e595e5745e413",
+        "selected_trial_count": 200,
+        "time_seconds_per_task": 23.412108444999998
+      },
+      "observed_provider_blocks": 0,
+      "observed_timeouts": 0,
+      "ordered_cohort_sha256": "8a0d4213a4d455ad7e883f902b3101816e953be36357193aa5abe0f64161cf51",
+      "report": "experiments/Q4-repeatability/simple-provider-block-v1-results.json",
+      "report_sha256": "7aa4a7107774cd14364399b54eb0533263d7e46707704f10ef0f58a99444f925",
+      "role": "q4",
+      "roster_sha256": "a394de902526e02220f3549a514a26175eacf3dc08093c0a0445d8ccd5d28e8c",
+      "selector": [
+        "runs",
+        "Z2"
+      ],
+      "trim": {
+        "cases": 190,
+        "copied": 81,
+        "invested": 167.50599897755527,
+        "pnl": -2.1837862724779336,
+        "roi": -1.3037063065249066
+      }
+    },
+    {
+      "group": "luna-simple-zero",
+      "job": "copy_trading_zeroshot-ceaa034b2b11",
+      "label": "Q4 R3",
+      "ledger_sha256": "c6329479fade0b9099d2991e1c6c8fc26394a0b4415c79913cee38ab4a3dfb91",
+      "native_phase_time": {
+        "scope": "Existing selected native Agent execution phase; excludes setup/verifier",
+        "selected_result_hashes_sha256": "ee9cdadaf8ca3399de3bbf37c296c961a78b37920349245e3e0a6a1ec3a668d8",
+        "selected_trial_count": 200,
+        "time_seconds_per_task": 23.273727905
+      },
+      "observed_provider_blocks": 0,
+      "observed_timeouts": 0,
+      "ordered_cohort_sha256": "8a0d4213a4d455ad7e883f902b3101816e953be36357193aa5abe0f64161cf51",
+      "report": "experiments/Q4-repeatability/simple-provider-block-v1-results.json",
+      "report_sha256": "7aa4a7107774cd14364399b54eb0533263d7e46707704f10ef0f58a99444f925",
+      "role": "q4",
+      "roster_sha256": "a394de902526e02220f3549a514a26175eacf3dc08093c0a0445d8ccd5d28e8c",
+      "selector": [
+        "runs",
+        "Z3"
+      ],
+      "trim": {
+        "cases": 190,
+        "copied": 74,
+        "invested": 109.0851222689249,
+        "pnl": 7.867299171063252,
+        "roi": 7.212073477507033
+      }
+    },
+    {
+      "group": "luna-simple-modeling",
+      "job": "copy_trading_modeling-d76042410d29",
+      "label": "Core",
+      "ledger_sha256": "e1cf698d24754187142e5708461ded7625c7ead3461a6c5bb2f8374fb348023f",
+      "observed_provider_blocks": 0,
+      "observed_timeouts": 0,
+      "ordered_cohort_sha256": "838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5",
+      "report": "benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-luna-simple-seed42-500.json",
+      "report_sha256": "80de1c2feb5a941a7f9004a912839cacc97eeb3f7e413c78d6368f7baed60289",
+      "role": "core",
+      "roster_sha256": "fe2a2d774f227ddaf93d4b209f834e11dd846ecba94521c71e7ed677f45c3be2",
+      "selector": [],
+      "trim": {
+        "cases": 476,
+        "copied": 1,
+        "invested": 4.0,
+        "pnl": 0.6046755975833985,
+        "roi": 15.116889939584963
+      }
+    },
+    {
+      "group": "luna-simple-modeling",
+      "job": "copy_trading_modeling-e2fb55f804f5",
+      "label": "Q4 R1",
+      "ledger_sha256": "14805d799141929cca39cecfce393385bc9a1942d4e6ad89bd4cbf9b81bdd6b4",
+      "observed_provider_blocks": 0,
+      "observed_timeouts": 0,
+      "ordered_cohort_sha256": "838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5",
+      "report": "experiments/Q4-repeatability/modeling-simple-r1.json",
+      "report_sha256": "192a30de95150c9b1f5761141b67cd6d039bde575f425f2d1dfdcfb8e9512287",
+      "role": "q4",
+      "roster_sha256": "cd9318f185e7fc799cdb141e1330a88035d6daced8fca56f289c0ae434850efa",
+      "selector": [],
+      "trim": {
+        "cases": 476,
+        "copied": 145,
+        "invested": 247.3502751784386,
+        "pnl": 14.089417290714879,
+        "roi": 5.696139727578943
+      }
+    },
+    {
+      "group": "luna-simple-modeling",
+      "job": "copy_trading_modeling-a3a0c16c11af",
+      "label": "Q4 R2",
+      "ledger_sha256": "2b2fee6c3f07fb9d40ffd18379a5f8bd285c15f06c8170dd2a56b992d69f30cc",
+      "observed_provider_blocks": 0,
+      "observed_timeouts": 0,
+      "ordered_cohort_sha256": "838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5",
+      "report": "experiments/Q4-repeatability/modeling-simple-r2.json",
+      "report_sha256": "0e20ec97f5f5d19f2e18502b378519f09f05b23672bb950caae118755478dd2d",
+      "role": "q4",
+      "roster_sha256": "e833b329275d69d8ca545de2cb69b148fa3a1606de04867cb2be52daa9709250",
+      "selector": [],
+      "trim": {
+        "cases": 476,
+        "copied": 0,
+        "invested": 0.0,
+        "pnl": 0.0,
+        "roi": null
+      }
+    },
+    {
+      "group": "luna-simple-modeling",
+      "job": "copy_trading_modeling-9d04635d0547",
+      "label": "Q4 R3",
+      "ledger_sha256": "b58d3dd1a2104ec5c9da37f9ce5a03579a2fb4ca8d929b26c997a14f7a1ee1a1",
+      "observed_provider_blocks": 0,
+      "observed_timeouts": 0,
+      "ordered_cohort_sha256": "838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5",
+      "report": "experiments/Q4-repeatability/simple-provider-block-v1-results.json",
+      "report_sha256": "7aa4a7107774cd14364399b54eb0533263d7e46707704f10ef0f58a99444f925",
+      "role": "q4",
+      "roster_sha256": "c2ee8e08fc330b8bde4310bc445d7813f09f5df1cf9cf1d91403f45417f8461b",
+      "selector": [
+        "runs",
+        "M3"
+      ],
+      "trim": {
+        "cases": 476,
+        "copied": 1,
+        "invested": 2.0039395929087327,
+        "pnl": -0.96913985554826,
+        "roi": -48.36173001310616
+      }
+    },
+    {
+      "group": "terra-simple-modeling",
+      "job": "copy_trading_modeling-98d915f47a06",
+      "label": "Core",
+      "ledger_sha256": "757fbb7a2ba69d7f1acd95505d32ef15e2af99e65e06e4d700ccb0cba5669396",
+      "observed_provider_blocks": 0,
+      "observed_timeouts": 0,
+      "ordered_cohort_sha256": "838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5",
+      "report": "benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-terra-simple-seed42-500.json",
+      "report_sha256": "fa35a539ef99079f02b644f653f79cc1ee3e11ef305ba16d9d25dc7fa631ec2b",
+      "role": "core",
+      "roster_sha256": "c68bcb5718a54bb4fa7b91c81426eb6e21d1d30cef59630e98df86bca84ed2f6",
+      "selector": [],
+      "trim": {
+        "cases": 476,
+        "copied": 342,
+        "invested": 653.8227837770868,
+        "pnl": 40.43830316202574,
+        "roi": 6.184902723703906
+      }
+    },
+    {
+      "group": "terra-simple-modeling",
+      "job": "copy_trading_modeling-3fe05cc6aa3e",
+      "label": "Q4 R1",
+      "ledger_sha256": "3fe9e7104256b4df3bbf6ccb46fa3e92f9dbf6f13a2f3220e4da7c5d145e5be7",
+      "observed_provider_blocks": 0,
+      "observed_timeouts": 0,
+      "ordered_cohort_sha256": "838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5",
+      "report": "experiments/Q4-repeatability/terra-simple-modeling-solo-results.json",
+      "report_sha256": "a15666da51bfab6e842b5d79a72e7434f86e15edb8d0629c92eef6216ababf05",
+      "role": "q4-solo",
+      "roster_sha256": "c2ee8e08fc330b8bde4310bc445d7813f09f5df1cf9cf1d91403f45417f8461b",
+      "selector": [
+        "runs",
+        "R1"
+      ],
+      "trim": {
+        "cases": 476,
+        "copied": 332,
+        "invested": 639.4661122118131,
+        "pnl": 38.42025595511589,
+        "roi": 6.008177012262033
+      }
+    },
+    {
+      "group": "terra-simple-modeling",
+      "job": "copy_trading_modeling-f1790d526882",
+      "label": "Q4 R2",
+      "ledger_sha256": "f5b0f035b2a7b9e7b7c57551f7ffe184d7c14d12dfc26bd49a596352c262ce6f",
+      "observed_provider_blocks": 0,
+      "observed_timeouts": 0,
+      "ordered_cohort_sha256": "838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5",
+      "report": "experiments/Q4-repeatability/terra-simple-modeling-solo-results.json",
+      "report_sha256": "a15666da51bfab6e842b5d79a72e7434f86e15edb8d0629c92eef6216ababf05",
+      "role": "q4-solo",
+      "roster_sha256": "62f3addbd9e6c7426fa668a8ab84821112b44fbfd71c235d02507522beb3ccf3",
+      "selector": [
+        "runs",
+        "R2"
+      ],
+      "trim": {
+        "cases": 476,
+        "copied": 349,
+        "invested": 661.7835182913199,
+        "pnl": 35.367845369889096,
+        "roi": 5.3443224849731035
+      }
+    },
+    {
+      "group": "terra-simple-modeling",
+      "job": "copy_trading_modeling-4637d451ae45",
+      "label": "Q4 R3",
+      "ledger_sha256": "d34ee711d40163af2fad88ca45c9262fd1638310c66037860c29e1282d004d76",
+      "observed_provider_blocks": 0,
+      "observed_timeouts": 0,
+      "ordered_cohort_sha256": "838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5",
+      "report": "experiments/Q4-repeatability/terra-simple-modeling-solo-results.json",
+      "report_sha256": "a15666da51bfab6e842b5d79a72e7434f86e15edb8d0629c92eef6216ababf05",
+      "role": "q4-solo",
+      "roster_sha256": "557777a3746774dc3a0c036758dc93b171509115b4821bec2c81fd8661fa98ea",
+      "selector": [
+        "runs",
+        "R3"
+      ],
+      "trim": {
+        "cases": 476,
+        "copied": 338,
+        "invested": 643.9061217258891,
+        "pnl": 35.069073666706046,
+        "roi": 5.446302261067018
+      }
+    },
+    {
+      "group": "luna-pi-zero",
+      "job": "copy_trading_zeroshot-c6d5fe0e9c1b",
+      "label": "Core",
+      "ledger_sha256": "246ca783f07dc8b8a4442bd2f785def0f3ad39fe7db9766e4911e036cb657181",
+      "observed_provider_blocks": 0,
+      "observed_timeouts": 0,
+      "ordered_cohort_sha256": "8a0d4213a4d455ad7e883f902b3101816e953be36357193aa5abe0f64161cf51",
+      "report": "benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-pi-seed42-200.json",
+      "report_sha256": "a1a09029360630aa42c47c3ec6a985bb7feb7b4496bf89f626a607070cd8d289",
+      "role": "core",
+      "roster_sha256": "50a0b45b85d24190f6ad956456db0b20a61136398840e7e4a7fa65e6b26408d0",
+      "selector": [],
+      "trim": {
+        "cases": 190,
+        "copied": 99,
+        "invested": 213.40662103875687,
+        "pnl": 5.89461253370273,
+        "roi": 2.7621507266319574
+      }
+    },
+    {
+      "group": "luna-pi-zero",
+      "job": "copy_trading_zeroshot-906831b21e5b",
+      "label": "Q4 R1",
+      "ledger_sha256": "e750df8769a41cb3975c97747024964318611be7bfa051a24597499041aed480",
+      "observed_provider_blocks": 0,
+      "observed_timeouts": 0,
+      "ordered_cohort_sha256": "8a0d4213a4d455ad7e883f902b3101816e953be36357193aa5abe0f64161cf51",
+      "report": "experiments/Q4-repeatability/zeroshot-pi-r1.json",
+      "report_sha256": "e58afbbde06277a352b3c6e9bd7218aec806c83b482cd60e07c81e20d91065f2",
+      "role": "q4",
+      "roster_sha256": "6cb8b11859ba02875bdefa6d842c335f4e6156dd554fc0cbcda44c981a6ac758",
+      "selector": [],
+      "trim": {
+        "cases": 190,
+        "copied": 103,
+        "invested": 210.0213065452584,
+        "pnl": 0.7444227535066338,
+        "roi": 0.3544510629668971
+      }
+    },
+    {
+      "group": "luna-pi-zero",
+      "job": "copy_trading_zeroshot-c18f4ad4c1ac",
+      "label": "Q4 R2",
+      "ledger_sha256": "a909faa44b50ef353cec3b2a6921256bb5ac3b972c2f7576dbf127c502735acd",
+      "observed_provider_blocks": 0,
+      "observed_timeouts": 0,
+      "ordered_cohort_sha256": "8a0d4213a4d455ad7e883f902b3101816e953be36357193aa5abe0f64161cf51",
+      "report": "experiments/Q4-repeatability/zeroshot-pi-r2.json",
+      "report_sha256": "76b7e65eabcbda75c651a18d48cefa83b08e05b79f16fdfc4f29c2a984f80b55",
+      "role": "q4",
+      "roster_sha256": "6cb8b11859ba02875bdefa6d842c335f4e6156dd554fc0cbcda44c981a6ac758",
+      "selector": [],
+      "trim": {
+        "cases": 190,
+        "copied": 102,
+        "invested": 184.8460272126884,
+        "pnl": 2.8583079384153334,
+        "roi": 1.5463182961062474
+      }
+    },
+    {
+      "group": "luna-pi-zero",
+      "job": "copy_trading_zeroshot-d126a1922f3d",
+      "label": "Q4 R3",
+      "ledger_sha256": "2994fe113d32fd9760ecd7f32b6c5ae36b6c96a99f7832c3d15e548abbf7fb91",
+      "observed_provider_blocks": 0,
+      "observed_timeouts": 0,
+      "ordered_cohort_sha256": "8a0d4213a4d455ad7e883f902b3101816e953be36357193aa5abe0f64161cf51",
+      "report": "experiments/Q4-repeatability/zeroshot-pi-r3.json",
+      "report_sha256": "3ce97b834a81197b4371de3e65e54a7d751c8b98ce6b7ee0aeb0b19c257b30be",
+      "role": "q4",
+      "roster_sha256": "f49845b49b8e41995d1c943b43d6305b4965da46d1ffa5e80efa96ce95ad9d67",
+      "selector": [],
+      "trim": {
+        "cases": 190,
+        "copied": 101,
+        "invested": 194.11561256722626,
+        "pnl": 3.586592607418713,
+        "roi": 1.847657980718373
+      }
+    },
+    {
+      "group": "luna-pi-zero",
+      "job": "copy_trading_zeroshot-e65fc393bf0d",
+      "label": "Q1 full",
+      "ledger_sha256": "41642c87203fc5700a729a47bb05359982ef8e2184be402197c431df23554e14",
+      "observed_provider_blocks": 0,
+      "observed_timeouts": 0,
+      "ordered_cohort_sha256": "8a0d4213a4d455ad7e883f902b3101816e953be36357193aa5abe0f64161cf51",
+      "report": "experiments/Q1-mcp-ablation/luna-pi-codex-extension-results.json",
+      "report_sha256": "2b15fbb1acbe18eaa249e0881ea78cf6f5c60c9a3c7b981b4b712afd506caf50",
+      "role": "full-control",
+      "roster_sha256": "a671e6a20be287191fb28165a9fa0f5d2fee63e0f1d5e66a68a2033cceb18838",
+      "selector": [
+        "runs",
+        "pi-zeroshot-full"
+      ],
+      "trim": {
+        "cases": 190,
+        "copied": 91,
+        "invested": 175.67095441735697,
+        "pnl": 2.7531708673137008,
+        "roi": 1.5672316897492058
+      }
+    },
+    {
+      "group": "luna-pi-modeling",
+      "job": "copy_trading_modeling-f82b6738f120",
+      "label": "Core",
+      "ledger_sha256": "72a835ef5d8d9dcb7548ee8b3b4ba81d83f42a623c5334fc114818ccedc8597e",
+      "observed_provider_blocks": 0,
+      "observed_timeouts": 0,
+      "ordered_cohort_sha256": "838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5",
+      "report": "benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-luna-pi-seed42-500.json",
+      "report_sha256": "adad6d744f756fea378af1d4f6fc786bc0c98f2e025663392d648b1b4fdd247f",
+      "role": "core",
+      "roster_sha256": "20aa5e747ca932d6a6f89616bdb2ddf4abeb2c32fe90f3f5222e271ea05fee07",
+      "selector": [],
+      "trim": {
+        "cases": 476,
+        "copied": 87,
+        "invested": 166.3525996251303,
+        "pnl": 1.769836821826484,
+        "roi": 1.0639069216920858
+      }
+    },
+    {
+      "group": "luna-pi-modeling",
+      "job": "copy_trading_modeling-0bea76bbec43",
+      "label": "Q4 R1",
+      "ledger_sha256": "51d44195846396f8fc9e18b165abaa16561a8180a4362f39f90fff55e0eea86c",
+      "observed_provider_blocks": 0,
+      "observed_timeouts": 0,
+      "ordered_cohort_sha256": "838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5",
+      "report": "experiments/Q4-repeatability/modeling-pi-r1.json",
+      "report_sha256": "67888c4b7c7b25ae9773a8eb4a2946b61755d0264f5df29584007720da822b71",
+      "role": "q4",
+      "roster_sha256": "aabecf6779b03599ea03341a2dfc40de8b2348d93a75aaaeb417b419c3cb5d72",
+      "selector": [],
+      "trim": {
+        "cases": 476,
+        "copied": 201,
+        "invested": 374.91186148620903,
+        "pnl": 0.522074945138067,
+        "roi": 0.1392527147763425
+      }
+    },
+    {
+      "group": "luna-pi-modeling",
+      "job": "copy_trading_modeling-73eeb04b81f1",
+      "label": "Q4 R2",
+      "ledger_sha256": "1e25869308cdb0be72c04d253d46c2b1882c0b3af9c69379dfd07f5614066be8",
+      "observed_provider_blocks": 0,
+      "observed_timeouts": 0,
+      "ordered_cohort_sha256": "838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5",
+      "report": "experiments/Q4-repeatability/modeling-pi-r2.json",
+      "report_sha256": "2ddf0cc839ffe0dad4e71417e82396b683e9d72f33e7fb5df29773eb89561699",
+      "role": "q4",
+      "roster_sha256": "d8a25907cc38a5e4e781db31b50ec930bd49b9a1aeac9b039a6027c976396753",
+      "selector": [],
+      "trim": {
+        "cases": 476,
+        "copied": 2,
+        "invested": 3.0039395929087327,
+        "pnl": -1.2000702830419734,
+        "roi": -39.949880679189626
+      }
+    },
+    {
+      "group": "luna-pi-modeling",
+      "job": "copy_trading_modeling-155ed6f47cab",
+      "label": "Q4 R3",
+      "ledger_sha256": "eee4c708dc7e74199434699632f4b50bb555cc8bd6efb62cadf3010b366dd112",
+      "observed_provider_blocks": 0,
+      "observed_timeouts": 0,
+      "ordered_cohort_sha256": "838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5",
+      "report": "experiments/Q4-repeatability/modeling-pi-r3.json",
+      "report_sha256": "bb7ab067b6785afcb7911d576a3d4d2c7c696c175aa8a5df4151e53a92bbbfb8",
+      "role": "q4",
+      "roster_sha256": "ba23f78e8b28ce6ef9859d2b577632649066025530078e6c14752d5d11bcdaa7",
+      "selector": [],
+      "trim": {
+        "cases": 476,
+        "copied": 198,
+        "invested": 385.8884727255314,
+        "pnl": -9.384312922283055,
+        "roi": -2.4318717934230127
+      }
+    },
+    {
+      "group": "terra-pi-modeling",
+      "job": "copy_trading_modeling-91e2d6dcda87",
+      "label": "Core",
+      "ledger_sha256": "903a1f584e4edcf829b168dccd09afa39dca409f9b6175244f30409abf6c086c",
+      "observed_provider_blocks": 0,
+      "observed_timeouts": 0,
+      "ordered_cohort_sha256": "838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5",
+      "report": "benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-terra-pi-seed42-500.json",
+      "report_sha256": "08ce2288c58e17277e6ad6218e995b3970bb00eba749269feabb60c1155c6db2",
+      "role": "core",
+      "roster_sha256": "a4828bc7f47ec7be5ac5876281e7767ae19ee0e8ebc5d753e2a2dacd2063c7b9",
+      "selector": [],
+      "trim": {
+        "cases": 476,
+        "copied": 349,
+        "invested": 657.4057016210071,
+        "pnl": 34.943062316041384,
+        "roi": 5.315296510188465
+      }
+    },
+    {
+      "group": "terra-pi-modeling",
+      "job": "copy_trading_modeling-7b880e7dc486",
+      "label": "Q4 R1",
+      "ledger_sha256": "5744872154a6cb8fe11595fe69d3b0691679f937da9ac7ee3421b450e759b5ac",
+      "observed_provider_blocks": 0,
+      "observed_timeouts": 0,
+      "ordered_cohort_sha256": "838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5",
+      "report": "experiments/Q4-repeatability/terra-pi-codex-modeling-solo-results.json",
+      "report_sha256": "75581fd9c6f1aaebc729e5523a15eae15b36c63bdf8e2f0e00d852f8a301aaf9",
+      "role": "q4-solo",
+      "roster_sha256": "03f5842d56a523c41541e7ef5d6916eb551deac0e9c842188c08bf6ea3cc2b79",
+      "selector": [
+        "runs",
+        "Pi",
+        "R1"
+      ],
+      "trim": {
+        "cases": 476,
+        "copied": 253,
+        "invested": 460.7898411097751,
+        "pnl": 38.79141062965904,
+        "roi": 8.418460471314441
+      }
+    },
+    {
+      "group": "terra-pi-modeling",
+      "job": "copy_trading_modeling-1af3993d3e64",
+      "label": "Q4 R2",
+      "ledger_sha256": "d57aa97baa40f5964865d9f02ba0d97a3b2523c731bb658386f41767ccb5ea97",
+      "observed_provider_blocks": 0,
+      "observed_timeouts": 0,
+      "ordered_cohort_sha256": "838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5",
+      "report": "experiments/Q4-repeatability/terra-pi-codex-modeling-solo-results.json",
+      "report_sha256": "75581fd9c6f1aaebc729e5523a15eae15b36c63bdf8e2f0e00d852f8a301aaf9",
+      "role": "q4-solo",
+      "roster_sha256": "a5550e3f302635295da8ac35ff8c7884485f3a4ec33fa733130da21e63699004",
+      "selector": [
+        "runs",
+        "Pi",
+        "R2"
+      ],
+      "trim": {
+        "cases": 476,
+        "copied": 353,
+        "invested": 665.7835182913199,
+        "pnl": 34.52715186185056,
+        "roi": 5.185942714602148
+      }
+    },
+    {
+      "group": "terra-pi-modeling",
+      "job": "copy_trading_modeling-b4c3c59c6f70",
+      "label": "Q4 R3",
+      "ledger_sha256": "0e99a7a437914cd39e6cc987663957282f39a0ac0be311dff0605518cc33f7a3",
+      "observed_provider_blocks": 0,
+      "observed_timeouts": 0,
+      "ordered_cohort_sha256": "838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5",
+      "report": "experiments/Q4-repeatability/terra-pi-codex-modeling-solo-results.json",
+      "report_sha256": "75581fd9c6f1aaebc729e5523a15eae15b36c63bdf8e2f0e00d852f8a301aaf9",
+      "role": "q4-solo",
+      "roster_sha256": "0ea8026212d9e743e83a1ec5124de51e5e4c65a7356d815b28f24b98e4a0bc9a",
+      "selector": [
+        "runs",
+        "Pi",
+        "R3"
+      ],
+      "trim": {
+        "cases": 476,
+        "copied": 375,
+        "invested": 703.1117519941423,
+        "pnl": 33.12565646666388,
+        "roi": 4.711293243600891
+      }
+    },
+    {
+      "group": "luna-codex-zero",
+      "job": "copy_trading_zeroshot-a0f3aee09547",
+      "label": "Core",
+      "ledger_sha256": "8507fd2c951dd47fd1770ba0d86fe30930e1e8f95353d981892c8e9a608da5a5",
+      "observed_provider_blocks": 0,
+      "observed_timeouts": 0,
+      "ordered_cohort_sha256": "8a0d4213a4d455ad7e883f902b3101816e953be36357193aa5abe0f64161cf51",
+      "report": "benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-luna-codex-seed42-200.json",
+      "report_sha256": "bdb0e7288103919a9c5a7f968ba01fbcb847dff7e4267e9743c4174839fd5a27",
+      "role": "core",
+      "roster_sha256": "8a9ae9c38a4fa0904d7b8227054fd5b4afa212e586e1a3d99d68e6354e69b528",
+      "selector": [],
+      "trim": {
+        "cases": 190,
+        "copied": 83,
+        "invested": 183.19841117026672,
+        "pnl": 6.177622999408326,
+        "roi": 3.372094201006346
+      }
+    },
+    {
+      "group": "luna-codex-zero",
+      "job": "copy_trading_zeroshot-7ea994285c4e",
+      "label": "Q4 R1",
+      "ledger_sha256": "7914b7a6a60c4bc2e4bf7f5f5accee1b6d54d873eff0b0405e33e47d52117269",
+      "observed_provider_blocks": 0,
+      "observed_timeouts": 0,
+      "ordered_cohort_sha256": "8a0d4213a4d455ad7e883f902b3101816e953be36357193aa5abe0f64161cf51",
+      "report": "experiments/Q4-repeatability/zeroshot-codex-r1-replacement.json",
+      "report_sha256": "07c25cfab43cffb0f194283b488a533efb665b9ca281a359edb0aaa9de671c0f",
+      "role": "q4",
+      "roster_sha256": "1ab673f4ab3aeb13c6da9143d9d2f06d352729c5d17603fb9882000691f23c30",
+      "selector": [],
+      "trim": {
+        "cases": 190,
+        "copied": 84,
+        "invested": 184.74337958177827,
+        "pnl": 2.1049642616238122,
+        "roi": 1.1393990227898974
+      }
+    },
+    {
+      "group": "luna-codex-zero",
+      "job": "copy_trading_zeroshot-64cc42daa751",
+      "label": "Q4 R2",
+      "ledger_sha256": "31ba7b9ef2c07fac35d167ac003ab7f9971cf76c0ad060242bed26029a7d0bfb",
+      "observed_provider_blocks": 0,
+      "observed_timeouts": 0,
+      "ordered_cohort_sha256": "8a0d4213a4d455ad7e883f902b3101816e953be36357193aa5abe0f64161cf51",
+      "report": "experiments/Q4-repeatability/zeroshot-codex-r2-replacement.json",
+      "report_sha256": "66a7fe218bb3e92db350b01ca886570201794ca03808e033573f6519be34ef7a",
+      "role": "q4",
+      "roster_sha256": "2b666e79003f3349aeea617a08e2e230697a58b7822326f31d50a87e69160fa1",
+      "selector": [],
+      "trim": {
+        "cases": 190,
+        "copied": 84,
+        "invested": 184.07699103307544,
+        "pnl": 2.726048383301722,
+        "roi": 1.4809283702447626
+      }
+    },
+    {
+      "group": "luna-codex-zero",
+      "job": "copy_trading_zeroshot-28618eec7c45",
+      "label": "Q4 R3",
+      "ledger_sha256": "4e28234b6f308303abb9ada974c81f613d33a7df07061251237d22bfc7cd11d6",
+      "observed_provider_blocks": 0,
+      "observed_timeouts": 0,
+      "ordered_cohort_sha256": "8a0d4213a4d455ad7e883f902b3101816e953be36357193aa5abe0f64161cf51",
+      "report": "experiments/Q4-repeatability/zeroshot-codex-r3-replacement.json",
+      "report_sha256": "5a33eb272643a696a82ac8f6b1541ec6429ce88308eaac0ecf700ce4f65f629b",
+      "role": "q4",
+      "roster_sha256": "e37203549a60bda25c865412186351bd85f2bf6634c1fe99332de42ad7ec2269",
+      "selector": [],
+      "trim": {
+        "cases": 190,
+        "copied": 80,
+        "invested": 161.387228213089,
+        "pnl": 4.180700366110456,
+        "roi": 2.590477829255753
+      }
+    },
+    {
+      "group": "luna-codex-modeling",
+      "job": "copy_trading_modeling-f0c979dd7831",
+      "label": "Core",
+      "ledger_sha256": "716b3d7872a81f39142cf41a133a89041f4a41a0a125c27819c6752a0dac4f30",
+      "observed_provider_blocks": 0,
+      "observed_timeouts": 0,
+      "ordered_cohort_sha256": "838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5",
+      "report": "benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-luna-codex-seed42-500.json",
+      "report_sha256": "fbc1fede492bf91ffbfd92a9394ef7e8bdde3531cd6d3fef9f84d741bf558979",
+      "role": "core",
+      "roster_sha256": "79a628cca1ec8d96ffca472c66dea8c8c87047d89f31aa227f706c00716e91e2",
+      "selector": [],
+      "trim": {
+        "cases": 476,
+        "copied": 140,
+        "invested": 226.7477132582579,
+        "pnl": 19.93168584712401,
+        "roi": 8.790247787161805
+      }
+    },
+    {
+      "group": "luna-codex-modeling",
+      "job": "copy_trading_modeling-6acd2b3d4344",
+      "label": "Q4 R1",
+      "ledger_sha256": "2ee8ca75f126e6c9ffb58ef8bd6480bb393876e46baf1f077fc7637bc462c1fc",
+      "observed_provider_blocks": 0,
+      "observed_timeouts": 0,
+      "ordered_cohort_sha256": "838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5",
+      "report": "experiments/Q4-repeatability/modeling-codex-r1-replacement.json",
+      "report_sha256": "cdb49bb0d398f0fa5256c320282fa0d86f24dd395dc89b99097723259abebb74",
+      "role": "q4",
+      "roster_sha256": "1c33c9c6b8bf07aa62f9448bc3cf51102f40bbd2e3015d2bb7d6dc4d915c3bec",
+      "selector": [],
+      "trim": {
+        "cases": 476,
+        "copied": 202,
+        "invested": 348.54408875884457,
+        "pnl": 25.799679430253313,
+        "roi": 7.402127955210839
+      }
+    },
+    {
+      "group": "luna-codex-modeling",
+      "job": "copy_trading_modeling-d07bab54b3e6",
+      "label": "Q4 R2",
+      "ledger_sha256": "181ffe0c3aae997d2253bb30a71fa1c5f6c878b4b95feabfd5dd2b3e26fc26f6",
+      "observed_provider_blocks": 0,
+      "observed_timeouts": 0,
+      "ordered_cohort_sha256": "838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5",
+      "report": "experiments/Q4-repeatability/modeling-codex-r2-replacement.json",
+      "report_sha256": "dd621d8d43617f45a8e3012b8c7c0cba0e968af96af86d95b74eb66b4aef53af",
+      "role": "q4",
+      "roster_sha256": "0cd023852777e7aa038ba473eabb924ea39e7c2b14ff9ba9a92620f805688649",
+      "selector": [],
+      "trim": {
+        "cases": 476,
+        "copied": 283,
+        "invested": 450.11192432038274,
+        "pnl": 31.144305690167528,
+        "roi": 6.919235862767211
+      }
+    },
+    {
+      "group": "luna-codex-modeling",
+      "job": "copy_trading_modeling-5141b30beb46",
+      "label": "Q4 R3",
+      "ledger_sha256": "797eea11d620abb965dbd9aa98ca3c87647b81775101448039ed60ec4e544cdd",
+      "observed_provider_blocks": 0,
+      "observed_timeouts": 0,
+      "ordered_cohort_sha256": "838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5",
+      "report": "experiments/Q4-repeatability/modeling-codex-r3-replacement.json",
+      "report_sha256": "39e625e7a23b5516f090879b1a667c7850abfa2838264e7ba5b09aa69eed26de",
+      "role": "q4",
+      "roster_sha256": "024835ddd438797276c5ae7aca480f88cbaebb588fbf81db91e42aa5775e2340",
+      "selector": [],
+      "trim": {
+        "cases": 476,
+        "copied": 237,
+        "invested": 440.8931724428795,
+        "pnl": 28.87167805704884,
+        "roi": 6.54845206540125
+      }
+    },
+    {
+      "group": "luna-codex-modeling",
+      "job": "copy_trading_modeling-768e17f54f1b",
+      "label": "Earlier M1",
+      "ledger_sha256": "042fc3f70e2490ca0d9d7b7f03006779a7a29b10fc33fa452e912bacd5c0d0f3",
+      "observed_provider_blocks": 0,
+      "observed_timeouts": 0,
+      "ordered_cohort_sha256": "838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5",
+      "report": "experiments/Q4-repeatability/modeling-codex-r1.json",
+      "report_sha256": "ee1224047b11846392670fc0f80cd8443924c39a7f26d3ae44303c7d374f2db7",
+      "role": "supplemental",
+      "roster_sha256": "4e43301ba259218118ad4c3630f3a7a6e586e50aedcb404018faf8c1e1a49efe",
+      "selector": [],
+      "trim": {
+        "cases": 476,
+        "copied": 200,
+        "invested": 405.261853878743,
+        "pnl": 18.000268300185905,
+        "roi": 4.441638937370035
+      }
+    },
+    {
+      "group": "luna-codex-modeling",
+      "job": "copy_trading_modeling-af31027f9702",
+      "label": "Earlier M2",
+      "ledger_sha256": "b2ecd22aba43f0d1088ad979c802018f96e7099266f611114229b4c99ee234c7",
+      "observed_provider_blocks": 0,
+      "observed_timeouts": 0,
+      "ordered_cohort_sha256": "838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5",
+      "report": "experiments/Q4-repeatability/modeling-codex-r2-unqualified.json",
+      "report_sha256": "f754e90b4c9a47a5edc9dd3a6310f7f0354441d6759516a0d3e26f03fae1bfa0",
+      "role": "supplemental",
+      "roster_sha256": "4e43301ba259218118ad4c3630f3a7a6e586e50aedcb404018faf8c1e1a49efe",
+      "selector": [],
+      "trim": {
+        "cases": 476,
+        "copied": 179,
+        "invested": 287.7334459705298,
+        "pnl": 18.110305312357806,
+        "roi": 6.294125888379587
+      }
+    },
+    {
+      "group": "terra-codex-modeling",
+      "job": "copy_trading_modeling-7f806aeaaa54",
+      "label": "Core",
+      "ledger_sha256": "db4f4ab9b00f4755689fa712e0e47dc5b2bf24360af9dc6d61015ab42781b84b",
+      "observed_provider_blocks": 0,
+      "observed_timeouts": 0,
+      "ordered_cohort_sha256": "838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5",
+      "report": "benchmarks/copy_trading_modeling/native-direct-pnl-v6-dynamic-terra-codex-seed42-500.json",
+      "report_sha256": "a7cb806633a97e163d97ee5e1b09990eec5b6634c6108577b240fe4a25068905",
+      "role": "core",
+      "roster_sha256": "88961d419b6924cb5efeb0e363a39a0d0731d47b68f674fa6c8021b2cae12dc5",
+      "selector": [],
+      "trim": {
+        "cases": 476,
+        "copied": 435,
+        "invested": 809.4314433902354,
+        "pnl": 23.49001519873881,
+        "roi": 2.902038880569411
+      }
+    },
+    {
+      "group": "terra-codex-modeling",
+      "job": "copy_trading_modeling-fb32b583015c",
+      "label": "Q4 R1",
+      "ledger_sha256": "436518b58ca9944128a55d58ec82899e0f17e1d24752adb872f0634c0b761976",
+      "observed_provider_blocks": 0,
+      "observed_timeouts": 0,
+      "ordered_cohort_sha256": "838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5",
+      "report": "experiments/Q4-repeatability/terra-pi-codex-modeling-solo-results.json",
+      "report_sha256": "75581fd9c6f1aaebc729e5523a15eae15b36c63bdf8e2f0e00d852f8a301aaf9",
+      "role": "q4-solo",
+      "roster_sha256": "d2c9ceda0772eb0435dec8be79addc39dcb5edbd68012d224274e2ca2bb02753",
+      "selector": [
+        "runs",
+        "Codex",
+        "R1"
+      ],
+      "trim": {
+        "cases": 476,
+        "copied": 169,
+        "invested": 247.5897624244233,
+        "pnl": 36.42001241709993,
+        "roi": 14.709821626092934
+      }
+    },
+    {
+      "group": "terra-codex-modeling",
+      "job": "copy_trading_modeling-0c1da7008818",
+      "label": "Q4 R2",
+      "ledger_sha256": "7293c5332a37c7bdeeb345fa1e8805b180e4e44e39b4de648d792f8d82864f2e",
+      "observed_provider_blocks": 0,
+      "observed_timeouts": 0,
+      "ordered_cohort_sha256": "838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5",
+      "report": "experiments/Q4-repeatability/terra-pi-codex-modeling-solo-results.json",
+      "report_sha256": "75581fd9c6f1aaebc729e5523a15eae15b36c63bdf8e2f0e00d852f8a301aaf9",
+      "role": "q4-solo",
+      "roster_sha256": "f29cdb8ef13eb7ffc79b15d1f6cdc388713d5463b47d631eb106c17407cc987f",
+      "selector": [
+        "runs",
+        "Codex",
+        "R2"
+      ],
+      "trim": {
+        "cases": 476,
+        "copied": 464,
+        "invested": 848.5170899201632,
+        "pnl": 25.043466504213793,
+        "roi": 2.9514392581733535
+      }
+    },
+    {
+      "group": "terra-codex-modeling",
+      "job": "copy_trading_modeling-3644496dcef7",
+      "label": "Q4 R3",
+      "ledger_sha256": "714e00fd4159ccdff2bf69f802e058ce5f13d15ea61a3005d045645bd60fddb1",
+      "observed_provider_blocks": 0,
+      "observed_timeouts": 0,
+      "ordered_cohort_sha256": "838d3bfd6e380f1379152c2a9aa3c8d6a2a74a581809311f6f5fc67f5a5876a5",
+      "report": "experiments/Q4-repeatability/terra-pi-codex-modeling-solo-results.json",
+      "report_sha256": "75581fd9c6f1aaebc729e5523a15eae15b36c63bdf8e2f0e00d852f8a301aaf9",
+      "role": "q4-solo",
+      "roster_sha256": "61fa34482d82f990379498cedefddf6125e05bc34439d4358bed3bc88e4a6952",
+      "selector": [
+        "runs",
+        "Codex",
+        "R3"
+      ],
+      "trim": {
+        "cases": 476,
+        "copied": 414,
+        "invested": 774.3554665016857,
+        "pnl": 29.199068331208235,
+        "roi": 3.770757693894923
+      }
+    }
+  ],
+  "schema": "memebench-leaderboard-descriptive-repeat-receipt-v2",
+  "scope": "39 distinct completed full-evidence core/Q4/Q1-control runs in nine repeated groups. Exact roster and accepted ledgers verified; no raw per-case data. Trim uses identical prior common-tail exclusions; time only when missing in public aggregate. Not a strictly controlled repeated-run estimate.",
+  "tasks": {
+    "Modeling": {
+      "cases": 500,
+      "excluded_ordinal_set_sha256": "ab7a400c10e31960f335380a0cb2d8b2f8121afbe50f6b0dc77bc06921da9e40",
+      "retained": 476,
+      "selected_source_row_groups": 46
+    },
+    "ZeroShot": {
+      "cases": 200,
+      "excluded_ordinal_set_sha256": "390faa0714174c733e492d0eba9601cb24b36957094bdbe1ec0ccc5548a4cbd5",
+      "retained": 190,
+      "selected_source_row_groups": 41
+    }
+  }
+}

@@ -6,52 +6,55 @@ from pathlib import Path
 
 from repeat_metrics import BLOCK, load_groups, refresh
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT=Path(__file__).resolve().parents[1]
 
 
 class RepeatMetrics(unittest.TestCase):
-    def setUp(self):
-        self.page = (ROOT / "site/index.html").read_text()
-        self.groups = load_groups(ROOT)
+    @classmethod
+    def setUpClass(cls):
+        cls.page=(ROOT/"site/index.html").read_text()
+        cls.groups=load_groups(ROOT)
 
     def test_embedded_data_exactly_matches_qualified_sources(self):
-        expected, groups = refresh(self.page, ROOT)
-        self.assertEqual(expected, self.page)
-        self.assertEqual(len(groups), 7)
-        self.assertEqual(sum(len(g["runs"]) for g in groups), 21)
+        expected,groups=refresh(self.page,ROOT)
+        self.assertEqual(expected,self.page)
+        self.assertEqual(len(groups),9)
+        self.assertEqual(sum(len(g["runs"]) for g in groups),39)
 
-    def test_strict_separation_and_no_primary_or_unqualified_pooling(self):
-        ids = {g["attrs"]["repeat-group"] for g in self.groups}
-        self.assertEqual(ids, {"luna-pi-zero", "luna-codex-zero", "luna-pi-modeling", "luna-codex-modeling",
-                              "terra-simple-modeling", "terra-pi-modeling", "terra-codex-modeling"})
-        ranked = BLOCK.sub("", self.page)
-        self.assertEqual(len(re.findall(r'<article\b[^>]*\bdata-arm=', ranked)), 24)
-        self.assertEqual(len({r["job"] for g in self.groups for r in g["runs"]}), 21)
+    def test_exact_roster_and_no_duplicate_historical_point(self):
+        expected={"luna-simple-zero":4,"luna-simple-modeling":4,"luna-pi-zero":5,"luna-pi-modeling":4,
+                  "luna-codex-zero":4,"luna-codex-modeling":6,"terra-simple-modeling":4,
+                  "terra-pi-modeling":4,"terra-codex-modeling":4}
+        self.assertEqual({g["attrs"]["repeat-group"]:len(g["runs"]) for g in self.groups},expected)
+        self.assertEqual(len(re.findall(r'<article\b[^>]*\bdata-arm=',BLOCK.sub("",self.page))),24)
+        self.assertEqual(len({r["job"] for g in self.groups for r in g["runs"]}),39)
         for g in self.groups:
-            rows = g["runs"]
-            self.assertEqual([r["repeat"] for r in rows], ["R1", "R2", "R3"])
-            self.assertEqual({r["cases"] for r in rows}, {200 if g["attrs"]["task"] == "ZeroShot" else 500})
-            self.assertTrue(all("Q4-repeatability/" in r["source"] for r in rows))
-            self.assertTrue(all("unqualified" not in r["source"] for r in rows))
-            if g["attrs"]["model"] == "GPT-6 Luna":
-                self.assertIn("strict paired", g["attrs"]["condition"])
-                self.assertTrue(all(r["cost"] is not None for r in rows))
-            else:
-                self.assertIn("prospective solo", g["attrs"]["condition"])
-                self.assertTrue(all(r["cost"] is None for r in rows))
+            rows=g["runs"]
+            self.assertEqual(sum(r["role"]=="core" for r in rows),1)
+            self.assertEqual(rows[0]["repeat"],"Core")
+            self.assertEqual({r["cases"] for r in rows},{200 if g["attrs"]["task"]=="ZeroShot" else 500})
+            self.assertTrue(all(r["provider-blocks"]==0 for r in rows))
+            self.assertTrue(all(r["cost"] is not None and r["time"] is not None for r in rows))
+        codex=next(g for g in self.groups if g["attrs"]["repeat-group"]=="luna-codex-modeling")
+        self.assertEqual([r["role"] for r in codex["runs"]],["core","q4","q4","q4","supplemental","supplemental"])
+        pi=next(g for g in self.groups if g["attrs"]["repeat-group"]=="luna-pi-zero")
+        self.assertEqual(pi["runs"][-1]["role"],"full-control")
 
-    def test_exact_actual_pair_and_mean(self):
-        group = next(g for g in self.groups if g["attrs"]["repeat-group"] == "terra-codex-modeling")
-        runs = group["runs"]
-        self.assertAlmostEqual((runs[0]["token-input"] + runs[0]["token-output"])/500, 21626.43)
-        self.assertAlmostEqual(runs[0]["pnl"], 76.24638903278436)
-        self.assertAlmostEqual(statistics.mean(r["pnl"] for r in runs), 77.48037850057948)
+    def test_representative_values_and_undefined_roi(self):
+        simple=next(g for g in self.groups if g["attrs"]["repeat-group"]=="luna-simple-zero")["runs"]
+        self.assertAlmostEqual(statistics.mean(r["copied"] for r in simple),78.75)
+        self.assertAlmostEqual(statistics.mean(r["pnl"] for r in simple),9.97935894588819)
+        self.assertEqual(sum(r["timeouts"] for r in simple),1)
+        simple_m=next(g for g in self.groups if g["attrs"]["repeat-group"]=="luna-simple-modeling")["runs"]
+        self.assertEqual(sum(r["roi"] is None for r in simple_m),1)
+        self.assertEqual(sum(r["trim-roi"] is None for r in simple_m),1)
         for g in self.groups:
             for r in g["runs"]:
-                self.assertLessEqual(r["token-cached"], r["token-cache-metered"])
-                self.assertLessEqual(r["token-cache-metered"], r["token-input"])
+                self.assertEqual(r["trim-cases"],190 if r["cases"]==200 else 476)
+                self.assertLessEqual(r["token-cached"],r["token-cache-metered"])
+                self.assertLessEqual(r["token-cache-metered"],r["token-input"])
                 self.assertTrue(math.isfinite(r["pnl"]))
 
 
-if __name__ == "__main__":
+if __name__=="__main__":
     unittest.main()

@@ -1,0 +1,232 @@
+#!/usr/bin/env python3
+"""Derive aggregate common-tail sensitivity and missing native phase time from retained
+accepted MEMEBench evidence. Requires authorized local Harbor receipts and V1/V2
+datasets; no inference, no raw-case export, no changes to scores.
+"""
+import argparse
+from collections import defaultdict
+from datetime import datetime
+import hashlib
+import json
+import math
+from pathlib import Path
+import struct
+
+ROOT = Path(__file__).resolve().parents[1]
+Q4 = Path("experiments/Q4-repeatability")
+Q1 = Path("experiments/Q1-mcp-ablation/luna-pi-codex-extension-results.json")
+CORE = Path("experiments/Q3-model-comparison/full-core-harness-panels.json")
+TRIM = Path("benchmarks/common-tail-trim-v1.json")
+
+
+def sha(b):
+    return hashlib.sha256(b).hexdigest()
+
+
+def read(repo, p):
+    raw = (repo / p).read_bytes()
+    return json.loads(raw), sha(raw)
+
+
+def registry(repo):
+    core, _ = read(repo, CORE)
+    result = []
+    def add(group, label, role, path, selector=(), core_job=None):
+        doc, digest = read(repo, path)
+        for key in selector:
+            doc = doc[key]
+        job = core_job or doc.get("job_id") or doc["job"]
+        result.append({"group": group, "label": label, "role": role, "report": str(path),
+                       "selector": list(selector), "report_sha256": digest, "job": job, "doc": doc})
+    for h in ("Simple", "Pi", "Codex"):
+        for mode, model in (("ZeroShot","Luna"),("Modeling","Luna"),("Modeling","Terra")):
+            t = "zero" if mode=="ZeroShot" else "modeling"
+            key = f"{model.lower()}-{h.lower()}-{t}"
+            v = core["groups"][h][mode][model]
+            add(key, "Core", "core", Path(v["report"]), core_job=v["job"])
+            if model == "Luna":
+                for k in (1,2,3):
+                    if h == "Simple" and (mode=="ZeroShot" and k>1 or mode=="Modeling" and k==3):
+                        n = ("Z" if mode=="ZeroShot" else "M")+str(k)
+                        add(key,f"Q4 R{k}","q4",Q4/"simple-provider-block-v1-results.json",("runs",n))
+                    else:
+                        stem = ("zeroshot" if mode=="ZeroShot" else "modeling")+f"-{h.lower()}-r{k}"
+                        if h=="Codex":stem+="-replacement"
+                        add(key,f"Q4 R{k}","q4",Q4/(stem+".json"))
+                if h=="Pi" and mode=="ZeroShot":
+                    add(key,"Q1 full","full-control",Q1,("runs","pi-zeroshot-full"))
+                if h=="Codex" and mode=="Modeling":
+                    add(key,"Earlier M1","supplemental",Q4/"modeling-codex-r1.json")
+                    add(key,"Earlier M2","supplemental",Q4/"modeling-codex-r2-unqualified.json")
+            else:
+                for k in (1,2,3):
+                    if h=="Simple":
+                        add(key,f"Q4 R{k}","q4-solo",Q4/"terra-simple-modeling-solo-results.json",("runs",f"R{k}"))
+                    else:
+                        add(key,f"Q4 R{k}","q4-solo",Q4/"terra-pi-codex-modeling-solo-results.json",("runs",h,f"R{k}"))
+    assert len(result)==39 and len({r["job"] for r in result})==39
+    return result
+
+
+def resolve_job(repo, job):
+    root = repo/"processing/harbor-jobs"
+    hits = [*root.glob("*/*/"+job), *root.glob("*/"+job)]
+    assert len(hits)==1 and hits[0].resolve().is_relative_to(root.resolve()), job
+    return hits[0]
+
+
+def accepted(repo, r):
+    d = r["doc"];n=d["metrics"]["scored_cases"];z=n==200
+    dir = resolve_job(repo,r["job"])
+    rp = "private/roster.json" if z else "private/roster/roster.json"
+    lp = "private/decisions.json" if z else "private/mcp-evidence/ledger/decisions.jsonl"
+    rb,lb = (dir/rp).read_bytes(),(dir/lp).read_bytes()
+    artifacts=d.get("artifact_hashes",{});p=d.get("provenance",{});i=d.get("identity",{})
+    known_rh = artifacts.get(rp) or p.get("roster_sha256") or i.get("roster_sha256")
+    known_lh = artifacts.get(lp) or d.get("ledger_sha256") or p.get("ledger_sha256") or p.get("progressive_history",{}).get("ledger_sha256")
+    assert known_rh==sha(rb) and known_lh==sha(lb),(r["group"],r["label"],"source custody")
+    roster=json.loads(rb)
+    ledger=json.loads(lb) if z else [json.loads(line) for line in lb.splitlines()]
+    assert len(roster["cases"])==len(ledger)==n and roster["seed"]==42
+    assert roster["dataset"]["task"]["version"]==(1 if z else 2)
+    ids=[];coords=[];votes=[];timeouts=blocks=0
+    for k,(c,l) in enumerate(zip(roster["cases"],ledger,strict=True),1):
+        sid=bytes.fromhex(l["sample_id"])
+        assert type(l["follow"]) is bool and (c["item"]==l["item"]==k and c["sample_id"]==l["sample_id"] if z else c["ordinal"]==l["ordinal"]==k and sha(sid)==c["opaque_id_sha256"])
+        if z:
+            assert l["status"] in ("answered","timeout","no_answer") and (l["status"]=="answered" or not l["follow"])
+            timeouts+=l["status"]=="timeout"
+            blocks+=l.get("no_answer_reason")=="provider_blocked"
+        ids.append(sid);coords.append((c["row_group"],c["offset"]));votes.append(l["follow"])
+    assert sum(votes)==d["metrics"]["followed_cases"] and len(set(ids))==n
+    ordered=sha("".join(v.hex()+"\n" for v in ids).encode()) if z else sha(b"".join(ids))
+    assert ordered==roster["queue_sha256" if z else "ordered_identity_sha256"]
+    if not z:
+        # Accepted persistent completion contains all N actual Boolean decisions;
+        # a provider STOP fault could not be treated as a fabricated decision.
+        assert len(ledger)==500
+    return dir,ids,coords,votes,ordered,known_rh,known_lh,timeouts,blocks
+
+
+def source_rows(repo, mode, ids, coords):
+    import pyarrow.parquet as pq
+    p=repo/"datasets/tasks"/("copy_trading" if mode=="ZeroShot" else "copy_trading_v2")/"examples.parquet"
+    before=p.stat();pf=pq.ParquetFile(p)
+    groups=defaultdict(list)
+    for k,(g,o) in enumerate(coords):groups[g].append((k,o))
+    rows=[None]*len(ids)
+    columns=["sample_id","gross_buy_cost_usd","net_swap_cashflow_usd","first_trade.amount_usd","replay_status","is_paper_sample"]
+    for g,entries in groups.items():
+        tab=pf.read_row_group(g,columns=columns,use_threads=False)
+        for (k,_),r in zip(entries,tab.take([o for _,o in entries]).to_pylist(),strict=True):
+            assert r["sample_id"]==ids[k] and r["replay_status"]=="reconciled" and r["is_paper_sample"]
+            a=r["first_trade"]["amount_usd"]
+            assert math.isfinite(a) and a>0
+            rows[k]=(r["gross_buy_cost_usd"]/a,r["net_swap_cashflow_usd"]/a)
+    after=p.stat();assert (before.st_dev,before.st_ino,before.st_size,before.st_mtime_ns)==(after.st_dev,after.st_ino,after.st_size,after.st_mtime_ns)
+    return rows,len(groups)
+
+
+def exclusion_hash(indices, expected):
+    # Original receipt's exact canonical JSON/line serialization, with ordinal
+    # base checked against the registered hash rather than selecting by score.
+    for vals in (sorted(i+1 for i in indices),sorted(indices)):
+        forms=(json.dumps(vals).encode(),json.dumps(vals,separators=(",",":")).encode(),
+               (json.dumps(vals,indent=2)+"\n").encode(),
+               ("".join(f"{i}\n" for i in vals)).encode(),
+               (",".join(map(str,vals))).encode(),
+               b"".join(struct.pack("<I",i) for i in vals),
+               b"".join(struct.pack(">I",i) for i in vals))
+        if expected in {sha(b) for b in forms}:return expected
+    raise ValueError("Exact registered ordinal-set hash serialization not matched")
+
+
+def aggregate(rows,votes,keep):
+    vals=[rows[i] for i in keep if votes[i]]
+    buy=math.fsum(r[0] for r in vals);pnl=math.fsum(r[1] for r in vals)
+    return {"cases":len(keep),"copied":len(vals),"invested":buy,"pnl":pnl,"roi":100*pnl/buy if buy else None}
+
+
+def check(actual,metrics):
+    for k,s in (("cases","scored_cases"),("copied","followed_cases"),("invested","gross_buy_usd"),("pnl","realized_pnl_usd"),("roi","return_pct")):
+        a,b=actual[k],metrics[s]
+        assert (a is None and b is None) or (a is not None and b is not None and math.isclose(a,b,rel_tol=1e-12,abs_tol=1e-9)),(k,a,b)
+
+
+def selected_time(dir,d):
+    # New Simple Z2/Z3 report only gives wall clock; recover the existing
+    # precisely selected native Agent-phase times by accepted trial ID.
+    b=(dir/"batch-result.json").read_bytes()
+    assert sha(b)==d["artifact_hashes"]["batch-result.json"]
+    cases=json.loads(b)["cases"];durations=[];digests=[]
+    assert len(cases)==200
+    for c in cases:
+        assert c["job"]==dir.name
+        candidates=list(dir.glob(f'case-{c["item"]:03d}__*/result.json'))
+        matched=[]
+        for p in candidates:
+            raw=p.read_bytes();q=json.loads(raw)
+            if q["id"]==c["trial_id"]:matched.append((q,sha(raw)))
+        assert len(matched)==1
+        q,h=matched[0];a,b=(datetime.fromisoformat(q["agent_execution"][k].replace("Z","+00:00")) for k in ("started_at","finished_at"))
+        s=(b-a).total_seconds();assert 0<=s<=310
+        durations.append(s);digests.append(h)
+    return {"time_seconds_per_task":math.fsum(durations)/200,"selected_trial_count":200,
+            "selected_result_hashes_sha256":sha("".join(digests).encode()),
+            "scope":"Existing selected native Agent execution phase; excludes setup/verifier"}
+
+
+def derive(repo):
+    reg=registry(repo);trim,trim_sha=read(repo,TRIM)
+    modes={};out=[]
+    for r in reg:
+        dir,ids,coords,votes,order,rh,lh,timeouts,blocks=accepted(repo,r)
+        d=r["doc"];n=len(ids);mode="ZeroShot" if n==200 else "Modeling"
+        t=trim["task"]["copy_trading_zeroshot" if n==200 else "copy_trading_modeling"]
+        assert order==t["cohort_sha256"] and n==t["original_cases"]
+        if mode not in modes:
+            rows,ng=source_rows(repo,mode,ids,coords)
+            order_by_pnl=sorted(range(n),key=lambda i:(rows[i][1],i));cut=int(n*.025)
+            omit=set(order_by_pnl[:cut]+order_by_pnl[-cut:])
+            h=exclusion_hash(omit,t["excluded_ordinal_set_sha256"])
+            keep=[i for i in range(n) if i not in omit]
+            assert len(keep)==t["retained_cases"]
+            base=aggregate(rows,[True]*n,keep)
+            for k in base:
+                assert math.isclose(base[k],t["baseline"][k],rel_tol=1e-12,abs_tol=1e-9)
+            modes[mode]={"ids":ids,"coords":coords,"rows":rows,"keep":keep,"exclusion_hash":h,"groups":ng}
+        m=modes[mode]
+        assert ids==m["ids"] and coords==m["coords"]
+        full=aggregate(m["rows"],votes,list(range(n)));check(full,d["metrics"])
+        reduced=aggregate(m["rows"],votes,m["keep"])
+        if r["role"]=="core":
+            h=r["group"].split("-")[1]
+            harness={"simple":"simple-agent","pi":"pi-agent-session","codex":"codex-sdk"}[h]
+            model="gpt-6-luna" if r["group"].startswith("luna") else "gpt-6.1-terra"
+            previous=t["arms"][harness+"+"+model]
+            for k in reduced:
+                a,b=reduced[k],previous[k]
+                assert a==b or a is not None and b is not None and math.isclose(a,b,abs_tol=1e-9,rel_tol=1e-12)
+        record={k:v for k,v in r.items() if k!="doc"}
+        record.update({"ledger_sha256":lh,"roster_sha256":rh,"ordered_cohort_sha256":order,
+                       "observed_timeouts":timeouts,"observed_provider_blocks":blocks,"trim":reduced})
+        if r["report"].endswith("simple-provider-block-v1-results.json") and n==200:
+            record["native_phase_time"]=selected_time(dir,d)
+            q4,_=read(repo,Q4/"simple-provider-block-v1-results.json")
+            prior=q4["posthoc_pnl_attribution"]["common_tail_trim_190"][r["label"][-2:].lower()]
+            check(reduced,prior)
+        out.append(record)
+    return {"schema":"memebench-leaderboard-descriptive-repeat-receipt-v2",
+            "scope":"39 distinct completed full-evidence core/Q4/Q1-control runs in nine repeated groups. Exact roster and accepted ledgers verified; no raw per-case data. Trim uses identical prior common-tail exclusions; time only when missing in public aggregate. Not a strictly controlled repeated-run estimate.",
+            "common_tail_receipt_sha256":trim_sha,"tasks":{k:{"cases":len(v["ids"]),"retained":len(v["keep"]),"excluded_ordinal_set_sha256":v["exclusion_hash"],"selected_source_row_groups":v["groups"]} for k,v in modes.items()},"runs":out}
+
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--repo",type=Path,default=ROOT);p.add_argument("--output",type=Path)
+    a=p.parse_args();result=derive(a.repo);text=json.dumps(result,indent=2,sort_keys=True)+"\n"
+    if a.output:
+        with a.output.open("x") as f:f.write(text)
+    else:print(text,end="")
+
+
+if __name__=="__main__":main()
