@@ -16,7 +16,7 @@ from pathlib import Path
 import re
 import statistics
 
-from derive_repeat_receipt import registry, CORE, Q4, TRIM
+from derive_repeat_receipt import registry, CORE, Q4, TRIM, TERRA_Z_ROLE, terra_z_group
 from token_metrics import ARTICLE, REPORT, ATTR, token_data
 
 RECEIPT = Path("site/repeat_observations.json")
@@ -52,15 +52,34 @@ def identity_guard(repo, r, a, core):
     model="gpt-6-luna" if group[0]=="luna" else "gpt-6.1-terra"
     mode="ZeroShot" if group[-1]=="zero" else "Modeling"
     n=200 if mode=="ZeroShot" else 500
-    assert m["scored_cases"]==n and a["trim"]["cases"]== (190 if n==200 else 476)
+    assert m["scored_cases"]==n
+    new_terra_zero = terra_z_group(r["group"])
+    if new_terra_zero:
+        full = a["full"]
+        assert "trim" not in a and full["cases"] == n
+        for k, v in (("copied","followed_cases"),("invested","gross_buy_usd"),("pnl","realized_pnl_usd"),("roi","return_pct")):
+            assert (full[k] is None and m[v] is None or full[k] is not None and m[v] is not None
+                    and math.isclose(full[k],m[v],rel_tol=1e-12,abs_tol=1e-9))
+        assert a["observed_timeouts"]==d["status_counts"]["timeout"]
+        assert a["observed_no_answers"]==d["status_counts"]["no_answer"]
+        blocks=d.get("provider_blocked",{}).get("count",0)
+        assert a["observed_provider_blocks"]==blocks<=a["observed_no_answers"]
+        assert 0<=m["followed_cases"]<=d["status_counts"]["answered"]
+    else:
+        assert a["trim"]["cases"]== (190 if n==200 else 476)
+        assert a["observed_provider_blocks"]==0  # historical 39 exact receipt
     assert a["ordered_cohort_sha256"]==core["task_rosters"][mode]["ordered_identity_sha256"]
-    assert a["observed_provider_blocks"]==0  # current exact roster; a future changed outcome requires review
     expect_prompt=core["task_rosters"][mode]["instruction_sha256"]
     expect_proj=("66092fee3b848af9b48dace8d5802493e4d526abf637d53e3244690f5b40e651" if n==200 else
                  "b46cc649edc8e5d21759d9ed5b026533d7d751c0a443152a16cecd1ac634d0c9")
     prov=d.get("provenance",{});identity=d.get("identity",{})
     if r["role"]=="core":
         assert prov["task_instruction_sha256"]==expect_prompt and prov["evidence_projection"]=="full" and prov["evidence_projection_sha256"]==expect_proj
+    elif r["role"]==TERRA_Z_ROLE:
+        assert new_terra_zero and d["status"]=="native_complete_independently_verified"
+        assert prov["task_instruction_sha256"]==expect_prompt and prov["evidence_projection"]=="full" and prov["evidence_projection_sha256"]==expect_proj
+        assert d["ordered_cohort_sha256"]==a["ordered_cohort_sha256"]
+        assert d["provider_block_policy"]=="explicit-provider-block-v1"
     elif identity:
         assert identity["task_instruction_sha256"]==expect_prompt and identity["evidence_projection"]=="full" and identity["evidence_projection_sha256"]==expect_proj
         assert identity["ordered_identity_sha256"]==a["ordered_cohort_sha256"]
@@ -96,7 +115,8 @@ def source_values(repo,r,a,primary,rates):
         assert p["currency"]=="USD"
         token=(int(p["token-input"]),int(p["token-output"]),int(p["token-cached"]),int(p["token-cache-metered"]),p["token-scope"])
         time=number(p["time"]);cost=100*number(p["cost"])/n
-        assert all(number(p["trim-"+k])==a["trim"][k] or number(p["trim-"+k]) is not None and a["trim"][k] is not None and math.isclose(number(p["trim-"+k]),a["trim"][k],abs_tol=1e-9,rel_tol=1e-12) for k in KEYS)
+        if "trim" in a:
+            assert all(number(p["trim-"+k])==a["trim"][k] or number(p["trim-"+k]) is not None and a["trim"][k] is not None and math.isclose(number(p["trim-"+k]),a["trim"][k],abs_tol=1e-9,rel_tol=1e-12) for k in KEYS)
     elif "verified_modeling" in d or "observations" in d:
         u=d["observations"]["selected_all_scored_usage"] if z else d["verified_modeling"]["provider_usage"]
         token=token_data(u)
@@ -115,18 +135,34 @@ def source_values(repo,r,a,primary,rates):
         token=i,o,c,i,"sdk-turn" if "-codex-" in r["group"] else "terminal"
         time=d["live_seconds_per_task"];cost=None
     i,o,c,metered,scope=token
-    assert all(type(v) is int for v in token[:4]) and i+o>0 and 0<=c<=metered<=i
-    if cost is None:
+    new_terra_zero=terra_z_group(r["group"])
+    if not new_terra_zero:
+        assert all(type(v) is int for v in token[:4]) and i+o>0 and 0<=c<=metered<=i
+    else:
+        # token_data uses None for missing/unmetered fields. Never reject a
+        # valid completed financial observation only for missing cache data;
+        # never treat that missing count as zero.
+        assert ((i is None and o is None) or (type(i) is int and type(o) is int and i+o>0))
+        assert ((c is None and metered is None) or (i is not None and type(c) is int and type(metered) is int and 0<=c<=metered<=i))
+    if cost is None and i is not None and o is not None and c is not None and metered==i:
         key="openai/gpt-6-luna" if r["group"].startswith("luna") else "openai/gpt-6.1-terra"
         rate=rates[key]["per_million"]
         cost=100*((i-c)*rate["uncached_input"]+c*rate["cached_input"]+o*rate["output"])/1e6/n
-    assert math.isfinite(cost) and math.isfinite(time) and cost>=0 and time>=0
-    return {"repeat":r["label"],"source":r["report"],"source-sha256":r["report_sha256"],
+    if not new_terra_zero:
+        assert math.isfinite(cost) and math.isfinite(time) and cost>=0 and time>=0
+    else:
+        assert (cost is None or math.isfinite(cost) and cost>=0) and (time is None or math.isfinite(time) and time>=0)
+    # Only existing historical observations retain hidden trim receipts.
+    out={"repeat":r["label"],"source":r["report"],"source-sha256":r["report_sha256"],
             "job":r["job"],"role":role,"cases":n,"copied":d["metrics"]["followed_cases"],
             "invested":d["metrics"]["gross_buy_usd"],"pnl":d["metrics"]["realized_pnl_usd"],"roi":d["metrics"]["return_pct"],
             "time":time,"cost":cost,"token-input":i,"token-output":o,"token-cached":c,"token-cache-metered":metered,"token-scope":scope,
-            "timeouts":a["observed_timeouts"],"provider-blocks":a["observed_provider_blocks"],
-            **{"trim-"+k:v for k,v in a["trim"].items()}}
+            "timeouts":a["observed_timeouts"],"provider-blocks":a["observed_provider_blocks"]}
+    if "trim" in a: out.update({"trim-"+k:v for k,v in a["trim"].items()})
+    if new_terra_zero:
+        out["no-answers"]=a["observed_no_answers"]
+        if role == TERRA_Z_ROLE: out["peer-load"]=d["actual_execution_topology"]["condition"]
+    return out
 
 
 def load_groups(repo,page=None):
@@ -138,7 +174,7 @@ def load_groups(repo,page=None):
         t=trim["task"]["copy_trading_zeroshot" if mode=="ZeroShot" else "copy_trading_modeling"]
         q=receipt["tasks"][mode]
         assert q["excluded_ordinal_set_sha256"]==t["excluded_ordinal_set_sha256"] and q["retained"]==t["retained_cases"]
-    rows=registry(repo);assert len(rows)==len(receipt["runs"])==39
+    rows=registry(repo);assert len(rows)==len(receipt["runs"]) and len(rows)>=39
     groups=defaultdict(list)
     for r,a in zip(rows,receipt["runs"],strict=True):
         assert all(a[k]==v for k,v in r.items() if k!="doc")
@@ -152,7 +188,10 @@ def load_groups(repo,page=None):
         assert v[0]["role"]=="core" and len({r["job"] for r in v})==len(v)
         result.append({"attrs":{"repeat-group":key,"task":mode,"harness":HARNESSES[harness],"model":label,
                                 "receipt-sha256":rs,"rate-sha256":rate_sha},"runs":v})
-    assert len(result)==9 and sorted(len(g["runs"]) for g in result)==[4]*7+[5,6]
+    historical=[g for g in result if not terra_z_group(g["attrs"]["repeat-group"])]
+    new=[g for g in result if terra_z_group(g["attrs"]["repeat-group"])]
+    assert len(historical)==9 and sorted(len(g["runs"]) for g in historical)==[4]*7+[5,6]
+    assert len(new)<=3 and all(len(g["runs"]) in (2,3) for g in new)
     return result
 
 
@@ -212,7 +251,19 @@ def refresh_progress(page,groups):
             roster=[]
             for r in rows:
                 path="https://github.com/realTaki/memebench/blob/main/"+r["source"]
-                roster.append(f'<li><a href="{html.escape(path,quote=True)}">{html.escape(r["repeat"])}</a> · {r["copied"]}/{cases} · {cash(r["pnl"])}</li>')
+                status=""
+                if terra_z_group(g["attrs"]["repeat-group"]):
+                    details=[]
+                    if r["role"]==TERRA_Z_ROLE:
+                        details.append(r["peer-load"]+" (descriptive)")
+                    if r["timeouts"]:details.append(f'{r["timeouts"]} timeout')
+                    if r["provider-blocks"]:details.append(f'{r["provider-blocks"]} provider block')
+                    others=r["no-answers"]-r["provider-blocks"]
+                    if others:details.append(f'{others} other no answer')
+                    if details:
+                        fault=r["timeouts"] or r["no-answers"]
+                        status=" · "+", ".join(details)+(" (faults scored as no trade)" if fault else "")
+                roster.append(f'<li><a href="{html.escape(path,quote=True)}">{html.escape(r["repeat"])}</a> · {r["copied"]}/{cases} · {cash(r["pnl"])}{status}</li>')
             detail=f'<details class="core-repeat-runs"><summary>{n} observed runs</summary><ul>'+''.join(roster)+'</ul></details>'
             block=f'<!-- core-repeat:start --><div class="core-repeat-aggregate"{data}><strong>{label}</strong><small>{count}/{cases} mean · n={n}</small>{detail}</div><!-- core-repeat:end -->'
             found.add(g["attrs"]["repeat-group"])
@@ -228,7 +279,7 @@ def main():
     site=a.html or a.repo/"site/index.html";old=site.read_text();expected,groups=refresh(old,a.repo)
     if a.write:site.write_text(expected)
     elif expected!=old:raise SystemExit("Representative repeat data out of sync with qualified reports")
-    print(f"Verified {len(groups)} repeated groups / 39 distinct native runs; historical primary scorecards unchanged.")
+    print(f"Verified {len(groups)} repeated groups / {sum(len(g['runs']) for g in groups)} distinct native runs; historical primary scorecards unchanged.")
 
 
 if __name__=="__main__":

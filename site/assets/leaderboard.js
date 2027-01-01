@@ -255,8 +255,11 @@
       if(r.raw.role==="full-control") note.push("Separate full-evidence control · solo");
       if(r.raw.role==="supplemental") note.push("Earlier completed run · different peer exposure");
       if(r.raw.role==="q4-solo") note.push("Verified solo repeat");
+      if(r.raw.role==="q4-descriptive") note.push("Verified full-evidence repeat · "+r.raw.peerLoad+"; descriptive timing");
       if(number(r.raw.timeouts)>0)note.push(r.raw.timeouts+" timeout scored as no trade");
       if(number(r.raw.providerBlocks)>0)note.push(r.raw.providerBlocks+" confirmed provider blocks scored as no trade");
+      const otherNoAnswers=number(r.raw.noAnswers)===null?0:number(r.raw.noAnswers)-(number(r.raw.providerBlocks)||0);
+      if(otherNoAnswers>0)note.push(otherNoAnswers+" other no answers scored as no trade");
       if(!r.valid)note.push("Excluded on these axes: missing/undefined paired metric");
       if(note.length)append(li,"p",note.join(" · "),"repeat-other");
     }
