@@ -15,6 +15,14 @@
       "report": "experiments/Q4-repeatability/terra-zeroshot-codex-r2.json",
       "report_sha256": "da477a470c7c9c4924a9f356c38fe96799386d84f53a6eefdf147f929df56f96",
       "terminal_receipt_sha256": "77671cf5eacd7237474f673bccf75a12b1404f2c2105d228c0d7508f2654f24f"
+    },
+    {
+      "harness": "Pi",
+      "job": "copy_trading_zeroshot-b6872cee2aff",
+      "ordinal": 3,
+      "report": "experiments/Q4-repeatability/terra-zeroshot-pi-r3.json",
+      "report_sha256": "6bf1e8197804cb86b57c559d0a3266e63ae9a8aad9b46b430ea450860ca9556a",
+      "terminal_receipt_sha256": "667361e1e10454ccbfa03cbe3fadd67e7a1e8e067bdcea59cb6ce7de44953f11"
     }
   ],
   "schema": "memebench-terra-zeroshot-descriptive-registry-v1"
