@@ -1030,10 +1030,32 @@
       "role": "q4-descriptive",
       "roster_sha256": "ff34c09229dc18061e19726f1c93ca8a8a19f4ccb74a3447dd9983403a344195",
       "selector": []
+    },
+    {
+      "full": {
+        "cases": 200,
+        "copied": 111,
+        "invested": 236.65956275240458,
+        "pnl": 27.215348822346836,
+        "roi": 11.499788348218908
+      },
+      "group": "terra-codex-zero",
+      "job": "copy_trading_zeroshot-f33e4709c658",
+      "label": "R3",
+      "ledger_sha256": "08247893e70e9282849c9d4ddbf5a6bb29c7c8c236413c2a6f2c5398dcada319",
+      "observed_no_answers": 0,
+      "observed_provider_blocks": 0,
+      "observed_timeouts": 0,
+      "ordered_cohort_sha256": "8a0d4213a4d455ad7e883f902b3101816e953be36357193aa5abe0f64161cf51",
+      "report": "experiments/Q4-repeatability/terra-zeroshot-codex-r3.json",
+      "report_sha256": "19789bd5f4d5992c199118e5b87e05da2617072c125bc08b9dccb89c1d2fdacd",
+      "role": "q4-descriptive",
+      "roster_sha256": "75ce96ddbaba84c91952749fb0f02c276b9e45563431ce6cb36b96c4124863c2",
+      "selector": []
     }
   ],
   "schema": "memebench-leaderboard-descriptive-repeat-receipt-v2",
-  "scope": "46 distinct complete full-evidence observations in 12 repeated groups. New Terra ZeroShot repeats count the verified original Core once, use the full scored roster only, and disclose actual peer load; historic 39 trim receipts retained solely for reproducibility. No raw case data or controlled variance claim.",
+  "scope": "47 distinct complete full-evidence observations in 12 repeated groups. New Terra ZeroShot repeats count the verified original Core once, use the full scored roster only, and disclose actual peer load; historic 39 trim receipts retained solely for reproducibility. No raw case data or controlled variance claim.",
   "tasks": {
     "Modeling": {
       "cases": 500,
