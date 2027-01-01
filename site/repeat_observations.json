@@ -376,7 +376,7 @@
       "observed_timeouts": 0,
       "ordered_cohort_sha256": "8a0d4213a4d455ad7e883f902b3101816e953be36357193aa5abe0f64161cf51",
       "report": "experiments/Q1-mcp-ablation/luna-pi-codex-extension-results.json",
-      "report_sha256": "bf4584ba43c67f3da9619f5f0f9ba02067dc3a33e5194f28c5234ef1c4d6ecae",
+      "report_sha256": "69791716c1208e4650df8e551f41f0c02588899878f5c83c4c4a8d3cb9f16df3",
       "role": "full-control",
       "roster_sha256": "a671e6a20be287191fb28165a9fa0f5d2fee63e0f1d5e66a68a2033cceb18838",
       "selector": [

@@ -273,6 +273,17 @@ class HarnessPanels(unittest.TestCase):
         self.assertEqual((p["both_follow"],p["both_skip"],p["follow_to_skip"],p["skip_to_follow"]),(121,239,25,115))
         self.assertEqual(r["provider_usage"]["native_turns_requested"],r["provider_usage"]["native_turns_completed"])
 
+    def test_codex_modeling_comments_verified_native_decisions(self):
+        d=read("experiments/Q1-mcp-ablation/luna-pi-codex-extension-results.json")
+        r=d["runs"]["codex-modeling-no-comments"]
+        self.assertEqual(r["metrics"]["followed_cases"],79)
+        self.assertEqual(r["same_initial_retained_values_cases"],500)
+        p=r["matched_full_control"]["paired"]
+        self.assertEqual((p["both_follow"],p["both_skip"],p["follow_to_skip"],p["skip_to_follow"]),(46,321,100,33))
+        self.assertEqual(r["delivery_exposure"]["direct_comment_delivered_events"],0)
+        self.assertEqual(sum(r["delivery_exposure"]["direct_comment_requests_by_phase"].values()),0)
+        self.assertEqual(r["delivery_exposure"]["native_boolean_submit_ledger_exact"],500)
+
     def test_primary_content_before_interpretation(self):
         for q in ("q1","q2","q3","q4"):
             for panel in (("r1","r2","r3") if q=="q2" else ("simple","pi","codex")):

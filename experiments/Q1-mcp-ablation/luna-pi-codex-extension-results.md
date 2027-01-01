@@ -1,6 +1,6 @@
 # Luna Medium · Pi and Codex · prospective Q1 extension
 
-[Registered plan](luna-pi-codex-extension-plan.md). **13/17 fresh verified + 3 historical reused controls (16/20 covered)**; Pi ZeroShot full-evidence control and all four masks finished naturally, all 200 answered per arm. Pi ZeroShot panel complete; all four Pi Modeling500 masks verified against the reused historical full. Both Pi panels complete; three Codex ZeroShot200 masks and the first Codex Modeling500 mask verified against their reused historical full controls. Four fresh Codex masks remain. [Reuse-first amendment](luna-pi-codex-reuse-amendment.md) now reuses the three still-unrun main-board full controls for descriptive matched-case comparisons; the original Pi ZeroShot prospective full remains fixed.
+[Registered plan](luna-pi-codex-extension-plan.md). **14/17 fresh verified + 3 historical reused controls (17/20 covered)**; Pi ZeroShot full-evidence control and all four masks finished naturally, all 200 answered per arm. Pi ZeroShot panel complete; all four Pi Modeling500 masks verified against the reused historical full. Both Pi panels complete; 3 Codex ZeroShot200 masks and 2 Codex Modeling500 masks verified against their reused historical full controls. 3 fresh Codex masks remain. [Reuse-first amendment](luna-pi-codex-reuse-amendment.md) now reuses the three still-unrun main-board full controls for descriptive matched-case comparisons; the original Pi ZeroShot prospective full remains fixed.
 
 | Pi ZeroShot200 evidence condition | Followed | P&L | ROI | Successful market/history delivery |
 | --- | ---: | ---: | ---: | ---: |
@@ -247,6 +247,14 @@ With token name and symbol hidden, the persistent Codex Agent followed **236/500
 Direct initial identity values were positive in 500/500 full cases and null in all 500 masked cases. Remaining current-signal values matched in all 500 cases. Both retained logs independently matched all 500 Boolean submissions to the ledger. Actual market/history delivery in live phase: 500→500/500 (fit excluded). Mask identity artifact check: launches: 1 actual artifact receipts, 0 missing; launch_name nonnull 0/8372, launch_symbol nonnull 0/8372 Raw history and other indirect clues or independent inference remain. The historical full was executed under previous source/provider policy; this mask shared the Toronto host with an independent ZeroShot group. These matched decisions are descriptive, not causal or controlled timing.
 
 All 500 decisions accepted naturally. 1 native SDK turns requested and 1 completed, native direct subscription, no web search observed. Exact original Parquet rows independently replayed. [Frozen source](https://github.com/realTaki/memebench/tree/895b000b10836905751612ae67d047b1321dcf57); job `copy_trading_modeling-505a0f8da696`; terminal `990fc1d0539444632fd32a23cc2d366721ef9d520635cebcae8fba1b8e8dfe97`; ledger `1eb95ef1674cfd014bbc5deb1a9c199eaceba3f69bdb2444f9908f471446f144`; exposure `d311952acc354482848c948e73033d391a6137e29f8b6af0682f9a341ce3e0ab`.
+
+## Codex Modeling500 · no comments
+
+With reply data hidden, Codex followed **79/500 (15.8%)** and realized **+$28.77** on $167.73 (+17.15% ROI). Reused historical full evidence on the exact same ordered 500 source cases had 146 follows and +$53.04. **133 decisions changed**, 100 follow→skip and 33 skip→follow; agreement 73.4%.
+
+Neither full nor mask requested or received direct replies/comment tools (fit or live); current signal values identical in all 500. The mask's direct comment mechanism is unexercised in these observed runs, so this is not evidence of a comment-information causal effect. Actual successful live market/history delivery 500→500/500. Both retained native traces independently matched all 500 accepted Boolean submissions and chronological roster. Historical executable/provider policy and actual peer load differ; descriptive matched outcome, not causal inference or timing comparison.
+
+1 native SDK turns requested, 1 completed; no external search observed. Original Parquet source independently replayed. [Frozen source](https://github.com/realTaki/memebench/tree/8404fe08aadb38ea85bc1bcb15f8cb99fa29a149); job `copy_trading_modeling-194a1316c27c`; terminal `29859d553c4ac7e3048f8dad6b2eadf1d1142f2ecef1bec3b446c1cf365bb78a`; exposure `1d4d948b0fbe585899ff85d75947d10b57e8d4733ba48f4f8f41698955cc9f6b`.
 
 ## Reused controls (owner-directed amendment)
 
