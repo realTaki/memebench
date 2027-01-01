@@ -1,6 +1,7 @@
 # Q4: Within-configuration repeatability
 
 [Chronological disagreement audit](chronological-persistence.md) compares the seven existing exact triplets without new inference. The [registered Terra Pi/Codex solo follow-up](terra-pi-codex-modeling-solo-plan.md) is a separate prospective cohort.
+The [completed Terra ZeroShot descriptive triplets](terra-zeroshot-descriptive-stability.md) retain each historical Core once and two further accepted runs per Harness; these are not the Modeling solo study.
 
 What changes when the **same** model, Harness, task and data are run again?
 This experiment measures repeatability and economic variation, not a ranking
