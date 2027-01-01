@@ -1,6 +1,6 @@
 # Luna Medium · Pi and Codex · prospective Q1 extension
 
-[Registered plan](luna-pi-codex-extension-plan.md). **14/17 fresh verified + 3 historical reused controls (17/20 covered)**; Pi ZeroShot full-evidence control and all four masks finished naturally, all 200 answered per arm. Pi ZeroShot panel complete; all four Pi Modeling500 masks verified against the reused historical full. Both Pi panels complete; 3 Codex ZeroShot200 masks and 2 Codex Modeling500 masks verified against their reused historical full controls. 3 fresh Codex masks remain. [Reuse-first amendment](luna-pi-codex-reuse-amendment.md) now reuses the three still-unrun main-board full controls for descriptive matched-case comparisons; the original Pi ZeroShot prospective full remains fixed.
+[Registered plan](luna-pi-codex-extension-plan.md). **15/17 fresh verified + 3 historical reused controls (18/20 covered)**; Pi ZeroShot full-evidence control and all four masks finished naturally, all 200 answered per arm. Pi ZeroShot panel complete; all four Pi Modeling500 masks verified against the reused historical full. Both Pi panels complete; 4 Codex ZeroShot200 masks and 2 Codex Modeling500 masks verified against their reused historical full controls. 2 fresh Codex masks remain. [Reuse-first amendment](luna-pi-codex-reuse-amendment.md) now reuses the three still-unrun main-board full controls for descriptive matched-case comparisons; the original Pi ZeroShot prospective full remains fixed.
 
 | Pi ZeroShot200 evidence condition | Followed | P&L | ROI | Successful market/history delivery |
 | --- | ---: | ---: | ---: | ---: |
@@ -255,6 +255,25 @@ With reply data hidden, Codex followed **79/500 (15.8%)** and realized **+$28.77
 Neither full nor mask requested or received direct replies/comment tools (fit or live); current signal values identical in all 500. The mask's direct comment mechanism is unexercised in these observed runs, so this is not evidence of a comment-information causal effect. Actual successful live market/history delivery 500→500/500. Both retained native traces independently matched all 500 accepted Boolean submissions and chronological roster. Historical executable/provider policy and actual peer load differ; descriptive matched outcome, not causal inference or timing comparison.
 
 1 native SDK turns requested, 1 completed; no external search observed. Original Parquet source independently replayed. [Frozen source](https://github.com/realTaki/memebench/tree/8404fe08aadb38ea85bc1bcb15f8cb99fa29a149); job `copy_trading_modeling-194a1316c27c`; terminal `29859d553c4ac7e3048f8dad6b2eadf1d1142f2ecef1bec3b446c1cf365bb78a`; exposure `1d4d948b0fbe585899ff85d75947d10b57e8d4733ba48f4f8f41698955cc9f6b`.
+
+## Codex ZeroShot200 · no basic metadata
+
+With basic metadata hidden, Codex followed **82/200 (41%)** and realized **+$16.52** on $189.73 (+8.71% ROI). Reused historical full evidence on the exact same ordered 200 source cases had 85 follows and +$15.91. **53 decisions changed**, 28 follow→skip and 25 skip→follow; agreement 73.5%.
+
+Direct initial lifecycle keys: 200→0/200; actual direct tool lifecycle exposure 200→0/200. Retained initial values matched 200/200. Actual market/history delivery 200→200/200. 199 native accepted Boolean decisions; 1 genuine native 300-second deadline cases (ordinals 66) scored as nonparticipation under frozen native policy. No provider block; missing terminal usage is disclosed separately. Historical executable/provider policy and actual peer load differ; descriptive matched outcome, not causal inference or timing comparison.
+
+419 native SDK turns requested, 418 completed; no external search observed. Original Parquet source independently replayed. [Frozen source](https://github.com/realTaki/memebench/tree/2ab2c3f0d373cdab10b7b2ef093ba49324245e57); job `copy_trading_zeroshot-344dc0282507`; terminal `f4e57cf2090d474c89850f0e08ce3fe93487c0b5314c026d43aa17e98be80c64`; exposure `1657ed47f3e8a957aa2e1889641d0128e7c69ad48bb8ded49a8e4078c2f9ef15`.
+
+### Codex ZeroShot200 paired decision direction tests
+
+Exact two-sided conditional McNemar, Holm adjustment across all four masks. Fixed roster/one stochastic run per arm versus historical full, timeout counted skip per rule. This tests asymmetry among discordant outcomes; no profitability significance or causal claim.
+
+| Mask | Follow→skip | Skip→follow | Exact p | Holm p |
+| --- | ---: | ---: | ---: | ---: |
+| no-name-symbol | 29 | 23 | 0.48845567 | 1 |
+| no-comments | 24 | 21 | 0.76599182 | 1 |
+| no-derived-finance | 53 | 15 | 4.1159703e-06 | 1.6463881e-05 |
+| no-basic-metadata | 28 | 25 | 0.7838463 | 1 |
 
 ## Reused controls (owner-directed amendment)
 

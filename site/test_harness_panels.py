@@ -284,6 +284,19 @@ class HarnessPanels(unittest.TestCase):
         self.assertEqual(sum(r["delivery_exposure"]["direct_comment_requests_by_phase"].values()),0)
         self.assertEqual(r["delivery_exposure"]["native_boolean_submit_ledger_exact"],500)
 
+    def test_codex_zeroshot_basic_verified_native_decisions(self):
+        d=read("experiments/Q1-mcp-ablation/luna-pi-codex-extension-results.json")
+        r=d["runs"]["codex-zeroshot-no-basic-metadata"]
+        self.assertEqual(r["metrics"]["followed_cases"],82)
+        self.assertEqual(r["same_initial_retained_values_cases"],200)
+        p=r["matched_full_control"]["paired"]
+        self.assertEqual((p["both_follow"],p["both_skip"],p["follow_to_skip"],p["skip_to_follow"]),(57,90,28,25))
+        self.assertEqual(r["delivery_exposure"]["case_counts"].get("initial_lifecycle_key_cases",0),0)
+        self.assertEqual(r["delivery_exposure"]["case_counts"].get("any_direct_tool_lifecycle_cases",0),0)
+        self.assertEqual(r["status_counts"]["timeout"],1)
+        self.assertEqual(len(r["genuine_native_deadline_cases"]),1)
+        self.assertEqual(len(d["codex_zeroshot_decision_tests"]["results"]),4)
+
     def test_primary_content_before_interpretation(self):
         for q in ("q1","q2","q3","q4"):
             for panel in (("r1","r2","r3") if q=="q2" else ("simple","pi","codex")):
