@@ -880,6 +880,50 @@
     {
       "full": {
         "cases": 200,
+        "copied": 95,
+        "invested": 202.7248695036104,
+        "pnl": 33.54640014906151,
+        "roi": 16.547747807756792
+      },
+      "group": "terra-simple-zero",
+      "job": "copy_trading_zeroshot-cdf4adc86e6e",
+      "label": "Core",
+      "ledger_sha256": "a26c3d1934ae1a90a93652647766cfc0e2d1c464733edbbb3fe82b47c78474d4",
+      "observed_no_answers": 0,
+      "observed_provider_blocks": 0,
+      "observed_timeouts": 0,
+      "ordered_cohort_sha256": "8a0d4213a4d455ad7e883f902b3101816e953be36357193aa5abe0f64161cf51",
+      "report": "benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-terra-simple-seed42-200.json",
+      "report_sha256": "b08c9cc7123e686416074b09299fdba7cfddbd71e46727c01057627cbbcab681",
+      "role": "core",
+      "roster_sha256": "fb3bc1503d096415091211eca9bdc7fc657cab95c3f07b0a96a0573f8a2a070e",
+      "selector": []
+    },
+    {
+      "full": {
+        "cases": 200,
+        "copied": 107,
+        "invested": 220.65516803798872,
+        "pnl": 23.267863908068282,
+        "roi": 10.54489868284545
+      },
+      "group": "terra-simple-zero",
+      "job": "copy_trading_zeroshot-1ae275cca429",
+      "label": "R2",
+      "ledger_sha256": "1d79ce0e14d9a6d297707a0261d2e154b87525ba1a58141f637de5fabd3b2189",
+      "observed_no_answers": 0,
+      "observed_provider_blocks": 0,
+      "observed_timeouts": 0,
+      "ordered_cohort_sha256": "8a0d4213a4d455ad7e883f902b3101816e953be36357193aa5abe0f64161cf51",
+      "report": "experiments/Q4-repeatability/terra-zeroshot-simple-r2.json",
+      "report_sha256": "732defca5a67263b08f3d5a3b445b7db1f30c5f0bba761ae7788a8f46b270161",
+      "role": "q4-descriptive",
+      "roster_sha256": "5217fc892c91a7678aa3b4cef4aa6dca0b8ebe9cccdc6127f3ced9c2a84bc462",
+      "selector": []
+    },
+    {
+      "full": {
+        "cases": 200,
         "copied": 117,
         "invested": 245.25177965851705,
         "pnl": 30.956665818552654,
@@ -989,7 +1033,7 @@
     }
   ],
   "schema": "memebench-leaderboard-descriptive-repeat-receipt-v2",
-  "scope": "44 distinct complete full-evidence observations in 11 repeated groups. New Terra ZeroShot repeats count the verified original Core once, use the full scored roster only, and disclose actual peer load; historic 39 trim receipts retained solely for reproducibility. No raw case data or controlled variance claim.",
+  "scope": "46 distinct complete full-evidence observations in 12 repeated groups. New Terra ZeroShot repeats count the verified original Core once, use the full scored roster only, and disclose actual peer load; historic 39 trim receipts retained solely for reproducibility. No raw case data or controlled variance claim.",
   "tasks": {
     "Modeling": {
       "cases": 500,

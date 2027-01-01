@@ -23,6 +23,14 @@
       "report": "experiments/Q4-repeatability/terra-zeroshot-pi-r3.json",
       "report_sha256": "6bf1e8197804cb86b57c559d0a3266e63ae9a8aad9b46b430ea450860ca9556a",
       "terminal_receipt_sha256": "667361e1e10454ccbfa03cbe3fadd67e7a1e8e067bdcea59cb6ce7de44953f11"
+    },
+    {
+      "harness": "Simple",
+      "job": "copy_trading_zeroshot-1ae275cca429",
+      "ordinal": 2,
+      "report": "experiments/Q4-repeatability/terra-zeroshot-simple-r2.json",
+      "report_sha256": "732defca5a67263b08f3d5a3b445b7db1f30c5f0bba761ae7788a8f46b270161",
+      "terminal_receipt_sha256": "8406ad913b5cf21815027ceb8903e1fda3c868b66c6fe87dc4582fc84a4e4b8e"
     }
   ],
   "schema": "memebench-terra-zeroshot-descriptive-registry-v1"
