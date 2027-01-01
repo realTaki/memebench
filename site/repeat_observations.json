@@ -876,10 +876,54 @@
         "pnl": 29.199068331208235,
         "roi": 3.770757693894923
       }
+    },
+    {
+      "full": {
+        "cases": 200,
+        "copied": 117,
+        "invested": 245.25177965851705,
+        "pnl": 30.956665818552654,
+        "roi": 12.622402113312289
+      },
+      "group": "terra-pi-zero",
+      "job": "copy_trading_zeroshot-8d4f4ca1d842",
+      "label": "Core",
+      "ledger_sha256": "76c56d2e684c88c049e6bdd23615050fb6b073038cb2eb0d7df9e5234c836502",
+      "observed_no_answers": 0,
+      "observed_provider_blocks": 0,
+      "observed_timeouts": 0,
+      "ordered_cohort_sha256": "8a0d4213a4d455ad7e883f902b3101816e953be36357193aa5abe0f64161cf51",
+      "report": "benchmarks/copy_trading_zeroshot/native-direct-pnl-v5-terra-pi-seed42-200.json",
+      "report_sha256": "fe734d5747b62bac41122edbf8f1191fa0bf970b33c18b702059c246326f7036",
+      "role": "core",
+      "roster_sha256": "30f5a642487fa58d15d0c5ec5cd5ca8fcf4c45e534e30bfe7182543c2e9e793e",
+      "selector": []
+    },
+    {
+      "full": {
+        "cases": 200,
+        "copied": 113,
+        "invested": 237.2624835183938,
+        "pnl": 36.40266060453978,
+        "roi": 15.34277988863657
+      },
+      "group": "terra-pi-zero",
+      "job": "copy_trading_zeroshot-29b46d4259ec",
+      "label": "R2",
+      "ledger_sha256": "daacceb860ed62efd4a691d85954e9508a9e4c4ddbddf10a5453d1c2b218c43b",
+      "observed_no_answers": 0,
+      "observed_provider_blocks": 0,
+      "observed_timeouts": 0,
+      "ordered_cohort_sha256": "8a0d4213a4d455ad7e883f902b3101816e953be36357193aa5abe0f64161cf51",
+      "report": "experiments/Q4-repeatability/terra-zeroshot-pi-r2.json",
+      "report_sha256": "bd1b020187e4d81e53f95da0f545c1645d7a5f56be961d83669cbaf86f143ac1",
+      "role": "q4-descriptive",
+      "roster_sha256": "3a47c9988abc7bee5e70a8df21680cdf41095c832cf17db8e23aaa34d4c0b0f5",
+      "selector": []
     }
   ],
   "schema": "memebench-leaderboard-descriptive-repeat-receipt-v2",
-  "scope": "39 distinct completed full-evidence core/Q4/Q1-control runs in nine repeated groups. Exact roster and accepted ledgers verified; no raw per-case data. Trim uses identical prior common-tail exclusions; time only when missing in public aggregate. Not a strictly controlled repeated-run estimate.",
+  "scope": "41 distinct complete full-evidence observations in 10 repeated groups. New Terra ZeroShot repeats count the verified original Core once, use the full scored roster only, and disclose actual peer load; historic 39 trim receipts retained solely for reproducibility. No raw case data or controlled variance claim.",
   "tasks": {
     "Modeling": {
       "cases": 500,
