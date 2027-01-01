@@ -1,6 +1,6 @@
 # Luna Medium · Pi and Codex · prospective Q1 extension
 
-[Registered plan](luna-pi-codex-extension-plan.md). **15/17 fresh verified + 3 historical reused controls (18/20 covered)**; Pi ZeroShot full-evidence control and all four masks finished naturally, all 200 answered per arm. Pi ZeroShot panel complete; all four Pi Modeling500 masks verified against the reused historical full. Both Pi panels complete; 4 Codex ZeroShot200 masks and 2 Codex Modeling500 masks verified against their reused historical full controls. 2 fresh Codex masks remain. [Reuse-first amendment](luna-pi-codex-reuse-amendment.md) now reuses the three still-unrun main-board full controls for descriptive matched-case comparisons; the original Pi ZeroShot prospective full remains fixed.
+[Registered plan](luna-pi-codex-extension-plan.md). **16/17 fresh verified + 3 historical reused controls (19/20 covered)**; Pi ZeroShot full-evidence control and all four masks finished naturally, all 200 answered per arm. Pi ZeroShot panel complete; all four Pi Modeling500 masks verified against the reused historical full. Both Pi panels complete; 4 Codex ZeroShot200 masks and 3 Codex Modeling500 masks verified against their reused historical full controls. 1 fresh Codex masks remain. [Reuse-first amendment](luna-pi-codex-reuse-amendment.md) now reuses the three still-unrun main-board full controls for descriptive matched-case comparisons; the original Pi ZeroShot prospective full remains fixed.
 
 | Pi ZeroShot200 evidence condition | Followed | P&L | ROI | Successful market/history delivery |
 | --- | ---: | ---: | ---: | ---: |
@@ -274,6 +274,14 @@ Exact two-sided conditional McNemar, Holm adjustment across all four masks. Fixe
 | no-comments | 24 | 21 | 0.76599182 | 1 |
 | no-derived-finance | 53 | 15 | 4.1159703e-06 | 1.6463881e-05 |
 | no-basic-metadata | 28 | 25 | 0.7838463 | 1 |
+
+## Codex Modeling500 · basic metadata
+
+With basic metadata hidden, Codex followed **226/500 (45.2%)** and realized **+$85.20** on $430.79 (+19.78% ROI). Historical full same ordered 500 source cases: 146 follows and +$53.04. **130 decisions changed**, 25 follow→skip and 105 skip→follow; agreement 74%.
+
+Initial direct lifecycle keys full 500→mask 0/500; actual market summary lifecycle fields full 500→mask 0/500. Designated direct lifecycle/overview timing and projected history channels audited when observed; raw trading/address/indirect evidence may remain. Observed local command/tool failures {'live/command_execution': 44}; 2 non-decision requests at case 45 lack terminal trace; no delivery inferred. Eventual accepted 500 Boolean submits remain complete. Retained current-signal values match 500/500; successful live market/history delivery 500→500/500 (fit excluded). Exact native accepted Boolean decisions and chronological provenance independently verified; actual SDK requested/completed 1/1, no external search. Historical executable/provider policy and independent peer load differ: no timing or causal claim.
+
+[Source](https://github.com/realTaki/memebench/tree/dd5f14bbbca66531b2e2487bece2f6c5238672cf); native job `copy_trading_modeling-ac54e8e6a5b2`; terminal `7bb41c8b407e6d35c7bf4b843430ac0bd4ef6f8c13d575415c90f6a1f5937338`; exposure `e289c9e8cc1e517dc00ab699663d14dda18077e4002339a61fa174599cd24874`. Original Parquet rows independently replayed.
 
 ## Reused controls (owner-directed amendment)
 

@@ -297,6 +297,16 @@ class HarnessPanels(unittest.TestCase):
         self.assertEqual(len(r["genuine_native_deadline_cases"]),1)
         self.assertEqual(len(d["codex_zeroshot_decision_tests"]["results"]),4)
 
+    def test_codex_modeling_basic_terminal(self):
+        d=read("experiments/Q1-mcp-ablation/luna-pi-codex-extension-results.json")
+        r=d["runs"]["codex-modeling-no-basic-metadata"]
+        self.assertEqual(r["metrics"]["followed_cases"],226)
+        self.assertEqual(r["same_initial_retained_values_cases"],500)
+        self.assertEqual(r["delivery_exposure"]["native_boolean_submit_ledger_exact"],500)
+        self.assertEqual(r["delivery_exposure"]["projection_violations"],0)
+        p=r["matched_full_control"]["paired"]
+        self.assertEqual((p["both_follow"],p["both_skip"],p["follow_to_skip"],p["skip_to_follow"]),(121,249,25,105))
+
     def test_primary_content_before_interpretation(self):
         for q in ("q1","q2","q3","q4"):
             for panel in (("r1","r2","r3") if q=="q2" else ("simple","pi","codex")):
